@@ -2,3 +2,6 @@ node_modules
 .venv
 shots
 *.blend1
+tools/audio/.cache
+tools/fx/cache
+tools/locks
