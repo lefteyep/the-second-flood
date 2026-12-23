@@ -1,0 +1,55 @@
+<!doctype html><meta charset="utf-8"><title>Test: Effekte</title>
+<style>html,body{margin:0;background:#111;color:#ccc;font:12px monospace}#bar{position:fixed;left:6px;top:6px;z-index:2;max-width:98%}button{margin:1px;font:11px monospace}canvas{display:block}</style>
+<div id="bar"></div><canvas id="c"></canvas>
+<script type="importmap">{"imports":{"three":"../vendor/three.module.js","three/addons/":"../vendor/jsm/"}}</script>
+<script type="module">
+// Werkbank: Steinboden, Puppen, Spielkamera. ?live = läuft, sonst einzelne Bilder über window.strip(id)
+import * as THREE from 'three';
+import { createVfx } from '../js/render/vfx.js';
+import { createPost } from '../js/render/post.js';
+import { createLighting } from '../js/render/lighting.js';
+import { loadData } from '../js/sim/data.js';
+const Q = new URLSearchParams(location.search), W = +(Q.get('w') || 960), H = +(Q.get('h') || 600);
+const cv = document.getElementById('c'); cv.width = W; cv.height = H;
+const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: false, preserveDrawingBuffer: true }); renderer.setSize(W, H); renderer.info.autoReset = false;
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(38, W / H, .5, 260); const light = createLighting({ renderer, scene, quality: 'medium' }); light.setQuality?.('medium');
+const post = createPost(renderer, { quality: 'medium' }); post.dynamic = false; post.setSize(W, H);
+// Steinplatten
+{ const S = 1024, k = document.createElement('canvas'); k.width = k.height = S; const x = k.getContext('2d'); x.fillStyle = '#2b2824'; x.fillRect(0, 0, S, S); let sd = 5; const R = () => (sd = sd * 16807 % 2147483647) / 2147483647;
+  for (let r = 0; r < 8; r++) { let u = -R() * 90; while (u < S) { const w = 90 + R() * 90, v = 62 + R() * 26; x.fillStyle = `rgb(${v * 1.05 + 14},${v + 12},${v * .92 + 8})`; x.beginPath(); x.roundRect(u + 3, r * 128 + 3, w - 6, 122, 12); x.fill(); u += w; } }
+  for (let i = 0; i < 26000; i++) { const v = R(); x.fillStyle = v > .5 ? 'rgba(255,240,220,.05)' : 'rgba(0,0,0,.10)'; x.fillRect(R() * S, R() * S, 1 + R() * 5, 1 + R() * 3); }
+  const t = new THREE.CanvasTexture(k); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(12, 12); t.anisotropy = 8; t.colorSpace = THREE.SRGBColorSpace; const g = new THREE.Mesh(new THREE.PlaneGeometry(120, 120), new THREE.MeshStandardMaterial({ map: t, roughness: .9 })); g.rotation.x = -Math.PI / 2; g.receiveShadow = true; scene.add(g); }
+// Puppen (Kegelrumpf, Kopf, Schild): nur Maßstab
+const G = { b: new THREE.CylinderGeometry(.34, .24, 1.05, 8), l: new THREE.CylinderGeometry(.22, .2, .7, 6), h: new THREE.SphereGeometry(.19, 8, 6), w: new THREE.BoxGeometry(.06, 1.1, .12), s: new THREE.CylinderGeometry(.36, .36, .07, 10) };
+const mat = c => new THREE.MeshStandardMaterial({ color: c, roughness: .6, metalness: .35 }), MB = mat('#3F6FC8'), MR = mat('#A83238'), MS = mat('#8d949c');
+function puppet(u) { const o = new THREE.Group(), m = u.team ? MR : MB, a = (g, mm, x, y, z, rx = 0) => { const q = new THREE.Mesh(g, mm); q.position.set(x, y, z); q.rotation.x = rx; q.castShadow = true; q.layers.enable(1); o.add(q); }; a(G.l, MS, 0, .35, 0); a(G.b, m, 0, 1.15, 0); a(G.h, MS, 0, 1.82, 0); a(G.w, MS, -.42, 1.3, .3, 1.0); a(G.s, m, .4, 1.15, .2, 1.4); const s = u.kind === 'hero' ? 1.35 : 1; o.scale.setScalar(s); o.position.set(u.x, 0, u.z); o.rotation.y = Math.atan2(u.dx, u.dz); scene.add(o); u.mesh = o; }
+const data = await loadData();
+const sim = { data, time: 0, tickCount: 0, units: new Map(), projectiles: new Map(), zones: [], players: [{ slot: 0, team: 0, ai: null, heroId: 1 }, , , { slot: 3, team: 1, ai: 'easy', heroId: 2 }], barracks: [{ id: 900, slot: 0, team: 0, x: 0, z: 0 }], bridge: { angle: 0 }, center: { team: -1 }, get(id) { return this.units.get(id); } };
+function setup(foe) { for (const u of sim.units.values()) scene.remove(u.mesh); sim.units.clear(); sim.zones.length = 0; sim.projectiles.clear(); sim.time = 0; let id = 1; const add = (x, z, team, kind, type, dx, dz) => { const u = { id: id++, x, z, px: x, pz: z, team, slot: team * 3, kind, type, race: /^(HU|HE_[CSW][a-z]*[MP])/.test(type) ? 'Human' : 'Orc', dx, dz, radius: kind === 'hero' ? .6 : .45, hp: 1, maxHp: 1, buffs: [], attackSeq: 1, attackHit: .3, abilityLevel: { Q: 1, W: 1, E: 1, R: 1 } }; sim.units.set(u.id, u); puppet(u); return u; };
+  add(0, 0, foe ? 1 : 0, 'hero', 'HE_Captain', 0, 1); const E = foe ? 0 : 1; // Held bei 0,0 schaut nach +z; Gegner davor
+  for (const [x, z] of [[-2.4, 2.2], [0, 2.6], [2.3, 2.4], [-1.2, 4.4], [1.4, 4.8], [-3.4, 5.6], [3.6, 5.2], [0, 7.2], [-2, 8.8], [2.4, 9.0]]) add(x, z, E, 'soldier', 'OR_Warrior', 0, -1); for (const [x, z] of [[-2.2, -1.6], [2.1, -1.8], [-3.8, .2], [3.9, .1], [0, -3.2]]) add(x, z, foe ? 1 : 0, 'soldier', 'HU_Footman', 0, 1); }
+const vfx = createVfx({ scene, camera, quality: 'high', shake: () => {} }); await vfx.load(); vfx.setLocalTeam(0); window.vfx = vfx; window.sim = sim; window.THREE = THREE; window.scene = scene; window.renderer = renderer;
+let camX = 0, camZ = 3, dist = 27; const D = Math.PI / 180;
+function place() { const p = 56 * D; camera.position.set(camX, Math.sin(p) * dist, camZ + Math.cos(p) * dist); camera.rotation.set(-p, 0, 0); camera.updateMatrixWorld(true); camera.updateProjectionMatrix(); light.fit?.(camera); }
+window.cam = (x, z, d) => { camX = x; camZ = z; dist = d; place(); };
+let time = 0; function step(dt) { time += dt; sim.time += dt; for (const z of [...sim.zones]) if (z.until <= sim.time) sim.zones.splice(sim.zones.indexOf(z), 1); for (const [id, q] of sim.projectiles) { q.t += dt; q.px = q.x; q.pz = q.z; q.ph = q.h; q.h = Math.min(1, q.t / q.dur); q.x = q.sx + (q.tx - q.sx) * q.h; q.z = q.sz + (q.tz - q.sz) * q.h; if (q.done) sim.projectiles.delete(id); else if (q.h >= 1) { q.done = true; vfx.handle({ type: 'impact', proj: id, kind: q.kind, x: q.tx, z: q.tz, target: 3 }, sim); } } while (queue.length && queue[0].t <= time) { const q = queue.shift(); q.f(); } vfx.update(sim, 1, time, dt); }
+function draw() { renderer.info.reset(); post.render(scene, camera); }
+const queue = []; const at = (d, f) => { queue.push({ t: time + d, f }); queue.sort((a, b) => a.t - b.t); };
+const CUT = { HE_Captain_R: 1, HE_Warlord_R: 1 };
+/** Fähigkeit wie in der Simulation auslösen */
+function castIt(id) { const cut = id.lastIndexOf('_'), hero = id.slice(0, cut), key = id.slice(cut + 1), r = data.abilities[hero][key], h = sim.units.get(1); h.type = hero; h.race = data.heroes[hero].Race; const self = !+r.Range, L = +r.Range, lineish = /Linie|Sturmlauf|Kegel/.test(r.Effect), tx = h.x, tz = self ? h.z : lineish ? h.z + L : h.z + 5, T = +r.Telegraph, foes = [], own = []; const radius = +r.Radius;
+  const ev = (type, o) => ({ type, id: 1, hero, key, x: h.x, z: h.z, tx, tz, dx: 0, dz: 1, radius, length: lineish ? L : 0, ...o }); vfx.handle(ev('cast', { telegraph: T }), sim);
+  at(T, () => { for (const u of sim.units.values()) if (Math.hypot(u.x - tx, u.z - tz) < (lineish ? 99 : radius) && (!lineish || Math.abs(u.x) < 3)) (u.team === h.team ? own : foes).push(u.id); let targets = /heilt|Verb/.test(r.Effect) ? own.concat(/Gegner/.test(r.Effect) ? foes : []) : foes, points = [];
+    if (/springt auf/.test(r.Effect)) points = [[0, 0], [0, 2.6], [2.3, 2.4], [1.4, 4.8], [3.6, 5.2], [0, 7.2]]; if (/springt zum/.test(r.Effect)) { h.x = 1.4; h.z = 5.8; h.px = h.x; h.pz = h.z; h.mesh.position.set(h.x, 0, h.z); }
+    const o = { targets, points }; if (/springt zum/.test(r.Effect)) { o.x = h.x; o.z = h.z; } vfx.handle(ev('effect', o), sim);
+    if (/4 s unverw|Brennende/.test(r.Effect)) sim.zones.push({ id: Math.random(), kind: id, x: tx, z: tz, radius, team: h.team, start: sim.time, until: sim.time + (/4 s/.test(r.Effect) ? 4 : 6), dx: 0, dz: 1, length: 0 });
+    if (/5 Einschl/.test(r.Effect)) [[0, 5], [2.4, 7], [-3.4, 5.6], [3.6, 3], [0, 7.2]].forEach(([x, z], i) => at(i * .8 + .001, () => vfx.handle(ev('effect', { tx: x, tz: z, radius: 4.5, targets: [], points }), sim)));
+    if (/8 Treffer/.test(r.Effect)) for (let i = 0; i < 8; i++) at(i * .25 + .001, () => vfx.handle(ev('effect', { targets: foes.slice(i % 3, i % 3 + 4), points }), sim)); }); return T; }
+window.setup = setup; window.castIt = castIt; window.step = step; window.draw = draw; window.at = at;
+/** Bildstreifen: times in Sekunden nach dem Auslösen; region = Ausschnitt um die Mitte */
+window.strip = (go, times, { cols = 3, cw = 640, ch = 400, foe = false } = {}) => { vfx.reset(); vfx.setLocalTeam(0); queue.length = 0; setup(foe); place(); step(.016); const rows = Math.ceil(times.length / cols), sh = document.createElement('canvas'); sh.width = cw * cols; sh.height = ch * rows; const x = sh.getContext('2d'); typeof go === 'string' ? castIt(go) : go(vfx, sim); let t = 0;
+  times.forEach((T, i) => { while (t < T - 1e-4) { const d = Math.min(1 / 60, T - t); step(d); t += d; } draw(); x.drawImage(cv, (W - cw * H / ch) / 2, 0, cw * H / ch, H, (i % cols) * cw, (i / cols | 0) * ch, cw, ch); x.fillStyle = '#fff'; x.font = '13px monospace'; x.fillText(T.toFixed(2) + ' s', (i % cols) * cw + 8, (i / cols | 0) * ch + 16); }); return sh.toDataURL('image/jpeg', .9); };
+setup(false); place(); step(.016); draw();
+if (Q.has('live')) { const bar = document.getElementById('bar'); const add = (n, f) => { const b = document.createElement('button'); b.textContent = n; b.onclick = f; bar.append(b); }; for (const h in data.abilities) for (const k of 'QWR') if (data.abilities[h][k]) add(h.slice(3) + ' ' + k, () => { setup(false); castIt(h + '_' + k); }); let l = performance.now(); (function f(n) { requestAnimationFrame(f); step(Math.min(.05, (n - l) / 1000 || 0)); l = n; draw(); })(l); }
+window.ready = true;
+</script>

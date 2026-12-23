@@ -1,0 +1,23 @@
+<!doctype html><meta charset="utf-8"><title>Arena-Prüfseite</title><style>html,body{margin:0;background:#000;overflow:hidden}canvas{width:100vw;height:100vh;display:block}</style><canvas id="c"></canvas>
+<script type="importmap">{"imports":{"three":"../vendor/three.module.js","three/addons/":"../vendor/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three'; import { createLighting, SUN_DIR } from '../js/render/lighting.js'; import { createPost } from '../js/render/post.js'; import { createWorld } from '../js/render/world.js'; import { heightAt } from '../js/shared/map.js';
+const p = new URLSearchParams(location.search), Q = p.get('q') || 'high', canvas = document.getElementById('c'), renderer = new THREE.WebGLRenderer({ canvas, antialias: false, depth: false, preserveDrawingBuffer: true }); renderer.toneMapping = THREE.NoToneMapping; renderer.info.autoReset = false;
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(38, innerWidth / innerHeight, 1, 260), light = createLighting({ renderer, scene, quality: Q }), post = createPost(renderer, { quality: Q }); post.dynamic = false; renderer.setSize(innerWidth, innerHeight, false); post.setSize(innerWidth, innerHeight);
+const world = createWorld({ renderer, scene, quality: Q }); scene.add(world.group); await world.load();
+const sim = { tickCount: 0, bridge: { angle: Math.PI / 4, state: 'idle' } };
+// Größenvergleich: 1,9 m hohe Figuren
+const men = new THREE.InstancedMesh(new THREE.CapsuleGeometry(.36, 1.15, 4, 10).translate(0, .95, 0), new THREE.MeshStandardMaterial({ color: 0xb9bec6, roughness: .5, metalness: .3 }), 60); men.castShadow = true; men.frustumCulled = false; men.visible = false; scene.add(men);
+/** x,z Blickpunkt, d Abstand; ang Brückenwinkel; state; t Zeit; figs Figuren */
+window.shot = ({ x = 0, z = 0, d = 32, ang = Math.PI / 4, state = 'idle', t = 20, figs = false, top = 0 }) => {
+  sim.bridge.angle = ang; sim.bridge.state = state; sim.tickCount += 2; for (let i = 0; i < 40; i++) { sim.tickCount++; world.update(sim, t + i * .05, .05, 1); }
+  men.visible = !!figs; if (figs) { const m = new THREE.Matrix4(); for (let i = 0; i < 60; i++) { const a = x + (i % 10 - 4.5) * 1.5, b = z + ((i / 10 | 0) - 2.5) * 1.6; m.makeTranslation(a, heightAt(a, b), b); men.setMatrixAt(i, m); } men.instanceMatrix.needsUpdate = true; }
+  let cam = camera; renderer.info.reset(); const fog = scene.fog.density;
+  if (top) { cam = new THREE.OrthographicCamera(-top, top, top, -top, 1, 400); cam.position.set(0, 120, 0); cam.up.set(0, 0, -1); cam.lookAt(0, 0, 0); cam.updateMatrixWorld(); scene.fog.density = 0; post.vignette = 0; }
+  else { const a = 57 * Math.PI / 180; camera.position.set(x, heightAt(x, z) * .8 + Math.sin(a) * d, z + Math.cos(a) * d); camera.rotation.set(-a, 0, 0); camera.updateMatrixWorld(); post.vignette = .42; }
+  if (top) { const l = light.sun, k = l.shadow.camera; k.left = k.bottom = -120; k.right = k.top = 120; k.updateProjectionMatrix(); l.position.copy(SUN_DIR).multiplyScalar(110); l.target.position.set(0, 0, 0); l.updateMatrixWorld(); l.target.updateMatrixWorld(); renderer.shadowMap.needsUpdate = true; } else light.fit(camera);
+  post.render(scene, cam); scene.fog.density = fog; return { calls: renderer.info.render.calls, tris: renderer.info.render.triangles };
+};
+window.count = () => { let t = 0, c = 0; world.group.traverseVisible(o => { if (o.isMesh) { const g = o.geometry, n = (g.index ? g.index.count : g.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : g.isInstancedBufferGeometry ? g.instanceCount : 1); t += n; c++; } }); return { dreiecke: t | 0, netze: c }; }; window.world = world; window.ready = true;
+if (!p.has('still')) { let t = 0, x = 0, z = 0, d = 32; addEventListener('wheel', e => d = Math.min(60, Math.max(16, d + e.deltaY * .02))); addEventListener('pointermove', e => { if (e.buttons) { x -= e.movementX * d * .0012; z -= e.movementY * d * .0012; } }); renderer.setAnimationLoop(() => { t += 1 / 60; const c = t % 30, turn = c > 22 && c < 26; shot({ x, z, d, t, ang: Math.PI / 4 * (1 + Math.floor(t / 30) + Math.min(1, Math.max(0, (c - 22) / 4))), state: c > 19 && c < 22 ? 'warn' : turn ? 'turn' : 'idle' }); }); }
+</script>

@@ -1,0 +1,38 @@
+<!doctype html><meta charset="utf-8"><title>Test: Figuren</title>
+<style>html,body{margin:0;background:#3c3f43;overflow:hidden}canvas{display:block;width:100vw;height:100vh}#i{position:fixed;left:10px;top:8px;color:#dde;font:13px sans-serif}</style>
+<canvas id="c"></canvas><div id="i"></div>
+<script type="importmap">{"imports":{"three":"../vendor/three.module.js","three/addons/":"../vendor/jsm/"}}</script>
+<script type="module">
+// kit.html?u=HU_Footman&clip=walk&team=0&lod=0   Betrachter im Licht des Spiels.  window.shot({...}) für tools/blender/kit/sheet.mjs
+import * as THREE from 'three'; import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'; import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { createEnvironment } from '../js/render/lighting.js'; import { applyLight } from '../js/render/materials.js';
+const P = new URLSearchParams(location.search), R = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true, preserveDrawingBuffer: true });
+R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.0; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFShadowMap;
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x4a4d51); scene.environment = createEnvironment(R); scene.environmentIntensity = .55;
+const sun = new THREE.DirectionalLight(new THREE.Color(1, .87, .70), 4.0), sky = new THREE.HemisphereLight(new THREE.Color(.55, .68, 1), new THREE.Color(.25, .20, .155), .9), rim = new THREE.DirectionalLight(new THREE.Color(.6, .75, 1), 1.2);
+sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -.0004; sun.shadow.normalBias = .012; sun.shadow.radius = 3; scene.add(sun, sun.target, sky, rim, rim.target);
+const floor = new THREE.Mesh(new THREE.CircleGeometry(60, 48).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x55585c, roughness: 1, envMapIntensity: .3 })); floor.receiveShadow = true; scene.add(floor);
+const cam = new THREE.PerspectiveCamera(20, 1, .1, 200), piv = new THREE.Group(); scene.add(piv); let cur = null; const cache = {};
+async function load(u, team = 0) {
+  const k = u + team; if (!cache[k]) {
+    const g = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(`../assets/units/${u}.glb?${Math.random()}`), box = new THREE.Box3(); const mix = new THREE.AnimationMixer(g.scene), lod = {}, info = await (await fetch(`../assets/units/${u}.json`)).json();
+    g.scene.traverse(o => { if (o.isMesh) { lod[o.name] = o; o.castShadow = o.receiveShadow = true; o.frustumCulled = false; } }); applyLight(lod.LOD0.material, { team, height: info.height }); lod.LOD1.material = lod.LOD0.material; lod.LOD0.geometry.computeBoundingBox();
+    cache[k] = { g, mix, lod, info, h: info.height, act: {} }; for (const a of g.animations) cache[k].act[a.name] = mix.clipAction(a); }
+  cur = cache[k]; piv.clear(); piv.add(cur.g.scene); return { clips: Object.keys(cur.act), info: cur.info, tris: Object.fromEntries(Object.entries(cur.lod).map(([k, m]) => [k, m.geometry.index.count / 3])), transparent: cur.lod.LOD0.material.transparent };
+}
+function pose(clip, t, lod = 0) { cur.mix.stopAllAction(); if (clip) { const a = cur.act[clip]; a.reset().play(); a.setLoop(THREE.LoopOnce); a.clampWhenFinished = true; a.time = t * a.getClip().duration; cur.mix.update(0); } else cur.g.scene.traverse(o => o.isSkinnedMesh && o.pose?.()); cur.lod.LOD0.visible = lod === 0; cur.lod.LOD1.visible = lod === 1; }
+// yaw: Drehung der Figur (Grad), pitch: Kamera, target: Höhe in Anteilen der Figurhöhe, span: sichtbare Höhe in m
+function shot({ clip = null, t = 0, yaw = 0, pitch = -6, target = .48, span = 0, lod = 0, w = 400, h = 700, px = 0, dx = 0, dz = 0 }) {
+  pose(clip, t, lod); piv.rotation.y = -yaw * Math.PI / 180; const H = cur.h, f = px ? 38 : 16; if (px) span = H / px * h; span ||= H * 1.25; cam.fov = f; const d = span / 2 / Math.tan(f * Math.PI / 360), p = pitch * Math.PI / 180, y = target * H;
+  cam.position.set(dx, y - Math.sin(p) * d, dz + Math.cos(p) * d); cam.lookAt(dx, y, dz); cam.aspect = w / h; cam.far = d + 80; cam.updateProjectionMatrix(); const s = Math.max(H * 1.6, 2.4); sun.position.set(-.45 * 12, .8 * 12, .55 * 12); Object.assign(sun.shadow.camera, { left: -s, right: s, top: s, bottom: -s, near: 1, far: 40 }); sun.shadow.camera.updateProjectionMatrix(); rim.position.set(5, 4, -6);
+  R.setPixelRatio(1); R.setSize(w, h, false); R.render(scene, cam);
+}
+async function sheet(cells, cols, bg = '#4a4d51') {   // cells: Aufrufe von shot, gleiche Größe -> dataURL
+  const w = cells[0].w || 400, h = cells[0].h || 700, c = document.createElement('canvas'), x = c.getContext('2d'); c.width = w * cols; c.height = h * Math.ceil(cells.length / cols);
+  cells.forEach((q, i) => { shot({ w: w * 2, h: h * 2, ...q, w: w * 2, h: h * 2, px: q.px ? q.px * 2 : 0 }); x.imageSmoothingQuality = 'high'; x.drawImage(R.domElement, (i % cols) * w, (i / cols | 0) * h, w, h); }); return c.toDataURL('image/jpeg', .93);
+}
+Object.assign(window, { load, shot, sheet, THREE });
+if (P.has('u')) { const inf = await load(P.get('u'), +(P.get('team') || 0)); document.getElementById('i').textContent = P.get('u') + '  ' + JSON.stringify(inf.tris); let yaw = +(P.get('yaw') || 25), drag = 0; addEventListener('pointerdown', () => drag = 1); addEventListener('pointerup', () => drag = 0); addEventListener('pointermove', e => drag && (yaw -= e.movementX * .5));
+  const keys = inf.clips; let clip = P.get('clip') || 'idle'; addEventListener('keydown', e => { clip = keys[+e.key - 1] || clip; }); const t0 = performance.now(); if (!P.has('still')) (function loop() { const T = cur.info.clips[clip]; shot({ clip, t: ((performance.now() - t0) / 1000 / T) % 1, yaw, lod: +(P.get('lod') || 0), w: innerWidth, h: innerHeight }); requestAnimationFrame(loop); })(); }
+window.ready = true;
+</script>

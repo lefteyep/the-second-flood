@@ -1,0 +1,5 @@
+// Echtes Spiel (index.html) mit echter Grafik: node tools/ui/echt.mjs [ticks] [breite höhe] [volk held]
+import { open } from '../browser.mjs'; const [n = 1200, w = 1280, h = 720, race = 'Human', hero = 'HE_Captain'] = process.argv.slice(2);
+const o = await open('index.html', { w: +w, h: +h }), p = o.page; await p.waitForSelector('.titel'); const t = Date.now();
+const r = await p.evaluate(async ({ n, race, hero }) => { const f = await __fwStart({ manual: true, seed: 5, teamSize: 2, difficulty: 'normal', race, hero, auto: true }); if (__fw.state !== 'game') return __fw.state; for (let i = 0; i < n; i++) f.sim.tick([]); const u = f.sim.units.get(f.sim.players[0].heroId); if (u) f.view.cam.focus(u.x, u.z, true); f.input.selectAll(); for (let i = 0; i < 3; i++) { f.step(50); await new Promise(r => setTimeout(r, 100)); } return [f.sim.time, f.view.stats.calls, f.view.stats.tris]; }, { n: +n, race, hero });
+console.log(r, (Date.now() - t) / 1000 + ' s'); await p.waitForTimeout(400); await p.screenshot({ path: `/root/fw/shots/ui/echt-${w}.png`, timeout: 90000 }); await o.close();

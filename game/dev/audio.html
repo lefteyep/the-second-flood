@@ -1,0 +1,24 @@
+<!doctype html><html lang="de"><meta charset="utf-8"><title>Tonprobe</title>
+<style>body{background:#16130f;color:#e8dcc0;font:15px/1.4 system-ui;margin:1.5rem;max-width:1200px}h2{margin:1.2rem 0 .4rem;font-size:1.05rem;color:#d9b36a}button{background:#2b241a;color:#e8dcc0;border:1px solid #5a4a30;border-radius:4px;padding:.3rem .6rem;margin:.15rem;cursor:pointer}button:hover{background:#3d3222}label{margin-right:1.2rem}pre{background:#0e0c09;padding:.6rem;min-height:5rem}</style>
+<h1>Tonprobe</h1><p>Zum Anhören aller Klänge. Der erste Klick schaltet den Ton ein.</p>
+<div id="regler"></div><h2>Musik</h2><div id="musik"></div><h2>Schlacht ohne Bild</h2><div id="schlacht"></div><pre id="info"></pre><div id="liste"></div>
+<script type="module">
+import { createAudio } from '../js/audio/audio.js';
+const a = window.audio = createAudio(), $ = s => document.querySelector(s), btn = (p, t, f) => { const b = document.createElement('button'); b.textContent = t; b.onclick = f; $(p).append(b); return b; };
+for (const [k, t, v] of [['master', 'Gesamt', .8], ['music', 'Musik', .5], ['sfx', 'Geräusche', .8]]) { const l = document.createElement('label'), i = document.createElement('input'); i.type = 'range'; i.min = 0; i.max = 1; i.step = .01; i.value = v; i.oninput = () => a.setVolume({ [k]: +i.value }); l.append(t + ' ', i); $('#regler').append(l); }
+for (const [n, t] of [['menu', 'Hauptmenü'], ['battle', 'Schlacht'], ['final', 'Schlussphase'], ['win', 'Sieg'], ['lose', 'Niederlage'], [null, 'Stille']]) btn('#musik', t, () => a.music(n));
+[['nur Marsch', [1, 0, 0]], ['Marsch + Schlacht', [1, 1, 0]], ['alle drei', [.8, 1, 1]]].forEach(([t, w]) => btn('#musik', t, () => { const g = a.mix?.(w); if (!g) $('#info').textContent = 'Erst „Schlacht“ starten'; }));
+let run = null;
+window.battle = async ({ tier = 3, speed = 1, seed = 5, x = 0, z = 0, h = 32, warm = 60 } = {}) => {
+  const { loadData } = await import('../js/sim/data.js'), { createSim } = await import('../js/sim/sim.js'), data = await loadData(), players = [];
+  for (let s = 0; s < 12; s++) { const race = data.races[(Math.floor(s / 3) + s) % data.races.length], hs = data.race[race].heroes; players.push({ slot: s, race, hero: hs[s % hs.length], name: 'S' + s, ai: 'normal' }); }
+  const sim = createSim({ data, seed, teamSize: 3, bridge: true, players }); for (let i = 0; i < warm * 20; i++) sim.tick([]); a.setMatch(sim, 0); a.music('battle'); clearInterval(run); const view = { cam: { x, z, height: h } }; let last = performance.now(), acc = 0;
+  run = setInterval(() => { const n = performance.now(); acc += (n - last) * speed; last = n; const ev = []; while (acc >= 50) { acc -= 50; sim.tick([]); ev.push(...sim.events); } a.update(ev, sim, view); }, 16); return window.sim = Object.assign(sim, { view });
+};
+btn('#schlacht', 'Schlacht ab Minute 2', () => battle({ warm: 120 })); btn('#schlacht', 'Schlacht ab Minute 10', () => battle({ warm: 600 })); btn('#schlacht', 'Anhalten', () => { clearInterval(run); a.setMatch(null); });
+setInterval(() => { $('#info').textContent = JSON.stringify({ stimmen: a.stats.voices, gespielt: a.stats.played, verworfen: a.stats.dropped, hitze: +a.stats.heat.toFixed(2), musik: a.song, schleifen: a.loops }, null, 1); }, 300);
+const man = await (await fetch('../assets/audio/manifest.json')).json(), G = {};
+for (const k of Object.keys(man.sfx).filter(k => !k.startsWith('loop_'))) (G[/^HE_/.test(k) ? k.split('_').slice(0, 2).join('_') : /^(ack|die|attack|roar)/.test(k) ? 'Stimmen' : /^ui_|count|denied/.test(k) ? 'Oberfläche' : man.sfx[k].f.length > 1 ? 'Kampf' : 'Meldungen'] ??= []).push(k);
+for (const [g, ks] of Object.entries(G)) { const h = document.createElement('h2'); h.textContent = g; $('#liste').append(h); for (const k of ks) btn('#liste', k, () => a.play(k, { prio: 9 })); }
+window.ready = true;
+</script></html>

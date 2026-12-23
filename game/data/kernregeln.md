@@ -1,4 +1,6 @@
-# Kernregeln (Stand v0.2, 23.12.2026, spielbar; Feinwerte können sich noch ändern)
+# Kernregeln (Grundlage; wo regeln-neu.md etwas anderes sagt, gilt regeln-neu.md)
+
+**Stand v0.3:** Vier Völker (Menschen, Orcs, Elfen, Untote) und geänderte Werte stehen in regeln-neu.md. Wo die beiden Dateien sich widersprechen, gilt regeln-neu.md. Die alten Tabellen liegen in alt-v0.2/.
 Arbeitstitel offen. Grundlage: Footmen Wars / Footmen Frenzy. Dieses Dokument ist die Quelle für den Unreal-Bau.
 
 ## Der Kern in fünf Sätzen
@@ -9,7 +11,7 @@ Arbeitstitel offen. Grundlage: Footmen Wars / Footmen Frenzy. Dieses Dokument is
 5. Wer alle Kasernen der anderen Teams zerstört, gewinnt.
 
 ## Vor dem Spiel
-Volk wählen (zuerst Menschen oder Orcs), Helden wählen, Karte und Teamgröße wählen. Teamfarbe und Volk sind getrennt: Farbe zeigt das Team, Form zeigt das Volk.
+Volk wählen (Menschen, Orcs, Elfen oder Untote), Helden wählen, Karte und Teamgröße wählen. Teamfarbe und Volk sind getrennt: Farbe zeigt das Team, Form zeigt das Volk.
 
 ## Arena (Einheit: Meter)
 - Quadrat 160 x 160. Kasernen in den Ecken, etwa 95 m Weg bis zur Mitte (rund 24 Sekunden Marsch).

@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><title>Prüfseite Oberfläche</title><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../css/ui.css">
+<script type="importmap">{ "imports": { "three": "../vendor/three.module.js", "three/addons/": "../vendor/jsm/" } }</script></head>
+<body class="zeiger"><canvas id="spiel" tabindex="-1"></canvas><main id="ui"></main>
+<script type="module">
+// Echte Simulation, nachgestelltes Bild: Hintergrundfoto (dev/ref/bild.jpg, nur beim Prüfen vorhanden) plus Punkte für Einheiten.
+import { TEAM_COLORS } from '../js/shared/map.js';
+async function createView(canvas) {
+  const g = canvas.getContext('2d'), bg = new Image(), P = 56.5 * Math.PI / 180, T = Math.tan(19 * Math.PI / 180); bg.src = './ref/bild.jpg'; let sim = null, sel = new Set(), markers = [], aim = null, W = 1, H = 1; const log = [];
+  const cam = { x: 0, z: 0, height: 30, focus(x, z) { cam.x = Math.max(-72, Math.min(72, x)); cam.z = Math.max(-72, Math.min(76, z)); }, pan(a, b) { cam.focus(cam.x + a, cam.z + b); }, zoom(d) { cam.height = Math.max(21, Math.min(48, cam.height * Math.exp(d * .09))); }, shake() {} };
+  const s = Math.sin(P), c = Math.cos(P);
+  const project = (x, y, z) => { const dx = x - cam.x, dy = y - s * cam.height, dz = z - cam.z - c * cam.height, w = -(dy * s + dz * c), v = dy * c - dz * s, k = H / 2 / T / w; return { x: W / 2 + dx * k, y: H / 2 - v * k, visible: w > 0 }; };
+  const ground = (px, py) => { const u = (px - W / 2) / (H / 2) * T, v = (H / 2 - py) / (H / 2) * T, dy = -s + v * c, dz = -c - v * s, k = s * cam.height / -dy; return { x: cam.x + u * k, z: cam.z + c * cam.height + dz * k }; };
+  return { cam, project, log, stats: {}, async load({ onProgress }) { for (let i = 1; i <= 5; i++) { onProgress(i / 5, ['Arena', 'Kasernen', 'Truppen', 'Truppen', 'Bereit'][i - 1]); await new Promise(r => setTimeout(r, +new URLSearchParams(location.search).get('langsam') || 5)); } },
+    setMatch(m) { sim = m; }, setSelection(i) { sel = new Set(i); }, setHover() {}, setQuality() {}, orderMarker(x, z, k) { log.push(['marke', k]); markers.push({ x, z, t: 1 }); }, aim(a) { aim = a; }, resize() {},
+    pick(px, py) { const p = ground(px, py); let id = null, bd = 1.3, b = null; if (sim) { for (const u of sim.units.values()) { const d = Math.hypot(u.x - p.x, u.z - p.z); if (d < bd) { bd = d; id = u.id; } } if (id == null) b = sim.barracks.find(q => q.alive && Math.hypot(q.x - p.x, q.z - p.z) < 5.5)?.id ?? null; } return { ...p, unitId: id, barracksId: b }; },
+    unitsInRect(a, b, x, y) { const o = []; for (const u of sim.units.values()) { const p = project(u.x, 0, u.z); if (p.x >= Math.min(a, x) && p.x <= Math.max(a, x) && p.y >= Math.min(b, y) && p.y <= Math.max(b, y)) o.push(u.id); } return o; },
+    frame() { W = canvas.clientWidth; H = canvas.clientHeight; if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
+      if (bg.naturalWidth) { const k = Math.max(W / bg.naturalWidth, H / bg.naturalHeight); g.drawImage(bg, 0, 0, bg.naturalWidth * k, bg.naturalHeight * k); if (!window.__dots) return; } else { g.fillStyle = '#5b574e'; g.fillRect(0, 0, W, H); }
+      if (sim) for (const u of sim.units.values()) { const p = project(u.x, 0, u.z); g.fillStyle = TEAM_COLORS[u.team]; g.beginPath(); g.arc(p.x, p.y, u.kind === 'hero' ? 16 : 9, 0, 7); g.fill(); if (sel.has(u.id)) { g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke(); } }
+      for (const m of markers) { m.t -= .03; const p = project(m.x, 0, m.z); if (m.t > 0) { g.strokeStyle = '#8f8'; g.beginPath(); g.arc(p.x, p.y, 20 * m.t, 0, 7); g.stroke(); } } if (aim) { const p = project(aim.x, 0, aim.z); g.strokeStyle = '#8cf'; g.beginPath(); g.arc(p.x, p.y, 50, 0, 7); g.stroke(); } } };
+}
+window.__fwMock = new URLSearchParams(location.search).has('echt') ? {} : { view: { createView } };
+await import('../js/main.js');
+</script></body></html>

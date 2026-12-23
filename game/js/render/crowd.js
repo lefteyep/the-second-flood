@@ -1,0 +1,230 @@
+// Menge: jede Einheitenart = eine Bewegungstextur + je ein Zeichenaufruf für LOD0, LOD1 und Schatten.
+// Pro Bild entsteht kein Speichermüll: alle Datensätze sind wiederverwendet.
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { createUnitMaterial, createUnitDepthMaterial, TEAM_CLOTH } from './materials.js';
+import { onTurntable } from '../shared/map.js';
+import { dummyModel } from './dummy.js';
+
+const FPS = 30, STRIDE = 16, CAP = 448, TICK = 1 / 20;
+const LOOP = { idle: 1, walk: 1 };
+const HEIGHTS = { HU_Knight: 2.7, HU_Cannon: 1.9, OR_BoarRider: 2.5, OR_Ogre: 3.0, OR_WarBeast: 4.2, OR_Warrior: 2.0, SU_FireTotem: 1.9 };
+const LIE = 6, SINK = 1.4;
+// Farbe und Stärke der Tönung je Buff (überschreibbar über crowd.buffTints)
+const pack = (r, g, b) => r * 65536 + g * 256 + b;
+export const BUFF_TINTS = {
+  sanctuary: [pack(255, 214, 120), .62], frozen: [pack(110, 190, 255), .6], slow: [pack(90, 165, 255), .42], stun: [pack(255, 226, 130), .28], bloodlust: [pack(255, 60, 26), .46],
+  warcry: [pack(255, 110, 30), .10], haste: [pack(120, 190, 255), .10], weaken: [pack(150, 70, 190), .07], undying: [pack(90, 255, 190), .55], raised: [pack(110, 235, 160), .3], poison: [pack(120, 230, 60), .34], root: [pack(80, 200, 90), .3], shield: [pack(150, 205, 255), .32], silence: [pack(190, 120, 255), .22], dance: [pack(255, 70, 50), .4], clone: [pack(150, 110, 255), .42],
+};
+
+/** Backt alle Clips in eine Halbfloat-Textur: 3 Texel je Knochen (3x4-Matrix), eine Zeile je Bild. Zwischen Zeilen filtert die Grafikkarte. */
+function bake(root, skeleton, bind, animations) {
+  const bones = skeleton.bones, n = bones.length, clips = {}; let rows = 0;
+  for (const c of animations) { const name = c.name.split('|').pop().toLowerCase(); if (clips[name]) continue; const frames = Math.max(1, Math.round(c.duration * FPS)); clips[name] = { name, clip: c, start: rows, frames, dur: Math.max(c.duration, 1 / FPS), loop: !!LOOP[name] }; rows += frames + 1; }
+  if (!rows) { clips.idle = { name: 'idle', clip: null, start: 0, frames: 1, dur: 1, loop: true }; rows = 2; }
+  const data = new Uint16Array(n * 3 * rows * 4), H = THREE.DataUtils.toHalfFloat, m = new THREE.Matrix4(), mixer = new THREE.AnimationMixer(root);
+  for (const k in clips) { const c = clips[k]; let act = null;
+    if (c.clip) { act = mixer.clipAction(c.clip); act.setLoop(THREE.LoopOnce, 1); act.clampWhenFinished = true; act.play(); }
+    for (let i = 0; i <= c.frames; i++) {
+      if (act) { act.paused = false; act.enabled = true; act.time = Math.min(c.dur * i / c.frames, c.clip.duration); mixer.update(0); }
+      root.updateMatrixWorld(true);
+      for (let j = 0; j < n; j++) { m.multiplyMatrices(bones[j].matrixWorld, skeleton.boneInverses[j]).multiply(bind); const e = m.elements, o = ((c.start + i) * n * 3 + j * 3) * 4;
+        for (let r = 0; r < 3; r++) for (let q = 0; q < 4; q++) data[o + r * 4 + q] = H(e[q * 4 + r]); }
+    }
+    if (act) { act.stop(); mixer.uncacheClip(c.clip); }
+  }
+  const t = new THREE.DataTexture(data, n * 3, rows, THREE.RGBAFormat, THREE.HalfFloatType); t.minFilter = t.magFilter = THREE.LinearFilter; t.generateMipmaps = false; t.needsUpdate = true;
+  return { texture: t, clips, inv: new THREE.Vector2(1 / (n * 3), 1 / rows) };
+}
+
+const KEEP = ['position', 'normal', 'uv', 'skinIndex', 'skinWeight'];
+class Layer { // ein Zeichenaufruf
+  constructor(geo, material, cap, shadow, depth) {
+    const g = new THREE.InstancedBufferGeometry(); for (const k of KEEP) if (geo.attributes[k]) g.setAttribute(k, geo.attributes[k]); g.setIndex(geo.index);
+    this.data = new Float32Array(cap * STRIDE); this.buf = new THREE.InstancedInterleavedBuffer(this.data, STRIDE, 1); this.buf.setUsage(THREE.DynamicDrawUsage);
+    ['iA', 'iB', 'iC', 'iD'].forEach((k, i) => g.setAttribute(k, new THREE.InterleavedBufferAttribute(this.buf, 4, i * 4)));
+    g.instanceCount = 0; this.range = { start: 0, count: 0 }; this.cap = cap; this.n = 0;
+    const mesh = this.mesh = new THREE.Mesh(g, material); mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.visible = false;
+    if (shadow) { mesh.layers.set(1); mesh.castShadow = true; mesh.customDepthMaterial = depth; } else { mesh.receiveShadow = true; }
+  }
+  flush() {
+    const g = this.mesh.geometry; g.instanceCount = this.n; this.mesh.visible = this.n > 0;
+    if (this.n) { this.range.start = 0; this.range.count = this.n * STRIDE; this.buf.updateRanges.length = 0; this.buf.updateRanges.push(this.range); this.buf.version++; }
+  }
+  dispose() { this.mesh.removeFromParent(); this.mesh.geometry.dispose(); }
+}
+const shadowBase = new THREE.MeshBasicMaterial({ shadowSide: THREE.DoubleSide });
+
+class UnitType {
+  constructor(name, gltf, meta) {
+    this.name = name; this.dummy = !!gltf.dummy; this.hero = name.startsWith('HE_'); this.meta = meta;
+    const root = gltf.scene; root.updateMatrixWorld(true); let l0 = null, l1 = null;
+    root.traverse(o => { if (!o.isSkinnedMesh) return; if (/LOD1/.test(o.name) || /LOD1/.test(o.parent?.name)) l1 ||= o; else l0 ||= o; });
+    if (!l0) throw new Error(name + ': kein Mesh LOD0 mit Knochen'); l1 ||= l0;
+    // Sicherheitsnetz: Gewichte normieren
+    for (const m of new Set([l0, l1])) { const w = m.geometry.attributes.skinWeight; if (w && w.array instanceof Float32Array && !w.isInterleavedBufferAttribute) m.normalizeSkinWeights(); if (!m.geometry.attributes.normal) m.geometry.computeVertexNormals(); }
+    const b = bake(root, l0.skeleton, l0.bindMatrix, gltf.animations); this.clips = b.clips; this.bones = b.texture;
+    const c = b.clips, pick = (...k) => { for (const x of k) if (c[x]) return c[x]; return Object.values(c)[0]; };
+    this.idle = pick('idle'); this.walk = pick('walk', 'idle'); this.attack = pick('attack', 'idle'); this.death = pick('death', 'idle'); this.cast = pick('cast', 'attack', 'idle'); this.ult = pick('ult', 'cast', 'attack', 'idle');
+    const box = new THREE.Box3().setFromObject(root); this.height = meta.height || Math.max(.5, box.max.y); this.radius = Math.max(this.height * .75, .9);
+    this.walkSpeed = meta.walkSpeed || c.walk?.clip?.userData?.speed || 2; this.hitFrac = meta.hitFrac || .4; this.muzzle = meta.muzzle || [0, this.height * .7, .5];
+    const src = Array.isArray(l0.material) ? l0.material[0] : l0.material;
+    for (const t of [src.map, src.normalMap, src.roughnessMap, src.emissiveMap]) if (t) t.anisotropy = 4;
+    this.uniforms = { uBones: { value: b.texture }, uBonesInv: { value: b.inv }, uUnitH: { value: this.height } };
+    this.material = createUnitMaterial({ map: src.map, normalMap: src.normalMap, ormMap: src.roughnessMap || src.metalnessMap, emissiveMap: src.emissiveMap, uniforms: this.uniforms, roughness: src.roughness, metalness: src.metalness, doubleSided: src.side === THREE.DoubleSide, hero: this.hero });
+    if (src.normalScale) this.material.normalScale.copy(src.normalScale);
+    this.depth = createUnitDepthMaterial(this.uniforms);
+    this.geo = [l0.geometry, l1.geometry]; this.tris = this.geo.map(g => (g.index ? g.index.count : g.attributes.position.count) / 3);
+    const cap = this.hero ? 24 : CAP;
+    this.layers = [new Layer(l0.geometry, this.material, cap), new Layer(l1.geometry, this.material, cap), new Layer(l1.geometry, shadowBase, cap, true, this.depth)];
+  }
+  dispose() { this.layers.forEach(l => l.dispose()); this.material.dispose(); this.depth.dispose(); this.bones.dispose(); this.geo.forEach(g => g.dispose()); for (const k of ['map', 'normalMap', 'roughnessMap', 'emissiveMap']) this.material[k]?.dispose(); }
+}
+
+const row = (c, t) => { let u = t / c.dur; u = c.loop ? u - Math.floor(u) : u < 0 ? 0 : u > 1 ? 1 : u; return c.start + u * c.frames; };
+const hash = i => { const x = Math.imul(i ^ 0x9e3779b9, 0x85ebca6b); return ((x ^ (x >>> 13)) >>> 0) / 4294967296; };
+
+class Rec {
+  reset(id, type, u) {
+    this.id = id; this.t = type; this.team = u.team; this.slot = u.slot; this.kind = u.kind; this.x = u.x; this.z = u.z; this.y = 0; this.yaw = Math.atan2(u.dx, u.dz); this.speed = 0;
+    this.a = type.idle; const h = hash(id), h2 = hash(id * 7 + 3); this.ta = h * type.idle.dur; this.b = null; this.tb = 0; this.blend = 0; this.fade = 1; this.rate = 1;
+    this.seq = u.attackSeq; this.cseq = u.castSeq || 0; this.act = 0; this.e = 0; this.hitAt = .4; this.r2 = 1;
+    this.flash = 0; this.age = 0; this.dead = -1; this.scale = type.hero ? 1 : .965 + h2 * .075; this.tone = type.hero ? 1.04 : .91 + h * .17; this.pace = .95 + h2 * .1;
+    this.tint = 0; this.tintS = 0; this.tintT = 0; this.stamp = 0; this.sel = false; this.sx = this.sy = 0; this.vis = false; this.hpShow = u.hp / u.maxHp; this.lastHp = u.hp; this.t0 = 0; this.r1 = 1; this.hitT = 0; this.u = u; this.recoil = 0;
+    return this;
+  }
+  play(clip, fade) { if (this.a === clip && clip.loop) return; this.b = this.a; this.tb = this.ta; this.blend = 1; this.fade = 1 / fade; this.a = clip; this.ta = 0; }
+}
+
+export function createCrowd({ scene, heightAt, base = new URL('../../assets/units/', import.meta.url).href, quality = 'high' }) {
+  const types = new Map(), loading = new Map(), recs = new Map(), corpses = [], pool = [];
+  const group = new THREE.Group(); group.name = 'einheiten'; group.matrixAutoUpdate = false; scene.add(group);
+  const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
+  let stamp = 0, lodPx = 125;
+  const PL = new Float32Array(20), M = new THREE.Matrix4();
+  const register = (name, gltf, meta) => { const t = new UnitType(name, gltf, meta); t.layers.forEach(l => group.add(l.mesh)); types.set(name, t); return t; };
+  const dummy = name => { const d = dummyModel(name, HEIGHTS[name] || (name.startsWith('HE_') ? 2.45 : 1.9)); return register(name, d, d.meta); };
+  const crowd = {
+    group, types, recs, corpses, buffTints: BUFF_TINTS, missing: [], useDummies: false,
+    stats: { units: 0, drawn0: 0, drawn1: 0, shadow: 0, tris: 0 },
+    /** lädt eine Einheitenart; fehlt die Datei, steht sofort eine Ersatzfigur bereit */
+    loadType(name) {
+      if (types.has(name) && !types.get(name).dummy) return Promise.resolve(types.get(name));
+      if (loading.has(name)) return loading.get(name);
+      const p = (async () => {
+        let meta = {}, g = null;
+        if (!crowd.useDummies) try {
+          const [gl, r] = await Promise.all([loader.loadAsync(base + name + '.glb'), fetch(base + name + '.json').then(r => r.ok ? r.json() : {}).catch(() => ({}))]); g = gl; meta = r[name] || r;
+        } catch (e) { if (!/404|fetch|load/i.test(e.message)) console.warn(name + ': ' + e.message); }
+        let old = types.get(name);
+        if (g) { try { const t = new UnitType(name, g, meta); t.layers.forEach(l => group.add(l.mesh)); types.set(name, t); if (old) { swapType(old, t); old.dispose(); } return t; } catch (e) { console.warn('Modell ' + name + ' unbrauchbar: ' + e.message); } }
+        crowd.missing.push(name); return old || dummy(name);
+      })();
+      loading.set(name, p); return p;
+    },
+    async load(names, onProgress) {
+      let done = 0; const list = [...new Set(names)], next = async () => { while (list.length) { const n = list.shift(); await crowd.loadType(n); done++; onProgress?.(done / names.length, n); await new Promise(r => setTimeout(r)); } };
+      await Promise.all([next(), next(), next()]);
+    },
+    setQuality(q) { lodPx = q === 'high' ? 125 : q === 'medium' ? 155 : 220; },
+    clear() { recs.clear(); corpses.length = 0; for (const t of types.values()) for (const l of t.layers) { l.n = 0; l.flush(); } },
+    get: id => recs.get(id),
+    /** Startpunkt eines Geschosses in der Welt */
+    muzzle(id, out) { const r = recs.get(id); if (!r) return null; const m = r.t.muzzle, s = Math.sin(r.yaw), c = Math.cos(r.yaw); return out.set(r.x + (m[0] * c + m[2] * s) * r.scale, r.y + m[1] * r.scale, r.z + (m[2] * c - m[0] * s) * r.scale); },
+    handle(e) {
+      switch (e.type) {
+        case 'hit': { const r = recs.get(e.target); if (r) { r.flash = Math.max(r.flash, e.crit ? 1 : .55); r.recoil = 1; } break; }
+        case 'heal': break;
+        case 'cast': { const r = recs.get(e.id); if (r) startCast(r, e.key, e.telegraph || .25); break; }
+        case 'death': { let r = recs.get(e.id); if (!r) return; recs.delete(e.id); r.u = null; r.dead = 0; r.x = e.x ?? r.x; r.z = e.z ?? r.z; r.play(r.t.death, .1); r.rate = 1; r.tintT = 0; corpses.push(r); if (corpses.length > 130) release(corpses.shift()); break; }
+      }
+    },
+    /** ein Bild: Sim-Zustand -> Instanzdaten. bridgeTurn = Drehung der Scheibe seit dem letzten Bild (rad) */
+    update(sim, alpha, dt, camera, pxH, bridgeTurn = 0) {
+      stamp++; A.alpha = alpha; A.dt = dt; A.sim = sim;
+      M.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); const e = M.elements;
+      for (let i = 0; i < 5; i++) { const s = i & 1 ? 1 : -1, w = i >> 1, a = e[3] + s * e[w], b = e[7] + s * e[4 + w], c = e[11] + s * e[8 + w], d = e[15] + s * e[12 + w]; const l = Math.sqrt(a * a + b * b + c * c); PL[i * 4] = a / l; PL[i * 4 + 1] = b / l; PL[i * 4 + 2] = c / l; PL[i * 4 + 3] = d / l; }
+      A.cx = camera.position.x; A.cy = camera.position.y; A.cz = camera.position.z; A.px = pxH * camera.projectionMatrix.elements[5] * .5;
+      for (const t of types.values()) { t.layers[0].n = t.layers[1].n = t.layers[2].n = 0; }
+      crowd.stats.units = 0;
+      if (sim) sim.units.forEach(each);
+      recs.forEach(sweep);
+      const c = bridgeTurn ? Math.cos(bridgeTurn) : 1, s = bridgeTurn ? Math.sin(bridgeTurn) : 0, br = sim?.bridge;
+      for (let i = 0; i < corpses.length; i++) { const r = corpses[i]; r.dead += dt;
+        if (r.dead > r.t.death.dur + LIE + SINK) { corpses[i] = corpses[corpses.length - 1]; corpses.pop(); i--; release(r); continue; }
+        if (bridgeTurn && br && onTurntable(r.x, r.z, br.c, br.s)) { const x = r.x * c - r.z * s; r.z = r.x * s + r.z * c; r.x = x; r.yaw -= bridgeTurn; }
+        advance(r, dt); const k = Math.max(0, (r.dead - r.t.death.dur - LIE) / SINK); r.y = heightAt(r.x, r.z); write(r, r.y - k * k * r.t.height * .34, 1 - .55 * Math.min(1, r.dead / 5) * .5 - k * .5); }
+      const st = crowd.stats; st.drawn0 = st.drawn1 = st.shadow = st.tris = 0;
+      for (const t of types.values()) { const L = t.layers; L[0].flush(); L[1].flush(); L[2].flush(); st.drawn0 += L[0].n; st.drawn1 += L[1].n; st.shadow += L[2].n; st.tris += L[0].n * t.tris[0] + (L[1].n + L[2].n) * t.tris[1]; }
+    },
+    /** einzelne Figur für Porträt und Menü: { mesh, height, play(name), update(dt) } */
+    async solo(name, team = 0) {
+      const t = await crowd.loadType(name), l = new Layer(t.geo[0], t.material, 1), sh = new Layer(t.geo[0], shadowBase, 1, true, t.depth), d = l.data;
+      let clip = t.idle, tt = 0, b = null, tb = 0, blend = 0; const c = TEAM_CLOTH[team];
+      const o = { type: t, group: new THREE.Group(), height: t.height, yaw: 0, x: 0, y: 0, z: 0, speed: 1, flash: 0,
+        play(n) { b = clip; tb = tt; blend = 1; clip = t.clips[n] || t.idle; tt = 0; },
+        pose(n, u) { clip = t.clips[n] || t.idle; tt = u * clip.dur; blend = 0; },
+        update(dt) { tt += dt * o.speed; if (!clip.loop && tt >= clip.dur) o.play('idle'); blend = Math.max(0, blend - dt * 4);
+          d[0] = o.x; d[1] = o.y; d[2] = o.z; d[3] = o.yaw; d[4] = row(clip, tt); d[5] = b ? row(b, tb) : 0; d[6] = blend * blend * (3 - 2 * blend); d[7] = 1; d[8] = c.r; d[9] = c.g; d[10] = c.b; d[11] = o.flash; d[12] = 0; d[13] = 0; d[14] = 1.04; d[15] = 1; sh.data.set(d); l.n = sh.n = 1; l.flush(); sh.flush(); },
+        dispose() { l.dispose(); sh.dispose(); } };
+      o.group.add(l.mesh, sh.mesh); o.update(0); return o;
+    },
+  };
+  const A = { alpha: 1, dt: 0, sim: null, cx: 0, cy: 0, cz: 0, px: 1 };
+  function release(r) { r.u = null; pool.push(r); }
+  function swapType(a, b) { const f = r => { if (r.t !== a) return; r.t = b; r.a = b.clips[r.a.name] || b.idle; r.b = null; r.blend = 0; }; recs.forEach(f); corpses.forEach(f); }
+  function sweep(r) { if (r.stamp !== stamp) { recs.delete(r.id); release(r); } }
+  function startCast(r, key, tele) { const c = key === 'R' ? r.t.ult : r.t.cast; r.play(c, .07); r.act = 2; r.e = 0; const hit = c.dur * r.t.hitFrac; r.hitAt = Math.max(tele, .12); r.ta = Math.max(0, hit - r.hitAt * 2.2); r.t0 = r.ta; r.r1 = (hit - r.ta) / r.hitAt; r.r2 = 1.15; r.hitT = hit; }
+  function startSwing(r, u) { const c = r.t.attack; r.play(c, .09); r.act = 1; r.e = 0; r.hitAt = Math.max(u.attackHit || .4, .05); const hit = c.dur * r.t.hitFrac, rest = Math.max(.12, (u.attackInterval || 1.4) - r.hitAt); r.t0 = 0; r.r1 = hit / r.hitAt; r.r2 = Math.max(1, (c.dur - hit) / rest); r.hitT = hit; }
+  function advance(r, dt) {
+    if (r.act) { r.e += dt; r.ta = r.e < r.hitAt ? r.t0 + r.e * r.r1 : r.hitT + (r.e - r.hitAt) * r.r2; } else r.ta += dt * r.rate;
+    if (r.blend > 0) { r.blend -= dt * r.fade; if (r.b.loop) r.tb += dt; if (r.blend < 0) r.blend = 0; }
+    if (r.flash > 0) { r.flash -= dt * 6.5; if (r.flash < 0) r.flash = 0; }
+    if (r.recoil > 0) { r.recoil -= dt * 7; if (r.recoil < 0) r.recoil = 0; }
+    r.tintS += (r.tintT - r.tintS) * Math.min(1, dt * 8);
+  }
+  function each(u) {
+    let r = recs.get(u.id); const dt = A.dt, al = A.alpha; crowd.stats.units++;
+    if (!r) {
+      let t = types.get(u.type); if (!t) { t = dummy(u.type); crowd.loadType(u.type); }
+      r = (pool.pop() || new Rec()).reset(u.id, t, u); recs.set(u.id, r);
+    }
+    r.stamp = stamp; r.u = u; r.age += dt;
+    const nx = u.px + (u.x - u.px) * al, nz = u.pz + (u.z - u.pz) * al; r.x = nx; r.z = nz; r.y = heightAt(nx, nz);
+    const mx = u.x - u.px, mz = u.z - u.pz, sp = Math.sqrt(mx * mx + mz * mz) / TICK; r.speed += ((sp > 14 ? 0 : sp) - r.speed) * Math.min(1, dt * 14);
+    // weich drehen
+    let d = Math.atan2(u.dx, u.dz) - r.yaw; d -= Math.round(d / 6.283185307) * 6.283185307; const mt = dt * 11; d *= 1 - Math.exp(-dt * 13); r.yaw += d > mt ? mt : d < -mt ? -mt : d;
+    // Bewegung wählen
+    if (u.castSeq !== undefined && u.castSeq !== r.cseq) { r.cseq = u.castSeq; if (r.act !== 2 || r.e > .1) startCast(r, u.castKey, .25); }
+    else if (u.attackSeq !== r.seq) { r.seq = u.attackSeq; startSwing(r, u); }
+    if (r.act && (r.ta >= r.a.dur || (r.e > r.hitAt + .08 && r.speed > .7) || (u.state === 'stun' && r.act === 1))) r.act = 0;
+    if (!r.act) {
+      if (r.speed > (r.a === r.t.walk ? .25 : .5)) { r.play(r.t.walk, .16); r.rate = Math.max(.35, r.speed / (r.t.walkSpeed * r.scale)); }
+      else { r.play(r.t.idle, .22); r.rate = u.state === 'stun' ? .15 : r.pace; }
+    }
+    // Zustände
+    if (r.flash === 0 && u.hp < r.lastHp - .5) r.flash = .4; r.lastHp = u.hp;
+    r.tintT = 0; if (u.clone) { r.tintT = .42; r.tint = crowd.buffTints.clone[0]; } const bf = u.buffs; if (bf && bf.length) for (let i = 0; i < bf.length; i++) { const b = crowd.buffTints[bf[i].id]; if (b && b[1] > r.tintT) { r.tintT = b[1]; r.tint = b[0]; } }
+    advance(r, dt);
+    write(r, r.y, 1);
+  }
+  function write(r, y, dark) {
+    const t = r.t, rad = t.radius, cy = y + t.height * .5, x = r.x, z = r.z; let near = 1e9, i = 0;
+    for (; i < 5; i++) { const q = PL[i * 4] * x + PL[i * 4 + 1] * cy + PL[i * 4 + 2] * z + PL[i * 4 + 3] + rad; if (q < near) near = q; }
+    r.vis = near > 0; if (near < -5) return;
+    let sc = r.scale; if (r.age < .3 && r.dead < 0) { const k = r.age / .3; sc *= .4 + .6 * k * (2 - k); }
+    const dx = x - A.cx, dy = cy - A.cy, dz = z - A.cz, px = A.px * t.height / Math.sqrt(dx * dx + dy * dy + dz * dz), L = t.layers;
+    const col = TEAM_CLOTH[r.team], ra = row(r.a, r.ta), rb = r.b && r.blend > 0 ? row(r.b, r.tb) : 0, bl = r.blend * r.blend * (3 - 2 * r.blend);
+    // Rückstoß: kleiner Ruck gegen die Blickrichtung
+    const k = r.recoil * r.recoil * .07 * (t.hero ? .5 : 1), wx = x - Math.sin(r.yaw) * k, wz = z - Math.cos(r.yaw) * k;
+    const lod = L[px >= (t.hero ? lodPx * .55 : lodPx) ? 0 : 1], sh = L[2];
+    for (let pass = r.vis ? 0 : 1; pass < 2; pass++) {
+      const l = pass ? sh : lod; if (l.n >= l.cap) continue; const o = l.n++ * STRIDE, D = l.data;
+      D[o] = wx; D[o + 1] = y; D[o + 2] = wz; D[o + 3] = r.yaw; D[o + 4] = ra; D[o + 5] = rb; D[o + 6] = bl; D[o + 7] = sc;
+      D[o + 8] = col.r; D[o + 9] = col.g; D[o + 10] = col.b; D[o + 11] = r.flash; D[o + 12] = r.tint; D[o + 13] = r.tintS; D[o + 14] = r.tone; D[o + 15] = dark;
+    }
+  }
+  crowd.setQuality(quality);
+  return crowd;
+}

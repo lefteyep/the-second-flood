@@ -1,0 +1,119 @@
+// Titel, Volkswahl, Heldenwahl, Karte, Laden, Spielende
+import { h, set, css, img, clear, ASSET, SVG, svg, clock, num, store } from './dom.js';
+import { button, choice, settingsBox, keysBox, fullButton, tip } from './widgets.js';
+import { GAME, raceInfo, heroInfo, heroName, ability, TIPS, LEVELS } from './texts.js';
+import { TEAM_COLORS, TEAM_NAMES } from '../shared/map.js';
+export const ICON = n => ASSET + 'icons/' + n + '.webp';
+export const PORTRAIT = id => ASSET + 'art/portrait_' + id + '.webp';
+const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+// Neue Helden ohne eigene Symbole: ein passendes nach der Wirkung
+const LIKE = [[/heil|leben pro/i, 'HE_WarPriest_Q'], [/doppelg|trugbild|spiegel/i, 'HE_BladeDancer_W'], [/unverwund|schild|schutz/i, 'HE_WarPriest_R'], [/totem/i, 'HE_Shaman_Q'], [/beschw|ruft|erweck|tote|skelett|geist/i, 'HE_Shaman_E'], [/mana/i, 'HE_StormMage_E'], [/\beis|frost|kalt|langsam/i, 'HE_StormMage_Q'], [/blitz/i, 'HE_StormMage_W'], [/feuer|brenn|flamm/i, 'HE_Shaman_R'], [/springt|sprung/i, 'HE_BladeDancer_Q'], [/linie|riss|erde|stein/i, 'HE_Warlord_R'], [/tempo|schneller/i, 'HE_Captain_W'], [/ruestung|rüstung|weniger schaden/i, 'HE_Captain_E'], [/chance|doppelt/i, 'HE_BladeDancer_E'], [/rundum|umkreis/i, 'HE_Warlord_Q']];
+export function abIcon(data, hero, k) { const r = data?.abilities?.[hero]?.[k], t = `${r?.DisplayDE} ${r?.Effect}`; return img(ICON(hero + '_' + k), '', ICON(LIKE.find(q => q[0].test(t))?.[1] || { Q: 'HE_Captain_Q', W: 'HE_WarPriest_W', E: 'HE_WarPriest_E', R: 'HE_StormMage_R' }[k])); }
+/** Porträts, für die es kein Bild gibt, aus dem 3D-Modell malen */
+export function paintPortraits(view, ids) { for (const id of ids) { const p = new Image(); p.onerror = async () => { try { const c = await view.portrait?.(id, 256); if (!c) return; const u = c.toDataURL('image/jpeg', .9); for (const i of document.querySelectorAll('img')) if (i.dataset.f === '1' && i.dataset.src === PORTRAIT(id)) i.src = u; } catch (e) { console.warn('Porträt', id, e); } }; p.src = PORTRAIT(id); } }
+
+function embers(cv) {                                        // Funken vor dem Titelbild
+  const c = cv.getContext('2d'); let run = true, last = 0; const P = Array.from({ length: 70 }, () => ({ x: Math.random(), y: Math.random(), z: .3 + Math.random(), s: Math.random() * 6 }));
+  const f = t => {
+    if (!run || !cv.isConnected) return; requestAnimationFrame(f); if (t - last < 30) return; const dt = Math.min(.1, (t - last) / 1000); last = t;
+    const W = cv.width = cv.clientWidth, H = cv.height = cv.clientHeight; c.globalCompositeOperation = 'lighter';
+    for (const p of P) {
+      p.y -= dt * .045 * p.z; p.x += dt * (.012 + .012 * Math.sin(t / 900 + p.s)) * p.z; if (p.y < .02) { p.y = 1.02; p.x = Math.random(); }
+      const r = p.z * H / 620, a = Math.min(1, (p.y) * 1.6) * (.45 + .35 * Math.sin(t / 260 + p.s * 5)); if (a <= 0) continue;
+      const g = c.createRadialGradient(p.x * W, p.y * H, 0, p.x * W, p.y * H, r * 5); g.addColorStop(0, `rgba(255,224,150,${a})`); g.addColorStop(.25, `rgba(255,140,40,${a * .5})`); g.addColorStop(1, 'rgba(255,90,10,0)');
+      c.fillStyle = g; c.fillRect(p.x * W - r * 5, p.y * H - r * 5, r * 10, r * 10);
+    }
+  };
+  requestAnimationFrame(f); return () => { run = false; };
+}
+export function titleScreen(app) {
+  const cv = h('canvas'), note = h('small', ''), el = h('div.bild.titel', h('div.kunst'), h('div.schatten'), cv,
+    h('div.marke', h('h1', GAME.name), h('p', GAME.sub)),
+    h('div.titelmenue', button('Schnelles Spiel', () => app.quick(), 'haupt'), note,
+      h('div.reihe', button('Spiel gegen Computer', () => app.show('setup')), button('Online spielen', () => app.show('lobby')), button('Einführung', () => app.tutorial()), button('Einstellungen', () => settingsBox()))),
+    h('div.eck', tip(h('button.quadrat', { type: 'button', 'aria-label': 'Steuerung', onclick: () => keysBox() }, '?'), () => [h('span', 'Steuerung')], 'unten'), fullButton(app.toast)));
+  const q = app.quickOpts(); note.textContent = `${raceInfo(app.data, q.race).name} mit ${heroName(app.data, q.hero)}, ${q.teamSize === 1 ? 'jeder für sich' : q.teamSize + ' Spieler je Team'}, Computer: ${LEVELS[q.difficulty].toLowerCase()}`;
+  const stop = calm() ? null : embers(cv); return { el, dispose: () => stop?.() };
+}
+export function raceArt(r, name) { return h('div.art', { style: { backgroundImage: `url(${ASSET}art/volk_${r}.webp)`, backgroundPosition: ({ Human: '78% 20%', Orc: '26% 20%' })[r] || null } }); }
+export function raceColumns(data, value, onpick) {
+  const el = h('div.voelker', { 'data-n': data.races.length, role: 'radiogroup' });
+  const cols = data.races.map(r => {
+    const t = raceInfo(data, r), b = h('span.knopf', 'Wählen');
+    const c = h('button.volk', { type: 'button', role: 'radio', style: { background: `radial-gradient(70% 60% at 50% 38%, ${t.tint}, #070a11)` }, onclick() { el.value = r; mark(); onpick(r); }, ondblclick() { onpick(r, true); } },
+      raceArt(r), h('div.grund'), h('div.wort', h('h2', t.name), h('p', `${t.passiveName}: ${t.short}`), h('p.leise', t.style), b)); c.b = b;
+    const probe = new Image(); probe.onerror = () => c.insertBefore(img(ICON('emblem_' + r), 'zeichen', [ICON('up_Racial' + r), ICON('up_Racial')]), c.children[2]); probe.src = `${ASSET}art/volk_${r}.webp`;
+    tip(b, () => [h('h4', t.passiveName), h('p', t.passive)]); return c;
+  });
+  const mark = () => cols.forEach((c, i) => { const on = data.races[i] === el.value; c.classList.toggle('an', on); c.setAttribute('aria-checked', on); c.b.classList.toggle('haupt', on); c.b.textContent = on ? 'Gewählt' : 'Wählen'; });
+  el.append(...cols); el.value = value; mark(); return el;
+}
+export function abilityRow(data, hero, k) {
+  const a = ability(data, hero, k, 1); if (!a) return null;
+  return h('div.faeh', h('div.bildchen', abIcon(data, hero, k), h('b', k)), h('h4', a.name, h('small', a.passive ? 'wirkt immer' : `${a.mana} Mana, alle ${a.cooldown} s`)), h('p', a.text));
+}
+export function heroPicker(data, race, value, onpick) {
+  const el = h('div.heldwahl'), cards = h('div.karten', { role: 'radiogroup' }), text = h('div.heldtext.tafel'), list = data.race[race].heroes; el.append(cards, text);
+  const draw = () => {
+    const i = heroInfo(data, el.value), r = i.row; clear(text).append(h('h2', i.name), h('p', i.text), h('div.werte', h('span', 'Leben', h('b', r.Health)), h('span', 'Schaden', h('b', r.Damage)), h('span', 'Mana', h('b', r.Mana)), h('span', 'Reichweite', h('b', r.Range > 4 ? 'fern' : 'nah'))), ...['Q', 'W', 'E', 'R'].map(k => abilityRow(data, el.value, k)).filter(Boolean));
+    [...cards.children].forEach((c, j) => { c.classList.toggle('an', list[j] === el.value); c.setAttribute('aria-checked', list[j] === el.value); });
+  };
+  for (const id of list) { const i = heroInfo(data, id); cards.append(h('button.karte', { type: 'button', role: 'radio', onclick() { el.value = id; draw(); onpick(id); }, ondblclick() { onpick(id, true); } }, h('div.schein', { style: { '--s': raceInfo(data, race).tint } }), img(ASSET + 'art/held_' + id + '.webp', '', [PORTRAIT(id), ICON('up_Hero')]), h('div.unter', h('h3', i.name), h('span', i.role)))); }
+  el.value = list.includes(value) ? value : list[0]; draw(); return el;
+}
+export function setupScreen(app) {
+  const o = app.lastOpts(), data = app.data; let step = 0; if (!data.races.includes(o.race)) o.race = data.races[0]; if (!data.race[o.race].heroes.includes(o.hero)) o.hero = data.race[o.race].heroes[0];
+  const el = h('div.bild.vor'), body = h('div'), NAMES = ['Volk', 'Held', 'Schlacht'], head = h('div.kopfzeile', NAMES.map((n, i) => h('button', { type: 'button', onclick: () => go(i) }, n)));
+  const next = button('Weiter', () => step < 2 ? go(step + 1) : app.start(o), 'haupt'), back = button('Zurück', () => step ? go(step - 1) : app.show('title')), fast = button('Sofort starten', () => app.start(o));
+  el.append(body, head, h('div.fusszeile', back, h('div', { style: { display: 'flex', gap: '2rem' } }, fast, next)));
+  function go(i) {
+    step = i; [...head.children].forEach((b, j) => b.classList.toggle('an', j === i)); clear(body); next.textContent = i === 2 ? 'In die Schlacht' : 'Weiter'; fast.style.display = i === 2 ? 'none' : ''; back.textContent = i ? 'Zurück' : 'Hauptmenü';
+    if (i === 0) body.append(raceColumns(data, o.race, (r, dbl) => { if (r !== o.race) { o.race = r; o.hero = data.race[r].heroes[0]; } if (dbl) go(1); }));
+    if (i === 1) body.append(h('div.helden', { style: { backgroundImage: `url(${ASSET}art/volk_${o.race}.webp)`, backgroundColor: raceInfo(data, o.race).tint } }), heroPicker(data, o.race, o.hero, (id, dbl) => { o.hero = id; if (dbl) go(2); }));
+    if (i === 2) body.append(h('div.helden', { style: { backgroundImage: `url(${ASSET}art/titel.webp)` } }), optionsPanel(data, o));
+    app.sound?.('klick');
+  }
+  go(0); return { el, back: () => (step ? go(step - 1) : app.show('title')), go };
+}
+function optionsPanel(data, o) {
+  const t1 = h('p'), t2 = h('p'), t3 = h('p'), t4 = h('p');
+  const say = () => {
+    t1.textContent = o.teamSize === 1 ? 'Vier Heere, jeder gegen jeden. Übersichtlich.' : `Vier Teams mit je ${o.teamSize} Spielern. ${o.teamSize === 3 ? 'Die ganz große Schlacht.' : 'Ein Verbündeter hilft dir.'}`;
+    t2.textContent = { easy: 'Der Computer baut langsam aus und zieht sich selten zurück.', normal: 'Der Computer spielt ordentlich und greift gemeinsam an.', hard: 'Der Computer nutzt jede Fähigkeit und verschwendet kein Gold.' }[o.difficulty];
+    t3.textContent = o.bridge ? 'Alle 3 Minuten dreht sich die Brücke und verbindet andere Wege.' : 'Die Brücke zeigt immer in die vier Ecken.';
+    t4.textContent = `Dein Heer startet ${['oben links', 'oben rechts', 'unten rechts', 'unten links'][o.team]} und trägt ${TEAM_NAMES[o.team]}.`;
+  }; say();
+  const i = heroInfo(data, o.hero), farben = h('div.farben', TEAM_COLORS.map((c, k) => h('button' + (k === o.team ? '.an' : ''), { type: 'button', style: { background: `linear-gradient(160deg, ${c}, color-mix(in srgb, ${c} 55%, #000))` }, onclick() { o.team = k; [...farben.children].forEach((b, j) => b.classList.toggle('an', j === k)); say(); } }, TEAM_NAMES[k])));
+  return h('div.optionen.tafel', h('div', { style: { gridColumn: '1/-1' } }, h('div.zusammen', img(PORTRAIT(o.hero), '', ICON('up_Hero')), h('div', h('h2', i.name), h('p.leise', `${i.title}, ${raceInfo(data, o.race).name}`)))),
+    h('div', h('div.feld', h('h3', 'Teamgröße'), choice([[1, 'Allein'], [2, 'Zu zweit'], [3, 'Zu dritt']], o.teamSize, v => { o.teamSize = v; say(); }), t1), h('div.feld', h('h3', 'Computergegner'), choice([['easy', 'Leicht'], ['normal', 'Mittel'], ['hard', 'Schwer']], o.difficulty, v => { o.difficulty = v; say(); }), t2)),
+    h('div', h('div.feld', h('h3', 'Drehbrücke'), choice([[true, 'Dreht sich'], [false, 'Bleibt stehen']], o.bridge, v => { o.bridge = v; say(); }), t3), h('div.feld', h('h3', 'Teamfarbe'), farben, t4)));
+}
+export function loadingScreen(app, o) {
+  const f = h('i'), was = h('div.was'), tp = h('span'), mit = h('div.mitlader'), n0 = Math.floor(Math.random() * TIPS.length); let n = n0; tp.textContent = TIPS[n % TIPS.length];
+  const el = h('div.bild.laden', h('div.kunst', { style: { backgroundImage: `url(${ASSET}art/${o?.race ? 'volk_' + o.race : 'titel'}.webp), url(${ASSET}art/titel.webp)` } }), h('div.schatten'), h('div.ladetext', h('h2', 'Die Heere sammeln sich'), h('div.balken', { role: 'progressbar' }, f), was, mit, h('p.rat', h('b', 'Tipp: '), tp)));
+  const iv = setInterval(() => { tp.textContent = TIPS[++n % TIPS.length]; }, 6500);
+  return { el, progress(v, label) { css(f, '--f', Math.max(0, Math.min(1, v)).toFixed(3)); if (label != null) set(was, label); }, others(list) { set(mit, (list || []).map(p => `${p.name} ${p.ready ? 'ist bereit' : Math.round((p.progress || 0) * 100) + ' %'}`).join('     ')); }, dispose: () => clearInterval(iv) };
+}
+/** Tabelle aller Spieler, für Tab-Übersicht und Spielende */
+export function statTable(sim, data, me) {
+  const rows = []; let team = -1;
+  for (const p of (Array.isArray(sim.players) ? sim.players : Object.values(sim.players)).filter(Boolean).sort((a, b) => a.slot - b.slot)) {
+    const b = sim.barracks.find(x => x.slot === p.slot), u = sim.units.get(p.heroId);
+    rows.push(h('tr' + (p.slot === me ? '.ich' : '') + (p.team !== team ? '.neu' : '') + (!b?.alive ? '.weg' : ''), { style: { '--c': TEAM_COLORS[p.team] } }, h('td', p.team !== team ? 'Team ' + TEAM_NAMES[p.team] : ''), h('td', img(PORTRAIT(p.hero), '', ICON('up_Hero')), p.name + (p.slot === me && p.name !== 'Du' ? ' (du)' : '')),
+      h('td', u?.level ?? p.heroLevel ?? '–'), h('td', num(p.kills || 0)), h('td', num(p.heroKills || 0)), h('td', num(p.deaths || 0)), h('td', num(p.goldEarned || 0)), h('td', p.tier ?? 0), h('td', b?.alive ? Math.round(b.hp / b.maxHp * 100) + ' %' : 'gefallen'))); team = p.team;
+  }
+  return h('table', h('thead', h('tr', ['', '', 'Heldenstufe', 'Besiegte Truppen', 'Besiegte Helden', 'Eigene Tode', 'Gold gesamt', 'Kasernenstufe', 'Kaserne'].map(t => h('th', t)))), h('tbody', rows));
+}
+export function historyChart(cv, hist) {
+  const d = Math.min(2, devicePixelRatio || 1), W = cv.width = cv.clientWidth * d, H = cv.height = cv.clientHeight * d, c = cv.getContext('2d'); if (hist.length < 2 || !W) return;
+  const m = Math.max(1, ...hist.flatMap(s => s.v)), T = hist[hist.length - 1].t || 1, fs = parseFloat(getComputedStyle(cv).fontSize) * .85 * d, L = fs * .4; c.font = `${fs}px "Alegreya Sans"`; c.lineJoin = 'round';
+  c.strokeStyle = 'rgba(226,189,107,.18)'; c.lineWidth = d; c.fillStyle = '#a9a595';
+  const step = T > 900 ? 300 : T > 300 ? 120 : 60; for (let t = step; t < T; t += step) { const x = L + t / T * (W - L); c.beginPath(); c.moveTo(x, 0); c.lineTo(x, H - fs * 1.2); c.stroke(); c.textAlign = 'center'; if (x < W - fs * 2) c.fillText(clock(t), x, H - fs * .2); }
+  for (let k = 0; k < 4; k++) { c.strokeStyle = TEAM_COLORS[k]; c.lineWidth = 2.6 * d; c.beginPath(); hist.forEach((s, i) => { const x = L + s.t / T * (W - L), y = (H - fs * 1.4) * (1 - s.v[k] / m) + 2 * d; i ? c.lineTo(x, y) : c.moveTo(x, y); }); c.stroke(); }
+}
+export function endScreen(app, { sim, data, me, hist, title, text, won, again, watch }) {
+  const cv = h('canvas.verlauf'), el = h('div.bild.ende' + (won ? '' : '.verloren'), h('h1', title), h('p', text), h('div.stand.tafel', statTable(sim, data, me), h('p.leise', { style: { marginTop: '1.6rem', fontSize: '1.8rem' } }, `Verdientes Gold der Teams im Verlauf. Dauer: ${clock(sim.time)}`), cv),
+    h('div.knoepfe', button('Hauptmenü', () => app.leave()), watch && button('Weiter zuschauen', watch), again && button('Noch einmal', again, 'haupt')));
+  requestAnimationFrame(() => historyChart(cv, hist)); return { el };
+}
+export function errorScreen(app, title, text) { return { el: h('div.bild.fehler', h('div', h('h2', title), h('p', text), button('Hauptmenü', () => app.leave(), 'haupt'))) }; }

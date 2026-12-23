@@ -1,0 +1,38 @@
+<!doctype html><html lang="de"><meta charset="utf-8"><title>Netztest</title>
+<style>body{font:14px/1.4 system-ui;background:#1c1f22;color:#ddd;margin:16px;display:grid;grid-template-columns:1fr 1fr;gap:16px}button,input,select{font:inherit}pre{background:#121416;padding:8px;white-space:pre-wrap;overflow:auto;max-height:60vh;margin:0}canvas{background:#24301f;width:100%}#warte{color:#ffb84d;font-size:20px;min-height:28px}</style>
+<div><p>Zwei Tabs öffnen: <code>net.html?net=local&amp;lag=120&amp;jitter=40&amp;loss=0.03</code></p>
+<p><input id="name" placeholder="Name" maxlength="16"><button id="neu">Spiel erstellen</button><input id="code" placeholder="Code" size="6"><button id="bei">Beitreten</button><button id="bereit">Bereit</button><button id="team">Team 2</button><button id="los">Start</button><button id="weg">Verlassen</button></p>
+<p><input id="text" placeholder="Nachricht"><button id="senden">Senden</button> <button id="auf">Aufgeben</button></p>
+<pre id="lobby"></pre></div>
+<div><div id="warte"></div><canvas id="c" width="640" height="640"></canvas><pre id="stat"></pre></div>
+<script type="module">
+import { connectNet } from '../js/net/transport.js'; import { Lobby } from '../js/net/lobby.js'; import { versionOf } from '../js/net/util.js';
+import { loadData } from '../js/sim/data.js'; import { createSim } from '../js/sim/sim.js';
+const $ = id => document.getElementById(id), data = await loadData(), catalog = Object.fromEntries(data.raceList.map(r => [r.name, r.heroes]));
+const transport = await connectNet(), T = window.T = { transport, match: null, session: null, sim: null, hashes: {}, lag: [] };
+if (!transport) { $('lobby').textContent = 'Online-Spiel ist hier nicht verfügbar.'; throw 0; }
+const lobby = T.lobby = new Lobby({ transport, version: versionOf(data, 'dev'), catalog });
+const show = s => { $('lobby').textContent = JSON.stringify(s, null, 1); }; lobby.onChange(show); show(lobby.state);
+$('neu').onclick = () => { $('name').value && lobby.setNickname($('name').value); lobby.create({ teamSize: 1, ai: 'normal' }); };
+$('bei').onclick = () => { $('name').value && lobby.setNickname($('name').value); lobby.join($('code').value || lobby.state.games[0]?.code); };
+$('bereit').onclick = () => lobby.setReady(true); $('team').onclick = () => lobby.setTeam(1); $('los').onclick = () => lobby.start(); $('weg').onclick = () => { T.session ? T.session.leave() : lobby.leave(); T.session = null; };
+$('senden').onclick = () => { T.session ? T.session.chat($('text').value) : lobby.sendChat($('text').value); }; $('auf').onclick = () => T.session?.surrender();
+let marker = null;
+lobby.onStart(async m => {
+  T.match = m; for (let i = 1; i <= 4; i++) { lobby.setLoading(i / 4); await new Promise(r => setTimeout(r, 150)); }
+  const sim = T.sim = createSim({ data, seed: m.seed, teamSize: m.teamSize, bridge: m.bridge, players: m.players }), H = sim.hash.bind(sim); sim.hash = () => T.hashes[sim.tickCount] = H();
+  const s = T.session = lobby.createSession(sim); s.onFeedback(f => { marker = { ...f, at: performance.now() }; T.feedback = f; }); s.setReady();
+});
+const g = $('c').getContext('2d'), px = v => (v + 80) * 4, COL = ['#3F7BE0', '#D8383D', '#3FAE5A', '#E3B53A'];
+$('c').oncontextmenu = e => { e.preventDefault(); const r = $('c').getBoundingClientRect(); T.session?.submit({ t: e.shiftKey ? 'amove' : 'move', ids: 'all', x: (e.clientX - r.left) / r.width * 160 - 80, z: (e.clientY - r.top) / r.height * 160 - 80 }); };
+let last = performance.now(), n = 0; T.frames = 0; T.events = 0;
+function frame(now) {
+  requestAnimationFrame(frame); const s = T.session, sim = T.sim; T.frames++; if (!s) { last = now; return; }
+  s.update(now - last); last = now; T.events += s.takeEvents().length; if (n++ % 4) return;
+  g.clearRect(0, 0, 640, 640); for (const b of sim.barracks) { g.fillStyle = b.alive ? COL[b.team] : '#444'; g.fillRect(px(b.x) - 16, px(b.z) - 16, 32, 32); }
+  for (const u of sim.units.values()) { g.fillStyle = COL[u.team]; const r = u.kind === 'hero' ? 6 : 3, x = u.px + (u.x - u.px) * s.alpha, z = u.pz + (u.z - u.pz) * s.alpha; g.beginPath(); g.arc(px(x), px(z), r, 0, 7); g.fill(); }
+  if (marker && marker.x !== undefined && now - marker.at < 600) { g.strokeStyle = '#fff'; g.beginPath(); g.arc(px(marker.x), px(marker.z), 14 - (now - marker.at) / 60, 0, 7); g.stroke(); }
+  if (n % 20 === 1) { const st = s.status; $('warte').textContent = s.ended?.text || st.waitingText + (st.dropIn !== null ? ` Der Computer übernimmt in ${st.dropIn} s.` : ''); $('stat').textContent = JSON.stringify({ schritt: sim.tickCount, delay: s.delay, ...st }, null, 1); }
+}
+requestAnimationFrame(frame);
+</script></html>

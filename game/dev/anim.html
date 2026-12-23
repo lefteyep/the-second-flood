@@ -1,0 +1,11 @@
+<!doctype html><meta charset="utf-8"><title>Test: Bewegungen</title><style>html,body{margin:0;height:100%;background:#000;overflow:hidden}canvas{width:100%;height:100%;display:block}</style><canvas id="c"></canvas>
+<script type="importmap">{"imports":{"three":"../vendor/three.module.js","three/addons/":"../vendor/jsm/"}}</script>
+<script type="module">
+// Bogen: je Zeile eine Einheit, je Spalte ein Zeitpunkt. ?u=HU_Footman,OR_Warrior&d=9&yaw=0.6
+import { createView } from '../js/render/view.js'; import * as THREE from 'three';
+const P = new URLSearchParams(location.search), view = window.view = await createView(document.getElementById('c'), { quality: 'high', standins: true }), names = (P.get('u') || 'HU_Footman').split(',');
+await view.load({ races: ['-'], heroes: [] }); window.step = () => {}; const sim = window.sim = { tickCount: 0, units: new Map(), barracks: [], players: [], bridge: null }; view.setMatch(sim, 0);
+const cols = [['idle', 0], ['walk', 0], ['walk', .25], ['walk', .5], ['walk', .75], ['attack', .15], ['attack', .3], ['attack', .4], ['attack', .6], ['death', .5], ['death', 1], ['cast', .4], ['ult', .4]], solos = [];
+let row = 0; for (const n of names) { const h = (await view.crowd.loadType(n)).height, sx = +(P.get('sx') || Math.max(2.1, h * 1.05)); for (let i = 0; i < cols.length; i++) { const s = await view.crowd.solo(n, i % 4); s.x = (i - 6) * sx; s.z = 50 + row; s.y = 2.5 * 0; s.yaw = +(P.get('yaw') || .5) + (i === 0 ? 0 : 0); s.pose(...cols[i]); s.speed = 0; s.update(0); view.scene.add(s.group); solos.push(s); } row += +(P.get('sz') || h * 1.7); }
+view.crowd.solos = solos; view.cam.min = 4; view.cam.focus(0, 50 + (row - 2) / 2, true); view.cam.height = view.cam.th = +(P.get('d') || 26); window.step = () => view.frame(1, .001, []); step(); window.ready = true;
+</script>

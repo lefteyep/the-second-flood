@@ -1,0 +1,187 @@
+// Licht- und Materialmodell. Beim Import werden einige three-Shaderbausteine EINMAL global ersetzt, damit
+// Welt, Gebäude und Einheiten denselben Schatten, Nebel und dieselbe weiche Lichtkante haben:
+//  - Schatten: glatter 4x4-Filter ohne Rauschen
+//  - Nebel: Entfernung plus Höhennebel in der Schlucht (jedes Material mit fog:true, solange scene.fog gesetzt ist)
+//  - weiches Halblambert-Licht für Materialien, die durch applyLight() gegangen sind
+import * as THREE from 'three';
+import { TEAM_COLORS } from '../shared/map.js';
+
+export const HEIGHT_FOG = { top: -2.5, density: 0.052, max: 0.93, color: [0.150, 0.205, 0.285] };
+const f = n => { const s = String(n); return /[.e]/.test(s) ? s : s + '.0'; };
+const v3 = a => `vec3(${a.map(f).join(',')})`;
+const C = THREE.ShaderChunk;
+function swap(chunk, from, to) {
+  if (!C[chunk].includes(from)) { console.warn('Shaderbaustein geändert: ' + chunk + ' / ' + from.slice(0, 40)); return; }
+  C[chunk] = C[chunk].replace(from, to);
+}
+if (!C.__fw) {
+  C.__fw = '';
+  // --- Schatten: 16 Hardware-Vergleiche im Raster mit Zeltgewicht. Kein Rauschen, kein Flimmern.
+  const a = C.shadowmap_pars_fragment.indexOf('float phi = interleavedGradientNoise( gl_FragCoord.xy ) * PI2;\n\t\t\t\tshadow = (');
+  const b = C.shadowmap_pars_fragment.indexOf(') * 0.2;', a);
+  if (a > 0 && b > 0) {
+    const s = C.shadowmap_pars_fragment;
+    C.shadowmap_pars_fragment = s.slice(0, a) + `
+      shadow = 0.0;
+      for ( int j = 0; j < 4; j ++ ) for ( int i = 0; i < 4; i ++ ) {
+        vec2 o = vec2( float( i ), float( j ) ) - 1.5;
+        float w = ( i == 0 || i == 3 ? 0.17 : 0.33 ) * ( j == 0 || j == 3 ? 0.17 : 0.33 );
+        shadow += w * texture( shadowMap, vec3( shadowCoord.xy + o * radius, shadowCoord.z ) );
+      }
+      vec2 fwEdge = smoothstep( vec2( 0.0 ), vec2( 0.04 ), min( shadowCoord.xy, 1.0 - shadowCoord.xy ) );
+      shadow = mix( 1.0, shadow, fwEdge.x * fwEdge.y );
+    ` + s.slice(b + 8);
+  } else console.warn('Schattenfilter nicht ersetzt');
+  // --- Nebel
+  swap('fog_pars_vertex', 'varying float vFogDepth;', 'varying float vFogDepth;\n\tvarying float vFogY;');
+  swap('fog_vertex', 'vFogDepth = - mvPosition.z;', 'vFogDepth = - mvPosition.z;\n\tvFogY = ( vec4( mvPosition.xyz, 0.0 ) * viewMatrix ).y + cameraPosition.y;');
+  swap('fog_pars_fragment', 'varying float vFogDepth;', 'varying float vFogDepth;\n\tvarying float vFogY;');
+  swap('fog_fragment', 'gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );', `
+    float fwDeep = max( ${f(HEIGHT_FOG.top)} - vFogY, 0.0 );
+    float fwH = ( 1.0 - exp( - fwDeep * ${f(HEIGHT_FOG.density)} ) ) * ${f(HEIGHT_FOG.max)};
+    gl_FragColor.rgb = mix( gl_FragColor.rgb, ${v3(HEIGHT_FOG.color)}, fwH );
+    gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );`);
+  // --- weiche Lichtkante: Streulicht greift um die Form, Glanz bleibt physikalisch
+  swap('lights_physical_pars_fragment', 'reflectedLight.directDiffuse += irradiance * diffuseBRDF * ( 1.0 - F );', `
+    #ifdef FW_WRAP
+      float fwN = saturate( ( dot( geometryNormal, directLight.direction ) + FW_WRAP ) / ( 1.0 + FW_WRAP ) );
+      reflectedLight.directDiffuse += fwN * fwN * ( 1.0 + 0.5 * FW_WRAP ) * directLight.color * diffuseBRDF * ( 1.0 - F );
+    #else
+      reflectedLight.directDiffuse += irradiance * diffuseBRDF * ( 1.0 - F );
+    #endif`);
+}
+
+const lin = hex => new THREE.Color(hex);           // three wandelt sRGB -> linear
+export const TEAM_LINEAR = TEAM_COLORS.map(lin);
+// Stofffarbe: etwas tiefer als die Anzeigefarbe, damit Falten und Licht sichtbar bleiben (nicht "Plastik")
+export const TEAM_CLOTH = TEAM_COLORS.map(h => { const c = lin(h), l = { h: 0, s: 0, l: 0 }; c.getHSL(l, THREE.SRGBColorSpace); return c.setHSL(l.h, l.s * 0.86, l.l * 0.80, THREE.SRGBColorSpace); });
+// Leuchtfarbe für Ringe und Balken
+export const TEAM_GLOW = TEAM_COLORS.map(h => { const c = lin(h), l = { h: 0, s: 0, l: 0 }; c.getHSL(l, THREE.SRGBColorSpace); return c.setHSL(l.h, Math.min(1, l.s * 1.15), Math.min(0.62, l.l * 1.05), THREE.SRGBColorSpace); });
+
+const FRAG_PARS = `
+  varying vec4 vFwTeam;   // rgb Teamfarbe, a Treffer-Aufblitzen
+  varying vec4 vFwMisc;   // x Höhe 0..1, y Tonwert, z Tönungsstärke, w Abdunkeln (Leiche)
+  varying vec3 vFwTint;
+`;
+const TEAM = `
+  #ifdef FW_TEAM
+    float fwMask = diffuseColor.a;
+    diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * vFwTeam.rgb * 1.32, fwMask );
+    diffuseColor.a = 1.0;
+  #endif
+  #ifdef FW_GRADIENT
+    diffuseColor.rgb *= mix( FW_GRADIENT, 1.10, smoothstep( 0.02, 0.78, vFwMisc.x ) );
+  #endif
+  diffuseColor.rgb *= vFwMisc.y;
+`;
+const RIM = `
+  {
+    #ifdef FW_BOOST
+      outgoingLight = ( outgoingLight - totalEmissiveRadiance ) * FW_BOOST + totalEmissiveRadiance;   // Figuren heben sich vom Boden ab
+    #endif
+    vec3 fwWN = transformNormalByInverseViewMatrix( normal, viewMatrix );
+    float fwNV = 1.0 - saturate( dot( normal, geometryViewDir ) );
+    float fwUp = smoothstep( 0.05, 0.75, fwWN.y );
+    #ifdef FW_RIM
+      float fwRim = pow4( fwNV ) * fwUp;
+      vec3 fwRimCol = mix( vec3( 0.72, 0.84, 1.0 ), vFwTeam.rgb * 2.6, 0.55 );
+      outgoingLight += fwRimCol * fwRim * FW_RIM * ( 0.35 + 0.65 * saturate( average( diffuseColor.rgb ) * 3.0 ) );
+    #endif
+    outgoingLight += vFwTint * vFwMisc.z * ( 0.10 + 1.15 * fwNV * fwNV );
+    outgoingLight += vec3( 1.0, 0.88, 0.72 ) * vFwTeam.a * ( 0.05 + 0.55 * fwNV );
+    outgoingLight *= vFwMisc.w;
+  }
+`;
+function patchFragment(s) {
+  s.fragmentShader = s.fragmentShader
+    .replace('#include <common>', '#include <common>\n' + FRAG_PARS)
+    .replace('#include <color_fragment>', '#include <color_fragment>\n' + TEAM)
+    .replace('#include <opaque_fragment>', RIM + '\n#include <opaque_fragment>');
+}
+
+/**
+ * Gibt einem vorhandenen MeshStandardMaterial (Gebäude, Requisiten) dasselbe Lichtverhalten wie den Einheiten.
+ * opts: team 0..3 | null (null = Alphakanal der Farbtextur wird nicht als Teammaske benutzt), wrap, rim, gradient (Helligkeit am Fuß) , height (m, für den Verlauf)
+ * Danach: material.userData.fw.team = <THREE.Color> änderbar.
+ */
+export function applyLight(material, { team = null, wrap = 0.3, rim = 0.28, gradient = 0.72, height = 8 } = {}) {
+  material.defines = { ...material.defines, FW_WRAP: f(wrap) };
+  if (rim) material.defines.FW_RIM = f(rim);
+  if (gradient != null && gradient < 1) material.defines.FW_GRADIENT = f(gradient);
+  if (team != null) { material.defines.FW_TEAM = ''; material.transparent = false; }
+  const u = { uFwTeam: { value: team != null ? TEAM_CLOTH[team].clone() : new THREE.Color(0, 0, 0) }, uFwHeight: { value: height } };
+  material.userData.fw = { set team(c) { u.uFwTeam.value.copy(c); }, get team() { return u.uFwTeam.value; } };
+  material.onBeforeCompile = s => {
+    Object.assign(s.uniforms, u);
+    patchFragment(s);
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + FRAG_PARS + 'uniform vec3 uFwTeam; uniform float uFwHeight;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\n vFwTeam = vec4( uFwTeam, 0.0 ); vFwTint = vec3( 0.0 ); vFwMisc = vec4( saturate( transformed.y / uFwHeight ), 1.0, 0.0, 1.0 );');
+  };
+  material.customProgramCacheKey = () => 'fwLight';
+  material.needsUpdate = true;
+  return material;
+}
+
+// ---- Einheiten: Skinning aus der Bewegungstextur, alles pro Instanz ----
+const CROWD_PARS = `
+  attribute vec4 skinIndex; attribute vec4 skinWeight;
+  attribute vec4 iA;  // x y z Drehung
+  attribute vec4 iB;  // Zeile Clip A, Zeile Clip B, Anteil B, Größe
+  attribute vec4 iC;  // Teamfarbe rgb, Aufblitzen
+  attribute vec4 iD;  // Tönung (24 Bit gepackt), Tönungsstärke, Tonwert, Abdunkeln
+  uniform highp sampler2D uBones; uniform vec2 uBonesInv; uniform float uUnitH;
+  vec3 fwPos; vec3 fwNor;
+  void fwRows( float frame, float w, inout vec4 r0, inout vec4 r1, inout vec4 r2 ) {
+    float y = ( frame + 0.5 ) * uBonesInv.y;
+    for ( int k = 0; k < 4; k ++ ) {
+      float sw = skinWeight[ k ] * w; if ( sw <= 0.0 ) continue;
+      float x = skinIndex[ k ] * 3.0 + 0.5;
+      r0 += sw * textureLod( uBones, vec2( x * uBonesInv.x, y ), 0.0 );
+      r1 += sw * textureLod( uBones, vec2( ( x + 1.0 ) * uBonesInv.x, y ), 0.0 );
+      r2 += sw * textureLod( uBones, vec2( ( x + 2.0 ) * uBonesInv.x, y ), 0.0 );
+    }
+  }
+  void fwSkin( vec3 p, vec3 n ) {
+    vec4 r0 = vec4( 0.0 ), r1 = vec4( 0.0 ), r2 = vec4( 0.0 );
+    fwRows( iB.x, 1.0 - iB.z, r0, r1, r2 );
+    if ( iB.z > 0.0 ) fwRows( iB.y, iB.z, r0, r1, r2 );
+    vec4 q = vec4( p, 1.0 );
+    vec3 a = vec3( dot( r0, q ), dot( r1, q ), dot( r2, q ) );
+    vec3 b = vec3( dot( r0.xyz, n ), dot( r1.xyz, n ), dot( r2.xyz, n ) );
+    float s = sin( iA.w ), c = cos( iA.w );
+    fwPos = vec3( a.x * c + a.z * s, a.y, a.z * c - a.x * s ) * iB.w + iA.xyz;
+    fwNor = vec3( b.x * c + b.z * s, b.y, b.z * c - b.x * s );
+    #ifndef FW_DEPTH
+      vFwTeam = iC;
+      vFwMisc = vec4( saturate( a.y / uUnitH ), iD.z, iD.y, iD.w );
+      vFwTint = vec3( floor( iD.x / 65536.0 ), mod( floor( iD.x / 256.0 ), 256.0 ), mod( iD.x, 256.0 ) ) / 255.0;
+    #endif
+  }
+`;
+export function createUnitMaterial({ map, normalMap, ormMap, emissiveMap, uniforms, roughness = 1, metalness = 1, doubleSided = false, hero = false }) {
+  const m = new THREE.MeshStandardMaterial({ map, normalMap, roughnessMap: ormMap, metalnessMap: ormMap, aoMap: ormMap, roughness, metalness, side: doubleSided ? THREE.DoubleSide : THREE.FrontSide });
+  if (emissiveMap) { m.emissiveMap = emissiveMap; m.emissive.set(0xffffff); m.emissiveIntensity = 2.4; }
+  m.envMapIntensity = 1.15;
+  m.defines = { ...m.defines, FW_TEAM: '', FW_WRAP: '0.34', FW_RIM: hero ? '0.80' : '0.72', FW_BOOST: hero ? '1.42' : '1.36', FW_GRADIENT: hero ? '0.60' : '0.52' };
+  m.onBeforeCompile = s => {
+    Object.assign(s.uniforms, uniforms); patchFragment(s);
+    s.vertexShader = s.vertexShader
+      .replace('#include <common>', '#include <common>\n' + FRAG_PARS + CROWD_PARS)
+      .replace('#include <uv_vertex>', '#include <uv_vertex>\n fwSkin( position, normal );')
+      .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = fwNor;')
+      .replace('#include <begin_vertex>', 'vec3 transformed = fwPos;');
+  };
+  m.customProgramCacheKey = () => 'fwUnit';
+  return m;
+}
+export function createUnitDepthMaterial(uniforms) {
+  const m = new THREE.MeshDepthMaterial();
+  m.defines = { FW_DEPTH: '' };
+  m.onBeforeCompile = s => {
+    Object.assign(s.uniforms, uniforms);
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + CROWD_PARS)
+      .replace('#include <uv_vertex>', 'fwSkin( position, vec3( 0.0, 1.0, 0.0 ) );').replace('#include <begin_vertex>', 'vec3 transformed = fwPos;');
+  };
+  m.customProgramCacheKey = () => 'fwUnitDepth';
+  return m;
+}

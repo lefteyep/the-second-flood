@@ -1,0 +1,18 @@
+<!doctype html><html lang="de"><meta charset="utf-8"><title>Kasernen Prüfseite</title>
+<style>body{margin:0;background:#222;overflow:hidden}canvas{display:block;width:100vw;height:100vh}</style><canvas id="c"></canvas>
+<script type="importmap">{"imports":{"three":"../vendor/three.module.js","three/addons/":"../vendor/jsm/"}}</script>
+<script type="module">
+// Prüfseite: ?race=Human,Orc&view=spiel|nah|stufen  – window.shot(opts) zeichnet genau ein Bild
+import * as THREE from 'three'; import { createLighting } from '../js/render/lighting.js'; import { createPost } from '../js/render/post.js'; import { createBuildings } from '../js/render/buildings.js'; import { heightAt } from '../js/shared/map.js';
+const cv = document.getElementById('c'), renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: false, depth: false }); renderer.toneMapping = THREE.NoToneMapping; renderer.info.autoReset = false;
+const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(38, innerWidth / innerHeight, 1, 260), light = createLighting({ renderer, scene, quality: 'high' }), post = createPost(renderer, { quality: 'high' });
+renderer.setSize(innerWidth, innerHeight, false); post.resize?.(innerWidth, innerHeight); post.setSize?.(innerWidth, innerHeight);
+const g = new THREE.PlaneGeometry(200, 200, 100, 100).rotateX(-Math.PI / 2), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, heightAt(p.getX(i), p.getZ(i))); g.computeVertexNormals(); const ground = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0x5b5a42, roughness: 1 })); ground.receiveShadow = true; scene.add(ground);
+const man = new THREE.Mesh(new THREE.CapsuleGeometry(.4, 1.1, 4, 8).translate(0, .95, 0), new THREE.MeshStandardMaterial({ color: 0x8899aa })); man.castShadow = true;
+const b = createBuildings({ scene, quality: 'high', renderer, camera: cam }); await b.load(['Human', 'Orc', 'Untot'], f => { window.progress = f; });
+let time = 1; const sim = { barracks: [] }; window.sim = sim; window.b = b; window.THREE = THREE; window.renderer = renderer;
+window.set = list => { sim.barracks = list.map((o, i) => ({ id: i + 1, slot: i, team: 0, race: 'Human', x: 0, z: 0, hp: 100, maxHp: 100, tier: 0, alive: true, invulnerable: false, yaw: o.x || o.z ? (Math.abs(o.z || 0) < 40 ? 0 : undefined) : 0, ...o })); b.setMatch(sim); for (const o of sim.barracks) { const m = man.clone(); m.position.set(o.x + 2.2, heightAt(o.x, o.z), o.z + 7); scene.add(m); } };
+window.shot = ({ x = 0, z = 0, d = 35, pitch = 56, y = 1.5, yaw = 0, dt = 0, steps = 1 } = {}) => { for (let i = 0; i < steps; i++) { time += dt; const a = pitch * Math.PI / 180, gy = heightAt(x, z), h = Math.cos(a) * d, w = yaw * Math.PI / 180; cam.position.set(x + Math.sin(w) * h, gy + y + Math.sin(a) * d, z + Math.cos(w) * h); cam.lookAt(x, gy + y, z); cam.updateMatrixWorld(true); b.update(sim, time, dt || .001); }
+  light.fit(cam); renderer.info.reset(); post.render(scene, cam); return { calls: renderer.info.render.calls, tris: renderer.info.render.triangles }; };
+window.ready = true;
+</script></html>

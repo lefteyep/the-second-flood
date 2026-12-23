@@ -1,0 +1,144 @@
+// Computergegner und automatischer Vormarsch. Drei Ebenen: Team (Ziel wählen), Held (steuern), Kasse (ausgeben).
+// Kein Schummeln: gleiche Einkommen, gleiche Sicht wie ein Mensch (es gibt keinen Nebel).
+import { MAP, CORNERS, barracksPos } from '../shared/map.js';
+import { abilitySpec } from './abilities.js';
+import { merge } from './data.js';
+import { sin, cos } from './detmath.js';
+
+export const AI_DEFAULTS = {
+  levels: {
+    easy: { react: 1.4, low: 0.12, back: 0.55, cast: 0.18, cluster: 2, lastHit: 0, hunt: 0.15, kite: false, buyDelay: 55, waste: 0.45, army: 1.7, defend: 0.5, outnumbered: 9, spareHumans: 2.5 },
+    normal: { react: 0.6, low: 0.2, back: 0.7, cast: 0.55, cluster: 3, lastHit: 0.35, hunt: 0.4, kite: false, buyDelay: 14, waste: 0.25, army: 1.1, defend: 1, outnumbered: 2.4 },
+    hard: { team: false, smart: false, personas: ['balanced', 'tech', 'balanced', 'hero'], react: 0.2, low: 0.31, back: 0.8, cast: 1, cluster: 3, lastHit: 1, hunt: 0.6, kite: true, thrift: 0, buyDelay: 0.5, waste: 0, army: 1.4, defend: 1, outnumbered: 2.2 },
+  },
+  // Anteil der Ausgaben je Bereich
+  personas: {
+    tech: { Tier: 0.70, Weapon: 0.10, Armor: 0.06, Racial: 0.06, HeroItem: 0.08 },
+    weapons: { Tier: 0.36, Weapon: 0.32, Armor: 0.18, Racial: 0.10, HeroItem: 0.04 },
+    hero: { Tier: 0.36, Weapon: 0.13, Armor: 0.06, Racial: 0.05, HeroItem: 0.40 },
+    siege: { Tier: 0.76, Weapon: 0.14, Armor: 0.06, Racial: 0.04, HeroItem: 0 },
+    balanced: { Tier: 0.45, Weapon: 0.17, Armor: 0.13, Racial: 0.10, HeroItem: 0.15 },
+  },
+};
+const ITEMS = ['Tier', 'Weapon', 'Armor', 'Racial', 'HeroItem'], KEYS = ['R', 'Q', 'W'];
+const worth = u => u.kind === 'hero' ? (4 + 0.5 * u.level) * (0.3 + 0.7 * u.hp / u.maxHp) : u.kind === 'summon' ? 0.7 : (u.def.Bounty / 35) * (0.4 + 0.6 * u.hp / u.maxHp);
+
+export function createBrain(sim) {
+  const D = merge(merge(AI_DEFAULTS, sim.data.ai || {}), sim.data.tuning.ai || {}), names = Object.keys(D.personas), T = sim.T, M = sim.M;
+  const withHuman = t => sim.players.some(p => p && p.team === t && !p.ai); // Verbündete eines Menschen spielen mindestens normal
+  const lvl = p => D.levels[p.ai === 'easy' && withHuman(p.team) ? 'normal' : p.ai] || D.levels.normal;
+  const teams = [0, 1, 2, 3].map(t => ({ t, mode: 'center', foe: -1, tb: null, since: 0, think: 0.5 + t * 0.4, group: 0, startPow: 0, power: 0, front: { x: CORNERS[t][0] * 40, z: CORNERS[t][1] * 40 }, n: 0, threat: null }));
+  for (const p of sim.players) if (p) { const own = lvl(p).personas ?? names; p.persona = D.personas[p.persona] ? p.persona : own[Math.floor(sim.rng.next() * own.length)]; p.brain = { think: sim.rng.next(), retreat: false, buyAt: 3 + sim.rng.next() * 3 }; }
+  const home = t => ({ x: CORNERS[t][0] * 56, z: CORNERS[t][1] * 56 });
+
+  function teamThink(S) {
+    const t = S.t, now = sim.time; S.think = now + 1.4 + sim.rng.next() * 0.8; if (sim.teamOut[t]) return;
+    const pw = [0, 0, 0, 0]; let near = []; for (const u of sim.list) if (!u.dead && u.kind !== 'summon') { const w = worth(u) * (1 + 0.1 * sim.players[u.slot].weapon); pw[u.team] += w; }
+    S.power = pw[t]; const bs = sim.barracks.filter(b => b.alive && b.team === t); let threat = null, tw = 0;
+    for (const b of bs) { let w = 0; for (const u of sim.query(b.x, b.z, T.homeRadius)) if (u.team !== t) w += worth(u); if (w > tw) { tw = w; threat = b; } }
+    let L = 0, nL = 0; for (const p of sim.players) if (p && p.team === t) { L += lvl(p).army; nL++; } const army = L / nL, spare = Math.min(...sim.players.filter(p => p && p.team === t).map(p => p.ai ? lvl(p).spareHumans || 0 : 0)), smart = sim.players.some(p => p && p.team === t && lvl(p).smart), def = Math.max(...sim.players.filter(p => p && p.team === t).map(p => lvl(p).defend));
+    S.threat = threat && tw > 2.5 / def && !(now < M.barracksInvulnerableUntil - 40 && tw < 6) ? threat : null;
+    // Gegner wählen: schwach, nah, angeschlagen; der Führende wird etwas eher angegriffen
+    const wa = sim.worth ?? [1, 1, 1, 1]; let sum = 0, n = 0; for (let j = 0; j < 4; j++) if (!sim.teamOut[j]) { sum += wa[j]; n++; }
+    let foe = -1, bv = -1e9; for (let j = 0; j < 4; j++) if (j !== t && !sim.teamOut[j]) { let bh = 0; for (const b of sim.barracks) if (b.team === j && b.alive) bh += b.hp / 9000; let loc = 0; if (smart) for (const b of sim.barracks) if (b.team === j && b.alive) loc = Math.max(loc, homeStrength(j, b)); const v = (smart ? -(loc * 1.6 + pw[j] * 0.4) : -pw[j]) / Math.max(4, pw[t]) * 3 - bh * (smart ? 1.6 : 1.2) + T.leaderHate * (wa[j] * n / Math.max(1, sum) - 1) + sim.rng.next() * 2 + (j === S.foe ? 1.6 : 0) - ((j - t + 4) % 4 === 2 ? 0.5 : 0) - (spare && sim.players.some(p => p && p.team === j && !p.ai) ? spare : 0); if (v > bv) { bv = v; foe = j; } }
+    const open = now > M.barracksInvulnerableUntil + T.pushStart, ratio = foe >= 0 ? pw[t] / Math.max(1, smart ? pw[foe] * 0.45 + 0.55 * Math.min(pw[foe], homeStrength(foe, sim.barracks.find(b => b.team === foe && b.alive)) * 1.6) : pw[foe]) : 1; S.foe = foe;
+    if (S.mode === 'attack') {
+      let mine = 0; for (const u of sim.list) if (!u.dead && u.team === t && u.group === S.group) mine += worth(u);
+      if (!S.tb?.alive || sim.teamOut[S.tb.team]) pick(S, foe); else if (now - S.since > 12 && (mine < 3 || (mine < S.startPow * 0.4 && mine < T.abort * strength(t, S.tb.x, S.tb.z, 34)))) { S.mode = 'center'; S.since = now; }
+    } else if (open && foe >= 0) {
+      const wait = now - S.since; const need = T.attackBase * army - Math.min(0.5, wait * 0.006); const ready = sim.list.filter(u => !u.dead && u.team === t && u.kind === 'soldier' && Math.abs(u.x) + Math.abs(u.z) < 60).length >= (sim.finalPhase ? 5 : 7) + 3 * bs.length;
+      if (ready && (ratio > need || (sim.finalPhase && !sim.burning) || (sim.burning && sim.center.team === t)) && !S.threat) { pick(S, foe); S.mode = 'attack'; S.since = now; S.group = now; S.startPow = 0; for (const u of sim.list) if (!u.dead && u.team === t && u.kind === 'soldier' && Math.abs(u.x) + Math.abs(u.z) < 95) { u.group = S.group; S.startPow += worth(u); } }
+    }
+    // Nachzügler sammeln sich in der Mitte und stoßen als Gruppe nach
+    if (S.mode === 'attack') { const w = sim.list.filter(u => !u.dead && u.team === t && u.kind === 'soldier' && u.group !== S.group && u.x * u.x + u.z * u.z < 20 * 20); if (w.length >= (sim.finalPhase ? 3 : 5) + 2 * bs.length) for (const u of w) { u.group = S.group; S.startPow += worth(u) * 0.3; } }
+    // Schwerpunkt der vordersten Truppen, daran orientieren sich die Helden
+    const g = goalOf(S), l = sim.list.filter(u => !u.dead && u.team === t && u.kind === 'soldier').map(u => ({ u, d: (u.x - g.x) * (u.x - g.x) + (u.z - g.z) * (u.z - g.z) })).sort((a, b) => a.d - b.d || a.u.id - b.u.id); S.n = l.length;
+    if (l.length) { const k = Math.max(1, Math.ceil(l.length * 0.45)); let x = 0, z = 0; for (let i = 0; i < k; i++) { x += l[i].u.x; z += l[i].u.z; } S.front.x = x / k; S.front.z = z / k; S.frontN = k; } else { const h = home(t); S.front.x = h.x; S.front.z = h.z; S.frontN = 0; }
+  }
+  function homeStrength(j, b) { let w = 0; for (const u of sim.query(b.x, b.z, 38)) if (u.team === j) w += worth(u); return w; }
+  function strength(t, x, z, r) { let w = 0; for (const u of sim.query(x, z, r)) if (u.team !== t) w += worth(u); return w; }
+  function pick(S, foe) { let b = null, bd = 1e9; for (const q of sim.barracks) if (q.alive && q.team === foe) { const d = Math.abs(q.x - S.front.x) + Math.abs(q.z - S.front.z) + q.hp * 0.004; if (d < bd) { bd = d; b = q; } } S.tb = b; if (!b) S.mode = 'center'; }
+  function goalOf(S) { if (S.mode === 'attack' && S.tb) return S.tb; return { x: CORNERS[S.t][0] * 4, z: CORNERS[S.t][1] * 4 }; }
+
+  // Vormarsch eines Soldaten ohne Befehl
+  function focus(u) { const S = teams[u.team]; if (S.mode !== 'attack' || !S.tb || u.group !== S.group) return T.aggro; const dx = u.x - S.tb.x, dz = u.z - S.tb.z; return dx * dx + dz * dz < 26 * 26 ? T.assaultAggro : T.marchAggro; } // Sturmgruppen lassen sich weniger ablenken
+  function push(u) {
+    const S = teams[u.team]; let gx, gz, stop = 1.2; const h = (u.id * 0.6180339887498949) % 1;
+    if (S.threat && u.group !== S.group && (u.x - S.threat.x) * (u.x - S.threat.x) + (u.z - S.threat.z) * (u.z - S.threat.z) < 75 * 75) { const c = CORNERS[u.team]; gx = S.threat.x - c[0] * (7 + 3 * h); gz = S.threat.z - c[1] * (7 + 3 * h); gx += u.lane * 5 * c[1]; gz -= u.lane * 5 * c[0]; stop = 2; }
+    else if (S.mode === 'attack' && S.tb && u.group === S.group) {
+      const dx = u.x - S.tb.x, dz = u.z - S.tb.z, d = Math.sqrt(dx * dx + dz * dz); gx = S.tb.x; gz = S.tb.z;
+      if (d < 14 && S.tb.alive && !S.tb.invulnerable) { u.target = S.tb.id; sim.approach(u, S.tb); u.state = 'move'; return; } if (S.tb.invulnerable) { gx -= CORNERS[S.tb.team][0] * 20; gz -= CORNERS[S.tb.team][1] * 20; stop = 4; }
+    } else { const c = CORNERS[u.team], r = 5.6 + 5.4 * h, a = u.lane * 1.15, q = Math.sqrt(0.5), x = c[0] * q, z = c[1] * q, k = cos(a), s = sin(a); gx = (x * k - z * s) * r; gz = (x * s + z * k) * r; stop = 1; } // Sammelbogen auf der eigenen Seite der Mitte
+    const there = sim.go(u, gx, gz, u.rest ? stop + 1.5 : stop); if (there || (u.stuck > 1 && u.near < 16)) { u.want = false; u.rest = true; u.state = 'idle'; } else { u.rest = false; u.state = 'move'; }
+  }
+
+  function spend(p) {
+    const A = lvl(p), now = sim.time, B = p.brain; if (now < B.buyAt) return; B.buyAt = now + 1 + sim.rng.next();
+    if (!p.heroBought && p.costs.Hero != null) { if (p.gold >= p.costs.Hero) sim.buy(p, 'Hero'); return; }
+    const W = D.personas[p.persona], sp = p.spent; let best = null, bv = 1e9; for (const i of ITEMS) { if (p.costs[i] == null || !(W[i] > 0)) continue; const v = (sp[i] + p.costs[i] * 0.5) / W[i]; if (v < bv) { bv = v; best = i; } }
+    if (!best) for (const i of ITEMS) if (p.costs[i] != null && (!best || p.costs[i] < p.costs[best])) best = i;
+    // Rückkauf, wenn die eigene Kaserne in Gefahr ist
+    if (A.lastHit && p.costs.Hero != null && p.heroRespawnAt - now > 9 && teams[p.team].threat && p.gold > p.costs.Hero * 1.5) { sim.buy(p, 'Hero'); return; }
+    if (!best) return; if (B.wasteItem !== undefined) best = p.costs[B.wasteItem] != null ? B.wasteItem : best; if (p.gold < p.costs[best]) return;
+    if (!B.wait) { B.wait = true; B.buyAt = now + A.buyDelay * (0.5 + sim.rng.next()); return; } B.wait = false; sim.buy(p, best); B.wasteItem = sim.rng.next() < A.waste ? ITEMS[Math.floor(sim.rng.next() * 5)] : undefined;
+  }
+
+  const setOrder = (h, k, x, z, target = 0) => { const o = h.order; if (o && o.k === k && o.target === target && (target || (o.x - x) * (o.x - x) + (o.z - z) * (o.z - z) < 2.2)) return; if (o?.k === 'cast' && k !== 'move') return; h.order = { k, x, z, sx: x, sz: z, target }; h.idleT = 0; h.stuck = 0; if (target) { h.target = target; h.slotDir = -1; } else if (k === 'move') { h.target = 0; if (h.swing >= 0 && sim.time - h.swingT < h.attackHit) h.swing = -1; } };
+  function bestCluster(h, E, R, reach) { // bester Mittelpunkt für einen Kreis
+    let b = null, bs = 0; for (const c of E) { const d = Math.sqrt((c.x - h.x) * (c.x - h.x) + (c.z - h.z) * (c.z - h.z)); if (d > reach) continue; let s = 0; for (const u of E) if ((u.x - c.x) * (u.x - c.x) + (u.z - c.z) * (u.z - c.z) < R * R * 0.8) s += u.kind === 'hero' ? 2.6 : u.def.Bounty / 40; if (s > bs) { bs = s; b = c; } } return b && { x: b.x, z: b.z, id: b.id, s: bs };
+  }
+  function cast(h, p, A, E, F, ePow) {
+    for (const k of KEYS) {
+      if (sim.canCast(h, k)) continue; const r = sim.data.abilities[h.type][k], s = abilitySpec(sim.data, h.type, k), R = +r.Radius || 3, rg = +r.Range; let c = null;
+      if (sim.rng.next() > A.cast) continue;
+      const self = s.aim === 'self', dir = s.aim === 'dir';
+      if (s.ai === 'aoe' || s.ai === 'ult') { const need = A.cluster + (s.ai === 'ult' ? 2.2 : -0.4) + (A.thrift && h.mana < h.maxMana * 0.6 ? A.thrift : 0) + (A.thrift && s.ai !== 'ult' && !h.cd.R && h.abilityLevel.R && h.mana - r.Mana < (h.manaCost.R || 0) ? 1.5 : 0); if (self) { let q = 0; for (const u of E) if ((u.x - h.x) * (u.x - h.x) + (u.z - h.z) * (u.z - h.z) < R * R) q += u.kind === 'hero' ? 2.6 : u.def.Bounty / 40; if (q >= need) c = { x: h.x, z: h.z }; } else { c = bestCluster(h, E, dir ? Math.max(3, R) : R, (dir && s.ai === 'aoe' ? Math.max(R, rg) : rg) * (dir ? 0.95 : 1)); if (c && c.s < need) c = null; } }
+      else if (s.ai === 'nuke') { let b = null, bs = 0; for (const u of E) { const d = Math.sqrt((u.x - h.x) * (u.x - h.x) + (u.z - h.z) * (u.z - h.z)); if (d > rg) continue; const q = (u.kind === 'hero' ? 3 : u.kind === 'summon' ? 2 : 1); if (q > bs) { bs = q; b = u; } } if (b && (bs >= 2 || E.length >= 3) && !(A.thrift && bs < 3 && h.mana < h.maxMana * 0.6)) c = { x: b.x, z: b.z, id: b.id }; }
+      else if (s.ai === 'gap') { let b = null, bs = 0; for (const u of E) { const d = Math.sqrt((u.x - h.x) * (u.x - h.x) + (u.z - h.z) * (u.z - h.z)); if (d > rg) continue; const q = u.kind === 'hero' ? 2 + 3 * (1 - u.hp / u.maxHp) : u.hp < sim.amount(h, k) ? 1.2 : 0; if (q > bs) { bs = q; b = u; } } if (b && bs > 1 && ePow < 14) c = { x: b.x, z: b.z, id: b.id }; }
+      else if (s.ai === 'heal' || s.ai === 'save') { let b = null, bs = 0; const L = s.aim === 'self' ? [h] : F; for (const u of L) { if ((u.x - h.x) * (u.x - h.x) + (u.z - h.z) * (u.z - h.z) > (rg + 2) * (rg + 2)) continue; let q = 0; for (const v of F) if ((u.x - v.x) * (u.x - v.x) + (u.z - v.z) * (u.z - v.z) < R * R) q += Math.min(s.ai === 'save' ? 300 : sim.amount(h, k), v.maxHp - v.hp) * (v.kind === 'hero' ? 1.5 : 1); if (q > bs) { bs = q; b = u; } } if (b && bs > (s.ai === 'save' ? 1500 : sim.amount(h, k) * 2.5) && (s.ai !== 'save' || E.length > 4)) c = { x: b.x, z: b.z }; }
+      else if (s.ai === 'guard') { let q = 0; for (const u of E) if (u.target === h.id) q += u.melee ? 1 : 0; if (q >= 3) c = { x: h.x, z: h.z }; }
+      else if (s.ai === 'snipe') { let b = null, bs = 0; for (const u of E) if (u.kind === 'hero' && !u.clone) { const x = u.x - h.x, z = u.z - h.z, d = Math.sqrt(x * x + z * z) || 1; if (d > rg * 0.95 || d < 3) continue; let clear = true; if (s.fx[0].hook) for (const v of E) if (v !== u) { const a = ((v.x - h.x) * x + (v.z - h.z) * z) / d, w = Math.abs(-(v.x - h.x) * z + (v.z - h.z) * x) / d; if (a > 0 && a < d && w < R + v.radius) { clear = false; break; } } const q = 1 + (1 - u.hp / u.maxHp); if (clear && q > bs) { bs = q; b = u; } } if (b) c = { x: b.x + (b.x - b.px) * 6, z: b.z + (b.z - b.pz) * 6 }; }
+      else if (s.ai === 'mark') { let b = null, bs = 0; for (const u of E) if (u.kind === 'hero' && !u.clone && (u.x - h.x) * (u.x - h.x) + (u.z - h.z) * (u.z - h.z) <= rg * rg) { const q = 1.3 - u.hp / u.maxHp; if (q > bs) { bs = q; b = u; } } if (b && (bs > (k === 'R' ? 0.55 : 0.35)) && F.length >= 2) c = { x: b.x, z: b.z, id: b.id }; }
+      else if (s.ai === 'rescue') { let b = null, bs = 0; for (const u of F) if (!u.fixed && (u.x - h.x) * (u.x - h.x) + (u.z - h.z) * (u.z - h.z) <= rg * rg) { const q = (u.kind === 'hero' ? 3 : u.def.Bounty / 60) * (1 - u.hp / u.maxHp); if (q > bs) { bs = q; b = u; } } if (b && bs > (h.mana > h.maxMana * 0.75 ? 0.8 : 1.7)) c = { x: b.x, z: b.z, id: b.id }; }
+      else if (s.ai === 'buff') { if (F.length >= 5 && E.length >= 4) { let x = 0, z = 0; for (const u of F) { x += u.x; z += u.z; } c = { x: x / F.length, z: z / F.length }; const d = Math.sqrt((c.x - h.x) * (c.x - h.x) + (c.z - h.z) * (c.z - h.z)); if (rg && d > rg) { c.x = h.x + (c.x - h.x) / d * rg; c.z = h.z + (c.z - h.z) / d * rg; } } }
+      else if (s.ai === 'summon') { if (E.length >= 3) { const q = bestCluster(h, E, 5, 14); if (q) { const d = Math.sqrt((q.x - h.x) * (q.x - h.x) + (q.z - h.z) * (q.z - h.z)) || 1, l = Math.min(rg, Math.max(0, d - 4)); c = { x: h.x + (q.x - h.x) / d * l, z: h.z + (q.z - h.z) / d * l }; } } }
+      if (c) { const o = h.order; if (sim.tryCast(h, k, c.x, c.z, c.id)) { if (h.order?.k === 'cast') h.back = o?.k === 'cast' ? null : o; return true; } }
+    }
+    return false;
+  }
+  function hero(p) {
+    const A = lvl(p), h = sim.units.get(p.heroId), B = p.brain, S = teams[p.team]; B.think = sim.time + A.react * (0.7 + 0.6 * sim.rng.next()); if (!h || h.casting || h.dash) return; h.ai = true;
+    const Q = sim.query(h.x, h.z, 14), E = [], F = []; let ePow = 0, aPow = 0; for (const u of Q) if (u.team === p.team) { F.push(u); aPow += worth(u); } else if (!u.m.invul && !sim.hidden(u)) { E.push(u); ePow += worth(u); }
+    const hp = h.hp / h.maxHp, own = sim.bById.get(p.barracksId), base = own.alive ? own : sim.barracks.find(b => b.team === p.team && b.alive); let tower = null; for (const b of sim.barracks) if (b.alive && b.team !== p.team && (b.x - h.x) * (b.x - h.x) + (b.z - h.z) * (b.z - h.z) < 16.5 * 16.5) tower = b;
+    if (!base) return; const c = CORNERS[p.team], hx = base.x - c[0] * 7, hz = base.z - c[1] * 7;
+    if (B.retreat) { if (hp > A.back || (hp > 0.5 && ePow < 1 && h.kind && sim.time - h.fightT > 12)) B.retreat = false; }
+    else if ((hp < A.low && (ePow > 0.5 || hp < A.low * 0.7)) || (ePow > aPow * A.outnumbered && ePow > 6 && hp < 0.75) || (tower && hp < A.low + 0.15)) B.retreat = true;
+    if (B.retreat) { const near = E.find(u => u.kind === 'hero' && u.hp / u.maxHp < 0.15 && (u.x - h.x) * (u.x - h.x) + (u.z - h.z) * (u.z - h.z) < 9); if (!near) { if (hp < 0.5 && E.length >= 3 && A.cast > 0.7) { for (const k of ['R', 'Q', 'W']) if (!sim.canCast(h, k)) { const s = abilitySpec(sim.data, h.type, k); if (s.ai === 'escape') { let x = 0, z = 0; for (const u of E) { x += u.x - h.x; z += u.z - h.z; } if (sim.tryCast(h, k, h.x + x, h.z + z)) return; } if ((s.ai === 'heal' || s.ai === 'save' || s.ai === 'rescue' || (s.aim === 'self' && s.ai !== 'buff')) && sim.tryCast(h, k, h.x, h.z)) return; } } return setOrder(h, 'move', hx, hz); } }
+    if (E.length && cast(h, p, A, E, F, ePow)) return;
+    if (!E.length) { const r = sim.data.abilities[h.type]; for (const k of ['Q', 'W']) if (r[k] && !sim.canCast(h, k) && abilitySpec(sim.data, h.type, k).ai === 'heal') { let miss = 0; for (const v of F) miss += v.maxHp - v.hp; if (miss > 900 && h.mana > h.maxMana * 0.6) { sim.tryCast(h, k, h.x, h.z); return; } } }
+    const reach = h.range + 0.9, ranged = !h.melee; let tgt = null, bs = 1e9;
+    for (const u of E) { const d = Math.sqrt((u.x - h.x) * (u.x - h.x) + (u.z - h.z) * (u.z - h.z)); let s = d - reach; if (s < 0) s = 0; const est = h.dmgBase * h.m.dmg * 0.8; if (u.kind === 'hero') { const q = u.hp / u.maxHp; s += q < A.hunt ? -6 : 0.3; if (d > 11 && q > 0.25) s += 6; } else if (u.hp < est && sim.rng.next() < A.lastHit) s -= 3.5; else s += u.hp / 900; if (u.id === h.target) s -= 0.6; if (A.team && u.id === S.prey) s -= 3.5; if (u.fixed) s += 1; if (d > 9 && !(u.kind === 'hero')) s += 3; if (s < bs) { bs = s; tgt = u; } }
+    // Schwer: Helden jagen gemeinsam, nahe Schützen und Nahkämpfer helfen mit
+    if (A.team) {
+      let q = null, bs2 = 1e9; for (const u of E) if (u.kind === 'hero') { let n = 0; for (const v of F) if (v.kind === 'hero') n++; const w = u.hp / Math.max(1, n); if (w < bs2) { bs2 = w; q = u; } } const old = S.prey && sim.units.get(S.prey); if (q && (!old || old.hp > q.hp || S.preyT < sim.time)) { S.prey = q.id; S.preyT = sim.time + 2; }
+      if (q && q.hp < q.maxHp * 0.6 && !(B.callT > sim.time)) { B.callT = sim.time + 2.5; let n = 0; for (const u of F) if (n < 7 && u.kind === 'soldier' && u.slot === p.slot && !u.order && !u.siege && (u.x - q.x) * (u.x - q.x) + (u.z - q.z) * (u.z - q.z) < 81) { u.order = { k: 'attack', target: q.id, x: q.x, z: q.z, until: sim.time + 3 }; u.target = q.id; u.slotDir = -1; n++; } }
+    }
+    const solo = F.length < 3; if (tower && !tower.invulnerable && F.filter(u => u.kind === 'soldier').length < 3 && tower.hp > 700) { const d = Math.sqrt((h.x - tower.x) * (h.x - tower.x) + (h.z - tower.z) * (h.z - tower.z)) || 1; return setOrder(h, 'move', tower.x + (h.x - tower.x) / d * 20, tower.z + (h.z - tower.z) / d * 20); }
+    if (tgt && !(solo && ePow > 5 + h.level * 0.7 && A.outnumbered < 5)) {
+      if (ranged && A.kite && h.acd > 0.45) { let t = null, bd = 3.6 * 3.6; for (const u of E) if (u.melee && !u.fixed) { const d = (u.x - h.x) * (u.x - h.x) + (u.z - h.z) * (u.z - h.z); if (d < bd) { bd = d; t = u; } } if (t && h.swing < 0) { const x = h.x - t.x, z = h.z - t.z, l = Math.sqrt(x * x + z * z) || 1; return setOrder(h, 'move', h.x + (x / l + c[0] * 0.4) * 2.4, h.z + (z / l + c[1] * 0.4) * 2.4); } }
+      return setOrder(h, 'attack', tgt.x, tgt.z, tgt.id);
+    }
+    if (S.threat && (S.threat.x - h.x) * (S.threat.x - h.x) + (S.threat.z - h.z) * (S.threat.z - h.z) < 80 * 80 && A.defend > 0.6) { if (Math.abs(S.threat.x - c[0] * 6 - h.x) + Math.abs(S.threat.z - c[1] * 6 - h.z) > 6) setOrder(h, 'amove', S.threat.x - c[0] * 6, S.threat.z - c[1] * 6); return; }
+    if (S.mode === 'attack' && S.tb && tower === S.tb && !tower.invulnerable && !tgt) return setOrder(h, 'attack', S.tb.x, S.tb.z, S.tb.id);
+    const back = ranged ? 3.5 : 0.5; let x = S.front.x, z = S.front.z; const g = S.mode === 'attack' && S.tb ? S.tb : { x: 0, z: 0 }; let ex = x - g.x, ez = z - g.z; const el = Math.sqrt(ex * ex + ez * ez) || 1; x += ex / el * back; z += ez / el * back + 0; x += (p.index - 1) * 1.6 * ez / el; z -= (p.index - 1) * 1.6 * ex / el;
+    if (!S.frontN) { x = hx; z = hz; } if (x * x + z * z < 36) { x = c[0] * 5; z = c[1] * 5; }
+    if ((x - h.x) * (x - h.x) + (z - h.z) * (z - h.z) > 9) setOrder(h, solo && ePow > 5 ? 'move' : 'amove', x, z);
+  }
+  return {
+    teams, push, focus, D,
+    update() {
+      const now = sim.time; for (const S of teams) if (now >= S.think) teamThink(S);
+      for (const p of sim.players) if (p && p.ai && p.alive) { spend(p); if (p.heroAlive && now >= p.brain.think) hero(p); }
+    },
+  };
+}
