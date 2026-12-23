@@ -96,7 +96,7 @@ class Rec {
   reset(id, type, u) {
     this.id = id; this.t = type; this.team = u.team; this.slot = u.slot; this.kind = u.kind; this.x = u.x; this.z = u.z; this.y = 0; this.yaw = Math.atan2(u.dx, u.dz); this.speed = 0;
     const h = hash(id), h2 = hash(id * 7 + 3); this.a = type.idles[Math.floor(hash(id * 19 + 1) * type.idles.length)]; this.ta = h * this.a.dur; this.b = null; this.tb = 0; this.blend = 0; this.fade = 1; this.rate = 1;
-    this.v = hash(id * 31 + 11); this.war = 0; this.rest = 0; this.last = null; this.wait = hash(id * 17 + 9) * .45; this.pose = null; this.gait = null;
+    this.v = hash(id * 31 + 11); this.war = 0; this.scan = hash(id * 23 + 5) * .4; this.rest = 0; this.last = null; this.wait = hash(id * 17 + 9) * .45; this.pose = null; this.gait = null;
     this.seq = u.attackSeq; this.cseq = u.castSeq || 0; this.act = 0; this.e = 0; this.hitAt = .4; this.r2 = 1;
     this.flash = 0; this.age = 0; this.dead = -1; this.scale = type.hero ? 1.14 : .96 + h2 * .08; this.tone = type.hero ? 1.04 : .91 + h * .17; this.pace = .9 + h2 * .2; this.lean = type.hero ? 0 : (hash(id * 13 + 5) - .5) * .42; this.look = this.lean; this.swing = id & 1;      // nie zwei im gleichen Takt, Blick bis 12 Grad versetzt
    
@@ -224,6 +224,8 @@ export function createCrowd({ scene, heightAt, base = new URL('../../assets/unit
         if (!r.pose || r.pose !== r.a || (r.rest <= 0 && L.length > 1) || (r.warPose !== !!war)) { const first = !r.pose; r.warPose = !!war; r.pose = pickOf(L, first ? r.v * 3 % 1 : Math.random()); if (r.pose !== r.a) { r.play(r.pose, first ? .22 : .5); r.ta = first && war ? 0 : Math.random() * r.pose.dur; } r.rest = 2.5 + Math.random() * 5; }
         r.rate = u.state === 'stun' ? .15 : r.pace; }
     }
+    // Gegner in der Nähe: Kampfhaltung schon vor dem ersten Schlag (Prüfung versetzt, jede Figur etwa zweimal je Sekunde)
+    if (r.t.readies && (r.scan -= dt) <= 0) { r.scan = .4 + r.v * .2; for (const o of sim.units.values()) if (o.team !== u.team) { const ex = o.x - u.x, ez = o.z - u.z; if (ex * ex + ez * ez < 49) { r.war = WAR; break; } } }
     if (r.war > 0) r.war -= dt; if (u.state === 'attack' || u.hp < r.lastHp - .5) r.war = WAR;
     // Zustände
     if (r.flash === 0 && u.hp < r.lastHp - .5) r.flash = .4; r.lastHp = u.hp;

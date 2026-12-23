@@ -26,7 +26,7 @@ export async function createView(canvas, { quality = 'high', standins = false } 
   let light = null, arena = null;      // arena = neue Welt samt Licht und Bildnachbearbeitung; light nur im Ersatzfall
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false;
   const post = createPost(renderer, { quality }), crowd = createCrowd({ scene, heightAt, quality }), ground = createGround({ scene }), hud = createHud();
-  let world = null, buildings = null, vfx = null, sim = null, localSlot = 0, W = 1, H = 1, dpr = 1, time = 0, mode = 'match', menu = null, abilities = null, abilitySpec = null, q = quality;
+  let world = null, buildings = null, vfx = null, umwelt = null, sim = null, localSlot = 0, W = 1, H = 1, dpr = 1, time = 0, mode = 'match', menu = null, abilities = null, abilitySpec = null, q = quality;
   const base = new URL('../../', import.meta.url), text = p => fetch(new URL(p, base)).then(r => { if (!r.ok) throw new Error(p); return r.text(); });
 
   // ---------- Kamera ----------
@@ -64,7 +64,7 @@ export async function createView(canvas, { quality = 'high', standins = false } 
   const view = {
     renderer, scene, camera, cam, crowd, post, THREE, bars: 'damaged', bridgeAngle: 0, hud, ground,
     stats: { fps: 60, cpu: 0, calls: 0, tris: 0, scale: 1, units: 0, drawn: 0 },
-    get depthTexture() { return post.target?.depthTexture; }, get world() { return world; }, get light() { return light; }, get arena() { return arena; }, get buildings() { return buildings; }, get vfx() { return vfx; },
+    get depthTexture() { return post.target?.depthTexture; }, get world() { return world; }, get light() { return light; }, get arena() { return arena; }, get buildings() { return buildings; }, get vfx() { return vfx; }, get umwelt() { return umwelt; },
     /** races/heroes aus den CSV; ohne Angabe alles. */
     async load({ races = null, heroes = null, corners = null, onProgress = () => {} } = {}) {
       const [u, h, a] = await Promise.all([text('data/units.csv'), text('data/heroes.csv'), text('data/abilities.csv')]);
@@ -92,10 +92,10 @@ export async function createView(canvas, { quality = 'high', standins = false } 
       else { jobs.push(Promise.resolve(buildings.load?.({ races, onProgress() {} })).catch(e => console.error(e))); part[1] = 1; }
       if (!vfx) jobs.push((async () => { const m = standins ? null : await optional('./vfx.js', () => import('./vfx.js')); try { if (m) { vfx = m.createVfx({ renderer, scene, camera, quality: q, shake: cam.shake, muzzle: crowd.muzzle, crowd, heightAt }); await vfx.load?.(); } } catch (e) { console.error('Effekte: ', e); vfx = null; } })());
       jobs.push(crowd.load(names, (f, n) => { part[2] = f; tell('Truppen'); }));
-      await Promise.all(jobs); if (arena) { if (buildings?.group) arena.light(buildings.group, 1); vfx?.setGain?.(.45); } warm(); onProgress(1, 'Bereit');
+      await Promise.all(jobs); if (arena) { if (buildings?.group) arena.light(buildings.group, 1); vfx?.setGain?.(.45); await umgebung(want); } warm(); onProgress(1, 'Bereit');
     },
     setMatch(s, slot) {
-      sim = s; localSlot = slot ?? 0; mode = 'match'; film = null; sizes(); crowd.clear(); selected.clear(); hoverId = null; aim = null; lastTick = -1; vfx?.reset?.(); vfx?.setLocalTeam?.((slot ?? 0) / 3 | 0); buildings?.setMatch?.(s, localSlot); world?.setMatch?.(s, localSlot); arena?.setMatch();
+      sim = s; localSlot = slot ?? 0; mode = 'match'; film = null; sizes(); crowd.clear(); selected.clear(); hoverId = null; aim = null; lastTick = -1; vfx?.reset?.(); umwelt?.reset(); vfx?.setLocalTeam?.((slot ?? 0) / 3 | 0); buildings?.setMatch?.(s, localSlot); world?.setMatch?.(s, localSlot); arena?.setMatch();
       const pl = s?.players?.[localSlot], t = pl ? pl.team : localSlot / 3 | 0, b = barracksPos(t, localSlot % 3); cam.focus(b.x * .88, b.z * .88 + 3, true);
     },
     frame(alpha = 1, dt = 1 / 60, events = []) {
@@ -107,6 +107,7 @@ export async function createView(canvas, { quality = 'high', standins = false } 
       const turn = bridge(alpha);
       crowd.update(sim, alpha, dt, camera, arena ? arena.height : post.height, turn);
       if (sim) { arena?.update(sim, view.bridgeAngle, dt); world?.update?.(sim, time, dt, alpha); buildings?.update?.(sim, time, dt, alpha); vfx?.update?.(sim, alpha, time, dt); }
+      umwelt?.update(dt, cam.at());
       decorate(alpha, dt); light?.fit(camera);
       const cpu = performance.now() - t0; view.stats.cpu += (cpu - view.stats.cpu) * .1; view.stats.cpuLast = cpu;
       if (arena) arena.render(camera, dt, cam.at()); else post.render(scene, camera); if (!film) hud.draw(renderer);
@@ -142,7 +143,7 @@ export async function createView(canvas, { quality = 'high', standins = false } 
     triumph(team) { arena?.triumph?.(team); },
     muzzle: (id, out) => crowd.muzzle(id, out), shake: a => cam.shake(a),
     project(x, y, z) { const o = proj(x, y, z, { x: 0, y: 0, visible: false }); o.x /= dpr; o.y /= dpr; return o; },
-    setQuality(n) { if (!QUALITY[n]) return; q = n; post.setQuality(n); light?.setQuality(n); arena?.setQuality(n); crowd.setQuality(n); world?.setQuality?.(n); buildings?.setQuality?.(n); vfx?.setQuality?.(n); W = 0; view.resize(); },
+    setQuality(n) { if (!QUALITY[n]) return; q = n; post.setQuality(n); light?.setQuality(n); arena?.setQuality(n); crowd.setQuality(n); world?.setQuality?.(n); buildings?.setQuality?.(n); vfx?.setQuality?.(n); umwelt?.setQuality(n); W = 0; view.resize(); },
     get quality() { return q; },
     resize() {
       const cw = canvas.clientWidth || canvas.width, ch = canvas.clientHeight || canvas.height, d = Math.min(globalThis.devicePixelRatio || 1, QUALITY[q].maxDpr), w = Math.max(1, Math.round(cw * d)), h = Math.max(1, Math.round(ch * d));
@@ -156,6 +157,14 @@ export async function createView(canvas, { quality = 'high', standins = false } 
     portrait: (name, target = 256, opt = {}) => (portraitQueue = portraitQueue.catch(() => {}).then(() => renderPortrait(renderer, crowd, name, target, opt))),
     dispose() { menu?.dispose(); post.dispose(); renderer.dispose(); },
   };
+  /** Arena reagiert auf Kampf und Zauber (umwelt/); fehlt der Baustein, läuft das Spiel ohne */
+  let umweltFuer = null;
+  async function umgebung(ecken) {
+    try {
+      umwelt ||= (await import('./umwelt/index.js')).createUmwelt({ renderer, scene, quality: q }); if (umweltFuer !== arena) { umweltFuer = arena; umwelt.arena(arena, ecken); }
+      if (buildings?.group) umwelt.stoffe(buildings.group, 'bau'); for (const t of crowd.types.values()) umwelt.stoff(t.material, 'figur'); if (vfx) vfx.onLight = umwelt.licht;
+    } catch (e) { console.error('Umwelt: ', e); umwelt = null; if (vfx) vfx.onLight = null; }
+  }
   let lastFrame = 0, menuTicket = 0, portraitQueue = Promise.resolve();
 
   /** Menü und Partie brauchen nie gleichzeitig große Bildpuffer */
@@ -173,7 +182,7 @@ export async function createView(canvas, { quality = 'high', standins = false } 
     else if (e.type === 'hit' && e.crit && r) hud.float(hud.FLOAT.CRIT, e.dmg, r.x, r.y + r.t.height + .3, r.z);
     else if (e.type === 'heal' && r && r.kind === 'hero' && e.amount >= 15) hud.float(hud.FLOAT.HEAL, e.amount, r.x, r.y + r.t.height + .3, r.z);
     else if (e.type === 'effect' && e.key === 'R') cam.shake(.42 * near(e.x, e.z)); else if (e.type === 'barracksDown') cam.shake(.35 + .6 * near(e.x, e.z));
-    if (e.type === 'teamOut') arena?.teamOut(e.team); crowd.handle(e); vfx?.handle?.(e, sim); buildings?.handle?.(e, sim); world?.handle?.(e, sim);
+    if (e.type === 'teamOut') arena?.teamOut(e.team); crowd.handle(e); vfx?.handle?.(e, sim); umwelt?.ereignis(e, sim, vfx); buildings?.handle?.(e, sim); world?.handle?.(e, sim);
   }
 
   // ---------- Ringe, Balken ----------

@@ -40,7 +40,7 @@ export function createVfx({ scene, camera, quality = 'high', shake = null, muzzl
     /** Budget je Bild für Kleinkram; wichtige Treffer dürfen leicht überziehen */
     spend(n, vip) { if (budget < n && !(vip && budget > -4)) return false; budget -= n; return true; },
     count(rate, dt) { const n = rate * dt * p.density; let k = Math.floor(n); if (Math.random() < n - k) k++; return k > 12 ? 12 : k; },
-    light(t, x, z, R, col, I, life, steady = 0) { lamp[0] = col[0]; lamp[1] = col[1] + .13 * col[0]; lamp[2] = col[2]; lights.flash(t, x, z, R, lamp, Math.min(1.25, I * .24), life, steady); if (steady || !lamps.length || I < 3) return; let b = lamps[0]; for (let i = 1; i < lamps.length; i++) if (lamps[i].t0 + lamps[i].life < b.t0 + b.life) b = lamps[i]; b.t0 = t; b.life = life; b.I = I * R * 1.1; b.l.color.setRGB(col[0], col[1], col[2]); b.l.position.set(x, heightAt(x, z) + 2.6, z); b.l.distance = R * 1.7; },
+    light(t, x, z, R, col, I, life, steady = 0) { lamp[0] = col[0]; lamp[1] = col[1] + .13 * col[0]; lamp[2] = col[2]; if (api.onLight && !steady) { api.onLight(x, z, R * 1.5, lamp, Math.min(2.6, I * .42), life * 1.5, t - clock.value); lights.flash(t, x, z, R, lamp, Math.min(.5, I * .09), life, 0); return; } lights.flash(t, x, z, R, lamp, Math.min(1.25, I * .24), life, steady); if (steady || !lamps.length || I < 3) return; let b = lamps[0]; for (let i = 1; i < lamps.length; i++) if (lamps[i].t0 + lamps[i].life < b.t0 + b.life) b = lamps[i]; b.t0 = t; b.life = life; b.I = I * R * 1.1; b.l.color.setRGB(col[0], col[1], col[2]); b.l.position.set(x, heightAt(x, z) + 2.6, z); b.l.distance = R * 1.7; },
     shake(k, x, z) { if (shake && a.visible(x, z)) shake(k); }, shakeAt(delay, k, x, z) { for (let i = 0; i < quakes.length; i++) if (quakes[i].t > 1e8) { const o = quakes[i]; o.t = clock.value + delay; o.k = k; o.x = x; o.z = z; return; } },
     icon(x, y, z, size, col, alpha, cell, rot) { const D = icons.d, o = icons.alloc(0); D[o] = x; D[o + 1] = y; D[o + 2] = z; D[o + 3] = size; D[o + 4] = col[0]; D[o + 5] = col[1]; D[o + 6] = col[2]; D[o + 7] = alpha; D[o + 8] = cell; D[o + 9] = rot; },
     raceP: r => paletteForRace(r), heroPal(u) { return TABLE[u.type + '_Q'] ? (u.race === 'Human' ? PALETTES.steel : PALETTES.blood) : paletteForRace(u.race); },
@@ -106,6 +106,10 @@ export function createVfx({ scene, camera, quality = 'high', shake = null, muzzl
     setLocalTeam(t) { localTeam = t ?? -1; },
     setQuality(n) { if (!CAP[n]) return; q = n; p.density = DENS[n]; p.front.cap = CAP[n]; p.backP.cap = CAP[n] >> 1; for (const o of [p.front, p.backP]) { o.geometry.instanceCount = o.cap; if (o.head >= o.cap) o.head = 0; o.first = o.head; o.n = 0; } },
     handle,
+    /** Empfänger für Lichtblitze (Umwelt): (x, z, reichweite, farbe, stärke, dauer, verzögerung) */
+    onLight: null,
+    /** Art, Palette und Reichweite einer Fähigkeit */
+    artVon: (hero, key, sim) => spec(hero, key, sim),
     update(sim, alpha = 1, time = 0, dt = 0) {
       if (!ready) return; clock.value += dt; dtNow = dt; const br = sim?.bridge; if (br && br.c !== undefined) arms.value.set(br.c, br.s, 1); else arms.value.z = 0; budget = Math.min(HITS[q], budget + HITS[q] * Math.min(1, dt * 60)); camera.updateMatrixWorld(); vp.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); m = vp.elements; const t = clock.value;
       s.rib.l.begin(); marks.p.begin(); icons.begin();
