@@ -9,7 +9,8 @@ import { createTutorial } from './ui/tutorial.js';
 import { modal, button, settingsBox, keysBox, confirmBox, closeAll, topModal, toggleFullscreen, hideTip } from './ui/widgets.js';
 import { AI_NAMES } from './ui/texts.js';
 
-const VERSION = '1.0', mock = window.__fwMock || {}, ui = document.getElementById('ui');
+const PLAYABLE = ['Human', 'Orc']; // Völker mit fertigen Figuren
+const VERSION = '0.1', mock = window.__fwMock || {}, ui = document.getElementById('ui');
 const LEVEL = ['easy', 'normal', 'hard'];
 let canvas = document.getElementById('spiel'), view = null, screen = null, game = null, audio = null, audioTried = false, raf = 0;
 const sleep = ms => new Promise(r => setTimeout(r, ms)), nextFrame = () => new Promise(r => setTimeout(r, 30));
@@ -137,7 +138,7 @@ function publish() { window.__fw = { app, view, sim: game?.sim, session: game?.s
 window.__fwStart = async o => { await ready; await start({ hints: false, ...o }); return window.__fw; };
 const ready = (async () => {
   fit(); publish(); const boot = loadingScreen(app, null); boot.el.querySelector('h2').textContent = ''; setScreen(boot); boot.progress(.3, '');
-  try { const m = await import('./sim/data.js'); app.data = await m.loadData(); await Promise.race([document.fonts?.ready, sleep(1500)]); } catch (e) { console.error(e); setScreen(errorScreen(app, 'Das Spiel konnte nicht laden', 'Eine Datei fehlt. Lade die Seite neu.')); throw e; }
+  try { const m = await import('./sim/data.js'); app.data = await m.loadData(); app.data.races = app.data.races.filter(r => PLAYABLE.includes(r)); await Promise.race([document.fonts?.ready, sleep(1500)]); } catch (e) { console.error(e); setScreen(errorScreen(app, 'Das Spiel konnte nicht laden', 'Eine Datei fehlt. Lade die Seite neu.')); throw e; }
   show('title');
 })(); ready.catch(() => {});
 void clear;

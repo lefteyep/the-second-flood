@@ -1,0 +1,20 @@
+// Baut die veröffentlichte Fassung: node tools/dist.mjs [ziel]. Ein lesbares game.js (nicht verkleinert), Geräusche in einer Datei, sonst dieselben Pfade.
+import * as esbuild from 'esbuild'; import fs from 'node:fs'; import path from 'node:path'; import crypto from 'node:crypto';
+const G = path.resolve(import.meta.dirname, '../game'), D = path.resolve(process.argv[2] || '/home/claude/g'); fs.mkdirSync(D, { recursive: true });
+const vendor = { name: 'v', setup(b) {
+  b.onResolve({ filter: /^three$/ }, () => ({ path: G + '/vendor/three.module.js' })); b.onResolve({ filter: /^three\/addons\// }, a => ({ path: G + '/vendor/jsm/' + a.path.slice(13) }));
+  b.onLoad({ filter: /game\/js\/.*\.js$/ }, a => ({ loader: 'js', contents: fs.readFileSync(a.path, 'utf8').replaceAll('import.meta.url', `new URL('${path.relative(G, a.path)}', document.baseURI).href`) }));
+} };
+await esbuild.build({ entryPoints: [G + '/js/main.js'], bundle: true, format: 'esm', outfile: D + '/game.js', plugins: [vendor], charset: 'utf8', legalComments: 'inline', logLevel: 'warning' });
+const files = new Map(), put = (as, buf) => files.set(as, buf);
+put('index.html', fs.readFileSync(G + '/index.html', 'utf8').replace(/<script type="importmap">.*?<\/script>\n/s, '').replace('./js/main.js', './game.js')); put('game.js', fs.readFileSync(D + '/game.js'));
+const walk = d => fs.readdirSync(path.join(G, d), { withFileTypes: true }).forEach(e => { const p = d + '/' + e.name; if (e.isDirectory()) return p === 'assets/audio/sfx' ? 0 : walk(p); if (/\.md$/.test(p) || p === 'assets/audio/manifest.json') return; put(p, fs.readFileSync(path.join(G, p))); });
+['css', 'data', 'assets'].forEach(walk);
+const man = JSON.parse(fs.readFileSync(G + '/assets/audio/manifest.json')), parts = []; let off = 0; man.pack = {};
+for (const f of fs.readdirSync(G + '/assets/audio/sfx').sort()) { const b = fs.readFileSync(G + '/assets/audio/sfx/' + f); man.pack['sfx/' + f] = [off, b.length]; parts.push(b); off += b.length; }
+put('assets/audio/sfx.bin', Buffer.concat(parts)); put('assets/audio/manifest.json', JSON.stringify(man));
+const hf = path.resolve(import.meta.dirname, '../docs/published.json'), old = fs.existsSync(hf) ? JSON.parse(fs.readFileSync(hf)) : {}, now = {}, changed = []; let mb = 0;
+for (const [as, b] of files) { const p = path.join(D, as); fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, b); mb += Buffer.byteLength(b) / 1e6; now[as] = crypto.createHash('sha1').update(b).digest('hex'); if (old[as] !== now[as]) changed.push(as); }
+fs.writeFileSync('/tmp/published-next.json', JSON.stringify(now)); const gone = Object.keys(old).filter(f => !now[f]);
+console.log(files.size, 'Dateien', mb.toFixed(1), 'MB; geändert', changed.length, gone.length ? 'entfernen: ' + gone.join(' ') : ''); console.log(changed.join(' '));
+// nach erfolgreichem Veröffentlichen: cp /tmp/published-next.json docs/published.json

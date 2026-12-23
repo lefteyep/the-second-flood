@@ -14,7 +14,7 @@ import { TEAM_GLOW, applyLight } from './materials.js';
 
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, D2R = Math.PI / 180;
 const NEUTRAL = new THREE.Color(.95, .88, .70), GOOD = new THREE.Color(.16, 1, .22), BAD = new THREE.Color(1, .07, .03), CASTC = new THREE.Color(.35, .75, 1), BLACK = new THREE.Color(0, 0, 0);
-const optional = async path => { try { return await import(path); } catch (e) { console.info('Baustein fehlt noch: ' + path + ' (' + e.message + ')'); return null; } };
+const optional = async (path, load) => { try { return await load(); } catch (e) { console.error('Baustein fehlt: ' + path + ' (' + e.message + ')'); return null; } };
 const csv = t => { const [h, ...r] = t.trim().split(/\r?\n/).map(l => l.split(',')); return r.map(v => Object.fromEntries(h.map((k, i) => [k, v[i]]))); };
 
 export async function createView(canvas, { quality = 'high', standins = false } = {}) {
@@ -60,24 +60,24 @@ export async function createView(canvas, { quality = 'high', standins = false } 
     /** races/heroes aus den CSV; ohne Angabe alles. */
     async load({ races = null, heroes = null, onProgress = () => {} } = {}) {
       const [u, h, a] = await Promise.all([text('data/units.csv'), text('data/heroes.csv'), text('data/abilities.csv')]);
-      abilities ||= csv(a); abilitySpec ||= (await optional('../sim/abilities.js'))?.abilitySpec;
+      abilities ||= csv(a); abilitySpec ||= (await optional('../sim/abilities.js', () => import('../sim/abilities.js')))?.abilitySpec;
       const names = [...csv(u).filter(r => !races || races.includes(r.Race)).map(r => r.Name), ...csv(h).filter(r => heroes ? heroes.includes(r.Name) : !races || races.includes(r.Race)).map(r => r.Name)];
       if (names.includes('HE_Shaman')) names.push('SU_FireTotem');
       const part = [0, 0, 0], tell = l => onProgress(Math.min(1, part[0] * .45 + part[1] * .2 + part[2] * .35), l);
       const jobs = [];
       if (!world) jobs.push((async () => {
-        const m = standins ? null : await optional('./world.js');
+        const m = standins ? null : await optional('./world.js', () => import('./world.js'));
         try { if (m) { world = m.createWorld({ renderer, scene, quality: q, camera, applyLight }); if (world.group && !world.group.parent) scene.add(world.group); await world.load?.(f => { part[0] = f || 0; tell('Arena'); }); } } catch (e) { console.error('Welt: ', e); world?.group?.removeFromParent(); world = null; }
         world ||= standinWorld(scene); part[0] = 1; tell('Arena');
       })());
       else part[0] = 1;
       if (!buildings) jobs.push((async () => {
-        const m = standins ? null : await optional('./buildings.js');
+        const m = standins ? null : await optional('./buildings.js', () => import('./buildings.js'));
         try { if (m) { buildings = m.createBuildings({ renderer, scene, quality: q, camera, applyLight }); if (buildings.group && !buildings.group.parent) scene.add(buildings.group); await buildings.load?.({ races, onProgress: f => { part[1] = f || 0; tell('Kasernen'); } }); } } catch (e) { console.error('Gebäude: ', e); buildings?.group?.removeFromParent(); buildings = null; }
         buildings ||= standinBuildings(scene); part[1] = 1; tell('Kasernen');
       })());
       else { jobs.push(Promise.resolve(buildings.load?.({ races, onProgress() {} })).catch(e => console.error(e))); part[1] = 1; }
-      if (!vfx) jobs.push((async () => { const m = standins ? null : await optional('./vfx.js'); try { if (m) { vfx = m.createVfx({ renderer, scene, camera, quality: q, shake: cam.shake, muzzle: crowd.muzzle, crowd, heightAt }); await vfx.load?.(); } } catch (e) { console.error('Effekte: ', e); vfx = null; } })());
+      if (!vfx) jobs.push((async () => { const m = standins ? null : await optional('./vfx.js', () => import('./vfx.js')); try { if (m) { vfx = m.createVfx({ renderer, scene, camera, quality: q, shake: cam.shake, muzzle: crowd.muzzle, crowd, heightAt }); await vfx.load?.(); } } catch (e) { console.error('Effekte: ', e); vfx = null; } })());
       jobs.push(crowd.load(names, (f, n) => { part[2] = f; tell('Truppen'); }));
       await Promise.all(jobs); warm(); onProgress(1, 'Bereit');
     },

@@ -32,10 +32,14 @@ export function createAudio({ settings } = {}) {
   function unlock() { graph(); if (ctx?.state === 'suspended') ctx.resume().catch(() => {}); if (ctx && !manP) load(); return ctx?.state === 'running'; }
 
   // ---------- Laden: erst Oberfläche und Kampf, dann der Rest im Hintergrund, Helden je nach Schlacht zuerst
+  // Veröffentlichte Fassung: alle Geräusche liegen hintereinander in einer Datei (man.pack: Name -> [Start, Länge])
+  let packP = null;
+  const get = f => fetch(new URL(f, BASE)).then(r => { if (!r.ok) throw new Error(f); return r.arrayBuffer(); });
+  const bytes = f => man?.pack?.[f] ? (packP ??= get('sfx.bin').catch(e => { packP = null; throw e; })).then(b => b.slice(man.pack[f][0], man.pack[f][0] + man.pack[f][1])) : get(f);
   const manifest = () => manP ??= fetch(new URL('manifest.json', BASE)).then(r => { if (!r.ok) throw new Error('Ton-Verzeichnis fehlt'); return r.json(); }).then(m => man = m).catch(e => { manP = null; throw e; });
   function file(f, loop) {
     if (buf.has(f)) return Promise.resolve(buf.get(f)); if (pend.has(f)) return pend.get(f);
-    const p = fetch(new URL(f, BASE)).then(r => { if (!r.ok) throw new Error(f); return r.arrayBuffer(); }).then(a => new Promise((ok, no) => { const q = ctx.decodeAudioData(a, ok, no); q?.catch?.(() => {}); }))
+    const p = bytes(f).then(a => new Promise((ok, no) => { const q = ctx.decodeAudioData(a, ok, no); q?.catch?.(() => {}); }))
       .then(b => { if (loop) seam(b, loop); buf.set(f, b); return b; }).finally(() => pend.delete(f)); pend.set(f, p); return p;
   }
   function seam(b, [a, e]) { // MP3 rundet am Rand: letzte 15 ms der Schleife weich in die 15 ms vor dem Anfang überblenden
