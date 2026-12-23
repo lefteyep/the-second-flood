@@ -54,7 +54,7 @@ if (!C.__fw) {
 const lin = hex => new THREE.Color(hex);           // three wandelt sRGB -> linear
 export const TEAM_LINEAR = TEAM_COLORS.map(lin);
 // Stofffarbe: etwas tiefer als die Anzeigefarbe, damit Falten und Licht sichtbar bleiben (nicht "Plastik")
-export const TEAM_CLOTH = TEAM_COLORS.map(h => { const c = lin(h), l = { h: 0, s: 0, l: 0 }; c.getHSL(l, THREE.SRGBColorSpace); return c.setHSL(l.h, l.s * 0.86, l.l * 0.80, THREE.SRGBColorSpace); });
+export const TEAM_CLOTH = TEAM_COLORS.map(h => { const c = lin(h), l = { h: 0, s: 0, l: 0 }; c.getHSL(l, THREE.SRGBColorSpace); return c.setHSL(l.h, l.s * 0.66, l.l * 0.62, THREE.SRGBColorSpace); });
 // Leuchtfarbe für Ringe und Balken
 export const TEAM_GLOW = TEAM_COLORS.map(h => { const c = lin(h), l = { h: 0, s: 0, l: 0 }; c.getHSL(l, THREE.SRGBColorSpace); return c.setHSL(l.h, Math.min(1, l.s * 1.15), Math.min(0.62, l.l * 1.05), THREE.SRGBColorSpace); });
 

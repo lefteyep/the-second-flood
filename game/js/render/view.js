@@ -179,7 +179,7 @@ export async function createView(canvas, { quality = 'high', standins = false } 
   }
   function blob(r) { if (r.vis) ground.add(SHAPE.BLOB, r.x, r.z, Math.max(r.u.radius * 1.75, r.t.height * .40), TEAM_GLOW[r.team], .9, 1, 0, .03); }
   function rings(r) { if (!r.vis) return; const sel = selected.has(r.id), R = r.u.radius * 1.28 + .18;
-    if (r.kind === 'hero') ground.add(SHAPE.HERO, r.x, r.z, Math.max(R * .96, .98), TEAM_GLOW[r.team], sel ? 1 : .72, 0, 0, .07);
+    if (r.kind === 'hero') ground.add(SHAPE.HERO, r.x, r.z, Math.max(R * .96, .98), TEAM_GLOW[r.team], sel ? .8 : .5, 0, 0, .07);
     else if (sel) ground.add(SHAPE.SELECT, r.x, r.z, R, TEAM_GLOW[r.team], 1, 0, 0, .07);
     if (hoverId === r.id && !sel) ground.add(SHAPE.HOVER, r.x, r.z, R + (r.kind === 'hero' ? .55 : .05), r.slot === localSlot ? NEUTRAL : TEAM_GLOW[r.team], 1, 0, 0, .07); }
   function lag(r, u) { const h = Math.max(0, u.hp / u.maxHp); if (h > r.hpShow) r.hpShow = h; else r.hpShow += (h - r.hpShow) * Math.min(1, dtNow * 4.5); return h; }

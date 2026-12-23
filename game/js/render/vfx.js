@@ -85,12 +85,12 @@ export function createVfx({ scene, camera, quality = 'high', shake = null, muzzl
   const eachUnit = u => {
     const B = u.buffs, hero = u.kind === 'hero', totem = u.kind === 'summon' && u.fixed; if (!hero && !totem && (!B || !B.length)) return; const x = u.px + (u.x - u.px) * curAlpha, z = u.pz + (u.z - u.pz) * curAlpha; if (!a.visible(x, z)) return;
     const g = heightAt(x, z), t = clock.value, r = Math.max(.72, u.radius * 1.45), top = g + (hero ? 3.3 : u.radius > 1.1 ? 3.7 : u.radius > .7 ? 3.0 : 2.35); let row = 0, forms = 0;
-    if (hero) { let sp = auras.get(u.type); if (!sp) auras.set(u.type, sp = spec(u.type, 'E', curSim)); const lv = u.abilityLevel?.E; if (lv && (sp.aura ?? 9)) marks.add(0, x, z, 1.75, sp.pal.hot, .5, .35, sp.aura ?? 9, .012, .045); }
+    if (hero) { let sp = auras.get(u.type); if (!sp) auras.set(u.type, sp = spec(u.type, 'E', curSim)); const lv = u.abilityLevel?.E; if (lv && (sp.aura ?? 9)) marks.add(0, x, z, 1.75, sp.pal.hot, .2, .35, sp.aura ?? 9, .012, .045); }
     if (totem) { const pal = a.palOf(u.type, u.team); if (/Fire|Feuer|Totem/.test(u.type)) { for (let i = a.count(9, dtNow); i--;) p.one(FX.flame, x + rnd(-.12, .12), g + 2.0, z + rnd(-.1, .1), pal, rnd(.5, .7), .45, rnd(.4, .6), t); for (let i = a.count(5, dtNow); i--;) p.burst(FX.ember, x, g + 2.4, z, 1, pal, 1, 0, 0, 0, 1, .2, t); } marks.add(0, x, z, 1.35, pal.hot, .8, .8, 5, .03, .045); }
     if (!B) return; const now = curSim.time;
     for (let i = 0; i < B.length; i++) { const b = B[i], k = BUFFS[b.id]; if (!k || b.until < now) continue; const left = Math.min(1, (b.until - now) * 3 + .1);
       if (k.stars) { for (let j = 0; j < 3; j++) { const an = t * 5 + j * 2.094; a.icon(x + Math.cos(an) * r * .62, top - .28, z + Math.sin(an) * r * .62, .17, k.pal.hot, left, 63, an); } continue; }
-      if (k.form && forms < 2) { marks.add(k.form, x, z, r * (1.12 + forms * .3), b.id === 'sanctuary' ? k.pal.hot : k.pal.mid, (hero ? 1.1 : .5) * left, k.spin || 0, 0, 0, .055 + forms * .01); forms++; }
+      if (k.form && forms < 2) { marks.add(k.form, x, z, r * (1.12 + forms * .3), b.id === 'sanctuary' ? k.pal.hot : k.pal.mid, (hero ? .6 : .3) * left, k.spin || 0, 0, 0, .055 + forms * .01); forms++; }
       if (k.fx && Math.random() < k.rate * dtNow * p.density) p.burst(k.fx, x, g + .5, z, 1, k.pal, .8, 0, 0, 0, 1, u.radius, t);
       if (k.icon && hero) { a.icon(x - .5 + row * .5, top + .62, z, .24, k.pal.hot, left, k.icon, 0); row++; } }
   };
