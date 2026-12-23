@@ -1,8 +1,7 @@
 // Menge: jede Einheitenart = eine Bewegungstextur + je ein Zeichenaufruf für LOD0, LOD1 und Schatten.
 // Pro Bild entsteht kein Speichermüll: alle Datensätze sind wiederverwendet.
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { gltfLoader } from './gltf.js';
 import { createUnitMaterial, createUnitDepthMaterial, TEAM_CLOTH } from './materials.js';
 import { onTurntable } from '../shared/map.js';
 import { dummyModel } from './dummy.js';
@@ -100,7 +99,7 @@ class Rec {
 export function createCrowd({ scene, heightAt, base = new URL('../../assets/units/', import.meta.url).href, quality = 'high' }) {
   const types = new Map(), loading = new Map(), recs = new Map(), corpses = [], pool = [];
   const group = new THREE.Group(); group.name = 'einheiten'; group.matrixAutoUpdate = false; scene.add(group);
-  const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
+  const loader = gltfLoader();
   let stamp = 0, lodPx = 125;
   const PL = new Float32Array(20), M = new THREE.Matrix4();
   const register = (name, gltf, meta) => { const t = new UnitType(name, gltf, meta); t.layers.forEach(l => group.add(l.mesh)); types.set(name, t); return t; };

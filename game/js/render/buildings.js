@@ -4,7 +4,7 @@
 // b.pickables (unsichtbare Zylinder, userData.barracksId), b.muzzle(id, vec3, nr) -> Schusspunkt, b.top(id) -> Höhe für Lebensbalken
 // Welche Völker es gibt, steht in assets/buildings/index.json; fehlt eins, springt ein anderes ein.
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { gltfLoader } from './gltf.js';
 import { heightAt } from '../shared/map.js';
 import { TEAM_CLOTH } from './materials.js';
 
@@ -170,7 +170,7 @@ export function createBuildings({ scene: parent, quality = 'high', renderer = nu
   const time = { value: 0 }, black = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); black.needsUpdate = true;
   const parts = createParticles(group, time, 420, 360), flames = createFlames(group, time, 260), rubble = createRubble(group, 110), patch = createGroundPatch(group);
   const kits = new Map(), recs = new Map(), pickables = [], warm = []; let index = null, q = quality, sourcesDirty = true, lastSim = null, flagsOn = true;
-  const loader = new GLTFLoader(), M = new THREE.Matrix4(), M2 = new THREE.Matrix4(), P = new THREE.Vector3(), Q = new THREE.Quaternion(), S3 = new THREE.Vector3(), E = new THREE.Euler(), FR = new THREE.Frustum(), SP = new THREE.Sphere(), V = new THREE.Vector3();
+  const loader = gltfLoader(), M = new THREE.Matrix4(), M2 = new THREE.Matrix4(), P = new THREE.Vector3(), Q = new THREE.Quaternion(), S3 = new THREE.Vector3(), E = new THREE.Euler(), FR = new THREE.Frustum(), SP = new THREE.Sphere(), V = new THREE.Vector3();
   const pickGeo = new THREE.CylinderGeometry(4.6, 5.4, 1, 10).translate(0, .5, 0), pickMat = new THREE.MeshBasicMaterial();
 
   async function shrink(tex, max) {                                    // kleinere Bilder für schwache Rechner; Alpha (Teammaske) bleibt unangetastet
