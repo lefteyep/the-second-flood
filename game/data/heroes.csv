@@ -1,0 +1,7 @@
+Name,Race,DisplayDE,Role,BuildOrder,Health,HealthPerLevel,Damage,AttackInterval,Range,MoveSpeed,Mana,ManaPerLevel
+HE_Captain,Human,Yrsa Falkenhall,Ritterhauptfrau (Front),1,1000,105,62,1.5,2.0,4.8,300,30
+HE_StormMage,Human,Orvell Sturmrune,Sturmmagier (Flaeche),2,760,80,48,1.7,9.0,4.6,450,50
+HE_WarPriest,Human,Tamrin Lichthammer,Kriegspriester (Hilfe),3,900,95,54,1.6,2.2,4.6,400,45
+HE_Warlord,Orc,Gorrak Eberschaedel,Kriegsherr (Front),1,1060,110,66,1.7,2.4,4.7,280,28
+HE_BladeDancer,Orc,Shezra Zwillingsklinge,Klingentaenzerin (Heldenjagd),2,820,85,58,1.2,1.8,5.2,320,30
+HE_Shaman,Orc,Urmok Rauchmaske,Schamane (Flaeche),3,780,82,46,1.7,8.5,4.6,440,50

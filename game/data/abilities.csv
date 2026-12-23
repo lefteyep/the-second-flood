@@ -1,0 +1,25 @@
+Hero,Key,DisplayDE,Effect,Amount1,AmountPerLevel,Radius,Range,Cooldown,Mana,Telegraph
+HE_Captain,Q,Schildstoss,Schaden und 0.8 s Betaeubung in einem Kegel,95,25,4,4,9,70,0.25
+HE_Captain,W,Sammelruf,Verbuendete +20% Tempo und +10% Schaden fuer 6 s,0,0,10,0,18,80,0.2
+HE_Captain,E,Standhaft,passiv: Verbuendete im Umkreis +1 Ruestung je Stufe,1,1,10,0,0,0,0
+HE_Captain,R,Falkensturm,Sturmlauf durch die Reihen; Schaden auf dem Weg,260,120,3,18,75,150,0.4
+HE_StormMage,Q,Frostkreis,Flaechenschaden und 30% langsamer fuer 3 s,105,30,5,12,8,90,0.4
+HE_StormMage,W,Kettenblitz,springt auf 5 Ziele,85,22,0,11,10,85,0.15
+HE_StormMage,E,Manafluss,passiv: Team erholt Mana schneller (Prozent),20,10,12,0,0,0,0
+HE_StormMage,R,Himmelszorn,5 Einschlaege in 4 s; Schaden je Einschlag,150,60,9,14,90,220,0.6
+HE_WarPriest,Q,Heilwelle,heilt Verbuendete,110,35,7,10,9,90,0.2
+HE_WarPriest,W,Lichtbann,entfernt Zauber; 70 Schaden an Beschworenem,70,20,6,11,14,80,0.25
+HE_WarPriest,E,Segen,passiv: Leben pro Sekunde fuer Soldaten,2,1.5,10,0,0,0,0
+HE_WarPriest,R,Heilige Zuflucht,Soldaten im Kreis 4 s unverwundbar,0,0,8,8,100,200,0.5
+HE_Warlord,Q,Axtwirbel,Schaden rundum,100,28,4.5,0,9,70,0.25
+HE_Warlord,W,Kriegsschrei,Verbuendete +15% Schaden; Gegner -10% Schaden fuer 6 s,0,0,10,0,18,80,0.2
+HE_Warlord,E,Dicke Haut,passiv: weniger Schaden (Prozent),4,2.5,0,0,0,0,0
+HE_Warlord,R,Erdspalter,Riss in einer Linie; Schaden und 1.2 s Betaeubung,280,120,3,16,75,150,0.5
+HE_BladeDancer,Q,Klingensprung,springt zum Ziel; Schaden,120,34,2,9,8,65,0.15
+HE_BladeDancer,W,Trugbild,2 Doppelgaenger fuer 10 s mit 30% Schaden,2,0,0,0,24,90,0.1
+HE_BladeDancer,E,Blutige Schneide,passiv: Chance auf doppelten Schaden (Prozent),12,4,0,0,0,0,0
+HE_BladeDancer,R,Tanz der tausend Schnitte,8 Treffer auf Gegner im Umkreis,75,30,6,6,85,170,0.4
+HE_Shaman,Q,Feuertotem,Totem schiesst 8 s lang,28,8,8,9,12,85,0.4
+HE_Shaman,W,Blutrauschzauber,Verbuendete +25% Angriffstempo fuer 8 s,25,4,7,10,16,90,0.2
+HE_Shaman,E,Ahnengeist,passiv: Chance dass ein Gefallener kurz weiterkaempft (Prozent),8,4,12,0,0,0,0
+HE_Shaman,R,Aschesturm,Brennende Flaeche; Schaden pro Sekunde fuer 6 s,85,35,8,13,90,220,0.6

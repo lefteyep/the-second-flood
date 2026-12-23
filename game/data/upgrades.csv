@@ -1,0 +1,11 @@
+Name,DisplayDE,MaxLevel,CostBase,CostGrowth,EffectPerLevel,Note
+Tier1,Kasernenstufe 1,1,1050,1,,neue Einheit der Stufe 1
+Tier2,Kasernenstufe 2,1,1400,1,,neue Einheit der Stufe 2
+Tier3,Kasernenstufe 3,1,2000,1,,neue Einheit der Stufe 3
+Tier4,Kasernenstufe 4,1,4000,1,,neue Einheit der Stufe 4
+Tier5,Kasernenstufe 5,1,7000,1,,Belagerungseinheit alle 48 s zusaetzlich
+Weapon,Waffen,9,350,1.35,+10% Schaden,alle Soldaten sofort
+Armor,Ruestung,9,350,1.35,+8% Leben,neue Soldaten
+RacialHuman,Schildwall,3,600,+400 je Stufe,+5% Leben,Grundsoldaten nehmen 20% weniger Fernkampfschaden
+RacialOrc,Blutrausch,3,600,+400 je Stufe,+5% Angriffstempo und +3% Schaden,unter 50% Leben greifen Orcs 20% schneller an
+HeroItem,Heldengegenstand,6,700,+15% je Stueck,+14% Heldenkraft,sechs Plaetze

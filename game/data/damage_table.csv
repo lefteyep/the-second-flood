@@ -1,0 +1,5 @@
+DamageType,Light,Medium,Heavy,Fortified,Hero
+Normal,1.00,1.25,1.00,0.50,0.90
+Pierce,1.50,0.90,0.75,0.35,0.60
+Magic,1.10,0.90,1.30,0.40,0.75
+Siege,0.90,0.70,0.80,2.00,0.50
