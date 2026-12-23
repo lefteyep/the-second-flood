@@ -5,7 +5,7 @@
 //   play(kind, x, z, {race, team, radius, tx, tz})      eine Wirkung von Hand auslösen (Menü, Heldenvorschau)
 //   reset(), setQuality('low'|'medium'|'high'), stats, dispose()
 import * as THREE from 'three';
-import { clock, arms, PALETTES, paletteForRace, Pool, FRIEND, ENEMY, WHITE, TEAM, quad, heightAt, rnd } from './vfx/core.js';
+import { gain, clock, arms, PALETTES, paletteForRace, Pool, FRIEND, ENEMY, WHITE, TEAM, quad, heightAt, rnd } from './vfx/core.js';
 import { Particles, FX } from './vfx/particles.js';
 import { Decals, Marks, Lights } from './vfx/decals.js';
 import { Shapes } from './vfx/shapes.js';
@@ -90,12 +90,14 @@ export function createVfx({ scene, camera, quality = 'high', shake = null, muzzl
     if (!B) return; const now = curSim.time;
     for (let i = 0; i < B.length; i++) { const b = B[i], k = BUFFS[b.id]; if (!k || b.until < now) continue; const left = Math.min(1, (b.until - now) * 3 + .1);
       if (k.stars) { for (let j = 0; j < 3; j++) { const an = t * 5 + j * 2.094; a.icon(x + Math.cos(an) * r * .62, top - .28, z + Math.sin(an) * r * .62, .17, k.pal.hot, left, 63, an); } continue; }
-      if (k.form && forms < 2) { marks.add(k.form, x, z, r * (1.12 + forms * .3), b.id === 'sanctuary' ? k.pal.hot : k.pal.mid, (hero ? 1.1 : .8) * left, k.spin || 0, 0, 0, .055 + forms * .01); forms++; }
+      if (k.form && forms < 2) { marks.add(k.form, x, z, r * (1.12 + forms * .3), b.id === 'sanctuary' ? k.pal.hot : k.pal.mid, (hero ? 1.1 : .5) * left, k.spin || 0, 0, 0, .055 + forms * .01); forms++; }
       if (k.fx && Math.random() < k.rate * dtNow * p.density) p.burst(k.fx, x, g + .5, z, 1, k.pal, .8, 0, 0, 0, 1, u.radius, t);
       if (k.icon && hero) { a.icon(x - .5 + row * .5, top + .62, z, .24, k.pal.hot, left, k.icon, 0); row++; } }
   };
 
   const api = {
+    /** Leuchtkraft aller Effekte (1 = alte Welt) */
+    setGain(k) { gain.value = k; },
     group: root, palettes: PALETTES, teamPalettes: teamPal, abilities: TABLE, kinds: KIND,
     async load() {
       const url = n => ASSETS + n + '.webp'; await Promise.all(Object.keys(T).map(async n => { const im = new Image(); im.src = url(n); await im.decode(); const half = q === 'low'; let src = im; if (half) { const cv = document.createElement('canvas'); cv.width = im.naturalWidth >> 1; cv.height = im.naturalHeight >> 1; cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height); src = cv; } T[n].image = src; T[n].needsUpdate = true; }));

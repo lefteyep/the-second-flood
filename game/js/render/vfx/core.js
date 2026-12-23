@@ -55,6 +55,8 @@ export const arms = { value: new THREE.Vector3(1, 0, 0) }; // Brückenarme: cos,
 export const clock = { value: 0 }; // gemeinsame Effektzeit (Sekunden)
 
 /** Ringpuffer aus Instanzen in EINEM verschränkten Vertexpuffer. layout: [['aA',4],...] */
+// Leuchtkraft aller Effekte: die neue Arena hat eine empfindlichere Tonkurve, gewöhnliche Zauber sollen die Figuren nicht überstrahlen
+export const gain = { value: 1 };
 export class Pool {
   constructor(scene, { name, geometry, layout, capacity, vert, frag, uniforms = {}, order = 0, blending = 'premul', side = THREE.DoubleSide, live = false, depthTest = true, depthWrite = false, transparent = true }) {
     const g = this.geometry = new THREE.InstancedBufferGeometry();
@@ -64,7 +66,7 @@ export class Pool {
     this.buf = new THREE.InstancedInterleavedBuffer(this.d, this.stride, 1); this.buf.setUsage(THREE.DynamicDrawUsage);
     let o = 0, decl = ''; for (const [n, s] of layout) { g.setAttribute(n, new THREE.InterleavedBufferAttribute(this.buf, s, o)); decl += `attribute ${['', 'float', 'vec2', 'vec3', 'vec4'][s]} ${n};\n`; o += s; }
     g.instanceCount = live ? 0 : capacity;
-    const m = this.material = new THREE.ShaderMaterial({ uniforms: { uT: clock, uArm: arms, ...uniforms }, vertexShader: decl + GLSL + vert, fragmentShader: GLSL + frag, transparent, depthWrite, depthTest, side });
+    const m = this.material = new THREE.ShaderMaterial({ uniforms: { uT: clock, uArm: arms, uGain: gain, ...uniforms }, vertexShader: decl + GLSL + vert, fragmentShader: 'uniform float uGain;\n' + GLSL + frag.replace(/\}\s*$/, ' gl_FragColor.rgb *= uGain; }'), transparent, depthWrite, depthTest, side });
     if (blending === 'premul') { m.blending = THREE.CustomBlending; m.blendSrc = THREE.OneFactor; m.blendDst = THREE.OneMinusSrcAlphaFactor; m.blendSrcAlpha = THREE.ZeroFactor; m.blendDstAlpha = THREE.OneFactor; }
     else if (blending === 'light') { m.blending = THREE.CustomBlending; m.blendSrc = THREE.DstColorFactor; m.blendDst = THREE.OneFactor; m.blendSrcAlpha = THREE.ZeroFactor; m.blendDstAlpha = THREE.OneFactor; }
     this.mesh = new THREE.Mesh(g, m); this.mesh.name = 'vfx:' + name; this.mesh.frustumCulled = false; this.mesh.renderOrder = order; this.mesh.visible = false; this.mesh.matrixAutoUpdate = false;

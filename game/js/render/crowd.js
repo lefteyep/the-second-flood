@@ -90,7 +90,7 @@ class Rec {
     this.id = id; this.t = type; this.team = u.team; this.slot = u.slot; this.kind = u.kind; this.x = u.x; this.z = u.z; this.y = 0; this.yaw = Math.atan2(u.dx, u.dz); this.speed = 0;
     this.a = type.idle; const h = hash(id), h2 = hash(id * 7 + 3); this.ta = h * type.idle.dur; this.b = null; this.tb = 0; this.blend = 0; this.fade = 1; this.rate = 1;
     this.seq = u.attackSeq; this.cseq = u.castSeq || 0; this.act = 0; this.e = 0; this.hitAt = .4; this.r2 = 1;
-    this.flash = 0; this.age = 0; this.dead = -1; this.scale = type.hero ? 1 : .96 + h2 * .08; this.tone = type.hero ? 1.04 : .91 + h * .17; this.pace = .9 + h2 * .2; this.lean = type.hero ? 0 : (hash(id * 13 + 5) - .5) * .42; this.look = this.lean; this.swing = id & 1;      // nie zwei im gleichen Takt, Blick bis 12 Grad versetzt
+    this.flash = 0; this.age = 0; this.dead = -1; this.scale = type.hero ? 1.14 : .96 + h2 * .08; this.tone = type.hero ? 1.04 : .91 + h * .17; this.pace = .9 + h2 * .2; this.lean = type.hero ? 0 : (hash(id * 13 + 5) - .5) * .42; this.look = this.lean; this.swing = id & 1;      // nie zwei im gleichen Takt, Blick bis 12 Grad versetzt
    
     this.tint = 0; this.tintS = 0; this.tintT = 0; this.stamp = 0; this.sel = false; this.sx = this.sy = 0; this.vis = false; this.hpShow = u.hp / u.maxHp; this.lastHp = u.hp; this.t0 = 0; this.r1 = 1; this.hitT = 0; this.u = u; this.recoil = 0;
     return this;

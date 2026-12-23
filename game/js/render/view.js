@@ -71,7 +71,7 @@ export async function createView(canvas, { quality = 'high', standins = false } 
       const jobs = [];
       const want = corners || ['Human', 'Human', 'Human', 'Human'];
       if (!standins && (arena ? arena.key !== want.join() : !world)) jobs.push((async () => {
-        try { const m = await import('./arena/index.js'); arena?.dispose(); arena = null; arena = await m.createArena({ renderer, scene, quality: q, corners: want, teamColors: TEAM_COLORS, onProgress: f => { part[0] = f; tell('Arena'); } }); crowd.setEnv(arena.env, .9); W = 0; }
+        try { const m = await import('./arena/index.js'); arena?.dispose(); arena = null; arena = await m.createArena({ renderer, scene, quality: q, corners: want, teamColors: TEAM_COLORS, onProgress: f => { part[0] = f; tell('Arena'); } }); crowd.setEnv(arena.env, .9); ground.gain = .5; W = 0; }
         catch (e) { console.error('Arena: ', e); arena = null; await oldWorld(); } part[0] = 1; tell('Arena');
       })()); else if (!arena && !world) jobs.push(oldWorld()); else part[0] = 1;
       async function oldWorld() {
@@ -88,7 +88,7 @@ export async function createView(canvas, { quality = 'high', standins = false } 
       else { jobs.push(Promise.resolve(buildings.load?.({ races, onProgress() {} })).catch(e => console.error(e))); part[1] = 1; }
       if (!vfx) jobs.push((async () => { const m = standins ? null : await optional('./vfx.js', () => import('./vfx.js')); try { if (m) { vfx = m.createVfx({ renderer, scene, camera, quality: q, shake: cam.shake, muzzle: crowd.muzzle, crowd, heightAt }); await vfx.load?.(); } } catch (e) { console.error('Effekte: ', e); vfx = null; } })());
       jobs.push(crowd.load(names, (f, n) => { part[2] = f; tell('Truppen'); }));
-      await Promise.all(jobs); if (arena && buildings?.group) arena.light(buildings.group, 1); warm(); onProgress(1, 'Bereit');
+      await Promise.all(jobs); if (arena) { if (buildings?.group) arena.light(buildings.group, 1); vfx?.setGain?.(.45); } warm(); onProgress(1, 'Bereit');
     },
     setMatch(s, slot) {
       sim = s; localSlot = slot ?? 0; mode = 'match'; sizes(); crowd.clear(); selected.clear(); hoverId = null; aim = null; lastTick = -1; vfx?.reset?.(); vfx?.setLocalTeam?.((slot ?? 0) / 3 | 0); buildings?.setMatch?.(s, localSlot); world?.setMatch?.(s, localSlot); arena?.setMatch();

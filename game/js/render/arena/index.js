@@ -5,7 +5,7 @@ import { ladeArena } from './arena-modul.js';
 import { QUALITY } from '../post.js';
 
 const BASIS = new URL('../../../assets/arena/', import.meta.url).href;
-const ECKE = { Human: 'menschen', Orc: 'orcs' };          // Völker ohne eigene Ecke bekommen die der Menschen
+const ECKE = { Human: 'menschen', Orc: 'orcs', Undead: 'untote' };          // Völker ohne eigene Ecke bekommen die der Menschen
 const STUNDE = { Human: '#ffe3b0', Orc: '#ffd27a', Elf: '#ff9a5c', Undead: '#8fb4ff' };
 const STEPS = [1, .88, .76, .66, .56];
 
