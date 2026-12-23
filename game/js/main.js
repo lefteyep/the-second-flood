@@ -73,7 +73,8 @@ async function run(o) {
     const [simMod, sesMod, viewMod] = await Promise.all([mock.sim || import('./sim/sim.js'), import('./net/session.js'), mock.view || import('./render/view.js')]); if (stale()) return;
     if (!view) { try { view = await viewMod.createView(canvas, { quality: settings.quality }); } catch (e) { console.error(e); const n = canvas.cloneNode(); canvas.replaceWith(n); canvas = n; throw new Error('grafik'); } }
     const races = [...new Set(o.players.map(p => p.race))], heroes = [...new Set(o.players.map(p => p.hero))];
-    await view.load({ races, heroes, onProgress: (f, l) => { if (!stale()) tell(.05 + f * .9, l); } }); if (stale()) return;
+    const corners = [0, 1, 2, 3].map(t => o.players.find(p => Math.floor(p.slot / 3) === t)?.race || 'Human');
+    await view.load({ races, heroes, corners, onProgress: (f, l) => { if (!stale()) tell(.05 + f * .9, l); } }); if (stale()) return;
     const sim = simMod.createSim({ data: app.data, seed: o.seed, teamSize: o.teamSize, bridge: o.bridge, players: o.players });
     const session = o.lobby ? o.lobby.createSession(sim) : new sesMod.LocalSession({ sim, localSlot: o.me });
     tell(1, 'Bereit'); session.setReady?.();

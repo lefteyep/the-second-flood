@@ -5,3 +5,4 @@ shots
 tools/audio/.cache
 tools/fx/cache
 tools/locks
+__pycache__

@@ -58,14 +58,14 @@ const shadowBase = new THREE.MeshBasicMaterial({ shadowSide: THREE.DoubleSide })
 class UnitType {
   constructor(name, gltf, meta) {
     this.name = name; this.dummy = !!gltf.dummy; this.hero = name.startsWith('HE_'); this.meta = meta;
-    const root = gltf.scene; root.updateMatrixWorld(true); let l0 = null, l1 = null;
-    root.traverse(o => { if (!o.isSkinnedMesh) return; if (/LOD1/.test(o.name) || /LOD1/.test(o.parent?.name)) l1 ||= o; else l0 ||= o; });
-    if (!l0) throw new Error(name + ': kein Mesh LOD0 mit Knochen'); l1 ||= l0;
+    const root = gltf.scene; root.updateMatrixWorld(true); let l0 = null, l1 = null, l2 = null;
+    root.traverse(o => { if (!o.isSkinnedMesh) return; if (/LOD2/.test(o.name) || /LOD2/.test(o.parent?.name)) l2 ||= o; else if (/LOD1/.test(o.name) || /LOD1/.test(o.parent?.name)) l1 ||= o; else l0 ||= o; });
+    if (!l0) throw new Error(name + ': kein Mesh LOD0 mit Knochen'); l1 ||= l0; l2 ||= l1;
     // Sicherheitsnetz: Gewichte normieren
-    for (const m of new Set([l0, l1])) { const w = m.geometry.attributes.skinWeight; if (w && w.array instanceof Float32Array && !w.isInterleavedBufferAttribute) m.normalizeSkinWeights(); if (!m.geometry.attributes.normal) m.geometry.computeVertexNormals(); }
+    for (const m of new Set([l0, l1, l2])) { const w = m.geometry.attributes.skinWeight; if (w && w.array instanceof Float32Array && !w.isInterleavedBufferAttribute) m.normalizeSkinWeights(); if (!m.geometry.attributes.normal) m.geometry.computeVertexNormals(); }
     const b = bake(root, l0.skeleton, l0.bindMatrix, gltf.animations); this.clips = b.clips; this.bones = b.texture;
     const c = b.clips, pick = (...k) => { for (const x of k) if (c[x]) return c[x]; return Object.values(c)[0]; };
-    this.idle = pick('idle'); this.walk = pick('walk', 'idle'); this.attack = pick('attack', 'idle'); this.death = pick('death', 'idle'); this.cast = pick('cast', 'attack', 'idle'); this.ult = pick('ult', 'cast', 'attack', 'idle');
+    this.idle = pick('idle'); this.walk = pick('walk', 'idle'); this.attack = pick('attack', 'idle'); this.swings = [this.attack, c.attack2 || this.attack]; this.death = pick('death', 'idle'); this.cast = pick('cast', 'attack', 'idle'); this.ult = pick('ult', 'cast', 'attack', 'idle');
     const box = new THREE.Box3().setFromObject(root); this.height = meta.height || Math.max(.5, box.max.y); this.radius = Math.max(this.height * .75, .9);
     this.walkSpeed = meta.walkSpeed || c.walk?.clip?.userData?.speed || 2; this.maxRate = meta.maxRate || 9; this.hitFrac = meta.hitFrac || .4; this.muzzle = meta.muzzle || [0, this.height * .7, .5];
     const src = Array.isArray(l0.material) ? l0.material[0] : l0.material;
@@ -74,9 +74,10 @@ class UnitType {
     this.material = createUnitMaterial({ map: src.map, normalMap: src.normalMap, ormMap: src.roughnessMap || src.metalnessMap, emissiveMap: src.emissiveMap, uniforms: this.uniforms, roughness: src.roughness, metalness: src.metalness, doubleSided: src.side === THREE.DoubleSide, hero: this.hero });
     if (src.normalScale) this.material.normalScale.copy(src.normalScale);
     this.depth = createUnitDepthMaterial(this.uniforms);
-    this.geo = [l0.geometry, l1.geometry]; this.tris = this.geo.map(g => (g.index ? g.index.count : g.attributes.position.count) / 3);
+    this.geo = [l0.geometry, l1.geometry, l2.geometry]; this.fine = l2 !== l1;      // fine = neue Figur mit drei Stufen
+    this.tris = this.geo.map(g => (g.index ? g.index.count : g.attributes.position.count) / 3);
     const cap = this.hero ? 24 : CAP;
-    this.layers = [new Layer(l0.geometry, this.material, cap), new Layer(l1.geometry, this.material, cap), new Layer(l1.geometry, shadowBase, cap, true, this.depth)];
+    this.layers = [new Layer(l0.geometry, this.material, cap), new Layer(l1.geometry, this.material, cap), new Layer(l2.geometry, shadowBase, cap, true, this.depth), ...(this.fine ? [new Layer(l2.geometry, this.material, cap)] : [])];
   }
   dispose() { this.layers.forEach(l => l.dispose()); this.material.dispose(); this.depth.dispose(); this.bones.dispose(); this.geo.forEach(g => g.dispose()); for (const k of ['map', 'normalMap', 'roughnessMap', 'emissiveMap']) this.material[k]?.dispose(); }
 }
@@ -89,7 +90,8 @@ class Rec {
     this.id = id; this.t = type; this.team = u.team; this.slot = u.slot; this.kind = u.kind; this.x = u.x; this.z = u.z; this.y = 0; this.yaw = Math.atan2(u.dx, u.dz); this.speed = 0;
     this.a = type.idle; const h = hash(id), h2 = hash(id * 7 + 3); this.ta = h * type.idle.dur; this.b = null; this.tb = 0; this.blend = 0; this.fade = 1; this.rate = 1;
     this.seq = u.attackSeq; this.cseq = u.castSeq || 0; this.act = 0; this.e = 0; this.hitAt = .4; this.r2 = 1;
-    this.flash = 0; this.age = 0; this.dead = -1; this.scale = type.hero ? 1 : .965 + h2 * .075; this.tone = type.hero ? 1.04 : .91 + h * .17; this.pace = .95 + h2 * .1;
+    this.flash = 0; this.age = 0; this.dead = -1; this.scale = type.hero ? 1 : .96 + h2 * .08; this.tone = type.hero ? 1.04 : .91 + h * .17; this.pace = .9 + h2 * .2; this.lean = type.hero ? 0 : (hash(id * 13 + 5) - .5) * .42; this.look = this.lean; this.swing = id & 1;      // nie zwei im gleichen Takt, Blick bis 12 Grad versetzt
+   
     this.tint = 0; this.tintS = 0; this.tintT = 0; this.stamp = 0; this.sel = false; this.sx = this.sy = 0; this.vis = false; this.hpShow = u.hp / u.maxHp; this.lastHp = u.hp; this.t0 = 0; this.r1 = 1; this.hitT = 0; this.u = u; this.recoil = 0;
     return this;
   }
@@ -102,10 +104,13 @@ export function createCrowd({ scene, heightAt, base = new URL('../../assets/unit
   const loader = gltfLoader();
   let stamp = 0, lodPx = 125;
   const PL = new Float32Array(20), M = new THREE.Matrix4();
-  const register = (name, gltf, meta) => { const t = new UnitType(name, gltf, meta); t.layers.forEach(l => group.add(l.mesh)); types.set(name, t); return t; };
+  const dress = t => { t.material.envMap = crowd.env; t.material.envMapIntensity = crowd.env ? crowd.envK : 1.15; t.material.needsUpdate = true; };
+  const register = (name, gltf, meta) => { const t = new UnitType(name, gltf, meta); t.layers.forEach(l => group.add(l.mesh)); types.set(name, t); if (crowd?.env) dress(t); return t; };
   const dummy = name => { const d = dummyModel(name, HEIGHTS[name] || (name.startsWith('HE_') ? 2.45 : 1.9)); return register(name, d, d.meta); };
   const crowd = {
-    group, types, recs, corpses, buffTints: BUFF_TINTS, missing: [], useDummies: false,
+    group, types, recs, corpses, buffTints: BUFF_TINTS, missing: [], useDummies: false, env: null,
+    /** Spiegelungen aus der Arena für alle Figuren, auch für später geladene */
+    setEnv(tex, k = 1) { crowd.env = tex; crowd.envK = k; for (const t of types.values()) dress(t); },
     stats: { units: 0, drawn0: 0, drawn1: 0, shadow: 0, tris: 0 },
     /** lädt eine Einheitenart; fehlt die Datei, steht sofort eine Ersatzfigur bereit */
     loadType(name) {
@@ -117,7 +122,7 @@ export function createCrowd({ scene, heightAt, base = new URL('../../assets/unit
           const [gl, r] = await Promise.all([loader.loadAsync(base + name + '.glb'), fetch(base + name + '.json').then(r => r.ok ? r.json() : {}).catch(() => ({}))]); g = gl; meta = r[name] || r;
         } catch (e) { if (!/404|fetch|load/i.test(e.message)) console.warn(name + ': ' + e.message); }
         let old = types.get(name);
-        if (g) { try { const t = new UnitType(name, g, meta); t.layers.forEach(l => group.add(l.mesh)); types.set(name, t); if (old) { swapType(old, t); old.dispose(); } return t; } catch (e) { console.warn('Modell ' + name + ' unbrauchbar: ' + e.message); } }
+        if (g) { try { const t = new UnitType(name, g, meta); t.layers.forEach(l => group.add(l.mesh)); types.set(name, t); if (crowd.env) dress(t); if (old) { swapType(old, t); old.dispose(); } return t; } catch (e) { console.warn('Modell ' + name + ' unbrauchbar: ' + e.message); } }
         crowd.missing.push(name); return old || dummy(name);
       })();
       loading.set(name, p); return p;
@@ -145,7 +150,7 @@ export function createCrowd({ scene, heightAt, base = new URL('../../assets/unit
       M.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); const e = M.elements;
       for (let i = 0; i < 5; i++) { const s = i & 1 ? 1 : -1, w = i >> 1, a = e[3] + s * e[w], b = e[7] + s * e[4 + w], c = e[11] + s * e[8 + w], d = e[15] + s * e[12 + w]; const l = Math.sqrt(a * a + b * b + c * c); PL[i * 4] = a / l; PL[i * 4 + 1] = b / l; PL[i * 4 + 2] = c / l; PL[i * 4 + 3] = d / l; }
       A.cx = camera.position.x; A.cy = camera.position.y; A.cz = camera.position.z; A.px = pxH * camera.projectionMatrix.elements[5] * .5;
-      for (const t of types.values()) { t.layers[0].n = t.layers[1].n = t.layers[2].n = 0; }
+      for (const t of types.values()) { for (const l of t.layers) l.n = 0; }
       crowd.stats.units = 0;
       if (sim) sim.units.forEach(each);
       recs.forEach(sweep);
@@ -155,7 +160,7 @@ export function createCrowd({ scene, heightAt, base = new URL('../../assets/unit
         if (bridgeTurn && br && onTurntable(r.x, r.z, br.c, br.s)) { const x = r.x * c - r.z * s; r.z = r.x * s + r.z * c; r.x = x; r.yaw -= bridgeTurn; }
         advance(r, dt); const k = Math.max(0, (r.dead - r.t.death.dur - LIE) / SINK); r.y = heightAt(r.x, r.z); write(r, r.y - k * k * r.t.height * .34, 1 - .55 * Math.min(1, r.dead / 5) * .5 - k * .5); }
       const st = crowd.stats; st.drawn0 = st.drawn1 = st.shadow = st.tris = 0;
-      for (const t of types.values()) { const L = t.layers; L[0].flush(); L[1].flush(); L[2].flush(); st.drawn0 += L[0].n; st.drawn1 += L[1].n; st.shadow += L[2].n; st.tris += L[0].n * t.tris[0] + (L[1].n + L[2].n) * t.tris[1]; }
+      for (const t of types.values()) { const L = t.layers; for (const l of L) l.flush(); st.drawn0 += L[0].n; st.drawn1 += L[1].n + (L[3]?.n || 0); st.shadow += L[2].n; st.tris += L[0].n * t.tris[0] + L[1].n * t.tris[1] + (L[2].n + (L[3]?.n || 0)) * t.tris[2]; }
     },
     /** einzelne Figur für Porträt und Menü: { mesh, height, play(name), update(dt) } */
     async solo(name, team = 0) {
@@ -175,7 +180,7 @@ export function createCrowd({ scene, heightAt, base = new URL('../../assets/unit
   function swapType(a, b) { const f = r => { if (r.t !== a) return; r.t = b; r.a = b.clips[r.a.name] || b.idle; r.b = null; r.blend = 0; }; recs.forEach(f); corpses.forEach(f); }
   function sweep(r) { if (r.stamp !== stamp) { recs.delete(r.id); release(r); } }
   function startCast(r, key, tele) { const c = key === 'R' ? r.t.ult : r.t.cast; r.play(c, .07); r.act = 2; r.e = 0; const hit = c.dur * r.t.hitFrac; r.hitAt = Math.max(tele, .12); r.ta = Math.max(0, hit - r.hitAt * 2.2); r.t0 = r.ta; r.r1 = (hit - r.ta) / r.hitAt; r.r2 = 1.15; r.hitT = hit; }
-  function startSwing(r, u) { const c = r.t.attack; r.play(c, .09); r.act = 1; r.e = 0; r.hitAt = Math.max(u.attackHit || .4, .05); const hit = c.dur * r.t.hitFrac, rest = Math.max(.12, (u.attackInterval || 1.4) - r.hitAt); r.t0 = 0; r.r1 = hit / r.hitAt; r.r2 = Math.max(1, (c.dur - hit) / rest); r.hitT = hit; }
+  function startSwing(r, u) { const c = r.t.swings[(u.attackSeq + r.swing) & 1]; r.play(c, .09); r.act = 1; r.e = 0; r.hitAt = Math.max(u.attackHit || .4, .05); const hit = c.dur * r.t.hitFrac, rest = Math.max(.12, (u.attackInterval || 1.4) - r.hitAt); r.t0 = 0; r.r1 = hit / r.hitAt; r.r2 = Math.max(1, (c.dur - hit) / rest); r.hitT = hit; }
   function advance(r, dt) {
     if (r.act) { r.e += dt; r.ta = r.e < r.hitAt ? r.t0 + r.e * r.r1 : r.hitT + (r.e - r.hitAt) * r.r2; } else r.ta += dt * r.rate;
     if (r.blend > 0) { r.blend -= dt * r.fade; if (r.b.loop) r.tb += dt; if (r.blend < 0) r.blend = 0; }
@@ -205,6 +210,7 @@ export function createCrowd({ scene, heightAt, base = new URL('../../assets/unit
     // Zustände
     if (r.flash === 0 && u.hp < r.lastHp - .5) r.flash = .4; r.lastHp = u.hp;
     r.tintT = 0; if (u.clone) { r.tintT = .42; r.tint = crowd.buffTints.clone[0]; } const bf = u.buffs; if (bf && bf.length) for (let i = 0; i < bf.length; i++) { const b = crowd.buffTints[bf[i].id]; if (b && b[1] > r.tintT) { r.tintT = b[1]; r.tint = b[0]; } }
+    r.look += ((r.act ? r.lean * .4 : r.lean) - r.look) * Math.min(1, dt * 6);
     advance(r, dt);
     write(r, r.y, 1);
   }
@@ -217,10 +223,10 @@ export function createCrowd({ scene, heightAt, base = new URL('../../assets/unit
     const col = TEAM_CLOTH[r.team], ra = row(r.a, r.ta), rb = r.b && r.blend > 0 ? row(r.b, r.tb) : 0, bl = r.blend * r.blend * (3 - 2 * r.blend);
     // Rückstoß: kleiner Ruck gegen die Blickrichtung
     const k = r.recoil * r.recoil * .07 * (t.hero ? .5 : 1), wx = x - Math.sin(r.yaw) * k, wz = z - Math.cos(r.yaw) * k;
-    const lod = L[px >= (t.hero ? lodPx * .55 : lodPx) ? 0 : 1], sh = L[2];
+    const lod = t.fine ? L[px >= lodPx * 2.4 ? 0 : px >= lodPx * .72 ? 1 : 3] : L[px >= (t.hero ? lodPx * .55 : lodPx) ? 0 : 1], sh = L[2], yaw = r.yaw + r.look;
     for (let pass = r.vis ? 0 : 1; pass < 2; pass++) {
       const l = pass ? sh : lod; if (l.n >= l.cap) continue; const o = l.n++ * STRIDE, D = l.data;
-      D[o] = wx; D[o + 1] = y; D[o + 2] = wz; D[o + 3] = r.yaw; D[o + 4] = ra; D[o + 5] = rb; D[o + 6] = bl; D[o + 7] = sc;
+      D[o] = wx; D[o + 1] = y; D[o + 2] = wz; D[o + 3] = yaw; D[o + 4] = ra; D[o + 5] = rb; D[o + 6] = bl; D[o + 7] = sc;
       D[o + 8] = col.r; D[o + 9] = col.g; D[o + 10] = col.b; D[o + 11] = r.flash; D[o + 12] = r.tint; D[o + 13] = r.tintS; D[o + 14] = r.tone; D[o + 15] = dark;
     }
   }

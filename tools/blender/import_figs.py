@@ -15,7 +15,7 @@ from types import SimpleNamespace as NS
 from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.abspath(os.path.join(HERE, '../..')); sys.path[:0] = [HERE, os.path.join(HERE, 'buildings')]
 MODELLE = '/mnt/project-files/footmen/modelle'
-VOLK = {'elf': dict(race='Elf', dir=f'{MODELLE}/elfen/web'), 'undead': dict(race='Undead', dir=f'{MODELLE}/untote/web')}
+VOLK = {'human': dict(race='Human', dir=f'{MODELLE}/probe-figur/entwurf-2-stahlfedern/genau-nach-blatt/web'), 'elf': dict(race='Elf', dir=f'{MODELLE}/elfen/web'), 'undead': dict(race='Undead', dir=f'{MODELLE}/untote/web')}
 # Länge der Bewegungen in Sekunden (Quelle: 1,03 und 0,77 s, für unsere Kamera zu hastig). walk bleibt, daran hängt das Lauftempo.
 SEC = dict(idle=2.1, attack=1.0, cast=1.15, ult=1.35, death=1.15)
 HIT = .45                                   # Treffer bei 45 % in attack, attack2 und cast (LIESMICH der Quelle)
@@ -23,6 +23,8 @@ MAXRATE = 2.3                               # die Quelle hat nur ein Gehen (1,0 
 # Feinheiten je Figur (Name der Quelldatei): cast, ult = Quellbewegung, height = Höhe für Lebensbalken, muzzle = Schusspunkt (sonst Leuchtstelle im Treffer), sec = eigene Längen,
 # scale = Größe der Kaserne, nodes = ihre Knoten (Name, Ort, Drehung in Grad, Größe). Unter dem Volksnamen: ruin = Stufe, deren Einsturz die Ruine liefert (Standard 1: ohne Türme, die auf die Wege fallen)
 OPT = {
+    # neue Figuren nach Modellblatt: drei Stufen (nah, Spiel, fern und Schatten), kampfbereite Haltung als Ruhe
+    'Footman': dict(idle='ready', attack2=True, lods=(30000, 8000), tex=2048, q=dict(base=90, normal=86, orm=80), sec=dict(attack=.95), speed=1.27, maxRate=2.6),
     'AntlerBow': dict(muzzle=[-.10, 1.60, .90]), 'Huntress': dict(muzzle=[-.10, 2.15, 1.10]),
     'BarracksElf1': dict(scale=.86), 'BarracksElf3': dict(scale=1.08),      # Quelle: 8,4 / 8,8 / 8,5 m, der Ausbau soll aber wachsen
     'Warden': dict(cast='attack2', ult='cast'), 'MothSeer': dict(cast='attack2', ult='cast', height=2.6),
@@ -120,17 +122,17 @@ def unit(s, name, hero, speed, out, tex, pngs, rng=0):
     from kit import glb; from kit.anim import Clip
     o = OPT.get(s.name, {}); big = len(s.F); nb = len(s.H); T = s.maps(tex, pngs); base, k = neutral(T.base, T.mask); up = np.flipud
     rig = NS(names=[f'b{i}' for i in range(nb)], parent={f'b{i}': None for i in range(nb)}, pos={f'b{i}': Z(h) for i, h in enumerate(s.H)}); clips = {}
-    want = dict(idle='idle', walk='walk', attack='attack', death='death', **(dict(cast=o.get('cast', 'cast'), ult=o.get('ult', 'attack2')) if hero else {}))
+    want = dict(idle=o.get('idle', 'idle'), walk='walk', attack='attack', death='death', **(dict(attack2='attack2') if o.get('attack2') else {}), **(dict(cast=o.get('cast', 'cast'), ult=o.get('ult', 'attack2')) if hero else {}))
     for c, q in want.items():
         if q not in s.clips: print('  fehlt:', q); continue
-        fps, S = s.clips[q]; sec = {**SEC, **o.get('sec', {})}.get(c); fps = (len(S) - 1) / sec if sec else fps; R = S[..., :3]; assert abs(np.einsum('fbij,fbkj->fbik', R, R) - np.eye(3)).max() < .02, 'Knochen mit Größenänderung'
+        fps, S = s.clips[q]; sec = {**SEC, **o.get('sec', {})}.get('attack' if c == 'attack2' else c); fps = (len(S) - 1) / sec if sec else fps; R = S[..., :3]; assert abs(np.einsum('fbij,fbkj->fbik', R, R) - np.eye(3)).max() < .02, 'Knochen mit Größenänderung'
         from scipy.spatial.transform import Rotation; Q = Rotation.from_matrix(R.reshape(-1, 3, 3)).as_quat().reshape(*R.shape[:2], 4); Q = np.stack([Q[..., 0], -Q[..., 2], Q[..., 1], Q[..., 3]], -1); P = np.einsum('fbij,bj->fbi', R, s.H) + S[..., 3]; D = Z(P - s.H)
         clips[c] = Clip(Q, {f'b{i}': D[:, i] for i in range(nb) if np.abs(D[:, i]).max() > 1e-4}, fps, speed if c == 'walk' else 0.)
-    V = Z(s.V); uv = np.c_[s.UV[:, 0], 1 - s.UV[:, 1]]; lo, CN = split(V, s.F, uv, Z(s.N)); m1, CN1, j = reduce(V, s.F, uv, Z(s.N), int(big * o.get('lod1', .34))); n1 = m1.F
+    V = Z(s.V); uv = np.c_[s.UV[:, 0], 1 - s.UV[:, 1]]; lo, CN = split(V, s.F, uv, Z(s.N)); m1, CN1, j = reduce(V, s.F, uv, Z(s.N), o.get('lods', (int(big * .34),))[0]); m2 = reduce(V, s.F, uv, Z(s.N), o['lods'][1]) if 'lods' in o else None
     idle = s.posed(s.clips['idle'][1][0]); h = o.get('height') or float(np.percentile(idle[:, 1], 99.7)); hp = np.array([[0, 0, h]] * 3)
     mz = o.get('muzzle')
     if mz is None: q = s.clips['attack'][1]; g = [p for p, _ in glow(s, T.em, s.posed(q[int(round(HIT * (len(q) - 1)))]), .25) if p[2] > .3] if rng > 4 else []; mz = g[0] if g else [0, h * .72, .5]
-    c = NS(name=name, rig=rig, lift=np.zeros(3), lo=lo, CN=CN, WJ=s.J, WW=s.W, lod1=(m1, CN1, s.J[j], s.W[j]), tex=tex, img=dict(base=up(np.dstack([base, T.mask])), normal=up(T.normal), orm=up(T.orm), emis=up(np.asarray(Image.fromarray((T.em * 255).astype(np.uint8)).resize((tex // 2,) * 2, Image.BOX), np.float32) / 255) if T.em.max() > .1 else None), clips=clips, parts=[NS(held=False, lo=NS(V=hp))], meta=dict(hitFrac=HIT, muzzle=Z(np.array(mz, float)), maxRate=o.get('maxRate', MAXRATE)), webp_q=o.get('q', dict(base=70, normal=54, orm=50) if tex <= 1024 else {}))
+    c = NS(name=name, rig=rig, lift=np.zeros(3), lo=lo, CN=CN, WJ=s.J, WW=s.W, lod1=(m1, CN1, s.J[j], s.W[j]), lod2=(m2[0], m2[1], s.J[m2[2]], s.W[m2[2]]) if m2 else None, tex=tex, img=dict(base=up(np.dstack([base, T.mask])), normal=up(T.normal), orm=up(T.orm), emis=up(np.asarray(Image.fromarray((T.em * 255).astype(np.uint8)).resize((tex // 2,) * 2, Image.BOX), np.float32) / 255) if T.em.max() > .1 else None), clips=clips, parts=[NS(held=False, lo=NS(V=hp))], meta=dict(hitFrac=HIT, muzzle=Z(np.array(mz, float)), maxRate=o.get('maxRate', MAXRATE)), webp_q=o.get('q', dict(base=70, normal=54, orm=50) if tex <= 1024 else {}))
     p = f'{out}/{name}.glb'; n = glb.write(c, p); double(p, s); print(f'{name}: {n // 1024} KB, Dreiecke {c.meta["tris"]}, Punkte {c.meta["verts"]}, Höhe {h:.2f}, Grau x{k:.2f}, repariert {s.fixed}, Schuss {np.round(mz, 2).tolist()}, Bilder {s.texsrc} {tex} {({a: b // 1024 for a, b in c.sizes.items()})} KB', flush=True)
 def double(p, s):
     if s.mat.get('doubleSided'): webgl_json(p, lambda js: js['materials'][0].update(doubleSided=True))
@@ -171,7 +173,7 @@ def main():
         if b:
             out = opt('--out', f'{ROOT}/game/assets/buildings'); building(s, f'{race}_{b[1]}', out, int(opt('--tex', 2048)), pngs); done += 1
             if b[1] == OPT.get(race, {}).get('ruin', '1'): building(s, f'{race}_ruin', out, 1024, pngs, True)
-        elif n in table: name, hero, rng = table[n]; t = open(f'{d}/{n}.txt').read().split(','); unit(s, name, hero, float(t[1]), opt('--out', f'{ROOT}/game/assets/units'), int(opt('--tex', OPT.get(n, {}).get('tex', 2048 if hero else 1024))), pngs, rng)
+        elif n in table: name, hero, rng = table[n]; t = f'{d}/{n}.txt'; speed = OPT.get(n, {}).get('speed') or float(open(t).read().split(',')[1]); unit(s, name, hero, speed, opt('--out', f'{ROOT}/game/assets/units'), int(opt('--tex', OPT.get(n, {}).get('tex', 2048 if hero else 1024))), pngs, rng)
         else: print(n, 'steht nicht in units.csv oder heroes.csv, übersprungen')
     if done and not opt('--out'): import flags; flags.build(race, **flags.RACES[race]) if race in flags.RACES else print(f'Kein Wappen für {race} in flags.py: die Fahnen eines anderen Volks springen ein'); flags.index()
 if __name__ == '__main__': main()

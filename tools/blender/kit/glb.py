@@ -25,7 +25,7 @@ def write(c, path):
         if mm: d['min'] = np.atleast_1d(a.min(0)).astype(float).tolist(); d['max'] = np.atleast_1d(a.max(0)).astype(float).tolist()
         acc.append(d); return len(acc) - 1
     r = c.rig; Lf = np.asarray(c.lift, float); names = r.names; idx = {n: i for i, n in enumerate(names)}; meshes = []; nodes = []
-    for lod, (m, CN, J, W) in enumerate(((c.lo, c.CN, c.WJ, c.WW), c.lod1)):
+    for lod, (m, CN, J, W) in enumerate(LODS := [(c.lo, c.CN, c.WJ, c.WW), c.lod1, *([c.lod2] if getattr(c, 'lod2', None) else [])]):
         v = verts(m, CN, J, W); w = np.round(v['W'] * 255).astype(int); w[:, 0] += 255 - w.sum(1); jj = np.where(w > 0, v['J'], 0); n8 = np.zeros((len(v['N']), 4), np.int8); n8[:, :3] = np.round(g3(v['N']) * 127)
         at = dict(POSITION=access((np.round(g3(v['P'] + Lf) * 8192) / 8192).astype(np.float32), 5126, 'VEC3', 34962, mm=True), NORMAL=access(n8, 5120, 'VEC3', 34962, True, stride=4), TEXCOORD_0=access(np.round(np.clip(np.c_[v['UV'][:, 0], 1 - v['UV'][:, 1]], 0, 1) * 65535).astype(np.uint16), 5123, 'VEC2', 34962, True), JOINTS_0=access(jj.astype(np.uint8), 5121, 'VEC4', 34962), WEIGHTS_0=access(w.astype(np.uint8), 5121, 'VEC4', 34962, True))
         F = v['F'].astype(np.uint16 if len(v['P']) < 65536 else np.uint32); meshes.append(dict(name=f'LOD{lod}', primitives=[dict(attributes=at, indices=access(F.ravel(), 5123 if F.dtype == np.uint16 else 5125, 'SCALAR', 34963), material=0)])); c.meta.setdefault('verts', []).append(len(v['P'])); c.meta.setdefault('tris', []).append(len(F))
@@ -35,7 +35,7 @@ def write(c, path):
         if ch: nd['children'] = ch
         nodes.append(nd)
     ibm = np.tile(np.eye(4, dtype=np.float32), (nb, 1, 1)); ibm[:, 3, :3] = -g3(np.array([r.pos[n] + Lf for n in names])); skin = dict(joints=list(range(nb)), skeleton=0, inverseBindMatrices=access(ibm.reshape(-1, 16), 5126, 'MAT4')); roots = [i for i, n in enumerate(names) if r.parent[n] is None]
-    for l in (0, 1): nodes.append(dict(name=f'LOD{l}', mesh=l, skin=0))
+    for l in range(len(LODS)): nodes.append(dict(name=f'LOD{l}', mesh=l, skin=0))
     big = c.tex > 1024; q = getattr(c, 'webp_q', {}); T = c.img; im = [('base', webp(np.dstack([T['base']]), q.get('base', 66 if big else 74))), ('normal', webp(T['normal'] * .5 + .5, q.get('normal', 50 if big else 64))), ('orm', webp(T['orm'], q.get('orm', 50 if big else 58)))]
     if T.get('emis') is not None: im.append(('emis', webp(T['emis'], 80)))
     images = []; texs = []
@@ -55,7 +55,7 @@ def write(c, path):
         a = dict(name=cn, samplers=sm, channels=ch)
         if cl.speed: a['extras'] = dict(speed=round(cl.speed, 4))
         anims.append(a)
-    js = dict(asset=dict(version='2.0', generator='footmen kit'), extensionsUsed=['EXT_texture_webp', 'KHR_mesh_quantization'], extensionsRequired=['EXT_texture_webp', 'KHR_mesh_quantization'], scene=0, scenes=[dict(name=c.name, nodes=roots + [nb, nb + 1], extras=dict(speed=clips and getattr(c.clips.get('walk'), 'speed', 0) or 0))], nodes=nodes, meshes=meshes, skins=[skin], materials=[mat], textures=texs, images=images, samplers=[dict(magFilter=9729, minFilter=9987, wrapS=33071, wrapT=33071)], accessors=acc, bufferViews=views, buffers=[dict(byteLength=off)])
+    js = dict(asset=dict(version='2.0', generator='footmen kit'), extensionsUsed=['EXT_texture_webp', 'KHR_mesh_quantization'], extensionsRequired=['EXT_texture_webp', 'KHR_mesh_quantization'], scene=0, scenes=[dict(name=c.name, nodes=roots + [nb + l for l in range(len(LODS))], extras=dict(speed=clips and getattr(c.clips.get('walk'), 'speed', 0) or 0))], nodes=nodes, meshes=meshes, skins=[skin], materials=[mat], textures=texs, images=images, samplers=[dict(magFilter=9729, minFilter=9987, wrapS=33071, wrapT=33071)], accessors=acc, bufferViews=views, buffers=[dict(byteLength=off)])
     if anims: js['animations'] = anims
     j = json.dumps(js, separators=(',', ':')).encode(); j += b' ' * (-len(j) % 4); b = b''.join(bufs); tot = 12 + 8 + len(j) + 8 + len(b); os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, 'wb') as f: f.write(struct.pack('<III', 0x46546C67, 2, tot) + struct.pack('<II', len(j), 0x4E4F534A) + j + struct.pack('<II', len(b), 0x004E4942) + b)
