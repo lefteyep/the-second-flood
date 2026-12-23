@@ -1,0 +1,4 @@
+#!/bin/bash
+# q CMD...  runs CMD when one of 4 machine slots is free (all agents share 4 cores). Every Blender build and every browser run goes through it.
+D=/root/fw/tools/locks; t0=$SECONDS
+while :; do for i in 1 2 3 4; do exec 9>"$D/$i"; if flock -n 9; then echo "[q] slot $i after $((SECONDS-t0)) s" >&2; OMP_NUM_THREADS=2 nice -n 5 "$@" 9>&-; exit $?; fi; done; sleep 1; done
