@@ -20,15 +20,23 @@ export async function createArena({ renderer, scene, quality, corners, teamColor
   let avg = 16.6, hold = 0, ok = 0, need = 6, skip = 0;
   const size = () => { const s = q.scale * STEPS[step], w = Math.max(16, Math.round(W * s)), h = Math.max(16, Math.round(H * s)); if (w === rw && h === rh) return; rw = w; rh = h; a.groesse(w, h, fov); };
   const turn = angle => { const w = Math.PI / 4 - angle; if (w !== shown) { shown = w; a.winkel(w); } };  // Spiel: 45 Grad = Arme in die Ecken, Arena: 0
+  // Himmel: nur in Kamerafahrten zu sehen. Warmer Dunst am Horizont, nach oben kühler, hinter der Sonne heller
+  const himmel = new THREE.Mesh(new THREE.SphereGeometry(230, 32, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { s: { value: a.sun.position.clone().sub(a.sun.target.position).normalize() } },
+    vertexShader: 'varying vec3 v; void main(){ v=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+    fragmentShader: 'varying vec3 v; uniform vec3 s; float h(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5); } float n(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); } void main(){ vec3 d=normalize(v); float y=max(d.y,0.); vec2 q=d.xz/(y+.18)*1.6; float w=n(q)*.5+n(q*2.1)*.3+n(q*4.3)*.2; vec3 c=mix(vec3(.36,.27,.19),vec3(.075,.095,.13),smoothstep(0.,.55,y)); c+=vec3(.16,.11,.07)*smoothstep(.45,.8,w)*smoothstep(.02,.2,y); vec2 g=normalize(s.xz); float k=max(dot(normalize(d.xz+1e-4),g),0.); c+=vec3(.5,.3,.14)*pow(k,6.)*exp(-y*4.); gl_FragColor=vec4(c,1.); }' }));
+  himmel.renderOrder = -10; himmel.frustumCulled = false; a.root.add(himmel);
+  const tag = a.sun.color.clone(), ziel = new THREE.Color(); let sieg = 0;   // Licht zum Sieg
   const arena = {
     raw: a, key: corners.join(), env: a.T.env, dynamic: true, group: a.root,
     get scale() { return q.scale * STEPS[step]; }, get height() { return rh; }, get width() { return rw; },
     setSize(w, h, f = 38) { W = w; H = h; fov = f; rw = 0; size(); },
     setQuality(n) { q = QUALITY[n] || QUALITY.high; step = 0; a.U.fx.value = n === 'low' ? 0 : 1; a.AN.funken = n === 'low' ? 0 : 1; a.AN.feuer = n === 'low' ? 0 : 1; if (W) { rw = 0; size(); } },
-    setMatch() { for (let i = 0; i < 4; i++) a.mulde(i, false); a.neu(); },
+    setMatch() { sieg = 0; a.sun.color.copy(tag); for (let i = 0; i < 4; i++) a.mulde(i, false); a.neu(); },
     /** Mulde füllt sich, wenn ein Team ausscheidet */
     teamOut(team) { a.mulde(team, true, STUNDE[corners[team]] || '#ffe3b0', teamColors[team]); },
+    triumph(team) { for (let i = 0; i < 4; i++) arena.teamOut(i); ziel.set(STUNDE[corners[team]] || '#ffe3b0').lerp(tag, .35); sieg = 1e-3; },
     update(sim, angle, dt) {
+      if (sieg > 0 && sieg < 1) { sieg = Math.min(1, sieg + dt / 4); a.sun.color.lerpColors(tag, ziel, sieg); }
       const b = sim?.bridge; turn(angle); const goal = b?.state === 'warn' ? .6 + .4 * Math.sin(sim.time * 5) : b?.state === 'turn' ? .9 : 0;
       warn += (goal - warn) * Math.min(1, dt * 4); a.warnung(warn < .003 ? 0 : warn);
     },

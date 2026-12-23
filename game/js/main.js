@@ -7,7 +7,7 @@ import { createHud } from './ui/hud.js';
 import { createInput } from './input.js';
 import { createTutorial } from './ui/tutorial.js';
 import { modal, button, settingsBox, keysBox, confirmBox, closeAll, topModal, toggleFullscreen, hideTip } from './ui/widgets.js';
-import { AI_NAMES } from './ui/texts.js';
+import { AI_NAMES, heroName, raceInfo } from './ui/texts.js';
 
 const PLAYABLE = ['Human', 'Orc']; // Völker mit fertigen Figuren
 // Bausteine der Oberfläche. ?ui=neu tauscht sie gegen ./ui2 (Entwurf, wartet auf Freigabe).
@@ -25,7 +25,7 @@ const app = {
   lastOpts() { const o = store.get('match', {}), d = app.data, race = d.races.includes(o.race) ? o.race : d.races[0]; return { race, hero: d.race[race].heroes.includes(o.hero) ? o.hero : d.race[race].heroes[0], teamSize: [1, 2, 3].includes(o.teamSize) ? o.teamSize : 2, difficulty: LEVEL.includes(o.difficulty) ? o.difficulty : store.get('gelernt', false) ? 'normal' : 'easy', bridge: o.bridge !== false, team: o.team >= 0 && o.team < 4 ? o.team : 0 }; },
   quickOpts: () => app.lastOpts(),
   view4: { ground4() { // Kameraausschnitt auf dem Boden für die kleine Karte
-    const c = view?.cam; if (!c) return null; const d = c.height || 30, p = 56.5 * Math.PI / 180, cy = Math.sin(p) * d, cz = c.z + Math.cos(p) * d, t = Math.tan(19 * Math.PI / 180), a = innerWidth / Math.max(1, innerHeight), out = [];
+    const c = view?.cam; if (!c) return null; const d = c.height || 30, p = (c.pitch || 50) * Math.PI / 180, cy = Math.sin(p) * d, cz = c.z + Math.cos(p) * d, t = Math.tan(19 * Math.PI / 180), a = innerWidth / Math.max(1, innerHeight), out = [];
     for (const [u, v] of [[-1, 1], [1, 1], [1, -1], [-1, -1]]) { const dy = -Math.sin(p) + v * t * Math.cos(p), dz = -Math.cos(p) - v * t * Math.sin(p), k = cy / Math.max(.05, -dy); out.push({ x: c.x + u * t * a * k, z: cz + dz * k }); } return out;
   } },
 };
@@ -91,10 +91,23 @@ function begin(o, sim, session) {
   const hud = UI.createHud(app, { sim, data: app.data, me: o.me, session, view }), input = createInput(app, { canvas, view, sim, session, hud, me: o.me, data: app.data }); hud.bind(input); ui.prepend(hud.el);
   const g = game = { o, sim, session, hud, input, me: o.me, team: Math.floor(o.me / 3), over: false, out: false, tut: null, last: 0, bad: 0 };
   g.off = [session.onFeedback?.(c => { if (c.x != null && ['move', 'amove', 'rally'].includes(c.t)) view.orderMarker(c.x, c.z, c.t === 'amove' ? 'attack' : 'move'); else if (c.t === 'attack') { const u = sim.units.get(c.target) || sim.barracks.find(b => b.id === c.target); if (u) view.orderMarker(u.x, u.z, 'attack'); } try { audio?.feedback?.(c, sim); } catch (e) { warnOnce('Ton', e); } })];
-  if (o.hints) g.tut = UI.createTutorial({ sim, me: o.me, input, hud, view, session });
+  if (o.hints && (o.manual || !view.film)) g.tut = UI.createTutorial({ sim, me: o.me, input, hud, view, session });
   const u = sim.units.get(sim.players[o.me].heroId); if (u) { input.select([u.id]); view.cam.focus(u.x, u.z, true); }
   try { audio?.setMatch?.(sim, o.me, view); } catch (e) { warnOnce('Ton', e); } music('battle'); app.state = 'game'; publish(); setTimeout(() => game === g && UI.paintPortraits(view, new Set(o.players.map(p => p.hero))), 300);
+  if (u && !o.manual && view.film) intro(g, u);
   canvas.focus({ preventScroll: true }); cancelAnimationFrame(raf); g.last = performance.now(); if (!o.manual) raf = requestAnimationFrame(loop); else step(16);
+}
+// Kamerafahrten: schwarze Balken und eine Zeile Text, die Bedienoberfläche ist solange ausgeblendet
+function curtain(g, title, sub, cls = '') { const n = h('div.film' + cls, h('div.schrift', h('h2', title), h('p', sub))); ui.append(n); g.hud.el.classList.add('zu'); return () => { n.classList.add('weg'); setTimeout(() => n.remove(), 500); }; }
+function intro(g, u) {
+  const p = g.sim.players[g.me], close = curtain(g, heroName(app.data, p.hero), raceInfo(app.data, p.race).name); let on = true;
+  const end = () => { if (!on) return; on = false; close(); for (const t of ['pointerdown', 'keydown', 'wheel']) window.removeEventListener(t, end, true); if (game !== g) return; if (view.filming) view.film(null); g.hud.el.classList.remove('zu'); if (g.o.hints && !g.over) g.tut = UI.createTutorial({ sim: g.sim, me: g.me, input: g.input, hud: g.hud, view, session: g.session }); };
+  for (const t of ['pointerdown', 'keydown', 'wheel']) window.addEventListener(t, end, true); g.off.push(end); view.film('intro', { x: u.x, z: u.z }, end);
+}
+function finale(g, won) {
+  closeAll();
+  const w = g.sim.winner, list = [...g.sim.units.values()].filter(u => u.team === w), hero = list.find(u => u.kind === 'hero' && u.slot === g.me) || list.find(u => u.kind === 'hero') || list[0], at = hero ? { x: hero.x, z: hero.z } : { x: 0, z: 6 };
+  view.film?.('end', at); view.triumph?.(w); g.off.push(curtain(g, won ? 'Sieg' : 'Niederlage', won ? 'Alle gegnerischen Kasernen sind gefallen' : 'Die Kasernen deines Teams sind gefallen', won ? '.sieg' : '.verloren'));
 }
 function loop(t) { if (!game) return; raf = requestAnimationFrame(loop); const dt = Math.min(250, Math.max(0, t - game.last)); game.last = t; step(dt); if (game) pace(game, dt); }
 // Läuft es dauerhaft unter 28 Bildern je Sekunde, wird die Grafik eine Stufe einfacher (nur wenn der Spieler sie nicht selbst gewählt hat)
@@ -116,12 +129,12 @@ function outcome(g, ev) {
     g.out = true; g.tut?.dispose(); g.tut = null;
     setTimeout(() => { if (game !== g || g.over) return; const m = modal('Dein Team ist ausgeschieden', [h('p', { style: { textAlign: 'center' } }, 'Alle eure Kasernen sind gefallen. Die anderen kämpfen weiter.'), h('div.enden', button('Weiter zuschauen', () => m.close()), button('Zum Ergebnis', () => { m.close(); finish(g, true); }, 'haupt'))]); }, 2800);
   }
-  if (g.session.ended && !g.over) { g.over = true; const r = g.session.ended.reason; setTimeout(() => game === g && finish(g), r === 'over' ? 3200 : 0); if (r === 'over') { const w = g.sim.winner === g.team; g.hud.announce(w ? 'Sieg' : 'Niederlage', '', { bad: !w, prio: 9 }); music(w ? 'win' : 'lose'); } }
+  if (g.session.ended && !g.over) { g.over = true; const r = g.session.ended.reason; setTimeout(() => game === g && finish(g), r === 'over' ? 6500 : 0); if (r === 'over') { const w = g.sim.winner === g.team; g.input.enable(false); finale(g, w); music(w ? 'win' : 'lose'); } }
 }
 function finish(g, early) {
   closeAll(); g.input.enable(false); const over = g.sim.over, won = over && g.sim.winner === g.team, r = g.session.ended?.reason;
   const title = won ? 'Sieg' : r === 'desync' || r === 'connection' ? 'Abbruch' : 'Niederlage', text = won ? 'Alle gegnerischen Kasernen sind gefallen.' : (over ? 'Die Kasernen deines Teams sind gefallen.' : g.session.ended?.text || 'Die Kasernen deines Teams sind gefallen.');
-  g.hud.el.classList.add('zu'); setScreen(UI.endScreen(app, { sim: g.sim, data: app.data, me: g.me, hist: g.hud.hist, title, text, won, again: g.o.again, watch: early && !over ? () => { setScreen(null); g.hud.el.classList.remove('zu'); g.input.enable(true); } : null })); app.state = 'end';
+  g.hud.el.classList.add('zu'); document.querySelectorAll('.film').forEach(n => n.remove()); setScreen(UI.endScreen(app, { sim: g.sim, data: app.data, me: g.me, hist: g.hud.hist, title, text, won, again: g.o.again, watch: early && !over ? () => { setScreen(null); g.hud.el.classList.remove('zu'); g.input.enable(true); } : null })); app.state = 'end';
 }
 function endGame() { const g = game; if (!g) return; game = null; ticket++; cancelAnimationFrame(raf); g.off.forEach(f => f?.()); g.tut?.dispose(); g.input.dispose(); g.hud.dispose(); try { g.session.leave(); audio?.setMatch?.(null); } catch (e) { warnOnce('Ende', e); } publish(); }
 function leave() { ticket++; if (game?.o.lobby) { app.lobby?.leave?.(); app.lobby?.close?.(); app.lobby = null; } show('title'); }

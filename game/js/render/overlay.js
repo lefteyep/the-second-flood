@@ -113,7 +113,7 @@ export function createHud() {
   return { FLOAT: F, dpr: 1,
     float(kind, v, x, y, z) { const f = floats[fi++ % floats.length]; f.on = true; f.t = 0; f.v = v; f.kind = kind; f.x = x; f.y = y; f.z = z; f.dx = ((fi * 7919) % 13 - 6) * .05; },
     begin(w, h, dpr) { n = 0; mat.uniforms.res.value.set(w, h); this.dpr = dpr; },
-    soldier(x, y, w, hp, lag, col, al, big) { const h = Math.round((big ? 6 : 5) * this.dpr); w = Math.round(w); quad(Math.round(x - w / 2), Math.round(y - h), w, h, T_BAR, hp, lag, 0, col, al); },
+    soldier(x, y, w, hp, lag, col, al, big) { const h = Math.round((big ? 5 : 4) * this.dpr); w = Math.round(w); quad(Math.round(x - w / 2), Math.round(y - h), w, h, T_BAR, hp, lag, 0, col, al); },
     barracks(x, y, w, hp, col) { const h = Math.round(11 * this.dpr); w = Math.round(w); quad(Math.round(x - w / 2), Math.round(y - h), w, h, T_HERO, hp, hp, 10, col, 1); },
     hero(x, y, w, u, lag, col, name, own) {
       const d = this.dpr, h = Math.round(10 * d), mh = Math.round(5 * d), bs = Math.round(25 * d); w = Math.round(w); const x0 = Math.round(x - w / 2 + bs * .3), y0 = Math.round(y - h - mh);

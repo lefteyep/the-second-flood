@@ -5,6 +5,7 @@
 //   view.bars = 'damaged' | 'always' | 'off'      Lebensbalken der Soldaten
 //   view.bridgeAngle, view.muzzle(id, vec3), view.shake(a), view.depthTexture
 import * as THREE from 'three';
+import { filmAt, introPath, endPath } from './film.js';
 import { MAP, heightAt, barracksPos, OBSTACLES, onArm, TEAM_COLORS } from '../shared/map.js';
 import { createLighting, createEnvironment } from './lighting.js';
 import { createPost, QUALITY } from './post.js';
@@ -29,20 +30,23 @@ export async function createView(canvas, { quality = 'high', standins = false } 
   const base = new URL('../../', import.meta.url), text = p => fetch(new URL(p, base)).then(r => { if (!r.ok) throw new Error(p); return r.text(); });
 
   // ---------- Kamera ----------
-  const cam = { x: 0, z: 0, height: 17, tx: 0, tz: 0, th: 17, trauma: 0, min: 12, max: 48, pitch: 57, flat: 8, bounds: { x0: -72, x1: 72, z0: -72, z1: 76 },
+  const cam = { x: 0, z: 0, height: 13.5, tx: 0, tz: 0, th: 13.5, trauma: 0, min: 8, max: 48, pitch: 50, flat: 0, bounds: { x0: -72, x1: 72, z0: -72, z1: 76 },
     focus(x, z, instant) { cam.tx = x; cam.tz = z; limit(); if (instant) { cam.x = cam.tx; cam.z = cam.tz; place(0); } },
     pan(dx, dz) { cam.tx += dx; cam.tz += dz; limit(); },
     /** delta in Radrasten, + = weiter weg */
     zoom(delta) { cam.th = clamp(cam.th * Math.exp(delta * .09), cam.min, cam.max); },
     /** Blickpunkt am Boden und Abstand für Licht, Schatten und Teilchen */
-    at() { return { x: cam.x, z: cam.z, d: cam.height }; },
+    at() { return film ? { x: shot.x, z: shot.z, d: Math.max(cam.min, shot.d) } : { x: cam.x, z: cam.z, d: cam.height }; },
     shake(a) { cam.trauma = Math.min(1, cam.trauma + a); } };
+  let film = null; const shot = { x: 0, z: 0, d: 12, p: 50, w: 0, h: 0 }; camera.rotation.order = 'YXZ';
+  const pitchAt = d => { const near = 1 - clamp((d - cam.min) / 13, 0, 1); return cam.pitch - near * near * cam.flat; };
   function limit() { const b = cam.bounds; cam.tx = clamp(cam.tx, b.x0, b.x1); cam.tz = clamp(cam.tz, b.z0, b.z1); }
   function place(dt) {
     const k = dt ? 1 - Math.exp(-dt * 13) : 1, kz = dt ? 1 - Math.exp(-dt * 8) : 1;
     cam.x += (cam.tx - cam.x) * k; cam.z += (cam.tz - cam.z) * k; cam.height += (cam.th - cam.height) * kz;
-    const near = 1 - clamp((cam.height - cam.min) / 13, 0, 1), pitch = (cam.pitch - near * near * cam.flat) * D2R, d = cam.height, gy = heightAt(cam.x, cam.z) * .8;
-    camera.position.set(cam.x, gy + Math.sin(pitch) * d, cam.z + Math.cos(pitch) * d); camera.rotation.set(-pitch, 0, 0);
+    let p = pitchAt(cam.height), w = 0, x = cam.x, z = cam.z, d = cam.height, up = heightAt(x, z) * .8;
+    if (film) { film.t += dt; filmAt(film.path, film.t, shot); ({ x, z, d, p, w } = shot); w *= D2R; up = heightAt(x, z) * .8 + shot.h; if (film.t >= film.path.at(-1).t) { const f = film; film = null; f.done?.(); } }
+    const pitch = p * D2R, flat = Math.cos(pitch) * d; camera.position.set(x + Math.sin(w) * flat, up + Math.sin(pitch) * d, z + Math.cos(w) * flat); camera.rotation.set(-pitch, w, 0);
     if (cam.trauma > 0) { cam.trauma = Math.max(0, cam.trauma - dt * 1.5); const s = cam.trauma * cam.trauma, t = time * 34; camera.position.x += Math.sin(t * 1.13) * s * .55; camera.position.y += Math.sin(t * 1.71 + 1) * s * .4; camera.rotation.z = Math.sin(t * .97 + 2) * s * .012; }
     camera.updateMatrixWorld(); camera.updateMatrixWorld(true);
     VP.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
@@ -71,7 +75,7 @@ export async function createView(canvas, { quality = 'high', standins = false } 
       const jobs = [];
       const want = corners || ['Human', 'Human', 'Human', 'Human'];
       if (!standins && (arena ? arena.key !== want.join() : !world)) jobs.push((async () => {
-        try { const m = await import('./arena/index.js'); arena?.dispose(); arena = null; arena = await m.createArena({ renderer, scene, quality: q, corners: want, teamColors: TEAM_COLORS, onProgress: f => { part[0] = f; tell('Arena'); } }); crowd.setEnv(arena.env, .9); ground.gain = .5; W = 0; }
+        try { const m = await import('./arena/index.js'); arena?.dispose(); arena = null; arena = await m.createArena({ renderer, scene, quality: q, corners: want, teamColors: TEAM_COLORS, onProgress: f => { part[0] = f; tell('Arena'); } }); crowd.setEnv(arena.env, .5); ground.gain = .5; W = 0; }
         catch (e) { console.error('Arena: ', e); arena = null; await oldWorld(); } part[0] = 1; tell('Arena');
       })()); else if (!arena && !world) jobs.push(oldWorld()); else part[0] = 1;
       async function oldWorld() {
@@ -91,7 +95,7 @@ export async function createView(canvas, { quality = 'high', standins = false } 
       await Promise.all(jobs); if (arena) { if (buildings?.group) arena.light(buildings.group, 1); vfx?.setGain?.(.45); } warm(); onProgress(1, 'Bereit');
     },
     setMatch(s, slot) {
-      sim = s; localSlot = slot ?? 0; mode = 'match'; sizes(); crowd.clear(); selected.clear(); hoverId = null; aim = null; lastTick = -1; vfx?.reset?.(); vfx?.setLocalTeam?.((slot ?? 0) / 3 | 0); buildings?.setMatch?.(s, localSlot); world?.setMatch?.(s, localSlot); arena?.setMatch();
+      sim = s; localSlot = slot ?? 0; mode = 'match'; film = null; sizes(); crowd.clear(); selected.clear(); hoverId = null; aim = null; lastTick = -1; vfx?.reset?.(); vfx?.setLocalTeam?.((slot ?? 0) / 3 | 0); buildings?.setMatch?.(s, localSlot); world?.setMatch?.(s, localSlot); arena?.setMatch();
       const pl = s?.players?.[localSlot], t = pl ? pl.team : localSlot / 3 | 0, b = barracksPos(t, localSlot % 3); cam.focus(b.x * .88, b.z * .88 + 3, true);
     },
     frame(alpha = 1, dt = 1 / 60, events = []) {
@@ -105,7 +109,7 @@ export async function createView(canvas, { quality = 'high', standins = false } 
       if (sim) { arena?.update(sim, view.bridgeAngle, dt); world?.update?.(sim, time, dt, alpha); buildings?.update?.(sim, time, dt, alpha); vfx?.update?.(sim, alpha, time, dt); }
       decorate(alpha, dt); light?.fit(camera);
       const cpu = performance.now() - t0; view.stats.cpu += (cpu - view.stats.cpu) * .1; view.stats.cpuLast = cpu;
-      if (arena) arena.render(camera, dt, cam.at()); else post.render(scene, camera); hud.draw(renderer);
+      if (arena) arena.render(camera, dt, cam.at()); else post.render(scene, camera); if (!film) hud.draw(renderer);
       const total = performance.now() - t0; view.stats.submit = total - cpu; const p = arena || post; if (dt > 0) p.adapt(rdt, total);
       const s = view.stats; s.fps += (1000 / Math.max(rdt, 1) - s.fps) * .05; s.calls = renderer.info.render.calls; s.tris = renderer.info.render.triangles; s.scale = p.scale; s.units = crowd.stats.units; s.drawn = crowd.stats.drawn0 + crowd.stats.drawn1;
     },
@@ -128,6 +132,14 @@ export async function createView(canvas, { quality = 'high', standins = false } 
     setSelection(ids) { selected.clear(); for (const i of ids || []) selected.add(i); }, setHover(id) { hoverId = id; },
     orderMarker(x, z, kind = 'move') { const o = orders[oi++ % orders.length]; o.t = 0; o.x = x; o.z = z; o.kind = kind; },
     aim(a) { aim = a; },
+    /** Kamerafahrten. kind: 'intro' (Held, dann Spielkamera) oder 'end' (umkreist den Punkt); null bricht ab */
+    film(kind, at, done) {
+      const end = { x: cam.tx, z: cam.tz, d: cam.th, p: pitchAt(cam.th) }, from = film ? { ...shot } : { x: cam.x, z: cam.z, d: cam.height, p: pitchAt(cam.height) };
+      film = kind ? { t: 0, done, path: kind === 'intro' ? introPath(at, end) : endPath(at, from) } : null; place(0);
+    },
+    get filming() { return !!film; },
+    /** Sieg: alle Mulden leuchten, das Licht wechselt zur Stunde des Siegers */
+    triumph(team) { arena?.triumph?.(team); },
     muzzle: (id, out) => crowd.muzzle(id, out), shake: a => cam.shake(a),
     project(x, y, z) { const o = proj(x, y, z, { x: 0, y: 0, visible: false }); o.x /= dpr; o.y /= dpr; return o; },
     setQuality(n) { if (!QUALITY[n]) return; q = n; post.setQuality(n); light?.setQuality(n); arena?.setQuality(n); crowd.setQuality(n); world?.setQuality?.(n); buildings?.setQuality?.(n); vfx?.setQuality?.(n); W = 0; view.resize(); },
@@ -184,7 +196,7 @@ export async function createView(canvas, { quality = 'high', standins = false } 
     if (hoverId === r.id && !sel) ground.add(SHAPE.HOVER, r.x, r.z, R + (r.kind === 'hero' ? .55 : .05), r.slot === localSlot ? NEUTRAL : TEAM_GLOW[r.team], 1, 0, 0, .07); }
   function lag(r, u) { const h = Math.max(0, u.hp / u.maxHp); if (h > r.hpShow) r.hpShow = h; else r.hpShow += (h - r.hpShow) * Math.min(1, dtNow * 4.5); return h; }
   function bar(r) { if (r.kind === 'hero' || !r.vis) return; const u = r.u, h = lag(r, u); if (view.bars === 'off') return; if (view.bars === 'damaged' && h >= .999 && !selected.has(r.id) && hoverId !== r.id) return;
-    proj(r.x, r.y + r.t.height * r.scale + .28, r.z, vis); if (vis.visible) hud.soldier(vis.x, vis.y, Math.max(24 * dpr, ppm * (r.t.height > 2.4 ? 1.5 : 1.02)), h, r.hpShow, barColor[r.team], 1, r.t.height > 2.4); }
+    proj(r.x, r.y + r.t.height * r.scale + .16, r.z, vis); if (vis.visible) hud.soldier(vis.x, vis.y, Math.max(22 * dpr, Math.min(64 * dpr, ppm * (r.t.height > 2.4 ? 1.1 : .66))), h, r.hpShow, barColor[r.team], 1, r.t.height > 2.4); }
   function heroBar(r) { if (r.kind !== 'hero') return; const u = r.u, h = lag(r, u); if (!r.vis || h < 0) return; proj(r.x, r.y + r.t.height * r.scale + .42, r.z, vis); if (!vis.visible) return;
     // Schilder weichen nach oben aus, statt sich zu überdecken
     const w = Math.max(84 * dpr, Math.min(ppm * 3.1, 132 * dpr)), hh = 36 * dpr; for (let k = 0; k < 4; k++) { let moved = false; for (let i = 0; i < plates; i++) if (Math.abs(plate[i * 2] - vis.x) < w * 1.2 && Math.abs(plate[i * 2 + 1] - vis.y) < hh) { vis.y = plate[i * 2 + 1] - hh; moved = true; } if (!moved) break; }

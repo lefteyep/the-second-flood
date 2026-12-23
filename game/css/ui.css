@@ -193,3 +193,7 @@ input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; hei
 .ende { gap: 1.6rem; } .ende h1 { font-size: 10rem; } .ende .stand td { height: 4rem; padding-top: .2rem; padding-bottom: .2rem; } .ende .stand td img { width: 3.2rem; height: 3.2rem; } .ende .verlauf { height: 9rem; margin-top: .8rem; } .ende .stand { padding: 2.6rem 4rem 2.4rem; }
 #ui > .hud { pointer-events: none; }
 .volk .zeichen[data-f], .karte img[data-f] { -webkit-mask-image: radial-gradient(closest-side, #000 55%, transparent 98%); mask-image: radial-gradient(closest-side, #000 55%, transparent 98%); filter: none; }
+.film { position: fixed; inset: 0; pointer-events: none; z-index: 20; animation: film-auf .6s ease-out; transition: opacity .45s; } .film.weg { opacity: 0; } .film::before, .film::after { content: ''; position: absolute; left: 0; right: 0; height: 9vh; background: #05070b; } .film::before { top: 0; } .film::after { bottom: 0; }
+.film .schrift { position: absolute; left: 0; right: 0; bottom: 13vh; text-align: center; animation: film-text 1.2s 3.4s ease-out both; text-shadow: 0 .2rem 1.6rem #000, 0 0 .6rem #000; } .film h2 { font-family: Grenze; font-weight: 700; font-size: 6rem; line-height: 1; color: var(--gold); } .film p { font-size: 2.4rem; color: var(--ink); }
+.film.sieg .schrift, .film.verloren .schrift { animation-delay: .9s; } .film.sieg h2, .film.verloren h2 { font-size: 10rem; } .film.verloren h2 { color: var(--bad); }
+@keyframes film-auf { from { opacity: 0; } } @keyframes film-text { from { opacity: 0; transform: translateY(1.6rem); } }

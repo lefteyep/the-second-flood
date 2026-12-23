@@ -165,6 +165,8 @@ export function createUnitMaterial({ map, normalMap, ormMap, emissiveMap, unifor
   m.defines = { ...m.defines, FW_TEAM: '', FW_WRAP: '0.34', FW_RIM: hero ? '0.80' : '0.72', FW_BOOST: hero ? '1.42' : '1.36', FW_GRADIENT: hero ? '0.60' : '0.52' };
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, uniforms); patchFragment(s);
+    // Stahl matt statt verchromt (Werte aus der Probe-Arena)
+    s.fragmentShader = s.fragmentShader.replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n { float me = metalnessFactor; metalnessFactor = me * .5; diffuseColor.rgb *= mix( 1., .66, me ); roughnessFactor = clamp( roughnessFactor * .7 + .30, .42, 1. ); }');
     s.vertexShader = s.vertexShader
       .replace('#include <common>', '#include <common>\n' + FRAG_PARS + CROWD_PARS)
       .replace('#include <uv_vertex>', '#include <uv_vertex>\n fwSkin( position, normal );')
