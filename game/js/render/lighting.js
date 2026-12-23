@@ -28,9 +28,9 @@ export function createEnvironment(renderer, { warm = 1 } = {}) {
 export function createLighting({ renderer, scene, quality = 'high' }) {
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false;
   const env = createEnvironment(renderer);
-  scene.environment = env; scene.environmentIntensity = 0.52;
+  scene.environment = env; scene.environmentIntensity = 0.48;
   scene.fog = new THREE.FogExp2(new THREE.Color(0.115, 0.150, 0.200), 0.0085);
-  const sun = new THREE.DirectionalLight(new THREE.Color(1.0, 0.845, 0.64), 4.5), sky = new THREE.HemisphereLight(new THREE.Color(0.50, 0.66, 1.0), new THREE.Color(0.25, 0.20, 0.155), 0.80);
+  const sun = new THREE.DirectionalLight(new THREE.Color(1.0, 0.815, 0.575), 5.3), sky = new THREE.HemisphereLight(new THREE.Color(0.44, 0.62, 1.0), new THREE.Color(0.24, 0.19, 0.15), 0.78);
   sun.castShadow = true; sun.name = 'sonne';
   sun.shadow.camera.layers.enable(1);               // Ebene 1 = nur Schatten (Einheiten)
   scene.add(sun, sun.target, sky);

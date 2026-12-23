@@ -35,7 +35,10 @@ Spieler dürfen zusätzlich `persona` haben (`tech|weapons|hero|siege|balanced`,
 - Neue Ereignisse: `dodge{target, id, miss}` (Schlag ging daneben: `miss` = Angreifer geblendet, sonst ausgewichen) und `rise{id}` (untoter Soldat steht wieder auf, folgt auf sein `spawn`; Einheit hat `returned`, ihr zweiter Tod gibt kein Gold).
 - Unsichtbar: Einheit trägt den Buff `invis`. Zeigen nur für das eigene Team (durchscheinend), oder wenn sie auch `mark` trägt. Unsichtbare Helden greifen nicht von selbst an; ein eigener Angriff oder Zauber beendet es.
 - Zauberziele: `abilitySpec(data, held, taste)` aus abilities.js liefert `aim` = self, dir, point, unit, ally oder passive; `heroOnly` = nur Helden.
-- Bei Linien ist `radius` die halbe Breite.
+- Bei Linien ist `radius` die halbe Breite (Erdspalter 3 m, Falkensturm 6 m, Totenzug 8 m).
+- Gleiche Verstärkungen (gleiche id; Sammelruf und Kriegsschrei teilen sich den Schadensbonus) addieren sich nicht, je Wert zählt die stärkste. Schaden über Zeit addiert sich immer.
+- Schaden durch Zauber ist immer `Magic`, Angriffe von Helden `Normal`. Volle Erfahrung für einen Heldenkill bekommt jeder im Team, auch wer gerade tot ist.
+- Leer lassen: `units` und `abilities` in den Feinwerten. Damit gelten die CSV-Werte, auch die abgeschalteten Zuwächse je Stufe von Sammelruf, Kriegsschrei, Heiliger Zuflucht und Trugbild.
 - `sim.query(x,z,r)` liefert alle Einheiten im Umkreis (für Anzeigen und KI).
 
 ## Feinwerte (game/data/browser_tuning.json)
@@ -54,6 +57,7 @@ Wird beim Laden über die Dateien gelegt; fehlt die Datei, gelten CSV und match.
 Serie und Kopfgeld: jeder Heldenkill der Serie eines Helden erhöht das Gold für den, der ihn stoppt, um `streakGold` (höchstens `streakGoldMax` Stufen).
 
 ## Prüfen
+`node tests/sim/feel.mjs` spielt die echte Seite wie ein Anfänger (Reaktionszeit, Klickziele, Tastenpuffer, Rückkehr des Helden).
 `node --test tests/sim/sim.test.mjs` · `node tools/sim/mass.mjs 60 3` (auch `persona`, `ai`, `'hard>normal'`) · `node tools/sim/duel.mjs 40` · `node tools/sim/newbie.mjs 20 1 easy` · `node tools/sim/map.mjs 1 3 60,180,420 shots/sim/a.png`
 
 `node tools/sim/balance.mjs <runden> <n 3 gegen 3> <n einzeln> [stärke]` spielt und ändert dann `raceBySize` und `heroes.*.Power` in browser_tuning.json. Danach immer mit neuen Startwerten nachmessen: `FW_SEED=5000 node tools/sim/mass.mjs 300 3`.
@@ -63,7 +67,7 @@ Serie und Kopfgeld: jeder Heldenkill der Serie eines Helden erhöht das Gold fü
 Zeilen in units.csv (Stufe 0 bis 5), heroes.csv, abilities.csv, upgrades.csv (`Racial<Volk>`) genügen zum Spielen. Für genaues Verhalten: Eintrag in `ABILITIES`, `RACIALS` und bei Fernkämpfern in `PROJECTILES`. Danach Massentest und Werte in browser_tuning.json angleichen.
 
 ## Buff-ids
-Zeitlich: `stun`, `slow`, `root`, `silence`, `poison`, `haste` (Sammelruf), `warcry`, `weaken`, `bloodlust`, `sanctuary` (unverwundbar), `shield`, `regen`, `undying` (Ahnengeist hält ihn noch 4 s), `dance` (Tanz der tausend Schnitte), `raised`.
+Zeitlich: `stun`, `slow`, `root`, `silence`, `poison`, `haste` (Sammelruf), `warcry`, `weaken`, `bloodlust`, `sanctuary` (unverwundbar), `shield`, `regen`, `undying` (Ahnengeist: 5 s mit 35 % Leben; läuft er ab, bekommt niemand Gold), `dance` (Tanz der tausend Schnitte), `raised`.
 Elfen: `thorns` (Dornenhaut), `taunt` (muss den Hüter angreifen), `heartwood` (Herz des Waldes), `resin` (Harzschicht), `invis`, `mark` (Mottenmal), `swarm`, `cocoon`, `blind`, `sleep` (Schaden weckt).
 Untote: `leash` (Fessel; der Buff trägt `ax`,`az`,`r` für Anker und Radius), `buried` (unter der Erde, Figur ausblenden), `lure` (wird angelockt), `graverot`, `fog`, `command`.
 Auren (ohne Ereignis, laufen 0,8 s nach): `steadfast`, `manaflow`, `bless`, `ancestor`; unbekannte Helden: `aura_<Held>`.
@@ -84,9 +88,9 @@ Auren (ohne Ereignis, laufen 0,8 s nach): `steadfast`, `manaflow`, `bless`, `anc
 | chain | jumps, hop, falloff |
 | heal | hot (Nachheilung in s) |
 | shield | dur; Amount = Menge |
-| dispel | others (Anteil gegen Nicht-Beschworene) |
+| dispel | Schaden nur gegen Beschworene |
 | buff | who:'allies'/'enemies'/'self'/'soldiers'/'heroes', id, dur, m |
-| blink | springt hinter das Ziel |
+| blink | springt hinter das Ziel, höchstens Reichweite |
 | clones | n, dur, dmg, hp |
 | summon | type, n, dur, hp, interval, range, speed, splash, fixed |
 | raise | n, dur, frac, min |

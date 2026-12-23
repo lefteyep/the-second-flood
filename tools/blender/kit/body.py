@@ -83,17 +83,18 @@ class Body:
         if p['belly']: b = p['belly']; f.ell(T(0, -.026 * b, .605), (.088 * H * w * .8, .062 * H * (.4 * w + .6 * b), .085 * H), TR(.6), k=.04 * H, mir=False, **k)
         if not mu: return
         kk = .021 * H / 1.8
-        female = s.race in ('female', 'orcfemale')
+        female = s.race in ('female', 'orcfemale'); orc = s.race == 'orc' and p['belly'] < .5
         # back
         f.muscle([T(.010, .050 * c, .835), T(.055 * sh, .046 * c, .828), T(.105 * sh, .022, .826)], [.024 * H, .026 * H * q * c**.9, .020 * H * c**.5], k=kk * 2, **k)      # upper trapezius
         f.muscle([T(.016, .054 * c, .81), T(.022, .062 * c, .74), T(.010, .050 * c, .66)], [.020 * H, .022 * H, .010 * H], flat=.6, up=Y, k=kk * 1.5, **k)
         f.muscle([T(.105 * sh, .022, .775), T(.082 * sh**.8 * c**.3, .034 * c, .715), T(.050 * w, .036 * c, .63)], [.024 * H, .032 * H * q, .012 * H], flat=.75, up=Y, k=kk * 1.6, **k)   # latissimus
-        f.ell(T(.060 * sh, .050 * c, .782), (.034 * H, .017 * H, .034 * H), TR(.78), k=kk, **k)                                         # shoulder blade
+        if orc: s._orc_back(f, k, kk)
+        else: f.ell(T(.060 * sh, .050 * c, .782), (.034 * H, .017 * H, .034 * H), TR(.78), k=kk, **k)                                         # shoulder blade
         f.muscle([T(.020 * w, .048 * w, .66), T(.022 * w, .050 * w, .60), T(.020, .046, .54)], [.014 * H, .018 * H, .012 * H], k=kk * 1.6, **k)  # erectors
         # chest
         if female:
             f.ell(T(.043, -.052 * c, .742), (.034 * H, .031 * H, .033 * H), TR(.74), k=.034, **k)
-        else:
+        elif not orc:
             f.ell(T(.046 * sh, -.043 * c, .760), (.050 * H * sh, .027 * H * q * c**.4, .036 * H * c**.3), TR(.76) @ rot(Y, 12), k=kk * .9, **k)     # pectoral
             f.muscle([T(.030 * sh, -.056 * c, .775), T(.078 * sh, -.044 * c, .782), T(.112 * sh, -.012, .795)], [.018 * H, .023 * H * q, .018 * H], k=kk * 1.2, **k)
         # side of the chest: closes the gap between ribs, lats and waist
@@ -101,16 +102,39 @@ class Body:
         # serratus + obliques
         for i in range(0 if female or c > 1.4 else 3): f.ell(T(.081 * sh**.5 * c**.4 - i * .002, -.022 * c, .722 - .022 * i), (.013 * H, .034 * H, .0095 * H), TR(.7) @ rot(X, 28), k=kk * 1.5, **k)
         f.muscle([T(.066 * w, -.012, .655), T(.066 * w, -.014, .60), T(.066 * w * p['hip']**.5, -.018, .556)], [.014 * H, .023 * H, .013 * H], k=kk * 1.2, **k)
-        if p['belly'] < .5:
+        if p['belly'] < .5 and not orc:
             a = 1. if not female else .45
             for i, z in enumerate((.688, .656, .624, .578)):
                 f.ell(T(.0185 * w, -(.050 + .004 * (i in (1, 2))) * (.5 * c + .5 * w), z), (.0185 * H * w, .0115 * H * a * q, (.0165 if i < 3 else .034) * H), TR(z), k=kk * (.62 if not female else 2.6), **k)
+        if orc: s._orc_front(f, k, kk)
+        if orc: f.muscle([s._skin_at(f, z, 0, -.002 * H) for z in (.800, .765, .730, .700)], np.array([.003, .0085, .0095, .004]) * H, mode='sub', k=.020 * H, mir=False)
         # collar bones, sternum groove
-        f.muscle([T(.012, -.045 * c, .806), T(.050 * sh, -.044 * c, .812), T(.105 * sh, -.012, .826)], [.007 * H, .0065 * H, .006 * H], k=kk * 1.3, **k)
+        f.muscle([T(.012, -.045 * c, .806), T(.050 * sh, -.044 * c, .812), T(.105 * sh, -.012, .826)], [.007 * H, .0065 * H, .006 * H], k=kk * (1.3 if not orc else 2.2), **k)
         f.muscle([T(0, -.074 * c, .79), T(0, -.077 * c, .75), T(0, -.066 * c, .70)], [.004 * H, .006 * H, .004 * H], mode='sub', k=kk * 1.2, mir=False)
         f.muscle([T(0, .074 * c, .80), T(0, .078 * c, .72), T(0, .062 * w, .62), T(0, .060 * w, .55)], [.006 * H, .008 * H, .007 * H, .004 * H], mode='sub', k=kk * 1.6, mir=False)
         # glutes
         f.ell(T(.040 * p['hip'], .040 * (.5 + .5 * p['hip']), .505), (.043 * H * p['hip'], .040 * H * p['hip'], .044 * H), k=kk * 1.4, **k)
+    def _skin_at(s, f, z, ang, deep=0.):
+        "point of the torso surface at height z (units of H), ang degrees from the front toward the figure's left, `deep` metres below the skin"
+        o = s.T(0, .004, z); d = A(np.sin(np.radians(ang)), -np.cos(np.radians(ang)), 0); return o + d * (f.rays(o[None], d[None], 0, .4, first=True)[0] - deep)
+    def _orc_front(s, f, k, kk):
+        "barrel chest of an orc: heavy square pectorals with a shelf, thick abdominals, serratus fingers, obliques"
+        T, H, p = s.T, s.H, s.p; q = s.muscle; TR = s.TR; at = lambda z, a, d=0.: s._skin_at(f, z, a, d * H)
+        g = lambda P, r, kb: f.muscle(P, np.array(r) * H, mode='sub', k=kb * H)
+        f.ell(at(.752, 34, .020), (.058 * H, .036 * H * q, .043 * H), TR(.76) @ rot(Z, 24) @ rot(Y, 10), k=.010 * H, **k)
+        f.muscle([at(.790, 14, .013), at(.790, 36, .013), at(.792, 62, .016)], [.014 * H, .021 * H, .018 * H], k=.022 * H, **k)
+        g([at(.712, 10, -.002), at(.706, 32, -.002), at(.728, 60, -.001)], [.003, .006, .002], .010); a = [(z, s.p['wa'] * x) for z, x in ((.692, .0205), (.657, .0212), (.622, .0205))]
+        for i, (z, x) in enumerate(a):
+            o = T(x, 0, z); r = f.rays(o[None], FRONT[None], 0, .4)[0]; f.ell(o + FRONT * (r - .0065 * H), (.0205 * H * p['wa'] ** .6, .0165 * H * q, .0185 * H), TR(z) @ rot(Y, -6 + 5 * i) @ rot(Z, 8), k=.0055 * H, **k)
+        x = .0185 * p['wa']; P = []
+        for z in (.592, .560, .530): o = T(x * (1 - (.592 - z) * 5), 0, z); P.append(o + FRONT * (f.rays(o[None], FRONT[None], 0, .4)[0] - .010 * H))
+        f.muscle(P, np.array([.0200, .0185, .010]) * H, k=.008 * H, **k)
+        for i in range(4): z = .722 - .023 * i; f.muscle([at(z + .010, 88, .004), at(z, 66, .0045), at(z - .012, 50, .007)], np.array([.0075, .0105, .0045]) * H, flat=.8, up=A(.8, -.6, 0), k=.007 * H, **k)
+        f.muscle([at(.650, 60, .010), at(.605, 58, .008), at(.560, 74, .008)], np.array([.012, .024, .016]) * H, k=.016 * H, **k); g([at(.572, 72, -.001), at(.545, 46, -.001), at(.515, 24, -.001)], [.003, .005, .003], .012)
+    def _orc_back(s, f, k, kk):
+        T, H, p = s.T, s.H, s.p; at = lambda z, a, d=0.: s._skin_at(f, z, a, d * H); g = lambda P, r, kb: f.muscle(P, np.array(r) * H, mode='sub', k=kb * H)
+        f.muscle([at(.800, 128, .012), at(.772, 146, .010), at(.752, 160, .008)], np.array([.014, .024, .010]) * H, k=.012 * H, **k); f.muscle([at(.775, 118, .010), at(.752, 130, .010), at(.735, 146, .008)], np.array([.012, .017, .008]) * H, k=.009 * H, **k)
+        g([at(.752, 162, 0), at(.728, 148, -.001), at(.735, 126, -.001)], [.002, .0045, .002], .012)
     def _neck(s, f, m):
         J, H, p = s.J, s.H, s.p; n = p['nk']; a = s.T(0, .010, .80); b = J['head'] + A(0, .004 * H, .022 * H)
         if s.twin: _, R, c, k = s.twin[0]; e = c + R @ A(0, .004, .035) * H; f.cone(s.T(.020, .010, .80), e, .034 * H * n**.8, .030 * H * n**.6, k=.03, mat=m); f.muscle([s.T(.070 * p['sh'] / .128, .034, .826), s.T(.055 * n, .030, .848), e + R @ A(.018, .024, .0) * H], [.020 * H, .023 * H * n**.7, .013 * H], k=.03, mat=m); return
@@ -221,10 +245,11 @@ class Body:
             P = [(.285, .02, .43), (.36 + .05 * o, .075, .485), (.44 + .08 * o, .14 * lg, .575), (.475 + .13 * o * lg, .20 * lg, .69 + .02 * lg)]
             f.muscle([h(*c) for c in P], np.array([.055, .070, .044, .006]) * u, flat=.34, up=UP(A(.55, -.75, .1)), k=.02 * u, mat=m)
             P2 = [(.325, -.012, .435), (.40 + .05 * o, .045, .495), (.455 + .08 * o, .115 * lg, .58)]; f.muscle([h(*c) for c in P2], np.array([.026, .036, .012]) * u, flat=.45, up=UP(A(.55, -.75, .1)), k=.014 * u, mode='sub')
+            if q['ear'] == 'orc' and s.race == 'orc': f.muscle([h(.345, -.028, .455), h(.435, .035, .530), h(.520, .115, .625)], np.array([.020, .030, .008]) * u, flat=.6, up=UP(A(.55, -.75, .1)), k=.012 * u, mode='sub'); f.ball(h(.525, .160, .565), .026 * u, k=.006 * u, mode='sub')
     # ------------------------------------------------------------------ helpers for clothes
     def _warrior(s, f, m, q, r, ell, mus, mat_eye, mat_lip, mat_teeth, mat_mouth, Md, orc, j, b, n, e, J5, so):
         h, u = s.h, s.hs
-        ell((0, .03, .645 - .02 * orc), (.312 * q['skull'], .385, .350 * q['skull']), k=.05, **Md); ell((0, -.13, .42), (.245 * J5, .255, .36), k=.12, **Md)
+        ell((0, .03, .645 - .02 * orc), (.312 * q['skull'], .385, .350 * q['skull'] - .016 * orc), k=.05, **Md); ell((0, -.13, .42), (.245 * J5, .255, .36), k=.12, **Md)
         ell((0, -.05, .32), (.215 * J5, .22, .20), k=.1, **Md)
         yj = -.05 * orc                                                                                                   # under-bite: orc jaws sit further forward
         mus([(.232 * J5, .02, .36), (.215 * J5, -.06 + yj * .5, .155), (.085 * j**.7, -.335 + yj, .065)], [.052, .068 * J5, .060 * J5], k=.07)
@@ -238,11 +263,11 @@ class Body:
         ell((.120, -.440, .488), (.080 * q['sock'], .078, .055 * q['sock']), rot(Y, -8), k=.05, mode='sub', mat=None)
         ell((.255, -.27, .56), (.045, .10, .07), k=.05, mode='sub', mat=None)                                                     # temple
         sc = q['scowl'] * .045
-        mus([(.0, -.375 - .018 * b + .02 * so, .570 - sc * .8 + .02 * so), (.075, -.385 - .020 * b + .018 * so, .575 - sc * .6 + .025 * so), (.165, -.335 - .018 * b + .01 * so, .600 + sc * .1 + .015 * so), (.250, -.215, .575)], np.array([.034 * b**.5, .042 * b**.6, .038 * b**.6, .026 * b**.5]) * (1 - .22 * so), k=.060 + .03 * so); ell((0, -.27, .66), (.20, .115, .10), k=.10, **Md)
+        mus([(.0, -.375 - .018 * b + .02 * so, .570 - sc * .8 + .02 * so), (.075, -.385 - .020 * b + .018 * so, .575 - sc * .6 + .025 * so), (.165, -.335 - .018 * b + .01 * so, .600 + sc * .1 + .015 * so), (.250, -.215, .575)], np.array([.034 * b**.5, .042 * b**.6, .038 * b**.6, .026 * b**.5]) * (1 - .22 * so), k=.060 + .03 * so); ell((0, -.27 + .03 * orc, .66 - .02 * orc), (.20, .115, .10), k=.10, **Md)
         if q['scowl'] > .3: mus([(.017, -.415 - .022 * b, .615), (.013, -.425 - .02 * b, .555 - sc)], [.006, .010], k=.012, mode='sub', mat=None)
         # eyes
         ec = (.116, -.330, .487); er = .062 * (1 + (e - 1) * (.25 if so else 1)); ec = (ec[0], ec[1] + .010 * so, ec[2]); f.ball(h(*ec), er * u, k=.001, mat=mat_eye)
-        mus([(.050, -.384, .480 - sc * .3), (.085, -.404, .516 - sc * .25), (.125, -.402, .524), (.178, -.352, .492 + sc * .2)], [.010, .0165, .0175, .013], k=.014)
+        mus([(.050, -.384, .480 - sc * .3 - .006 * orc), (.085, -.404, .516 - sc * .25 - .012 * orc), (.125, -.402, .524 - .009 * orc), (.178, -.352, .492 + sc * .2)], [.010, .0165, .0175, .013], k=.014)
         mus([(.050, -.384, .474), (.090, -.398, .452), (.130, -.394, .448), (.178, -.350, .478)], [.009, .0125, .0125, .010], k=.018)
         # nose
         w = n if not orc else 1.55
@@ -255,14 +280,25 @@ class Body:
         L = q['lips']; mw = .098 * (1 + .45 * orc) * (1 - .16 * so); yl = yj * .55
         mus([(mw, -.355 + yl, .205), (mw * .5, -.410 + yl, .222), (0, -.424 + yl, .222)], [.008, .0175 * L, .0170 * L], k=.014, mat=mat_lip or m)
         mus([(mw, -.352 + yl, .196), (mw * .5, -.402 + yl * 1.4, .176), (0, -.418 + yl * 1.5, .172)], [.008, .0195 * L, .0215 * L], k=.014, mat=mat_lip or m)
-        mus([(mw * 1.08, -.372 + yl, .201), (mw * .5, -.436 + yl * 1.2, .199), (0, -.452 + yl * 1.2, .197)], np.array([.0016, .0040, .0046]) * (2. if orc else 1 - .25 * so), k=.006, mode='sub', mat=mat_mouth)
+        mus([(mw * 1.08, -.372 + yl, .201 - .030 * orc), (mw * .5, -.436 + yl * 1.2, .199 - .003 * orc), (0, -.452 + yl * 1.2, .197 + .004 * orc)], np.array([.0016, .0040, .0046]) * (2. if orc else 1 - .25 * so), k=.006, mode='sub', mat=mat_mouth)
         if orc:       # lower lip pushed out by the tusks
+            s._orc_face(f, m, mus, ell, Md)
             t = s.p.get('tusk', 1.)
             if t:
                 f.ell(h(.104, -.392, .185), np.array([.044, .040, .042]) * u, k=.025 * u, mat=m); mus([(.104, -.405, .185), (.128, -.452, .222), (.150, -.462, .275), (.150, -.440, .280 + .085 * t)], [.028, .027, .020, .004], k=.004, mat=mat_teeth)
                 mus([(.030, -.425, .198), (.032, -.442, .235)], [.011, .006], k=.002, mat=mat_teeth)
             mus([(.055, -.40, .43), (.10, -.375, .40), (.155, -.32, .375)], [.005, .007, .004], k=.016, mode='sub', mat=None); mus([(0, -.445, .50), (.04, -.43, .492)], [.007, .005], k=.012, mode='sub', mat=None)
 
+    def _orc_face(s, f, m, mus, ell, Md):
+        "age and temper: broad nostrils, forehead furrows, hollow cheeks, deep folds beside the mouth, cleft chin, strings of the neck"
+        h, u = s.h, s.hs; d = s.Rhead @ FRONT; sub = dict(mode='sub', mat=None)
+        def at(x, z, out=0., y0=-.02): o = h(x, y0, z); r = f.rays(o[None], d[None], 0, .75 * u, first=False)[0]; return (x, y0 - r / u - out, z)
+        ell((.222, -.330, .285), (.055, .050, .090), rot(Y, 18), k=.09, **sub); mus([(.150, -.322, .405), (.215, -.268, .425), (.285, -.13, .452)], [.026, .034, .024], k=.070)       # hollow cheek under a hard cheekbone
+        ell((.086, -.444, .340), (.032, .040, .028), rot(Z, 24), k=.045); ell((.052, -.488, .318), (.022, .030, .015), rot(Z, 20), k=.006, **sub); mus([(.118, -.415, .372), (.126, -.405, .335), (.108, -.420, .304)], [.004, .008, .004], k=.016, **sub)     # nostrils
+        for i, z in enumerate((.660, .712)): mus([at(.012 + .02 * i, z - .012, .001), at(.080, z + .006, .0), at(.165 - .025 * i, z - .010, .003)], [.0010, .0042 - .001 * i, .0010], k=.036, **sub)
+        mus([at(.118, .352, -.001), at(.148, .290, -.001), at(.170, .220, .003)], [.004, .0095, .001], k=.030, **sub); mus([at(.160, .170, .001), at(.176, .125, .001), at(.178, .080, .004)], [.002, .0080, .001], k=.030, **sub)
+        mus([at(.0, .100, .004), at(0, .062, .004), at(0, .030, .006)], [.003, .010, .004], k=.030, **{**sub, **Md})
+        for z, e in ((.500, .530), (.478, .470), (.455, .420)): mus([(.215, -.290, z), (.262, -.205, e)], [.0048, .001], k=.012, **sub)       # crow's feet
     def hand_mask(s, V, back=.015):
         "True where a point belongs to a hand (skin) and not to the sleeve; back = metres of bare wrist"
         k = np.zeros(len(V), bool)

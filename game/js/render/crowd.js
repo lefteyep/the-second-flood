@@ -67,7 +67,7 @@ class UnitType {
     const c = b.clips, pick = (...k) => { for (const x of k) if (c[x]) return c[x]; return Object.values(c)[0]; };
     this.idle = pick('idle'); this.walk = pick('walk', 'idle'); this.attack = pick('attack', 'idle'); this.death = pick('death', 'idle'); this.cast = pick('cast', 'attack', 'idle'); this.ult = pick('ult', 'cast', 'attack', 'idle');
     const box = new THREE.Box3().setFromObject(root); this.height = meta.height || Math.max(.5, box.max.y); this.radius = Math.max(this.height * .75, .9);
-    this.walkSpeed = meta.walkSpeed || c.walk?.clip?.userData?.speed || 2; this.hitFrac = meta.hitFrac || .4; this.muzzle = meta.muzzle || [0, this.height * .7, .5];
+    this.walkSpeed = meta.walkSpeed || c.walk?.clip?.userData?.speed || 2; this.maxRate = meta.maxRate || 9; this.hitFrac = meta.hitFrac || .4; this.muzzle = meta.muzzle || [0, this.height * .7, .5];
     const src = Array.isArray(l0.material) ? l0.material[0] : l0.material;
     for (const t of [src.map, src.normalMap, src.roughnessMap, src.emissiveMap]) if (t) t.anisotropy = 4;
     this.uniforms = { uBones: { value: b.texture }, uBonesInv: { value: b.inv }, uUnitH: { value: this.height } };
@@ -199,7 +199,7 @@ export function createCrowd({ scene, heightAt, base = new URL('../../assets/unit
     else if (u.attackSeq !== r.seq) { r.seq = u.attackSeq; startSwing(r, u); }
     if (r.act && (r.ta >= r.a.dur || (r.e > r.hitAt + .08 && r.speed > .7) || (u.state === 'stun' && r.act === 1))) r.act = 0;
     if (!r.act) {
-      if (r.speed > (r.a === r.t.walk ? .25 : .5)) { r.play(r.t.walk, .16); r.rate = Math.max(.35, r.speed / (r.t.walkSpeed * r.scale)); }
+      if (r.speed > (r.a === r.t.walk ? .25 : .5)) { r.play(r.t.walk, .16); r.rate = Math.min(r.t.maxRate, Math.max(.35, r.speed / (r.t.walkSpeed * r.scale))); }
       else { r.play(r.t.idle, .22); r.rate = u.state === 'stun' ? .15 : r.pace; }
     }
     // Zustände

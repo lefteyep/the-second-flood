@@ -25,7 +25,21 @@ def tusks(d, c, s):
         o = bez([(-.62, .62), (.38, .52), (.66, -.78)], 24); i = bez([(.66, -.78), (.16, .18), (-.72, .30)], 24); poly(d, [(m * x, y) for x, y in o + i], c, s)
         for t in (.12, .24): x, y = -.60 + t * 1.2, .52 - t * .25; poly(d, [(m * (x - .03), y - .3), (m * (x + .03), y - .3), (m * (x + .07), y + .3), (m * (x + .01), y + .3)], c, s, 0)
     for a in range(5): t = np.radians(-150 + a * 30); x, y = np.cos(t), np.sin(t); poly(d, [(x * .50 - y * .1, y * .50 - .10 + x * .1), (x * .86, y * .86 - .10), (x * .50 + y * .1, y * .50 - .10 - x * .1)], c, s) if a in (1, 2, 3) else None
-RACES = {'Human': dict(emblem=falcon, color=[.88, .88, .84], ragged=.35, trim=True, rubble=[.42, .37, .30]), 'Orc': dict(emblem=tusks, color=[.80, .73, .56], ragged=1., trim=False, rubble=[.115, .075, .05])}
+def moth(d, c, s):
+    """Motte mit offenen Flügeln über einem Kupferblatt"""
+    s = s * .86
+    poly(d, bez([(0, -.10), (.44, .30), (0, .98)]) + bez([(0, .98), (-.44, .30), (0, -.10)]), c, s)                              # Blatt hinten
+    for m in (-1, 1):
+        M = lambda P: [(m * x, y) for x, y in P]
+        gap = M([(0, -.16)] + bez([(.10, -.42), (.50, -1.02), (1.06, -.92)]) + bez([(1.12, -.60), (.98, -.16), (.80, .10)]) + bez([(.84, .40), (.56, .66), (.30, .50)]) + [(0, .30)]); poly(d, gap, c, s, 0)
+        poly(d, M([(.07, -.14)] + bez([(.16, -.40), (.52, -.92), (1.0, -.84)]) + [(.95, -.62), (1.0, -.50), (.90, -.34), (.92, -.20), (.78, -.06)] + bez([(.62, .02), (.30, .02), (.07, -.02)])), c, s)
+        poly(d, M([(.07, .05)] + bez([(.30, .08), (.55, .08), (.73, .06)]) + [(.76, .20), (.68, .28), (.68, .40), (.56, .44), (.50, .56)] + bez([(.40, .58), (.20, .44), (.07, .22)])), c, s)
+        for x, y, r in ((.62, -.46, .15), (.44, .27, .10)): poly(d, M([(x + r * np.cos(a), y + r * np.sin(a)) for a in np.linspace(0, 6.28, 22)]), c, s, 0); poly(d, M([(x + r * .5 * np.cos(a), y + r * .5 * np.sin(a)) for a in np.linspace(0, 6.28, 16)]), c, s)
+        for a, b in (((.12, -.12), (.88, -.76)), ((.12, -.08), (.86, -.27))): n = np.array([b[1] - a[1], a[0] - b[0]]) * .018; poly(d, M([(a[0] - n[0], a[1] - n[1]), b, (a[0] + n[0], a[1] + n[1])]), c, s, 0)
+        poly(d, M(bez([(.02, -.34), (.10, -.70), (.36, -.98)]) + bez([(.31, -1.0), (.05, -.74), (-.02, -.36)])), c, s)      # Fühler
+        for t in (.45, .65, .85): x, y = .02 + .34 * t * t + .05 * t, -.34 - .64 * t; poly(d, M([(x, y), (x + .13, y - .02), (x + .03, y + .06)]), c, s)
+    poly(d, bez([(0, -.42), (.12, -.05), (0, .52)]) + bez([(0, .52), (-.12, -.05), (0, -.42)]), c, s)
+RACES = {'Human': dict(emblem=falcon, color=[.88, .88, .84], ragged=.35, trim=True, rubble=[.42, .37, .30]), 'Orc': dict(emblem=tusks, color=[.80, .73, .56], ragged=1., trim=False, rubble=[.115, .075, .05]), 'Elf': dict(emblem=moth, color=[.90, .84, .70], ragged=.5, trim=True, rubble=[.20, .115, .06])}
 def edge_noise(n, seed, amp): q = np.stack([np.arange(n) / 60. / K, np.full(n, seed * 3.1), np.zeros(n)], 1); return (fbm(q, .35, seed % 6) * .6 + fbm(q, .09, (seed + 2) % 6) * .4) * amp
 def build(race, emblem, color, ragged, trim, **_):
     W, H = 768 * K, 512 * K; A, G = [Image.new('L', (W, H), 0) for _ in range(2)]; a, g = ImageDraw.Draw(A), ImageDraw.Draw(G); rng = np.random.default_rng(len(race) * 7 + ord(race[0])); r = np.random.default_rng(3 + ord(race[0]))

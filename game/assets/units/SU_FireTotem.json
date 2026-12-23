@@ -1,0 +1,24 @@
+{
+ "walkSpeed": 0,
+ "height": 2.166,
+ "hitFrac": 0.4,
+ "muzzle": [
+  0.0,
+  2.1,
+  0.05
+ ],
+ "clips": {
+  "idle": 2.0,
+  "walk": 2.0,
+  "attack": 1.0,
+  "death": 1.2
+ },
+ "verts": [
+  6705,
+  3203
+ ],
+ "tris": [
+  5956,
+  1771
+ ]
+}

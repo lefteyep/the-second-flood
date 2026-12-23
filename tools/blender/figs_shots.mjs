@@ -1,0 +1,9 @@
+// node tools/blender/figs_shots.mjs Elf   -> shots/figs/<Volk>_kasernen*.jpg: importierte Kasernen in dev/buildings.html (Stufen, Rückseite, Schaden, Ruine, alle Teamfarben)
+import { open } from '../browser.mjs'; import fs from 'node:fs';
+const [race = 'Elf', ...only] = process.argv.slice(2), out = `${import.meta.dirname}/../../shots/figs/`; fs.mkdirSync(out, { recursive: true }); const { page, close } = await open('dev/buildings.html', { w: 1280, h: 720 });
+const row = (o = {}) => [{ race, tier: 0, x: -13, ...o }, { race, tier: 2, x: 0, ...o }, { race, tier: 4, x: 14, ...o }];
+const S = { stufen: [row(), { d: 42, z: 1 }], hinten: [row({ team: 1 }).map(o => ({ ...o, yaw: Math.PI })), { d: 42, z: 1 }], schaden: [[{ race, tier: 2, x: -7, hp: 50, team: 2 }, { race, tier: 4, x: 8, hp: 20, team: 2 }], { d: 35, z: 1, dt: .1, steps: 40 }], ruine: [[{ race, tier: 4, x: -7, alive: false }, { race: 'Human', tier: 4, x: 7, alive: false }], { d: 35, z: 1, dt: .1, steps: 30 }],
+  teams: [[0, 1, 2, 3].map(team => ({ race, tier: [0, 2, 4, 4][team], team, x: -19.5 + team * 13 })), { d: 52, z: 1 }], volk: [[{ race: 'Human', tier: 4, x: -14 }, { race, tier: 4, x: 0, team: 3 }, { race: 'Orc', tier: 4, x: 14, team: 1 }], { d: 42, z: 1 }], nah: [[{ race, tier: 4 }], { d: 31, pitch: 38, yaw: 28, y: 4 }] };
+try { await page.waitForFunction('window.ready', null, { timeout: 170000 }); await page.evaluate(r => b.load([r]), race);
+  for (const [n, [list, shot]] of Object.entries(S)) { if (only.length && !only.includes(n)) continue; const r = await page.evaluate(([l, s]) => { set(l.map(o => ({ x: 0, z: 0, ...o }))); return shot({ dt: .05, steps: 3, ...s }); }, [list, shot]); await page.screenshot({ path: `${out}${race}_kasernen_${n}.jpg`, type: 'jpeg', quality: 90 }); console.log(n, JSON.stringify(r)); }
+} finally { await close(); }

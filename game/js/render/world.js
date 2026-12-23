@@ -11,11 +11,11 @@ export function createWorld({ renderer, scene, quality = 'high' }) {
   let q = quality, ready = false, runes = null, vent = null, gears = null, gearRows = null, mist = null, seen = -1, a0 = 0, a1 = 0, on = 0, turning = 0, vis = 0; const detail = [], fine = [];
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), S = new THREE.Vector3(), C = new THREE.Color();
   const mesh = (g, m, { cast = true, parent = group, name = '', still = true } = {}) => { const o = new THREE.Mesh(g, m); o.castShadow = cast; o.receiveShadow = true; o.name = name; o.userData.static = still; if (still) { o.matrixAutoUpdate = false; } parent.add(o); return o; };
-  function many(g, m, rows, { cast = true, receive = true, tint = true, name = '', split = rows.length > 14 } = {}) {
+  function many(g, m, rows, { cast = true, receive = true, tint = true, name = '', split = rows.length > 14, parent = group } = {}) {
     if (split) { // je Inselseite ein Netz, damit Unsichtbares wegfällt
       const part = [[], [], [], []]; for (const r of rows) part[Math.abs(r[0]) > Math.abs(r[2]) ? (r[0] > 0 ? 0 : 1) : (r[2] > 0 ? 2 : 3)].push(r); const list = part.filter(p => p.length).map((p, i) => many(g, m, p, { cast, receive, tint, name: name + i, split: false })); return { set visible(v) { for (const o of list) o.visible = v; } }; }
     const o = new THREE.InstancedMesh(g, m, rows.length); rows.forEach((r, i) => { E.set(r[6], r[3], 0); M.compose(P.set(r[0], r[1], r[2]), Q.setFromEuler(E), S.set(r[4], r[5], r[4])); o.setMatrixAt(i, M); if (tint) o.setColorAt(i, C.setRGB(r[7], r[8], r[9])); });
-    o.castShadow = cast; o.receiveShadow = receive; o.name = name; o.userData.static = true; o.matrixAutoUpdate = false; o.instanceMatrix.setUsage(THREE.StaticDrawUsage); o.computeBoundingSphere(); group.add(o); return o;
+    o.castShadow = cast; o.receiveShadow = receive; o.name = name; o.userData.static = true; o.matrixAutoUpdate = false; o.instanceMatrix.setUsage(THREE.StaticDrawUsage); o.computeBoundingSphere(); parent.add(o); return o;
   }
   const world = {
     group, bridge, get ready() { return ready; },
@@ -39,6 +39,9 @@ export function createWorld({ renderer, scene, quality = 'high' }) {
       for (const n of ['oak0', 'oak1', 'fir0', 'fir1']) if (pl[n]) { many(geo[n + '_trunk'], prop, pl[n], { name: n + '_stamm', tint: false }); many(geo[n + '_leaf'], leaf, pl[n], { name: n + '_laub' }); }
       for (const n of ['wreck_0', 'wreck_1', 'wreck_2']) if (pl[n]) fine.push(many(geo[n], prop, pl[n], { name: n })); many(geo.bush, leaf, pl.bush, { name: 'busch' }); fine.push(many(geo.tuft, leaf, pl.tuft, { name: 'gras', cast: false }));
       const ban = pl.banner; many(geo.bannerpole, prop, ban, { tint: false, name: 'mast' }); many(geo.bannercloth, cloth, ban.map(r => [...r.slice(0, 7), ...TEAM_CLOTH[r[7]]]), { name: 'banner' });
+      // Tücher außen an den Brüstungen der Brückenarme, drehen mit. Teamneutral: tiefes Petrol, goldene Borte
+      const hang = []; for (let k = 0; k < 4; k++) for (const s of [-1, 1]) for (const x of [21.1, 28.1, 35.1, 41.9]) { const a = k * Math.PI / 2, c = Math.cos(a), d = Math.sin(a), z = s * 7.06; hang.push([c * x - d * z, -3.28, d * x + c * z, s > 0 ? -a : Math.PI - a, 1.08, 1, 0, .030, .105, .150]); }
+      fine.push(many(geo.bannercloth, cloth, hang, { parent: bridge, name: 'behang', split: false, cast: false }));
       // Feuer
       const fire = pl.brazier.map((r, i) => [r[0], r[1] + .60 * r[4], r[2], 1.15 * r[4], 1.75 * r[4], i * .37 % 1]), lamp = []; group.add(FX.flames(fire)); const blau = [], blauArm = [];
       for (let k = 0; k < 8; k++) for (const s of [-1, 1]) { const a = k * Math.PI / 4, c = Math.cos(a), d = Math.sin(a); lamp.push([c * 52.6 - d * 6.6 * s, .10, d * 52.6 + c * 6.6 * s, 3.4, .30, k * .3 + s]); blau.push([c * 47.6 - d * 7.45 * s, 2.02, d * 47.6 + c * 7.45 * s, .62, 1.0, k * .23 + s * .1, 1]); lamp.push([c * 47.8 - d * 6.4 * s, .08, d * 47.8 + c * 6.4 * s, 3.0, .22, k, 1]); }

@@ -34,7 +34,7 @@ def tuft():
         if r.random() < .2: c = np.array([142, 124, 82]) * (.7 + .3 * q)
         for j in range(8): d.polygon([(cx[j] - ww[j], cy[j]), (cx[j] + ww[j], cy[j]), (cx[j + 1] + ww[j + 1], cy[j + 1]), (cx[j + 1] - ww[j + 1], cy[j + 1])], fill=c8(c * (.55 + .6 * t[j])))
     return im
-A = [sprig(150, W * .19, W * .33, W * .040, (np.array([38, 46, 24.]), np.array([112, 122, 62.])), np.array([60, 48, 34])), fir(), sprig(260, W * .12, W * .37, W * .030, (np.array([40, 46, 26.]), np.array([104, 112, 62.])), np.array([60, 48, 34])), tuft()]
+A = [sprig(520, W * .100, W * .39, W * .024, (np.array([30, 40, 22.]), np.array([94, 110, 54.])), np.array([60, 48, 34])), fir(), sprig(560, W * .078, W * .41, W * .020, (np.array([34, 42, 24.]), np.array([96, 106, 58.])), np.array([60, 48, 34])), tuft()]
 out = Image.new('RGBA', (1024, 1024))
 for k, im in enumerate(A):
     im = im.resize((T, T), Image.LANCZOS); a = np.asarray(im).astype(float)       # Farbe in durchsichtige Raender ausdehnen

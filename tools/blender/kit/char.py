@@ -237,7 +237,7 @@ class Character:
         for i in np.unique(mat):
             ix = np.flatnonzero(mat == i); i = int(i); i = s.alias.get(i, i)
             if i not in s.mats: raise KeyError(f'material id {i} not registered (alias {s.alias})')
-            fn, k = s.mats[i]; q = Ctx(); q.H = s.H; q.sz = k.get('sz', s.sz); k = {a: b for a, b in k.items() if a != 'sz'}
+            fn, k = s.mats[i]; q = Ctx(); q.H = s.H; q.body = s.body; q.sz = k.get('sz', s.sz); k = {a: b for a, b in k.items() if a != 'sz'}
             for a in ('P', 'N', 'uv', 'edge', 'along', 't', 'curv', 'big', 'ao', 'under'): setattr(q, a, getattr(c, a)[ix])
             q.z = q.P[:, 2] + s.lift[2]; r = fn(q, **k); col[ix] = r['col']; ro[ix] = r['rough']; me[ix] = r['metal']; H[ix] += r['h']
             if 'emis' in r: em[ix] = r['emis']

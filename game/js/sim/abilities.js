@@ -6,50 +6,50 @@
 // Zahlen dürfen Funktionen (a = Amount der Stufe) sein.
 export const ABILITIES = {
   HE_Captain: {
-    Q: { aim: 'dir', ai: 'aoe', fx: [{ k: 'cone', cos: 0.5, dtype: 'Normal', stun: 0.8, knock: 1.2 }] },
+    Q: { aim: 'dir', ai: 'aoe', fx: [{ k: 'cone', cos: 0.5, stun: 0.8 }] },
     W: { aim: 'self', ai: 'buff', raw: true, fx: [{ k: 'buff', who: 'allies', id: 'haste', dur: 6, m: { spd: 1.2, dmg: a => 1 + (a || 10) / 100 } }] },
     E: { aim: 'passive', aura: { id: 'steadfast', m: { arm: a => a } } },
-    R: { aim: 'dir', ai: 'ult', fx: [{ k: 'dash', speed: 26, dtype: 'Normal', stun: 0.6, knock: 1.5 }] },
+    R: { aim: 'dir', ai: 'ult', fx: [{ k: 'dash', speed: 26 }] },
   },
   HE_StormMage: {
     Q: { aim: 'point', ai: 'aoe', fx: [{ k: 'circle', dtype: 'Magic', slow: 0.7, slowDur: 3 }] },
-    W: { aim: 'unit', ai: 'nuke', fx: [{ k: 'chain', jumps: 5, hop: 6, falloff: 0.88, dtype: 'Magic' }] },
+    W: { aim: 'unit', ai: 'nuke', fx: [{ k: 'chain', jumps: 5, hop: 6, falloff: 1 }] },
     E: { aim: 'passive', aura: { id: 'manaflow', who: 'heroes', global: true, m: { mreg: a => 1 + a / 100 } } },
     R: { aim: 'point', ai: 'ult', fx: [{ k: 'multi', n: 5, every: 0.8, strike: 4, dtype: 'Magic' }] },
   },
   HE_WarPriest: {
     Q: { aim: 'point', ai: 'heal', fx: [{ k: 'heal' }] },
-    W: { aim: 'point', ai: 'nuke', fx: [{ k: 'dispel', dtype: 'Magic', others: 0.6 }] },
+    W: { aim: 'point', ai: 'dispel', fx: [{ k: 'dispel' }] },
     E: { aim: 'passive', aura: { id: 'bless', who: 'soldiers', m: { regen: a => a } } },
-    R: { aim: 'point', ai: 'save', raw: true, fx: [{ k: 'zone', dur: a => a || 4, every: 0.2, buff: { who: 'allies', id: 'sanctuary', dur: 0.3, m: { invul: 1 } } }] },
+    R: { aim: 'point', ai: 'save', raw: true, fx: [{ k: 'zone', dur: a => a || 4, every: 0.2, buff: { who: 'soldiers', id: 'sanctuary', dur: 0.3, m: { invul: 1 } } }] },
   },
   HE_Warlord: {
-    Q: { aim: 'self', ai: 'aoe', fx: [{ k: 'circle', at: 'self', dtype: 'Normal' }] },
+    Q: { aim: 'self', ai: 'aoe', fx: [{ k: 'circle', at: 'self' }] },
     W: { aim: 'self', ai: 'buff', raw: true, fx: [{ k: 'buff', who: 'allies', id: 'warcry', dur: 6, m: { dmg: a => 1 + (a || 15) / 100 } }, { k: 'buff', who: 'enemies', id: 'weaken', dur: 6, m: { dmg: a => 1 - ((a || 15) - 5) / 100 } }] },
     E: { aim: 'passive', self: { take: a => 1 - a / 100 } },
-    R: { aim: 'dir', ai: 'ult', fx: [{ k: 'line', dtype: 'Normal', stun: 1.2 }] },
+    R: { aim: 'dir', ai: 'ult', fx: [{ k: 'line', stun: 1.2 }] },
   },
   HE_BladeDancer: {
-    Q: { aim: 'unit', ai: 'gap', fx: [{ k: 'blink' }, { k: 'circle', at: 'self', dtype: 'Normal' }] },
+    Q: { aim: 'unit', ai: 'gap', fx: [{ k: 'blink' }, { k: 'circle', at: 'self' }] },
     W: { aim: 'self', ai: 'summon', raw: true, fx: [{ k: 'clones', n: 2, dur: 10, dmg: a => (a > 2 ? a : 30) / 100 }] },
     E: { aim: 'passive', self: { crit: a => a / 100 } },
-    R: { aim: 'self', ai: 'ult', fx: [{ k: 'flurry', n: 8, every: 0.25, dtype: 'Normal' }] },
+    R: { aim: 'self', ai: 'ult', fx: [{ k: 'flurry', n: 8, every: 0.2, strike: 1.5 }] },
   },
   HE_Shaman: {
-    Q: { aim: 'point', ai: 'summon', fx: [{ k: 'summon', type: 'SU_FireTotem', dur: 8, hp: 170, armorType: 'Medium', interval: 0.8, dtype: 'Magic', splash: 1.6, fixed: true }] },
+    Q: { aim: 'point', ai: 'summon', fx: [{ k: 'summon', type: 'SU_FireTotem', dur: 8, hpFix: 250, hpPerLevel: 20, armorType: 'Medium', interval: 0.8, dtype: 'Magic', fixed: true }] },
     W: { aim: 'point', ai: 'buff', fx: [{ k: 'buff', who: 'allies', id: 'bloodlust', dur: 8, m: { as: a => 1 + a / 100 } }] },
     E: { aim: 'passive', aura: { id: 'ancestor', who: 'soldiers', m: { undying: a => a / 100 } } },
-    R: { aim: 'point', ai: 'ult', fx: [{ k: 'zone', dur: 6, every: 0.5, dtype: 'Magic', dps: true }] },
+    R: { aim: 'point', ai: 'ult', fx: [{ k: 'zone', dur: 6, every: 1, dtype: 'Magic', dps: true }] },
   },
   // Elfen
   HE_Warden: {
     Q: { aim: 'point', ai: 'aoe', fx: [{ k: 'circle', dtype: 'Magic', root: 1.5 }] },
     W: { aim: 'self', ai: 'guard', raw: true, fx: [{ k: 'buff', who: 'self', id: 'thorns', dur: 6, m: { thorns: a => a / 100 } }] },
     E: { aim: 'passive', self: { resin: a => a } },
-    R: { aim: 'self', ai: 'ult', raw: true, fx: [{ k: 'buff', who: 'enemies', id: 'taunt', dur: 5, m: { taunt: 1 } }, { k: 'buff', who: 'self', id: 'heartwood', dur: 5, m: { take: a => 1 - Math.min(0.75, a / 100), root: 1, nostun: 1 } }] },
+    R: { aim: 'self', ai: 'ult', raw: true, fx: [{ k: 'buff', who: 'enemies', id: 'taunt', dur: 5, m: { taunt: 1 } }, { k: 'buff', who: 'self', id: 'heartwood', dur: 5, m: { take: a => 1 - Math.min(0.75, a / 100), root: 1 } }] },
   },
   HE_Huntress: {
-    Q: { aim: 'dir', ai: 'snipe', fx: [{ k: 'first', heroes: true, farFrom: 10, far: 1.5, dtype: 'Pierce' }] },
+    Q: { aim: 'dir', ai: 'snipe', fx: [{ k: 'first', heroes: true, farFrom: 10, far: 1.5 }] },
     W: { aim: 'dir', ai: 'escape', raw: true, fx: [{ k: 'step', dist: 6, speed: 22, id: 'invis' }] },
     E: { aim: 'passive', self: { hunt: a => a / 100 } },
     R: { aim: 'unit', heroOnly: true, ai: 'mark', raw: true, fx: [{ k: 'mark', id: 'mark', dur: 8, m: { take: a => 1 + a / 100, marked: 1 } }] },
@@ -62,20 +62,20 @@ export const ABILITIES = {
   },
   // Untote
   HE_GraveKing: {
-    Q: { aim: 'point', ai: 'aoe', fx: [{ k: 'circle', dtype: 'Normal', knock: 3 }] },
+    Q: { aim: 'point', ai: 'aoe', fx: [{ k: 'circle', knock: 3 }] },
     W: { aim: 'point', ai: 'summon', raw: true, fx: [{ k: 'muster', dur: 20 }] },
     E: { aim: 'passive', self: { toll: a => a } },
     R: { aim: 'dir', ai: 'ult', fx: [{ k: 'wave', speed: 11, dtype: 'Magic', heal: 0.5 }] },
   },
   HE_Gaoler: {
-    Q: { aim: 'dir', ai: 'snipe', fx: [{ k: 'first', hook: true, dtype: 'Normal' }] },
+    Q: { aim: 'dir', ai: 'snipe', fx: [{ k: 'first', hook: true }] },
     W: { aim: 'unit', heroOnly: true, ai: 'mark', fx: [{ k: 'leash', dur: 4 }] },
     E: { aim: 'passive', self: { rot: a => a / 100 } },
     R: { aim: 'unit', heroOnly: true, ai: 'mark', fx: [{ k: 'bury', dur: 1.5, dist: 8, dtype: 'Magic' }] },
   },
   HE_Mourner: {
     Q: { aim: 'point', ai: 'aoe', fx: [{ k: 'circle', dtype: 'Magic', silence: 2 }] },
-    W: { aim: 'point', ai: 'aoe', raw: true, fx: [{ k: 'zone', dur: 6, every: 0.25, buff: { who: 'enemies', id: 'fog', dur: 0.5, m: { fog: 1, spd: a => 1 - a / 100 } } }] },
+    W: { aim: 'point', ai: 'aoe', raw: true, fx: [{ k: 'zone', dur: 6, every: 0.2, buff: { who: 'enemies', id: 'fog', dur: 0.4, m: { fog: 1, spd: a => 1 - a / 100 } } }] },
     E: { aim: 'passive', self: { fourth: a => a / 100 } },
     R: { aim: 'point', ai: 'ult', fx: [{ k: 'lure', dur: 3, heroDur: 1.5, dtype: 'Magic' }] },
   },
@@ -108,7 +108,7 @@ export const PROJECTILES = {
   '*Pierce': ['arrow', 26, 0.8], '*Magic': ['magic', 18, 0.4], '*Siege': ['cannonball', 20, 4], '*Normal': ['bolt', 24, 0.5],
 };
 
-export const HERO_DTYPE = { HE_Huntress: 'Pierce' }; // sonst: Fernkampfhelden Magic, Nahkampfhelden Normal
+export const HERO_DTYPE = {}; // normale Angriffe aller Helden sind Normal, alle Fähigkeiten Magic (klarstellungen.md B)
 
 export function genericSpec(r) {
   const t = String(r.Effect).toLowerCase(), has = re => re.test(t), sec = (re, d) => { const m = re.exec(t); return m ? +m[1].replace(',', '.') : d; };

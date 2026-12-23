@@ -18,7 +18,7 @@ if (!isMainThread) {
     parentPort.postMessage({ t: s.time, win: s.winner, open: !s.over, lead, first, down, mx, stuck, moving, quiet: quiet / s.tickCount, p: T.map(p => ({ team: p.team, race: p.race, hero: p.hero, persona: p.persona, ai: p.ai, lost: p.lost, lv: p.heroLevel, d: p.deaths, hk: p.heroKills, min: s.time / 60, k: p.kills, tier: p.tier, gold: p.goldEarned, dmg: p.stats, items: p.items, w: p.weapon })) });
   });
 } else {
-  const [, , n = 60, size = 3, test = 'mix', over = '{}', W = 3] = process.argv, res = []; let next = 1; const t0 = Date.now();
+  const [, , n = 60, size = 3, test = 'mix', over = '{}', W = +process.env.FW_W || 3] = process.argv, res = []; let next = 1; const t0 = Date.now();
   await Promise.all(Array.from({ length: +W }, () => new Promise(ok => { const w = new Worker(new URL(import.meta.url), { workerData: { size: +size, test, over: JSON.parse(over) } }); const go = () => next <= +n ? w.postMessage(next++ + (+process.env.FW_SEED || 0)) : (w.terminate(), ok()); w.on('message', r => { res.push(r); go(); }); w.on('error', e => { console.log(e); go(); }); go(); })));
   if (process.env.FW_OUT) (await import('node:fs')).writeFileSync(process.env.FW_OUT, JSON.stringify(res));
   const q = (a, f) => { const s = [...a].sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(s.length * f))]; }, avg = a => a.reduce((x, y) => x + y, 0) / Math.max(1, a.length), t = res.map(r => r.t / 60), P = res.flatMap(r => r.p.map(p => ({ ...p, won: p.team === r.win && !r.open }))), pct = x => (100 * x).toFixed(1);

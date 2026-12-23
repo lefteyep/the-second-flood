@@ -92,7 +92,43 @@ def skin(c, col='#C08E6F', rough=.56, blush='#B4614C', dark='#5E3A30', light=1.1
     if vein: k = np.exp(-(noise(P * [1, 1, .45], .035 * c.sz, 15) / .07) ** 2) * sstep(.2, 1., noise(P, .12, 17)); h = h + .0011 * vein * k; o = mix(o, C(dark), .14 * k * vein)
     if marks: s = scratches(P / c.sz, 40, .1, .05); o = mix(o, C(blush) * .8, s * .55 * marks); h = h - .0008 * s * marks
     return dict(col=o, rough=np.clip(rough + .05 * m - .10 * hi + .12 * cr, 0, 1), metal=np.zeros(len(P)), h=h)
-def orcskin(c, col='#606F39', **k): return skin(c, **{**dict(col=col, blush='#86703F', dark='#262E1C', light=1.20, rough=.55, wart=.5, vein=.8, marks=.5), **k})
+def _orc_zones(c):
+    """soft masks 0..1 on a Body for the orc skin: hand, joint (elbows, knees, knuckles), ear, lip, nose, eye (sockets), back.  All zero when the figure has no body"""
+    n = len(c.P); z = {k: np.zeros(n) for k in ('hand', 'joint', 'ear', 'lip', 'nose', 'eye', 'back', 'foot')}; b = getattr(c, 'body', None)
+    if b is None or not hasattr(b, 'J'): return z
+    P = c.P.astype(float); N = c.N; J = b.J; H = b.H
+    for S in 'LR':
+        w, e = J['wrist.' + S], J['elbow.' + S]; d = unit(w - e); q = P - w; near = sstep(.17 * H, .12 * H, np.linalg.norm(q, axis=1)); hand = sstep(-.02, .045, q @ d) * near; z['hand'] = np.maximum(z['hand'], hand); r = .036 * H * b.p['arm'] ** .7
+        z['joint'] = np.maximum(z['joint'], np.exp(-(np.linalg.norm(P - e, axis=1) / (r * 1.25)) ** 2) * sstep(-.1, .7, N[:, 1])); k = J['knee.' + S]; z['joint'] = np.maximum(z['joint'], .8 * np.exp(-(np.linalg.norm(P - k, axis=1) / (.050 * H * b.p['leg'] ** .7)) ** 2) * sstep(.1, .8, -N[:, 1])); z['joint'] = np.maximum(z['joint'], hand * sstep(.15, .6, c.big + .4 * c.curv) * .8); a = J['ankle.' + S]; z['foot'] = np.maximum(z['foot'], sstep(.07 * H, .02 * H, P[:, 2]) * sstep(.02, .14, a[1] - P[:, 1]))
+    heads = [(J['crown'], b.Rhead, b.hs, 1)] if not getattr(b, 'twin', None) else [(o + R @ (J['crown'] - J['head']) * k, R, b.hs * k, sx) for sx, R, o, k in b.twin]
+    for cr, R, u, sx in heads:
+        q = (P - cr) @ R / u; x, y, h = np.abs(q[:, 0]), q[:, 1], q[:, 2] + 1; m = (h > -.05) & (h < 1.2) & (x < .8) & (np.abs(y) < .75); f = lambda cx, cy, cz, rx, ry, rz: np.exp(-(((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 + ((h - cz) / rz) ** 2)) * m
+        z['ear'] = np.maximum(z['ear'], sstep(.31, .44, x) * sstep(.25, .35, h) * sstep(-.2, -.05, y) * m); z['lip'] = np.maximum(z['lip'], np.clip(f(0, -.43, .197, .135, .12, .040) * 1.3, 0, 1)); z['nose'] = np.maximum(z['nose'], f(0, -.49, .35, .10, .10, .07)); z['eye'] = np.maximum(z['eye'], np.clip(f(.115, -.36, .480, .095, .12, .062) * 1.2, 0, 1))
+    z['back'] = sstep(.1, .8, N[:, 1]) * sstep(.55 * H, .75 * H, P[:, 2]); return z
+def orcskin(c, col='#5D5C30', **k):
+    """thick olive hide: leather creases, pores, veins, old scars, blotches; warm dark hands, elbows, knees, ears and lips.
+    k: everything skin() takes (blush dark light rough wart vein marks spots crease) + leather = depth of the creases, zones = strength of the warm areas"""
+    p = {**dict(blush='#6E4A2C', dark='#201E0D', light=1.36, rough=.70, wart=.5, vein=.55, marks=.7, spots=None, crease=1., leather=1., zones=1.), **k}; P = c.P; s = c.sz; n = len(P); base = np.broadcast_to(C(col), P.shape); Zn = _orc_zones(c)
+    b = fbm(P, .17, 3); m = fbm(P, .045 * s, 3, off=6); q = P + .010 * s * np.stack([noise(P, .05 * s, 41), noise(P, .05 * s, 47), noise(P, .05 * s, 53)], 1)
+    # blotches: ochre and a colder dark green side by side, never one flat colour
+    o = val(base, 1 + .08 * b + .07 * m); o = mix(o, base * A(1.16, .99, .80), sstep(.1, 1.5, fbm(P, .085 * s, 3, off=21)) * .55); o = mix(o, base * A(.70, .82, .80), sstep(.2, 1.6, fbm(P, .11 * s, 3, off=33)) * .60)
+    if p['spots'] is not None: o = mix(o, C(p['spots']), sstep(.75, 1.25, fbm(P, .055 * s, 3, off=12)) * .5)
+    # hide: a net of creases (two sizes) with raised cells between them, pores
+    n1 = np.abs(noise(q, .021 * s, 61)); n2 = np.abs(noise(q, .0095 * s, 67)); net = np.exp(-(n1 / .16) ** 2); fine = np.exp(-(n2 / .20) ** 2); mask = .12 + .88 * sstep(.0, 1.3, noise(P, .055 * s, 71)); L = p['leather']
+    pore = sstep(1.0, 1.9, noise(P, .0068 * s, 73)); h = L * s * (-.00085 * net * mask - .00042 * fine - .0006 * pore + .0007 * m); o = val(o, 1 - L * (.20 * net * mask + .11 * fine + .16 * pore))
+    # sculpted light: recesses fall to a warm near black, the crown of a muscle is pale and dry
+    cr = np.clip(-c.curv * 1.05 - c.big * 1.0, 0, 1); shade = np.clip((cr * .92 + (1 - c.ao) * .46) * p['crease'], 0, .80); hi = np.clip(c.big * .95 + c.curv * .40 + .16 * c.N[:, 2] + .10 * m, 0, 1); o = mix(o, np.clip(base * A(1.02, 1., .97) * p['light'] + .02, 0, 1), hi * .62)
+    o = mix(o, C(p['blush']), np.clip(.08 + .07 * m + .25 * cr, 0, .32)); g = p['zones']
+    if p['wart']: w = sstep(1.9, 2.5, noise(P, .017 * s, 9)); h = h + .0019 * p['wart'] * w * s; o = mix(o, C(p['blush']) * 1.05, w * .35 * p['wart'])
+    if p['vein']: v = np.exp(-(noise(q * [1, 1, .42], .034 * s, 15) / .065) ** 2) * sstep(.1, .9, noise(P, .12, 17)) * (1 - Zn['eye']); h = h + .0016 * p['vein'] * v * s; o = mix(o, base * A(.62, .78, .62), .42 * v * p['vein'])
+    # warm, worn areas
+    t = np.clip(.78 * Zn['hand'] * (.75 + .25 * m) + .85 * Zn['joint'] + .60 * Zn['ear'] + .55 * Zn['nose'] + .45 * Zn['foot'], 0, .9) * g; o = mix(o, C('#5B4C26') * (1 + .10 * m[:, None]), t * .60); o = mix(o, C('#54301F'), Zn['lip'] * .72 * g); o = mix(o, C('#2C1D12'), Zn['eye'] * .62 * g); o = val(o, 1 - .16 * Zn['back'] * g)
+    if p['marks']:      # a few long healed cuts: pale ridge with a sore border
+        a = scratches(P / s, 40, .1, .05); g_ = np.zeros(n); w_ = np.zeros(n)
+        for i, (sc, off) in enumerate(((.20, 81), (.23, 97))): R = np.linalg.qr(np.random.default_rng(off).normal(size=(3, 3)))[0]; x = (P @ R) / (sc * s); d = noise(x * [.55, 1.7, 1.7], 1., off) * .055; gate = sstep(1.25, 1.75, noise(P, .115 * s, off + 4)); g_ = np.maximum(g_, np.exp(-(d / .0032) ** 2) * gate); w_ = np.maximum(w_, np.exp(-(d / .0085) ** 2) * gate)
+        o = mix(o, C('#6B3F2C'), w_ * .55 * p['marks']); o = mix(o, C('#A89A72'), g_ * .75 * p['marks']); h = h + (.0011 * g_ - .0008 * w_) * s * p['marks'] - .0007 * a * p['marks']; o = mix(o, C(p['blush']) * .8, a * .4 * p['marks'])
+    o = mix(o, C(p['dark']), shade * .92); r = p['rough'] + .07 * m + .05 * b + .16 * cr + .12 * net - .20 * hi * sstep(-.3, 1.2, fbm(P, .06 * s, 2, off=88)) - .16 * Zn['lip'] - .08 * Zn['nose'] + .08 * Zn['joint']
+    return dict(col=np.clip(o, 0, 1), rough=np.clip(r, .36, .97), metal=np.zeros(n), h=h)
 def bone(c, col='#D6C9A6', rough=.55, dark='#5B4428', crack=1., root=None):
     "root: name nothing or 't' to darken the start of the part (tusks, horns)"
     P = c.P; b = fbm(P, .06, 3); m = noise(P * [1, 1, .35], .012 * c.sz, 5); o = val(np.broadcast_to(C(col), P.shape), 1 + .06 * b + .05 * m); k = np.exp(-(noise(P * [1, 1, .4], .03 * c.sz, 25) / .05) ** 2) * sstep(.3, 1.2, noise(P, .07, 27)) * crack

@@ -17,7 +17,7 @@ test('Brücke dreht, trägt Einheiten mit, niemand steht länger im Abgrund', ()
   const s = mk({ seed: 3 }); let rode = 0, bad = 0, far = 0, seen = new Set(); const streak = new Map();
   while (s.time < 600 && !s.over) {
     const before = s.bridge.state === 'turn' ? [...s.units.values()].filter(u => onTurntable(u.x, u.z, s.bridge.c, s.bridge.s)).length : 0; s.tick([]); seen.add(s.bridge.state); rode += before;
-    for (const u of s.units.values()) { const n = walkable(u.x, u.z, s.bridge.c, s.bridge.s, 0) ? 0 : (streak.get(u.id) || 0) + 1; streak.set(u.id, n); if (n) bad++; far = Math.max(far, n); }
+    for (const u of s.units.values()) { const n = u.dash || walkable(u.x, u.z, s.bridge.c, s.bridge.s, 0) ? 0 : (streak.get(u.id) || 0) + 1; streak.set(u.id, n); if (n) bad++; far = Math.max(far, n); }
   }
   assert.deepEqual([...seen].sort(), ['idle', 'turn', 'warn']); assert.ok(rode > 1000, 'niemand fuhr mit'); assert.ok(far <= 3, `Einheit ${far} Ticks im Abgrund (gesamt ${bad})`); assert.equal(s.bridge.index, 4);
   assert.ok(Math.abs(Math.sqrt(s.bridge.c ** 2 + s.bridge.s ** 2) - 1) < 1e-9);
@@ -68,10 +68,43 @@ test('Sonderregeln: Wiederkehr, Ausweichen, Dornen, Schlaf, Spott, Unsichtbarkei
   { const { s, h, e } = mk2('HE_Mourner'); const m = []; for (let i = 0; i < 4; i++) { h.cd.Q = 0; h.mana = h.maxMana; s.command({ p: 0, t: 'cast', key: 'Q', x: e.x, z: e.z }); m.push(h.maxMana - h.mana); step(s, 12); } assert.ok(m[2] > 0 && m[3] === 0, m.join()); }
 });
 
-test('Ahnengeist: Gold für den Sieger nach Ablauf; Zuwachs je Stufe bei vier Fähigkeiten', () => {
-  const s = mk({ size: 1, players: human({ hero: 'HE_Shaman' }) }); s.players[3].ai = null; s.tick([]); s.waveAt = 1e9; const p = s.players[0], foe = s.players[3], h = s.units.get(p.heroId), e = s.units.get(foe.heroId); s.addXp(h, 99999); h.x = 50; h.z = 50; for (let i = 0; i < 4; i++) s.tick([]);
-  let saved = 0; for (let i = 0; i < 60; i++) { const u = s.addSoldier(p, data.race.Orc.units[0], 51, 51); u.m.undying = 0.5; u.dirty = false; const g = foe.gold; s.hurt(u, 1e6, 'Normal', e); if (!u.dead) { saved++; assert.equal(foe.gold, g); s.units.delete(e.id); s.kill(u, null, true, u.killerSlot); s.units.set(e.id, e); assert.ok(foe.gold > g, 'kein Gold nach dem Ahnengeist'); } } assert.ok(saved > 10, 'Ahnengeist ' + saved);
-  for (const [hero, key] of [['HE_Captain', 'W'], ['HE_Warlord', 'W'], ['HE_WarPriest', 'R'], ['HE_BladeDancer', 'W']]) { const r = data.abilities[hero][key]; assert.ok(+r.AmountPerLevel > 0, hero); assert.ok(abilitySpec(data, hero, key).raw, hero); }
+// ---------- Regeln v0.3 nach klarstellungen.md und unreal-annahmen.md
+const arena = (hero, foeHero) => { const P = human({ hero }); if (foeHero) { P[1].hero = foeHero; P[1].race = data.heroes[foeHero].Race; } for (const p of P) p.ai = null; const s = mk({ size: 1, players: P }); s.waveAt = 1e9; s.T.openingUnits = 0; s.tick([]); const p = s.players[0], h = s.units.get(p.heroId), q = s.players[3], e = s.units.get(q.heroId); s.addXp(h, 99999); h.mana = h.maxMana; h.x = -50; h.z = 0; e.x = -40; e.z = 40; s.buildGrid(); return { s, p, h, q, e }; };
+const steps = (s, n, ev = []) => { for (let i = 0; i < n; i++) { s.tick([]); ev.push(...s.events); } return ev; };
+const dummy = (s, p, x, z, type) => { const u = s.addSoldier(p, type ?? data.race[p.race].units[0], x, z); u.maxHp = u.hp = 1e6; u.order = { k: 'hold', x, z }; u.dmgBase = 0; u.speed = 0; return u; };
+
+test('Linien: Radius ist die halbe Breite', () => {
+  for (const [hero, half, len] of [['HE_Warlord', 1.5, 16], ['HE_Captain', 3, 18], ['HE_GraveKing', 4, 22]]) {
+    assert.equal(+data.abilities[hero].R.Radius, half, hero); const { s, q, h } = arena(hero), r = 0.45, U = [];
+    h.x = -50; h.z = -30; for (const off of [half - 0.3, half + r + 0.6, -(half - 0.3), -(half + r + 0.6)]) { const u = dummy(s, q, -50 + off, -22); u.x = -50 + off; u.z = -22; u.radius = r; U.push(u); } s.buildGrid();
+    s.command({ p: 0, t: 'cast', key: 'R', x: -50, z: -30 + len }); steps(s, 60); assert.deepEqual(U.map(u => u.hp < 1e6), [true, false, true, false], hero);
+  }
+});
+test('Gleiche Verstärkungen addieren sich nicht, die stärkere zählt; Sammelruf und Kriegsschrei teilen den Schadensbonus', () => {
+  const { s, p, h } = arena('HE_Captain'), u = dummy(s, p, -52, 0); s.recalc(u); const base = u.m.dmg;
+  s.addBuff(u, 'warcry', 2, { dmg: 1.23 }, h); s.addBuff(u, 'warcry', 6, { dmg: 1.15 }, h); s.recalc(u); assert.ok(Math.abs(u.m.dmg / base - 1.23) < 1e-9, 'stärkerer zählt'); s.addBuff(u, 'haste', 6, { spd: 1.2, dmg: 1.1 }, h); s.recalc(u); assert.ok(Math.abs(u.m.dmg / base - 1.23) < 1e-9); assert.ok(Math.abs(u.m.spd - 1.2) < 1e-9, 'Tempo wirkt trotzdem');
+  steps(s, 50); assert.ok(Math.abs(u.m.dmg / base - 1.15) < 1e-9, 'danach zählt der schwächere, der länger läuft: ' + u.m.dmg / base);
+  s.addBuff(u, 'steadfast', 1, { arm: 2 }, h, true); s.addBuff(u, 'steadfast', 1, { arm: 5 }, h, true); s.recalc(u); assert.equal(u.m.arm, 5);
+  const v = dummy(s, s.players[3], -45, 0), o = dummy(s, p, -46, 0); s.addBuff(v, 'swarm', 6, { dot: 40 }, h); s.addBuff(v, 'swarm', 6, { dot: 40 }, o); const ev = steps(s, 20).filter(e => e.type === 'hit' && e.target === v.id && e.spell); assert.equal(ev.length, 4, 'zwei Schwärme wirken beide');
+});
+test('Brücke dreht 3:00, 6:00, 9:00, 12:00; Warnung 10 s vorher', () => {
+  const P = human(); for (const p of P) p.ai = null; const s = mk({ size: 1, players: P }), T = { warn: [], turn: [] }; s.T.heroAutoBuy = false; s.M = { ...s.M, spawnInterval: 1e9, barracksInvulnerableUntil: 1e9 }; s.waveAt = 1e9; s.T.openingUnits = 0; while (s.time < 725) { s.tick([]); for (const e of s.events) if (e.type === 'bridge' && T[e.state]) T[e.state].push(s.time); } assert.deepEqual(T.turn, [180, 360, 540, 720]); assert.deepEqual(T.warn, [170, 350, 530, 710]);
+});
+test('Vier Fähigkeiten ohne Zuwachs je Stufe', () => {
+  const val = (hero, key, lv) => { const { s, p, h } = arena(hero), u = dummy(s, p, h.x + 1, h.z + 1); h.abilityLevel[key] = lv; s.buildGrid(); s.command({ p: 0, t: 'cast', key, x: h.x, z: h.z }); const ev = steps(s, 14); return [u.m.dmg, u.m.spd, (s.zones[0]?.until - s.zones[0]?.start) || 0, h.m.invul, ...[...s.units.values()].filter(c => c.clone).map(c => c.dmgBase / h.dmgBase)].map(x => x === undefined ? 0 : Math.round(x * 1000) / 1000); };
+  for (const [hero, key, max] of [['HE_Captain', 'W', 5], ['HE_Warlord', 'W', 5], ['HE_WarPriest', 'R', 3], ['HE_BladeDancer', 'W', 5]]) assert.deepEqual(val(hero, key, 1), val(hero, key, max), hero);
+  assert.equal(val('HE_Captain', 'W', 5)[0], 1.1); assert.equal(val('HE_Warlord', 'W', 5)[0], 1.15); assert.equal(val('HE_WarPriest', 'R', 3)[2], 4); assert.equal(val('HE_WarPriest', 'R', 3)[3], 0, 'Zuflucht schützt nur Soldaten'); assert.deepEqual(val('HE_BladeDancer', 'W', 5).slice(4), [0.3, 0.3]);
+});
+test('Schadensarten, Dornen, Ahnengeist, Erfahrung, Fähigkeitsstufen', () => {
+  const kinds = {}; for (const hero in data.heroes) for (const key of 'QWR') { const { s, h, e } = arena(hero); e.x = h.x + 3; e.z = h.z; e.maxHp = e.hp = 1e6; e.order = { k: 'hold' }; h.order = { k: 'hold' }; e.dmgBase = 0; assert.equal(h.dtype, 'Normal'); s.buildGrid(); s.command({ p: 0, t: 'cast', key, x: e.x, z: e.z, target: e.id }); for (const x of steps(s, 60)) if (x.type === 'hit' && x.spell && x.target === e.id) assert.equal(x.dtype, 'Magic', hero + key); void kinds; }
+  { const { s, h, e } = arena('HE_Warden'); s.addBuff(h, 'thorns', 6, { thorns: 0.5 }, h); e.maxHp = e.hp = 10000; e.passive = null; const ev = s.events = []; s.hurt(h, 100, 'Pierce', Object.assign(e, { melee: true, dtype: 'Pierce' })); const t = ev.find(x => x.type === 'hit' && x.target === e.id); assert.equal(t.dtype, 'Pierce'); assert.ok(Math.abs(t.dmg - 100 * 0.5 * 0.6) < 1e-6, 'Dornen ' + t.dmg); }
+  { const { s, p, h, q, e } = arena('HE_Shaman'); let n = 0; for (let i = 0; i < 80; i++) { const u = s.addSoldier(p, 'OR_Warrior', 60, 60); s.recalc(u); u.m.undying = 0.5; const g = q.gold; s.hurt(u, 1e6, 'Normal', e); if (u.dead) continue; n++; assert.equal(q.gold, g); assert.ok(Math.abs(u.hp / u.maxHp - 0.35) < 1e-9); if (n === 1) { s.kill(u, e); assert.ok(q.gold > g, 'früher gefällt: normaler Lohn'); } else { const b = u.buffs.find(b => b.id === 'undying'); assert.ok(b.until - s.time <= 5 + 1e-9); b.until = 0; s.updateBuffs(u); assert.ok(u.dead); assert.equal(q.gold, g, 'nach Ablauf bekommt niemand Gold'); } } assert.ok(n > 15); void h; }
+  { const { s, q, h } = arena('HE_Captain'), hx = h.xp, U = data.race[q.race].units[0]; const u = s.addSoldier(q, U, h.x, h.z + 20); s.kill(u, h); assert.ok(Math.abs(h.xp - hx - data.units[U].XP * 0.45) < 1e-9); const w = h.xp, f = s.addSoldier(q, U, h.x, h.z + 26); s.kill(f, h); assert.equal(h.xp, w); const e = s.units.get(q.heroId); s.kill(h, e); const L = e.level, bx = s.players[0].heroXp; s.kill(e, null, false, 0); assert.equal(s.players[0].heroXp - bx, 60 + 10 * L, 'auch der gefallene Held bekommt Erfahrung'); }
+  { const { s, p, h } = arena('HE_Captain'); for (const [L, R] of [[5, 0], [6, 1], [11, 1], [12, 2], [17, 2], [18, 3]]) { h.level = L; s.heroStats(h, p); assert.equal(h.abilityLevel.R, R, 'R auf Stufe ' + L); const sum = Object.values(h.abilityLevel).reduce((a, b) => a + b, 0); assert.equal(sum, L); } }
+});
+test('Sprünge fliegen über die Schlucht und enden auf festem Boden; Wegstoßen stoppt am Rand', () => {
+  const { s, h } = arena('HE_Captain'); h.x = -11; h.z = -47; s.command({ p: 0, t: 'cast', key: 'R', x: -11, z: -30 }); steps(s, 40); assert.ok(walkable(h.x, h.z, s.bridge.c, s.bridge.s, 0)); const g = arena('HE_GraveKing'), u = dummy(g.s, g.q, 0, -46); u.x = 0; u.z = -46; g.h.x = 0; g.h.z = -53; g.s.buildGrid(); g.s.command({ p: 0, t: 'cast', key: 'Q', x: 0, z: -48 }); steps(g.s, 20); assert.ok(u.hp < 1e6 && walkable(u.x, u.z, g.s.bridge.c, g.s.bridge.s, 0), `${u.x} ${u.z}`);
+  for (const hero of ['HE_Captain', 'HE_Huntress']) { const a = arena(hero); a.h.x = 76; a.h.z = 0; a.s.command({ p: 0, t: 'cast', key: hero === 'HE_Captain' ? 'R' : 'W', x: hero === 'HE_Captain' ? 90 : 60, z: 0 }); steps(a.s, 40); assert.ok(Math.abs(a.h.x) <= 78, 'aus der Karte gesprungen'); }
 });
 
 test('Steuerung reagiert im selben Tick; Befehle, Ablehnungen, Kauf', () => {

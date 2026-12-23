@@ -10,6 +10,8 @@ import { modal, button, settingsBox, keysBox, confirmBox, closeAll, topModal, to
 import { AI_NAMES } from './ui/texts.js';
 
 const PLAYABLE = ['Human', 'Orc']; // Völker mit fertigen Figuren
+// Bausteine der Oberfläche. ?ui=neu tauscht sie gegen ./ui2 (Entwurf, wartet auf Freigabe).
+const UI = { titleScreen, setupScreen, loadingScreen, endScreen, errorScreen, lobbyScreen, createHud, createTutorial, settingsBox, paintPortraits }, NEU = new URLSearchParams(location.search).get('ui') === 'neu';
 const VERSION = '0.1', mock = window.__fwMock || {}, ui = document.getElementById('ui');
 const LEVEL = ['easy', 'normal', 'hard'];
 let canvas = document.getElementById('spiel'), view = null, screen = null, game = null, audio = null, audioTried = false, raf = 0;
@@ -31,7 +33,7 @@ const warned = new Set(); function warnOnce(k, e) { if (!warned.has(k)) { warned
 function setScreen(s) { hideTip(); screen?.dispose?.(); screen?.el.remove(); screen = s; if (s) ui.append(s.el); }
 function show(name) {
   if (game) endGame(); closeAll(); app.state = name; canvas.style.visibility = 'hidden';
-  setScreen(name === 'setup' ? setupScreen(app) : name === 'lobby' ? lobbyScreen(app) : titleScreen(app)); music('menu');
+  setScreen(name === 'setup' ? UI.setupScreen(app) : name === 'lobby' ? UI.lobbyScreen(app) : UI.titleScreen(app)); music('menu');
 }
 function music(m) { try { audio?.music?.(m); } catch (e) { warnOnce('Musik', e); } }
 
@@ -64,7 +66,7 @@ const startOnline = (m, lobby) => run({ seed: m.seed, teamSize: m.teamSize, brid
 
 let ticket = 0;
 async function run(o) {
-  if (game) endGame(); const my = ++ticket, stale = () => my !== ticket; closeAll(); app.state = 'loading'; const load = loadingScreen(app, o); setScreen(load); music('menu');
+  if (game) endGame(); const my = ++ticket, stale = () => my !== ticket; closeAll(); app.state = 'loading'; const load = UI.loadingScreen(app, o); setScreen(load); music('menu');
   const tell = (f, l) => { load.progress(f, l); o.lobby?.setLoading?.(f); };
   try {
     tell(.02, 'Schlachtfeld wird vorbereitet'); await nextFrame();
@@ -80,17 +82,17 @@ async function run(o) {
     begin(o, sim, session); await nextFrame(); if (!stale()) setScreen(null);
   } catch (e) {
     if (stale()) return; console.error(e); app.state = 'fehler';
-    setScreen(e.message === 'grafik' ? errorScreen(app, 'Die Grafik startet nicht', 'Dieses Spiel braucht WebGL 2. Schalte im Browser die Hardwarebeschleunigung ein oder nimm einen aktuellen Browser wie Chrome, Edge oder Firefox.') : errorScreen(app, 'Das Spiel konnte nicht starten', 'Beim Laden ging etwas schief. Lade die Seite neu und versuche es noch einmal.'));
+    setScreen(e.message === 'grafik' ? UI.errorScreen(app, 'Die Grafik startet nicht', 'Dieses Spiel braucht WebGL 2. Schalte im Browser die Hardwarebeschleunigung ein oder nimm einen aktuellen Browser wie Chrome, Edge oder Firefox.') : UI.errorScreen(app, 'Das Spiel konnte nicht starten', 'Beim Laden ging etwas schief. Lade die Seite neu und versuche es noch einmal.'));
   }
 }
 function begin(o, sim, session) {
   canvas.style.visibility = ''; view.setMatch(sim, o.me); view.setSelection([]);
-  const hud = createHud(app, { sim, data: app.data, me: o.me, session, view }), input = createInput(app, { canvas, view, sim, session, hud, me: o.me, data: app.data }); hud.bind(input); ui.prepend(hud.el);
+  const hud = UI.createHud(app, { sim, data: app.data, me: o.me, session, view }), input = createInput(app, { canvas, view, sim, session, hud, me: o.me, data: app.data }); hud.bind(input); ui.prepend(hud.el);
   const g = game = { o, sim, session, hud, input, me: o.me, team: Math.floor(o.me / 3), over: false, out: false, tut: null, last: 0, bad: 0 };
   g.off = [session.onFeedback?.(c => { if (c.x != null && ['move', 'amove', 'rally'].includes(c.t)) view.orderMarker(c.x, c.z, c.t === 'amove' ? 'attack' : 'move'); else if (c.t === 'attack') { const u = sim.units.get(c.target) || sim.barracks.find(b => b.id === c.target); if (u) view.orderMarker(u.x, u.z, 'attack'); } try { audio?.feedback?.(c, sim); } catch (e) { warnOnce('Ton', e); } })];
-  if (o.hints) g.tut = createTutorial({ sim, me: o.me, input, hud, view, session });
+  if (o.hints) g.tut = UI.createTutorial({ sim, me: o.me, input, hud, view, session });
   const u = sim.units.get(sim.players[o.me].heroId); if (u) { input.select([u.id]); view.cam.focus(u.x, u.z, true); }
-  try { audio?.setMatch?.(sim, o.me, view); } catch (e) { warnOnce('Ton', e); } music('battle'); app.state = 'game'; publish(); setTimeout(() => game === g && paintPortraits(view, new Set(o.players.map(p => p.hero))), 300);
+  try { audio?.setMatch?.(sim, o.me, view); } catch (e) { warnOnce('Ton', e); } music('battle'); app.state = 'game'; publish(); setTimeout(() => game === g && UI.paintPortraits(view, new Set(o.players.map(p => p.hero))), 300);
   canvas.focus({ preventScroll: true }); cancelAnimationFrame(raf); g.last = performance.now(); if (!o.manual) raf = requestAnimationFrame(loop); else step(16);
 }
 function loop(t) { if (!game) return; raf = requestAnimationFrame(loop); const dt = Math.min(250, Math.max(0, t - game.last)); game.last = t; step(dt); if (game) pace(game, dt); }
@@ -105,7 +107,7 @@ function step(ms, draw = true) {
     g.session.update(ms); const ev = g.session.takeEvents(); g.input.update(Math.min(.1, ms / 1000)); if (draw) view.frame(g.session.alpha, Math.min(.1, ms / 1000), ev);
     try { audio?.update?.(ev, g.sim, view); } catch (e) { warnOnce('Ton', e); }
     g.hud.update(now, ev); g.tut?.update(now); outcome(g, ev); g.bad = 0;
-  } catch (e) { warnOnce('Bild', e); if (++g.bad > 60) { ticket++; endGame(); app.state = 'fehler'; setScreen(errorScreen(app, 'Das Spiel ist stehen geblieben', 'Tut mir leid, hier ging etwas schief. Starte eine neue Schlacht.')); } }
+  } catch (e) { warnOnce('Bild', e); if (++g.bad > 60) { ticket++; endGame(); app.state = 'fehler'; setScreen(UI.errorScreen(app, 'Das Spiel ist stehen geblieben', 'Tut mir leid, hier ging etwas schief. Starte eine neue Schlacht.')); } }
 }
 // ---------- Ende
 function outcome(g, ev) {
@@ -118,13 +120,13 @@ function outcome(g, ev) {
 function finish(g, early) {
   closeAll(); g.input.enable(false); const over = g.sim.over, won = over && g.sim.winner === g.team, r = g.session.ended?.reason;
   const title = won ? 'Sieg' : r === 'desync' || r === 'connection' ? 'Abbruch' : 'Niederlage', text = won ? 'Alle gegnerischen Kasernen sind gefallen.' : (over ? 'Die Kasernen deines Teams sind gefallen.' : g.session.ended?.text || 'Die Kasernen deines Teams sind gefallen.');
-  g.hud.el.classList.add('zu'); setScreen(endScreen(app, { sim: g.sim, data: app.data, me: g.me, hist: g.hud.hist, title, text, won, again: g.o.again, watch: early && !over ? () => { setScreen(null); g.hud.el.classList.remove('zu'); g.input.enable(true); } : null })); app.state = 'end';
+  g.hud.el.classList.add('zu'); setScreen(UI.endScreen(app, { sim: g.sim, data: app.data, me: g.me, hist: g.hud.hist, title, text, won, again: g.o.again, watch: early && !over ? () => { setScreen(null); g.hud.el.classList.remove('zu'); g.input.enable(true); } : null })); app.state = 'end';
 }
 function endGame() { const g = game; if (!g) return; game = null; ticket++; cancelAnimationFrame(raf); g.off.forEach(f => f?.()); g.tut?.dispose(); g.input.dispose(); g.hud.dispose(); try { g.session.leave(); audio?.setMatch?.(null); } catch (e) { warnOnce('Ende', e); } publish(); }
 function leave() { ticket++; if (game?.o.lobby) { app.lobby?.leave?.(); app.lobby?.close?.(); app.lobby = null; } show('title'); }
 function pauseMenu() {
   const g = game; if (!g || g.over || topModal()) return; const solo = !g.session.online, res = () => { if (game === g && solo && !topModal()) g.session.pause(false); }; if (solo) g.session.pause(true); let sub = false;
-  const m = modal(solo ? 'Pause' : 'Menü', [h('div.stapel', button('Weiterspielen', () => m.close(), 'haupt'), button('Einstellungen', () => settingsBox()), button('Steuerung', () => keysBox()), button('Vollbild', () => toggleFullscreen(app.toast)), button('Aufgeben', () => confirmBox('Aufgeben?', solo ? 'Diese Schlacht zählt dann als Niederlage.' : 'Der Computer übernimmt dein Heer. Die anderen spielen weiter.', 'Aufgeben', () => { m.close(); g.session.pause?.(false); g.session.surrender(); }), 'rot'), button('Hauptmenü', () => confirmBox('Schlacht verlassen?', 'Der Spielstand geht verloren.', 'Verlassen', () => leave())))], { onclose: res }); void sub;
+  const m = modal(solo ? 'Pause' : 'Menü', [h('div.stapel', button('Weiterspielen', () => m.close(), 'haupt'), button('Einstellungen', () => UI.settingsBox()), button('Steuerung', () => keysBox()), button('Vollbild', () => toggleFullscreen(app.toast)), button('Aufgeben', () => confirmBox('Aufgeben?', solo ? 'Diese Schlacht zählt dann als Niederlage.' : 'Der Computer übernimmt dein Heer. Die anderen spielen weiter.', 'Aufgeben', () => { m.close(); g.session.pause?.(false); g.session.surrender(); }), 'rot'), button('Hauptmenü', () => confirmBox('Schlacht verlassen?', 'Der Spielstand geht verloren.', 'Verlassen', () => leave())))], { onclose: res }); void sub;
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden && game && !game.session.online && !game.over && app.state === 'game' && !game.o.manual) pauseMenu(); });
 
@@ -137,8 +139,9 @@ addEventListener('resize', fit);
 function publish() { window.__fw = { app, view, sim: game?.sim, session: game?.session, hud: game?.hud, input: game?.input, tut: game?.tut, settings, step, finish: () => game && finish(game), get audio() { return audio; }, get state() { return app.state; } }; }
 window.__fwStart = async o => { await ready; await start({ hints: false, ...o }); return window.__fw; };
 const ready = (async () => {
-  fit(); publish(); const boot = loadingScreen(app, null); boot.el.querySelector('h2').textContent = ''; setScreen(boot); boot.progress(.3, '');
-  try { const m = await import('./sim/data.js'); app.data = await m.loadData(); app.data.races = app.data.races.filter(r => PLAYABLE.includes(r)); await Promise.race([document.fonts?.ready, sleep(1500)]); } catch (e) { console.error(e); setScreen(errorScreen(app, 'Das Spiel konnte nicht laden', 'Eine Datei fehlt. Lade die Seite neu.')); throw e; }
+  fit(); publish(); if (NEU) try { Object.assign(UI, await (await import('./ui2/index.js')).open(app)); } catch (e) { console.error('Neue Oberfläche', e); }
+  const boot = UI.loadingScreen(app, null); boot.el.querySelector('h2').textContent = ''; setScreen(boot); boot.progress(.3, '');
+  try { const m = await import('./sim/data.js'); app.data = await m.loadData(); app.data.races = app.data.races.filter(r => PLAYABLE.includes(r)); await Promise.race([document.fonts?.ready, sleep(1500)]); } catch (e) { console.error(e); setScreen(UI.errorScreen(app, 'Das Spiel konnte nicht laden', 'Eine Datei fehlt. Lade die Seite neu.')); throw e; }
   show('title');
 })(); ready.catch(() => {});
 void clear;

@@ -41,7 +41,7 @@ export function createPost(renderer, { quality = 'high' } = {}) {
       }
       o = clamp(1. - o * 2.6 / float(taps), 0., 1.);
       gl_FragColor = vec4(o, -p.z, 0., 1.);
-    }`, { tDepth: U(null), iproj: U(new THREE.Matrix4()), px: U(new THREE.Vector2()), radius: U(0.85), projY: U(1), taps: U(11) });
+    }`, { tDepth: U(null), iproj: U(new THREE.Matrix4()), px: U(new THREE.Vector2()), radius: U(1.05), projY: U(1), taps: U(11) });
   const aoBlur = pass(`
     uniform sampler2D t; uniform vec2 dir;
     void main(){ vec2 c = textureLod(t, u, 0.).rg; float s = c.r, w = 1.;
@@ -84,9 +84,9 @@ export function createPost(renderer, { quality = 'high' } = {}) {
       c = aces(c * exposure);
       c = pow(c, vec3(1./2.2));
       float l = lum(c);
-      c = mix(vec3(l), c, 1.0);                                                     // Sättigung
-      c += (vec3(-.012,.000,.026)*(1.-smoothstep(0.,.45,l)) + vec3(.020,.006,-.022)*smoothstep(.45,1.,l));   // Tiefen kühl, Lichter warm
-      c = clamp(c,0.,1.); c = mix(c, c*c*(3.-2.*c), .24);                             // etwas Kontrast
+      c = mix(vec3(l), c, 1.07);                                                    // Sättigung
+      c += (vec3(-.014,.002,.026)*(1.-smoothstep(0.,.42,l)) + vec3(.024,.008,-.026)*smoothstep(.45,1.,l));   // Tiefen kühl, Lichter warm
+      c = clamp(c,0.,1.); c = mix(c, c*c*(3.-2.*c), .36);                             // etwas Kontrast
       vec2 v = u-.5; c *= 1. - vignette * smoothstep(.18,.62,dot(v,v)*1.35);
       c += (fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5)/255.;
       gl_FragColor = vec4(c*fade, 1.); }`,
@@ -107,7 +107,7 @@ export function createPost(renderer, { quality = 'high' } = {}) {
   // selbsttätige Auflösung: hält 60 Bilder pro Sekunde
   let avg = 16.6, hold = 0, okTime = 0, need = 6, skip = 0;
   const post = {
-    dynamic: true, exposure: 0.86, bloom: 0.40, vignette: 0.42, fade: 1,
+    dynamic: true, exposure: 1.00, bloom: 0.40, vignette: 0.34, fade: 1,
     get target() { return main; }, get scale() { return q.scale * STEPS[step]; }, get width() { return rw; }, get height() { return rh; },
     setQuality(name) { q = QUALITY[name] || QUALITY.high; step = 0; build(); },
     setSize(w, h) { W = w; H = h; build(); },

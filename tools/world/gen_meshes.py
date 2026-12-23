@@ -361,7 +361,9 @@ def bush(seed, R=.75):
     return join(lv)
 def tuft():
     lv = []
-    for k in range(4): a = k * pi / 4 + .2; lv.append(card(np.array([np.cos(a + 1.57) * .08, -.05, np.sin(a + 1.57) * .08]), np.array([np.cos(a), .1, np.sin(a)]), np.array([0, 1., 0]), .8, .5, UV['tuft'], lambda x: np.array([0, 1., 0]), lambda x: np.clip(.45 + x[1] * 1.4, 0, 1), lambda x: 200 * max(0, x[1])))
+    for k in range(5):                                            # nach aussen geneigte Halme: von oben ein Bueschel, kein Stern
+        a = k / 5 * 2 * pi + .2; lean = (.95, .55, .80, .45, .70)[k]; d = np.array([np.cos(a), 0, np.sin(a)]); up = d * np.sin(lean) + np.array([0, np.cos(lean), 0]); nm = np.array([0, np.sin(lean), 0]) - d * np.cos(lean)
+        lv.append(card(d * -.09 + np.array([0, -.05, 0]), nm, up, .62, .50, UV['tuft'], lambda x: np.array([0, 1., 0]), lambda x: np.clip(.50 + x[1] * 1.5, 0, 1), lambda x: 200 * max(0, x[1])))
     return join(lv)
 def deadtree(seed, H=3.6):
     g = np.random.default_rng(seed); ms = []; c = ty('#5b4c42', BARK)
@@ -434,7 +436,25 @@ for k in range(12000):                                           # Grasbueschel 
     if not rd and r.random() < .006: put(f'wreck_{r.integers(3)}', x, G(x, z), z, r.random() * 6, 1.0); continue
     if e < 5 + r.normal() * 4 and not rd and r.random() < (.62 if np.sin(x * .3) + np.sin(z * .27 + x * .1) > -.2 else .15): t = r.uniform(.6, .95); put('tuft', x, G(x, z), z, r.random() * 6, r.uniform(.6, 1.35), (t * .95, t, t * .85) if e < -6 or r.random() < .5 else (t * 1.2, t * 1.0, t * .7))
     elif r.random() < (.04 if e < 0 else .10) and not (rd and r.random() < .75): put(f'pebble_{r.integers(2)}', x, G(x, z) - .02, z, r.random() * 6, .08 + .22 * r.random() ** 3, rockc(x, z))
-# Grasbueschel am Kerbstein und am Scheibenrand
+# Grasbueschel am Kerbstein und am Scheibenrand; Unterwuchs um Baeume und Felsen; Kraut an den Hofmauern (eigener Zufall, damit alles davor gleich bleibt)
+r = np.random.default_rng(909)
+for o in OBST:
+    x, z, R0 = o['x'], o['z'], o['r']; e = easty(x, z)
+    for k in range(13 if e < 3 else 7):
+        a = r.random() * 6.28; q = R0 * r.uniform(.75, 1.45); X1, Z1 = x + np.cos(a) * q, z + np.sin(a) * q; t = r.uniform(.6, .95); put('tuft', X1, G(X1, Z1), Z1, r.random() * 6, r.uniform(.8, 1.7), (t * .95, t, t * .85) if e < 0 else (t * 1.25, t, t * .62))
+    if o['kind'] == 1 and e < 2:
+        for k in range(3): a = r.random() * 6.28; put('bush', x + np.cos(a) * R0 * .9, 0, z + np.sin(a) * R0 * .9, a, r.uniform(.45, .8), gcol(e))
+for k in range(1500):
+    p_ = r.random(); ex_, ez_ = edge(np.array([p_])); X1, Z1 = float(ex_[0]), float(ez_[0]); m = max(abs(X1), abs(Z1)); k_ = r.uniform(77.0, 78.9) / m; X1, Z1 = X1 * k_, Z1 * k_
+    if min(abs(X1), abs(Z1)) < 9: continue
+    e = easty(X1, Z1); t = r.uniform(.6, .95)
+    if r.random() < .22: put('tuft', X1, G(X1, Z1), Z1, r.random() * 6, r.uniform(.6, 1.3), (t * .95, t, t * .85) if e < 0 else (t * 1.25, t, t * .62))
+    elif r.random() < .035 and e < 4: put('bush', X1, G(X1, Z1) - .05, Z1, r.random() * 6, r.uniform(.4, .75), gcol(e))
+    elif r.random() < .05: put(f'stone_{r.integers(3)}', X1, G(X1, Z1) - .08, Z1, r.random() * 6, r.uniform(.2, .42), rockc(X1, Z1)); shade.append((X1, Z1, .6, .5))
+for sx in (-1, 1):                                               # Buschreihen aussen an den Brueckenkoepfen
+    for k in range(8):
+        a = k * pi / 4; c_, s_ = np.cos(a), np.sin(a)
+        for q in range(3): u = 48.2 + q * 1.5 + r.normal() * .3; w = sx * (7.9 + r.random() * .5); X1, Z1 = c_ * u - s_ * w, s_ * u + c_ * w; e = easty(X1, Z1); t = r.uniform(.65, .95); put('bush' if e < 2 and r.random() < .5 else 'tuft', X1, G(X1, Z1) - .04, Z1, r.random() * 6, r.uniform(.45, .8) if e < 2 else 1.1, gcol(e) if e < 2 else (t * 1.25, t, t * .62))
 json.dump(dict(place=PLACE, gears=[[45 + 90 * q + s * 15.5, 19.0, s] for q in range(4) for s in (-1, 1)]), open(OUT + 'layout.json', 'w'), separators=(',', ':'))
 save(OUT + 'world.bin', MESH, {}); print({k: len(v) for k, v in PLACE.items()})
 # ------------------------------------------------------------- Bodenmischung (2048 px auf 170 m)

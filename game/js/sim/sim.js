@@ -11,8 +11,8 @@ export const TICK = 1 / 20;
 const KEYS = ['Q', 'W', 'E', 'R'], CELL = 2.5, GN = 66, GH = 82.5;
 const BAD = { stun: 1, slow: 1, root: 1, weaken: 1, poison: 1, silence: 1, taunt: 1, mark: 1, swarm: 1, sleep: 1, leash: 1, lure: 1, graverot: 1, fog: 1, blind: 1 };
 const DEFAULTS = {
-  heroAutoBuy: true, buybackBase: 150, buybackPerLevel: 30, openingUnits: 3, firstWave: 0.5, damagePerLevel: 0.05, heroArmor: 3, heroArmorPerLevel: 0.35, upgradeWeapon: 0.10, upgradeArmor: 0.08, weaponCurve: 0, itemAura: 0, itemSetBonus: { 1: 0, 2: 0, 3: 0 }, armorCurve: 0, heroItem: 0.14,
-  xpShare: 0.5, xpRadius: 25, assistGold: 0.3, streakGold: 45, streakGoldMax: 8, underdog: 0, heroRegen: 4, heroRegenBase: 0.06, manaRegen: 2.2, manaRegenPerLevel: 0.12, manaRegenPct: 0.004, barracksArmor: 5, pushStart: -15,
+  heroAutoBuy: true, buybackBase: 150, buybackPerLevel: 30, openingUnits: 3, firstWave: 0.5, damagePerLevel: 0.08, heroArmor: 0, heroArmorPerLevel: 0, upgradeWeapon: 0.10, upgradeArmor: 0.08, weaponCurve: 0, itemAura: 0, itemSetBonus: { 1: 0, 2: 0, 3: 0 }, armorCurve: 0, heroItem: 0.14,
+  xpShare: 0.45, xpRadius: 25, heroXp: 60, heroXpPerLevel: 10, assistGold: 0.3, streakGold: 45, streakGoldMax: 8, underdog: 0, heroRegen: 4, heroRegenBase: 0.05, manaRegen: 2, manaRegenPct: 0.012, manaRegenBase: 0.05, homeRadiusHero: 16, barracksArmor: 5, pushStart: -15,
   aggro: 9.5, splash: 2.6, splashShare: 0.5, siegeMelee: 3, idleReturn: 6, towerHero: 1, barracksRevenge: 0, attackBase: 1.12, leaderHate: 0, homeRadius: 32, assaultAggro: 4.5, marchAggro: 7.5, abort: 0.8,
 };
 const WHY = { gold: 'gold', max: 'max', dead: 'dead', cd: 'cooldown', mana: 'mana', level: 'level', inv: 'invulnerable', stun: 'stunned', target: 'target', passive: 'passive', alive: 'alive' };
@@ -68,7 +68,7 @@ class Sim {
   spawnPos(p, i) { const b = barracksPos(p.team, p.index), l = Math.sqrt(b.x * b.x + b.z * b.z), nx = -b.x / l, nz = -b.z / l, s = (i % 4 - 1.5) * 1.5, f = 7.2 + Math.floor(i / 4) * 1.4; return { x: b.x + nx * f - nz * s, z: b.z + nz * f + nx * s }; }
   spawnHero(p) {
     const def = this.data.heroes[p.hero], q = this.spawnPos(p, 6), u = this.base('hero', p.hero, p, q.x, q.z, { ...def, Radius: 0.6 });
-    u.speed = def.MoveSpeed; u.range = def.Range; u.armorType = 'Hero'; u.dtype = HERO_DTYPE[p.hero] ?? (def.Range > 4.5 ? 'Magic' : 'Normal'); u.interval = def.AttackInterval; u.attackInterval = u.interval; u.attackHit = u.interval * 0.4;
+    u.speed = def.MoveSpeed; u.range = def.Range; u.armorType = 'Hero'; u.dtype = HERO_DTYPE[p.hero] ?? 'Normal'; u.interval = def.AttackInterval; u.attackInterval = u.interval; u.attackHit = u.interval * 0.4;
     u.level = p.heroLevel; u.xp = p.heroXp; u.cd = p.heroCd ?? { Q: 0, W: 0, E: 0, R: 0 }; u.cdMax = { Q: 0, W: 0, E: 0, R: 0 }; for (const k of KEYS) u.cdMax[k] = +this.data.abilities[p.hero]?.[k]?.Cooldown || 0; u.manaCost = {}; for (const k of KEYS) u.manaCost[k] = +this.data.abilities[p.hero]?.[k]?.Mana || 0;
     u.abilityLevel = { Q: 0, W: 0, E: 0, R: 0 }; this.heroStats(u, p); u.hp = u.maxHp; u.mana = u.maxMana; this.put(u); p.heroId = u.id; p.heroAlive = true; p.heroBought = true; p.heroRespawnAt = 0; this.refreshCosts(p); return u;
   }
@@ -76,9 +76,9 @@ class Sim {
     const T = this.T, d = u.def, L = u.level, f = u.maxHp > 1 ? u.hp / u.maxHp : 1, it = this.itemPower(p), om = u.maxMana;
     u.maxHp = Math.round((d.Health + d.HealthPerLevel * (L - 1)) * it); u.hp = u.maxHp * f; u.maxMana = Math.round(d.Mana + d.ManaPerLevel * (L - 1)); if (om) u.mana = Math.min(u.maxMana, u.mana + Math.max(0, u.maxMana - om));
     u.dmgBase = d.Damage * (1 + T.damagePerLevel * (L - 1)) * it; u.armor = T.heroArmor + T.heroArmorPerLevel * (L - 1); u.xpNext = L >= this.M.heroMaxLevel ? null : this.xpFor(L + 1);
-    // Fähigkeiten lernen: 1 Q, 2 W, 3 E, R auf 6/11/16, sonst reihum (Q, W, E bis Stufe 5)
+    // Fähigkeiten lernen: 1 Q, 2 W, 3 E, R auf 6/12/18, sonst reihum (Q, W, E bis Stufe 5)
     const a = { Q: 0, W: 0, E: 0, R: 0 }, seq = ['Q', 'W', 'E']; let i = 0;
-    for (let l = 1; l <= L; l++) { if (l === 6 || l === 11 || l === 16) { a.R++; continue; } let g = 0; while (g < 3 && a[seq[i % 3]] >= 5) { i++; g++; } if (g < 3) { a[seq[i % 3]]++; i++; } }
+    for (let l = 1; l <= L; l++) { if (l === 6 || l === 12 || l === 18) { a.R++; continue; } let g = 0; while (g < 3 && a[seq[i % 3]] >= 5) { i++; g++; } if (g < 3) { a[seq[i % 3]]++; i++; } }
     u.abilityLevel = a; u.dirty = true;
   }
   xpFor(L) { return this.xpA * (L - 1) * L; } // Gesamterfahrung, ab der Stufe L gilt
@@ -86,7 +86,7 @@ class Sim {
   power(h) { const p = this.players[h.slot]; return this.itemPower(p) * (this.data.heroes[h.type]?.Power ?? 1) * (h.clone ? 0.3 : 1); }
   addSummon(h, o) {
     const p = this.players[h.slot], u = this.base('summon', o.type, p, o.x, o.z, { Name: o.type, Radius: o.radius, Range: o.range, Bounty: 15, XP: 10, DamageType: o.dtype || 'Normal' });
-    u.maxHp = u.hp = Math.round(o.hp); u.dmgBase = o.dmg; u.range = o.range; u.speed = o.speed; u.armor = 2; u.armorType = o.armorType; u.dtype = o.dtype || 'Normal'; u.interval = o.interval; u.attackInterval = u.interval; u.attackHit = u.interval * 0.4; u.fixed = !!o.fixed; u.splash = o.splash || 0; u.until = this.time + o.dur; u.owner = h.id; u.clone = !!o.clone; u.dx = h.dx; u.dz = h.dz; if (o.fixed) u.melee = false; if (o.clone) { u.level = h.level; u.mana = h.mana; u.maxMana = h.maxMana; }
+    u.maxHp = u.hp = Math.round(o.hp); u.dmgBase = o.dmg; u.range = o.range; u.speed = o.speed; u.armor = 2; u.armorType = o.armorType; u.dtype = o.dtype || 'Normal'; u.interval = o.interval; u.attackInterval = u.interval; u.attackHit = u.interval * 0.4; u.fixed = !!o.fixed; u.splash = o.splash || 0; u.until = this.time + o.dur; u.owner = h.id; u.clone = !!o.clone; u.dx = h.dx; u.dz = h.dz; if (o.fixed) u.melee = false; if (o.take) { u.passive = { take: o.take }; } if (o.clone) { u.level = h.level; u.mana = h.mana; u.maxMana = h.maxMana; }
     return this.put(u);
   }
   addRaised(h, type, x, z, dur, frac) { const p = this.players[h.slot], u = this.addSoldier(p, type, x, z); u.kind = 'summon'; u.raised = true; u.order = null; u.maxHp = u.hp = Math.round(u.maxHp * frac); u.until = this.time + dur; u.owner = h.id; this.addBuff(u, 'raised', dur, {}, h); return u; }
@@ -107,7 +107,7 @@ class Sim {
   }
   query(x, z, r, out = []) { // lebende Einheiten im Umkreis (Rand zählt)
     const R = r + 1.7, a0 = clamp(Math.floor((x - R + GH) / CELL), 0, GN - 1), a1 = clamp(Math.floor((x + R + GH) / CELL), 0, GN - 1), b0 = clamp(Math.floor((z - R + GH) / CELL), 0, GN - 1), b1 = clamp(Math.floor((z + R + GH) / CELL), 0, GN - 1);
-    for (let b = b0; b <= b1; b++) for (let a = a0; a <= a1; a++) for (let i = this.head[b * GN + a]; i >= 0; i = this.next[i]) { const u = this.list[i]; if (u.dead) continue; const dx = u.x - x, dz = u.z - z, q = r + u.radius * 0.6; if (dx * dx + dz * dz <= q * q) out.push(u); }
+    for (let b = b0; b <= b1; b++) for (let a = a0; a <= a1; a++) for (let i = this.head[b * GN + a]; i >= 0; i = this.next[i]) { const u = this.list[i]; if (u.dead) continue; const dx = u.x - x, dz = u.z - z, q = r + u.radius; if (dx * dx + dz * dz <= q * q) out.push(u); }
     return out;
   }
   nearestEnemy(team, x, z, r) { let b = null, bd = 1e9; for (const u of this.query(x, z, r)) if (u.team !== team && !u.m.invul && !this.hidden(u)) { const d = (u.x - x) * (u.x - x) + (u.z - z) * (u.z - z); if (d < bd) { bd = d; b = u; } } return b; }
@@ -119,20 +119,20 @@ class Sim {
 
   // ---------- Buffs ----------
   addBuff(u, id, dur, m, src, aura = false) {
-    if (u.dead) return; if (m.stun && (u.m.nostun || u.m.invul)) return; if (BAD[id] && u.m.invul) return; if (id === 'stun' && u.kind === 'hero') dur *= 0.75;
-    const until = this.time + dur, o = u.buffs.find(b => b.id === id), bad = !!(BAD[id] || (src && src.team !== u.team));
-    if (o) { if (!aura || until > o.until) o.until = Math.max(o.until, until); if (m.shield) m.shield = Math.max(m.shield, o.m.shield || 0); if (!aura || !same(o.m, m)) { o.m = m; u.dirty = true; } }
+    if (u.dead) return; if (m.stun && (u.m.nostun || u.m.invul)) return; if (BAD[id] && u.m.invul) return; 
+    const until = this.time + dur, one = SINGLE[id], o = u.buffs.find(b => b.id === id && (one || same(b.m, m) && (!m.dot || b.src === (src?.id ?? 0)))), bad = !!(BAD[id] || (src && src.team !== u.team));
+    if (o) { o.until = Math.max(o.until, until); if (m.shield) m.shield = Math.max(m.shield, o.m.shield || 0); if (!same(o.m, m)) { o.m = m; u.dirty = true; } }
     else { u.buffs.push({ id, until, m, bad, aura, src: src?.id ?? 0 }); u.dirty = true; }
     if (!aura) this.ev({ type: 'buff', target: u.id, buff: id, until });
   }
   recalc(u) {
     const m = u.m = { spd: 1, dmg: 1, as: 1, take: 1, arm: 0, regen: 0, ls: 0, evade: 0, crit: 0, undying: 0, mreg: 1, dot: 0 }, p = this.players[u.slot]; u.dirty = false;
     const add = o => { for (const k in o) { const v = o[k]; if (k === 'spd' || k === 'dmg' || k === 'as' || k === 'take' || k === 'mreg') m[k] *= v; else m[k] = (m[k] || 0) + v; } };
-    for (const b of u.buffs) add(b.m); if (u.passive) add(u.passive); if (m.spd < 0.4) m.spd = 0.4;
+    mergeBuffs(u.buffs, add); if (u.passive) add(u.passive); if (m.spd < 0.4) m.spd = 0.4;
     if (u.kind === 'soldier' || u.raised) { const S = p.spec, r = k => (S.trait[k] || 0) + (S.per[k] || 0) * p.racial; m.dmg *= (1 + this.T.upgradeWeapon * p.weapon + this.T.weaponCurve * p.weapon * p.weapon) * (1 + r('dmg')); m.as *= 1 + r('as'); m.ls += r('ls'); m.evade += r('evade') + (u.def.Tier === 0 ? r('evade0') : 0); m.regen += r('regen'); u.rage = r('rageAs'); u.guard = u.def.Tier === 0 ? S.trait.rangedTake || 1 : 1; }
   }
   updateBuffs(u) {
-    let k = 0; const B = u.buffs; for (let i = 0; i < B.length; i++) { const b = B[i]; if (b.until > this.time) B[k++] = b; else { u.dirty = true; if (b.id === 'undying') { B.length = 0; u.m = { ...u.m, invul: 0 }; this.kill(u, this.get(u.killer) ?? null, true, u.killerSlot); return false; } } }
+    let k = 0; const B = u.buffs; for (let i = 0; i < B.length; i++) { const b = B[i]; if (b.until > this.time) B[k++] = b; else { u.dirty = true; if (b.id === 'undying') { B.length = 0; this.kill(u, null, true); return false; } } }
     B.length = k; if (u.dirty) this.recalc(u); return true;
   }
 
@@ -144,17 +144,17 @@ class Sim {
     if (m.sleep && !o.wake) { for (const b of u.buffs) if (b.id === 'sleep') { b.until = 0; const w = b.m.sleep; b.m = {}; u.dirty = true; this.recalc(u); this.hurt(u, w, 'Magic', this.units.get(b.src) ?? null, { spell: true, wake: true }); } if (u.dead) return 0; }
     if (src?.m?.hunt && u.kind === 'hero' && u.hp < u.maxHp * 0.5) amt *= 1 + src.m.hunt;
     if (src && src.m) { amt *= o.spell ? 1 : src.m.dmg; if (!o.spell && src.m.crit && this.rng.next() < src.m.crit) { amt *= 2; crit = true; } }
-    if (o.ranged && u.guard) amt *= u.guard;
+    if (o.ranged && u.guard) amt *= u.guard; const raw = amt;
     const row = this.data.damage[dtype]; amt *= (row ? +row[u.armorType] || 1 : 1) * m.take / (1 + 0.06 * (u.armor + m.arm)); if (amt <= 0) return 0;
     const sh = m.shield ? u.buffs.find(b => b.m.shield > 0) : null; let real = amt; if (sh) { const a = Math.min(sh.m.shield, real); sh.m.shield -= a; real -= a; if (sh.m.shield <= 0) { sh.until = 0; u.dirty = true; } }
     if (src) { const p = this.players[src.slot]; p.stats.damage += amt; if (src.kind === 'hero') p.stats.hero += amt; if (u.kind === 'hero') p.stats.heroDamage += amt; if (src.team !== u.team) { u.hitBy = src.id; u.hitT = this.time; u.fightT = this.time; src.fightT = this.time; } if (!o.spell && src.m?.ls) this.heal(src, real * src.m.ls, null, true); }
     if (src?.m?.rot && src.team !== u.team) this.addBuff(u, 'graverot', 3, { healcut: src.m.rot }, src, true);
     u.hp -= real; this.ev({ type: 'hit', id: src?.id ?? o.from ?? 0, target: u.id, x: u.x, z: u.z, dmg: amt, dtype, crit, spell: !!o.spell });
     if (u.hp <= 0) {
-      if (m.undying && u.kind === 'soldier' && !u.usedUndying && this.rng.next() < m.undying) { u.usedUndying = true; u.hp = 1; u.killer = src?.id ?? 0; u.killerSlot = src?.slot ?? o.slot ?? -1; this.addBuff(u, 'undying', 4, { invul: 1, dmg: 1.15 }, u); this.recalc(u); return amt; }
+      if (m.undying && u.kind === 'soldier' && !u.usedUndying && this.rng.next() < m.undying) { u.usedUndying = true; u.hp = u.maxHp * 0.35; this.addBuff(u, 'undying', 5, {}, u); return amt; }
       this.kill(u, src, false, o.slot);
     }
-    if (m.thorns && src?.melee && !o.spell && !src.dead && src.id !== u.id) this.hurt(src, amt * m.thorns, 'Magic', u, { spell: true, thorn: true });
+    if (m.thorns && src?.melee && !o.spell && !src.dead && src.id !== u.id) this.hurt(src, raw * m.thorns, src.dtype, u, { spell: true, thorn: true });
     return amt;
   }
   hurtBarracks(b, amt, dtype, src) {
@@ -177,7 +177,7 @@ class Sim {
     this.ev({ type: 'death', id: u.id, utype: u.type, race: u.race, team: u.team, slot: u.slot, kind: u.kind, x: u.x, z: u.z, dx: u.dx, dz: u.dz, killer: src?.id ?? 0, clone: !!u.clone });
     for (const b of u.buffs) if (b.id === 'swarm' && b.until - this.time > 0.4) { const h = this.units.get(b.src), R = +this.data.abilities.HE_MothSeer?.Q?.Radius || 7; if (h) { let t = null, bd = 1e9; for (const v of this.query(u.x, u.z, R)) if (v.team === u.team && !v.fixed && !v.m.invul) { const d = (v.x - u.x) * (v.x - u.x) + (v.z - u.z) * (v.z - u.z) - (v.kind === 'hero' ? 9 : 0); if (d < bd) { bd = d; t = v; } } if (t) this.addBuff(t, 'swarm', b.until - this.time, b.m, h); } } else if (b.id === 'mark' && b.until > this.time) { const h = this.units.get(b.src); if (h) h.cd.R *= 0.5; }
     if (u.kind === 'soldier' && !u.returned) for (const q of this.players) if (q && q.team === u.team && q.heroAlive) { const h = this.units.get(q.heroId); if (h?.m.toll) { const R = +this.data.abilities[h.type].E.Radius || 9; if ((h.x - u.x) * (h.x - u.x) + (h.z - u.z) * (h.z - u.z) < R * R) this.heal(h, h.m.toll, h, true); } }
-    if (u.kind === 'soldier' && !u.returned && !silent && u.def.Tier === 0 && p.spec.trait.return && this.bById.get(p.barracksId).alive && this.rng.next() < p.spec.trait.return + (p.spec.per.return || 0) * p.racial) this.returns.push({ at: this.time + (this.M.undeadReturnDelay ?? 2), slot: u.slot, type: u.type, x: u.x, z: u.z, dx: u.dx, dz: u.dz, group: u.group, order: u.order });
+    if (u.kind === 'soldier' && !u.returned && !silent && p.spec.trait.return && this.bById.get(p.barracksId).alive && (u.def.Tier === 0 || p.racial) && this.rng.next() < (u.def.Tier === 0 ? p.spec.trait.return : 0) + (p.spec.per.return || 0) * p.racial) this.returns.push({ at: this.time + (this.M.undeadReturnDelay ?? 2), slot: u.slot, type: u.type, x: u.x, z: u.z, dx: u.dx, dz: u.dz, group: u.group, order: u.order });
     if (u.kind === 'soldier') { p.lost++; if (!u.siege) { this.corpses.push({ type: u.type, x: u.x, z: u.z, t: this.time }); if (this.corpses.length > 40) this.corpses.shift(); } }
     if (u.kind === 'hero') { p.heroAlive = false; p.heroCd = u.cd; p.heroLevel = u.level; p.heroXp = u.xp; p.deaths++; if (p.alive) p.heroRespawnAt = this.time + this.respawn[0] + this.respawn[1] * u.level; this.refreshCosts(p); }
     if (!k || u.returned) { if (u.kind === 'hero') p.streak = 0; if (k) k.kills++; return; }
@@ -187,11 +187,13 @@ class Sim {
       if (!this.first) { this.first = true; this.ev({ type: 'firstBlood', slot: k.slot, victim: u.slot }); } if (k.streak >= 3) this.ev({ type: 'streak', slot: k.slot, count: k.streak });
       for (const q of this.players) if (q && q !== k && q.team === k.team && q.heroAlive) { const h = this.units.get(q.heroId); if (h && (h.x - u.x) * (h.x - u.x) + (h.z - u.z) * (h.z - u.z) < 400) this.gold(q, this.M.heroKillGold * T.assistGold, u.x, u.z, 'assist'); }
     } else { k.kills++; if (u.def.Bounty) this.gold(k, u.def.Bounty * (T.bounty ?? 1) * ud * (src?.kind === 'hero' ? T.heroLastHit ?? 1 : 1), u.x, u.z, 'kill'); }
-    const xp = u.kind === 'hero' ? 100 + 20 * u.level : u.def.XP || 0, near = []; for (const q of this.players) if (q && q.team === k.team && q.heroAlive) { const h = this.units.get(q.heroId); if (h && (h.x - u.x) * (h.x - u.x) + (h.z - u.z) * (h.z - u.z) < T.xpRadius * T.xpRadius) near.push(h); }
-    for (const h of near) this.addXp(h, xp * T.xpShare * (near.length === 1 ? 1.3 : 1) * ud);
+    // Erfahrung wird nie geteilt: Soldat voll für jeden lebenden Helden im Umkreis, Held voll für das ganze Team, auch für gefallene Helden
+    if (u.kind === 'hero') { const xp = (T.heroXp + T.heroXpPerLevel * u.level) * ud; for (const q of this.players) if (q && q.team === k.team && q.heroBought) { const h = q.heroAlive && this.units.get(q.heroId); if (h) this.addXp(h, xp); else this.bankXp(q, xp); } }
+    else if (u.def.XP) for (const q of this.players) if (q && q.team === k.team && q.heroAlive) { const h = this.units.get(q.heroId); if (h && (h.x - u.x) * (h.x - u.x) + (h.z - u.z) * (h.z - u.z) < T.xpRadius * T.xpRadius) this.addXp(h, u.def.XP * T.xpShare * ud); }
   }
   underdog(p) { const k = this.T.underdog; if (!k || this.time < 240) return 1; const w = this.worth ??= [1, 1, 1, 1]; let s = 0, n = 0; for (let t = 0; t < 4; t++) if (!this.teamOut[t]) { s += w[t]; n++; } return clamp(1 + k * (1 - w[p.team] * n / Math.max(1, s)), 1 - k * 0.3, 1 + k * 0.5); }
   addXp(h, n) { const p = this.players[h.slot]; h.xp += n; let up = false; while (h.level < this.M.heroMaxLevel && h.xp >= this.xpFor(h.level + 1)) { h.level++; up = true; } if (up) { this.heroStats(h, p); this.heroPassive(h); h.hp = Math.min(h.maxHp, h.hp + h.maxHp * 0.15); this.ev({ type: 'levelup', id: h.id, level: h.level }); } p.heroLevel = h.level; p.heroXp = h.xp; }
+  bankXp(p, n) { p.heroXp += n; while (p.heroLevel < this.M.heroMaxLevel && p.heroXp >= this.xpFor(p.heroLevel + 1)) p.heroLevel++; this.refreshCosts(p); } // Held liegt gerade am Boden
   heal(u, n, src, quiet) { if (u.dead || n <= 0 || u.hp >= u.maxHp) return; if (u.m.healcut) n *= Math.max(0.2, 1 - u.m.healcut); const a = Math.min(n, u.maxHp - u.hp); u.hp += a; if (src) this.players[src.slot].stats.heal += a; if (!quiet && a >= 1) this.ev({ type: 'heal', target: u.id, amount: a }); }
 
   // ---------- Fähigkeiten ----------
@@ -205,7 +207,7 @@ class Sim {
   canCast(h, key) { const r = this.data.abilities[h.type]?.[key]; if (!r) return 'level'; const s = abilitySpec(this.data, h.type, key); if (s.aim === 'passive') return 'passive'; if (!h.abilityLevel[key]) return 'level'; if (h.cd[key] > 0) return 'cd'; if (h.mana < r.Mana && !(h.passive?.fourth && h.charge === 3)) return 'mana'; if (h.m.stun || h.m.silence) return 'stun'; return null; }
   tryCast(h, key, x, z, tid) { // sofort, Anlaufen oder Ablehnung
     const why = this.canCast(h, key); if (why) { this.deny(h.slot, why); return false; } const r = this.data.abilities[h.type][key], s = abilitySpec(this.data, h.type, key);
-    if (s.aim !== 'self' && s.fx.some(f => f.k === 'dash' || f.k === 'blink' || f.k === 'step') && h.m.leash) { this.deny(h.slot, 'stun'); return false; }
+    if (s.aim !== 'self' && s.fx.some(f => f.k === 'dash' || f.k === 'blink' || f.k === 'step') && h.m.leash) { this.deny(h.slot, 'stun'); this.leashHurt(h, h.buffs.find(b => b.id === 'leash')); return false; }
     if (h.casting) { h.queue = { k: 'cast', key, x, z, target: tid }; return true; }
     let t = tid ? this.units.get(tid) : null;
     if (s.aim === 'ally') { if (!t || t.team !== h.team || t.fixed) { t = null; let b = 16; for (const u of this.query(x ?? h.x, z ?? h.z, 4)) if (u.team === h.team && !u.fixed) { const d = (u.x - (x ?? h.x)) * (u.x - (x ?? h.x)) + (u.z - (z ?? h.z)) * (u.z - (z ?? h.z)) - (u.kind === 'hero' ? 6 : 0); if (d < b) { b = d; t = u; } } t ??= h; } }
@@ -216,7 +218,7 @@ class Sim {
   }
   beginCast(h, key, x, z, t, r, s) {
     if (s.aim === 'self') { x = h.x; z = h.z; } else this.face(h, x, z); const L = s.fx.some(f => f.k === 'dash' || f.k === 'line' || f.k === 'cone' || f.k === 'first' || f.k === 'wave') ? r.Range : 0; let dist = null;
-    if (s.aim === 'dir') { const d = Math.sqrt((x - h.x) * (x - h.x) + (z - h.z) * (z - h.z)); if (s.fx.some(f => f.k === 'dash')) dist = clamp(d, 5, r.Range); x = h.x + h.dx * (dist ?? r.Range); z = h.z + h.dz * (dist ?? r.Range); }
+    if (s.aim === 'dir') { const d = Math.sqrt((x - h.x) * (x - h.x) + (z - h.z) * (z - h.z)); if (s.fx.some(f => f.k === 'dash')) dist = clamp(d, 6, r.Range); x = h.x + h.dx * (dist ?? r.Range); z = h.z + h.dz * (dist ?? r.Range); }
     let boost = 1; if (h.passive?.fourth && ++h.charge >= 4) { h.charge = 0; boost = 1 + h.passive.fourth; } else h.mana -= r.Mana; h.mana = Math.max(0, h.mana); this.reveal(h); h.cd[key] = r.Cooldown; h.castKey = key; h.castSeq++; h.swing = -1; if (h.order?.k === 'cast') h.order = h.back ?? null; h.back = null;
     h.casting = { key, hero: h.type, tx: x, tz: z, dx: h.dx, dz: h.dz, amount: this.amount(h, key) * boost, radius: +r.Radius, range: +r.Range, dist, target: t, until: this.time + r.Telegraph, spec: s, length: L }; h.state = 'cast'; h.fightT = this.time;
     this.ev({ type: 'cast', id: h.id, hero: h.type, key, x: h.x, z: h.z, tx: x, tz: z, dx: h.dx, dz: h.dz, radius: +r.Radius, length: dist ?? L, telegraph: r.Telegraph });
@@ -237,7 +239,7 @@ class Sim {
       if (z.until <= this.time) continue; Z[k++] = z; if (z.vx || z.vz) { z.x += z.vx * TICK; z.z += z.vz * TICK; } if (z.at > this.time) continue; z.at += z.every; const p = z.p, h = z.src;
       for (const u of this.query(z.x, z.z, z.radius)) { const own = u.team === z.team; if (z.once) { if (z.once.includes(u.id)) continue; z.once.push(u.id); if (own) { this.heal(u, z.amount * (p.heal || 0), h); continue; } }
         if (!own) { if (p.dps || p.dtype) this.hurt(u, z.amount * (p.dps ? z.every : 1), p.dtype || 'Magic', h, { spell: true }); if (p.slow) this.addBuff(u, 'slow', z.every + 0.2, { spd: p.slow }, h); if (p.root) this.addBuff(u, 'root', p.root, { root: 1 }, h); }
-        else if (p.heal) this.heal(u, z.amount * p.heal * z.every, h); if (p.buff && (p.buff.who === 'enemies') !== own) { const n = u.buffs.length; this.addBuff(u, p.buff.id, p.buff.dur, mods(p.buff.m, z.amount), h, true); if (u.buffs.length > n) this.ev({ type: 'buff', target: u.id, buff: p.buff.id, until: z.until }); } }
+        else if (p.heal) this.heal(u, z.amount * p.heal * z.every, h); if (p.buff && (p.buff.who === 'enemies') !== own && (p.buff.who !== 'soldiers' || u.kind === 'soldier' || u.raised)) { const n = u.buffs.length; this.addBuff(u, p.buff.id, p.buff.dur, mods(p.buff.m, z.amount), h, true); if (u.buffs.length > n) this.ev({ type: 'buff', target: u.id, buff: p.buff.id, until: z.until }); } }
     }
     Z.length = k; const T = this.tasks; k = 0; for (const t of T) { while (t.left > 0 && t.at <= this.time) { TASKS[t.fn](this, t); t.at += t.every; t.left--; t.n++; } if (t.left > 0) T[k++] = t; } T.length = k;
   }
@@ -299,7 +301,7 @@ class Sim {
   }
   moveUnit(u) {
     const m = u.m, b = this.bridge;
-    if (u.dash) { const d = u.dash, n = 2; for (let i = 0; i < n; i++) { u.x += d.vx * TICK / n; u.z += d.vz * TICK / n; if (!d.fly) this.resolveUnit(u); if (d.p) dashHit(this, u); if (this.over) return; } d.left -= TICK; if (d.c) { u.dx = d.c.dx; u.dz = d.c.dz; } if (d.left <= 0) u.dash = null; return; }
+    if (u.dash) { const d = u.dash, n = 2; for (let i = 0; i < n; i++) { u.x += d.vx * TICK / n; u.z += d.vz * TICK / n; if (d.fly) { u.x = clamp(u.x, -78, 78); u.z = clamp(u.z, -78, 78); } else this.resolveUnit(u); if (d.p) dashHit(this, u); if (this.over) return; } d.left -= TICK; if (d.c) { u.dx = d.c.dx; u.dz = d.c.dz; } if (d.left <= 0) u.dash = null; return; }
     if (!u.want || m.root || m.stun || u.fixed) { u.vx *= 0.4; u.vz *= 0.4; if (u.vx * u.vx + u.vz * u.vz < 0.01) u.vx = u.vz = 0; u.want = false; if (!u.vx && !u.vz) return; }
     else {
       const sp = u.speed * m.spd * (u.hurry || 1); let [wx, wz] = this.steer(u); const lim = u.near < 1 && u.direct ? 0.35 + 0.65 * u.near : 1;
@@ -310,8 +312,9 @@ class Sim {
     u.x += u.vx * TICK; u.z += u.vz * TICK;
   }
   hold(u) { // Fessel: Umkreis um den Kettenpunkt
-    const b = u.buffs.find(b => b.id === 'leash'); if (!b) return; const dx = u.x - b.ax, dz = u.z - b.az, d = Math.sqrt(dx * dx + dz * dz); if (d <= b.r) return; u.x = b.ax + dx / d * b.r; u.z = b.az + dz / d * b.r; if (this.time >= b.next) { b.next = this.time + 1; this.hurt(u, b.dmg, 'Magic', this.units.get(b.src) ?? null, { spell: true }); }
+    const b = u.buffs.find(b => b.id === 'leash'); if (!b) return; const dx = u.x - b.ax, dz = u.z - b.az, d = Math.sqrt(dx * dx + dz * dz); if (d <= b.r) return; u.x = b.ax + dx / d * b.r; u.z = b.az + dz / d * b.r; this.leashHurt(u, b);
   }
+  leashHurt(u, b) { if (b && this.time >= b.next) { b.next = this.time + 1; this.hurt(u, b.dmg, 'Magic', this.units.get(b.src) ?? null, { spell: true }); } }
   separate() { // weiche Überlappungsauflösung; Kämpfende stehen fest, Helden schieben eigene Soldaten zur Seite
     const L = this.list;
     for (let i = 0; i < L.length; i++) {
@@ -416,7 +419,7 @@ class Sim {
       let f = (t - b.turnAt) / B.turnDuration; const end = f >= 1 - 1e-9; f = end ? 1 : f; const e = f * f * (3 - 2 * f), a = (this.angle45 + e) * PI / 4, oc = b.c, os = b.s; let c, s;
       if (end) { const i = (this.angle45 + 1) % 8, q = REST[1][0], w = REST[0][0]; c = [q, w, 0, -w, -q, -w, 0, w][i]; s = [0, w, q, w, 0, -w, -q, -w][i]; } else { c = cos(a); s = sin(a); }
       const dc = c * oc + s * os, ds = s * oc - c * os; const rot = o => { const x = o.x * dc - o.z * ds; o.z = o.x * ds + o.z * dc; o.x = x; }, dir = o => { const x = o.dx * dc - o.dz * ds; o.dz = o.dx * ds + o.dz * dc; o.dx = x; };
-      for (const u of this.list) if (!u.dead && onTurntable(u.x, u.z, oc, os)) { rot(u); dir(u); const x = u.vx * dc - u.vz * ds; u.vz = u.vx * ds + u.vz * dc; u.vx = x; u.rides = true; } for (const z of this.zones) if (onTurntable(z.x, z.z, oc, os)) { rot(z); dir(z); const x = z.vx * dc - z.vz * ds; z.vz = z.vx * ds + z.vz * dc; z.vx = x; }
+      for (const u of this.list) if (!u.dead && !u.dash && onTurntable(u.x, u.z, oc, os)) { rot(u); dir(u); const x = u.vx * dc - u.vz * ds; u.vz = u.vx * ds + u.vz * dc; u.vx = x; u.rides = true; } for (const z of this.zones) if (onTurntable(z.x, z.z, oc, os)) { rot(z); dir(z); const x = z.vx * dc - z.vz * ds; z.vz = z.vx * ds + z.vz * dc; z.vx = x; }
       for (const q of this.corpses) if (onTurntable(q.x, q.z, oc, os)) rot(q); for (const q of this.returns) if (onTurntable(q.x, q.z, oc, os)) { rot(q); dir(q); }
       for (const u of this.list) for (const l of u.buffs) if (l.ax !== undefined) { const q = { x: l.ax, z: l.az }; if (onTurntable(q.x, q.z, oc, os)) { rot(q); l.ax = q.x; l.az = q.z; } }
       b.c = c; b.s = s; b.angle = a; if (end) { this.angle45++; b.index = this.angle45; b.angle = this.angle45 * PI / 4; b.state = 'idle'; b.nextAt = b.turnAt + B.interval; b.warnAt = b.nextAt - B.warning; this.ev({ type: 'bridge', state: 'idle' }); for (const u of this.list) u.wpT = 0; }
@@ -439,10 +442,10 @@ class Sim {
     let k = 0; for (let i = 0; i < L.length; i++) if (!L[i].dead) L[k++] = L[i]; L.length = k; this.buildGrid(); // damit query() auch zwischen zwei Takten stimmt
   }
   vitals(u, i) {
-    const m = u.m, T = this.T; if (m.dot && this.tickCount % 10 === 0) { const b = u.buffs.find(b => b.m.dot); this.hurt(u, m.dot * 0.5, 'Magic', this.units.get(b.src) ?? null, { spell: true }); if (u.dead) return; } if (m.regen && u.hp < u.maxHp) u.hp = Math.min(u.maxHp, u.hp + m.regen * TICK);
+    const m = u.m, T = this.T; if (m.dot && this.tickCount % 10 === 0) { for (const b of [...u.buffs]) if (b.m.dot) { this.hurt(u, b.m.dot * 0.5, 'Magic', this.units.get(b.src) ?? null, { spell: true }); if (u.dead) return; } } if (m.regen && u.hp < u.maxHp) u.hp = Math.min(u.maxHp, u.hp + m.regen * TICK);
     if (u.kind !== 'hero') return; for (const k of KEYS) if (u.cd[k] > 0) u.cd[k] = Math.max(0, u.cd[k] - TICK); if (u.passiveLv !== u.level) { u.passiveLv = u.level; this.heroPassive(u); this.recalc(u); }
-    const p = this.players[u.slot], b = this.bById.get(p.barracksId), home = b.alive && (u.x - b.x) * (u.x - b.x) + (u.z - b.z) * (u.z - b.z) < 196, r2 = u.x * u.x + u.z * u.z, calm = this.time - u.fightT > 5;
-    u.hp = Math.min(u.maxHp, u.hp + TICK * (T.heroRegen * (calm ? 2 : 1) + (home ? u.maxHp * T.heroRegenBase : 0))); u.mana = Math.min(u.maxMana, u.mana + TICK * ((T.manaRegen + T.manaRegenPerLevel * u.level + u.maxMana * T.manaRegenPct) * m.mreg * (r2 < MAP.centerRadius * MAP.centerRadius ? 1 + this.M.centerManaBonus : 1) + (home ? u.maxMana * 0.05 : 0)));
+    const p = this.players[u.slot], b = this.bById.get(p.barracksId), home = b.alive && (u.x - b.x) * (u.x - b.x) + (u.z - b.z) * (u.z - b.z) < T.homeRadiusHero * T.homeRadiusHero, r2 = u.x * u.x + u.z * u.z;
+    u.hp = Math.min(u.maxHp, u.hp + TICK * (T.heroRegen + (home ? u.maxHp * T.heroRegenBase : 0))); u.mana = Math.min(u.maxMana, u.mana + TICK * ((T.manaRegen + u.maxMana * T.manaRegenPct) * m.mreg * (r2 < MAP.centerRadius * MAP.centerRadius ? 1 + this.M.centerManaBonus : 1) + (home ? u.maxMana * T.manaRegenBase : 0)));
     if (u.passive?.resin && this.time - u.hitT > 6 && !u.buffs.some(b => b.id === 'resin')) this.addBuff(u, 'resin', 9999, { shield: u.passive.resin }, u);
     if ((this.tickCount + u.id) % 8 === 0) this.auras(u);
   }
@@ -462,7 +465,7 @@ class Sim {
   burn() { // Schlussphase: Kasernen zerfallen (match.json). browser_tuning kann Beginn und Tempo ändern und das Team schonen, das die Mitte hält.
     const M = this.M, now = this.time, st = M.burnStart ?? (M.finalPhaseDecayPerSecondPerMinute ? M.finalPhaseStart : 0); if (!st || now < st) return; if (!this.burning) { this.burning = true; this.ev({ type: 'burn' }); }
     const r = ((M.burnPerSecond ?? 0) + (M.burnGrowthPerMinute ?? M.finalPhaseDecayPerSecondPerMinute) * (now - st) / 60) * TICK; let l = null; for (const b of this.barracks) if (b.alive && !(M.burnSparesCenter && this.center.team === b.team)) { b.hp -= r; if (b.hp <= 0) (l ??= []).push(b); }
-    if (!l) return; const K = [0, 0, 0, 0]; for (const p of this.players) if (p) K[p.team] += p.kills; l.sort((x, y) => K[x.team] - K[y.team] || x.id - y.id); for (const b of l) { this.downBarracks(b, null); if (this.over) return; } // gleichzeitig: mehr Kills gewinnt; keine Belohnung
+    if (!l) return; const K = [0, 0, 0, 0], G = [0, 0, 0, 0]; for (const p of this.players) if (p) { K[p.team] += p.kills; G[p.team] += p.goldEarned; } l.sort((x, y) => K[x.team] - K[y.team] || G[x.team] - G[y.team] || x.id - y.id); for (const b of l) { this.downBarracks(b, null); if (this.over) return; } // gleichzeitig: mehr Kills gewinnt; keine Belohnung
   }
   census() {
     const n = [0, 0, 0, 0], C = MAP.centerRadius * MAP.centerRadius; for (const p of this.players) if (p) p.unitCount = 0; for (const r of this.returns) this.players[r.slot].unitCount++; for (const u of this.list) if (!u.dead) { if (u.kind === 'soldier') this.players[u.slot].unitCount += u.def.CapCost; if (!u.fixed && u.x * u.x + u.z * u.z <= C) n[u.team]++; }
@@ -474,9 +477,18 @@ class Sim {
   }
   hash() {
     const F = HB, I = HI; let h = 2166136261; const n = v => { F[0] = v; h = Math.imul(h ^ I[0], 16777619); h = Math.imul(h ^ I[1], 16777619); };
-    n(this.tickCount); n(this.rng.s); n(this.nextId); n(this.bridge.c); n(this.bridge.s); for (const p of this.players) if (p) { n(p.gold); n(p.tier); n(p.weapon); n(p.armor); n(p.items); n(p.kills); n(p.heroXp); } for (const b of this.barracks) n(b.hp);
+    n(this.tickCount); n(this.rng.s); n(this.nextId); n(this.bridge.c); n(this.bridge.s); for (const p of this.players) if (p) { n(p.gold); n(p.tier); n(p.weapon); n(p.armor); n(p.items); n(p.kills); n(p.heroXp); n(p.racial); n(p.heroLevel); n(p.heroRespawnAt); n(p.ai ? p.ai.length : 0); } n(this.center.team); for (const b of this.barracks) n(b.hp);
     for (const u of this.list) { n(u.id); n(u.x); n(u.z); n(u.dx); n(u.hp); n(u.mana); n(u.target); n(u.acd); } for (const q of this.projectiles.values()) { n(q.id); n(q.h); } for (const z of this.zones) n(z.x); return h >>> 0;
   }
+}
+const SINGLE = { shield: 1, resin: 1, leash: 1, undying: 1, raised: 1, cocoon: 1, buried: 1 }; // hier gibt es immer nur einen Eintrag
+const MUL = { spd: 1, dmg: 1, as: 1, take: 1, mreg: 1 };
+// Verstärkungen und Schwächungen derselben Art (gleiche id) addieren sich nie: je Feld zählt der stärkste Wert. Schwächere, die länger laufen, bleiben im Hintergrund liegen.
+// Sammelruf (haste) und Kriegsschrei (warcry) teilen sich einen Schadensbonus. Dauerschaden (dot) wirkt dagegen immer voll und wird in vitals() einzeln abgerechnet.
+function mergeBuffs(B, add) {
+  if (B.length < 2) { if (B.length) add(B[0].m); return; }
+  const G = {}; for (const b of B) for (const k in b.m) { const v = b.m[k]; if (typeof v !== 'number') continue; const g = (k === 'dmg' && b.id === 'haste' ? 'warcry' : b.id) + ':' + k, o = G[g]; if (!o) G[g] = { k, v }; else if (k === 'dot') o.v += v; else if (MUL[k] ? Math.abs(v - 1) > Math.abs(o.v - 1) : v > o.v) o.v = v; }
+  for (const g in G) add({ [G[g].k]: G[g].v });
 }
 const same = (a, b) => { for (const k in b) if (a[k] !== b[k]) return false; return true; };
 const D7 = Math.sqrt(0.5), SLOT = [[-1, 0], [-D7, -D7], [0, -1], [D7, -D7], [1, 0], [D7, D7], [0, 1], [-D7, D7]].map(([x, z]) => [x, z]);

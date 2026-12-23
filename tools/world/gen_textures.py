@@ -13,43 +13,43 @@ def finish(c, h, m, ns=1.0, paint=3, cav=.55):
     c = np.clip(c * (1 + cav * k)[..., None], 0, 1)
     nx, ny = normal(h, N / m * ns); return c, nx, ny, hn
 def flag():
-    m = 10.0; p = relax(rng(3).random((135, 2)), 0)
-    wx, wy = fnoise(1, 3, 40, 1.1) * .0085, fnoise(2, 3, 40, 1.1) * .0085
+    m = 10.0; p = rng(3).random((330, 2)); d_ = cKDTree(p, boxsize=1).query(p, k=2)[0][:, 1]; p = p[(d_ > .018) | (rng(4).random(len(p)) < .5)]
+    wx, wy = fnoise(1, 3, 30, 1.2) * .0050, fnoise(2, 3, 30, 1.2) * .0050
     i, e, dx, dy = cells(p, X + wx, Y + wy); e = e * m; r = rng(5); n = len(p)
     chip = fnoise(6, 10, 90, .8) * .022; e2 = e + chip
-    slab = s01(e2, .004, .05)
-    tilt = (r.random((n, 2)) - .5) * .05; ho = r.random(n) * .03
-    h = slab * (.05 + ho[i] + (tilt[i, 0] * dx + tilt[i, 1] * dy) * m)
+    slab = s01(e2, -.004, .028)
+    tilt = (r.random((n, 2)) - .5) * .04; ho = r.random(n) * .018
+    h = slab * (.026 + ho[i] + (tilt[i, 0] * dx + tilt[i, 1] * dy) * m)
     big = fnoise(8, 2, 14, 1.2); fine = fnoise(9, 20, 180, .7); pits = s01(fnoise(10, 40, 160, .3), .55, 1.1)
     h += slab * (fine * .0035 + big * .006 - pits * .006)
     # Risse in einzelnen Platten
     pc = rng(12).random((300, 2)); _, ec, _, _ = cells(pc, X + fnoise(13, 4, 60, 1) * .012, Y + fnoise(14, 4, 60, 1) * .012)
-    crack = (1 - s01(ec * m, .004, .022)) * (r.random(n) < .34)[i] * slab; h -= crack * .022
+    crack = (1 - s01(ec * m, .002, .014)) * (r.random(n) < .10)[i] * slab; h -= crack * .010
     tone = r.random(n)[i]; warm = r.random(n)[i]
-    c = mix(col('#5c5953'), col('#7a766d'), s01(tone + big * .35, -.1, 1.1)); c = mix(c, col('#75685a'), (warm > .7) * .35); c = mix(c, col('#5b6065'), (warm < .3) * .35); c = mix(c, col('#6b6250'), s01(big, .2, 1.3) * .5)
+    c = mix(col('#625f58'), col('#77736a'), s01(tone + big * .35, -.1, 1.1)); c = mix(c, col('#75685a'), (warm > .7) * .35); c = mix(c, col('#5b6065'), (warm < .3) * .35); c = mix(c, col('#6b6250'), s01(big, .2, 1.3) * .5)
     c *= (1 + fine * .05 + fnoise(15, 6, 50, 1) * .09)[..., None]
-    gap = 1 - slab; c = mix(c, mix(col('#403a30'), col('#655843'), s01(fnoise(7, 3, 24, 1.1), -.2, .9)), gap * .68)
+    gap = 1 - slab; c = mix(c, mix(col('#4f483b'), col('#655b46'), s01(fnoise(7, 3, 24, 1.1), -.2, .9)), gap * .62)
     moss = s01(fnoise(16, 2, 18, 1.2) + gap * 1.0 - .35, .15, .9) * (gap * .85 + .22 * s01(.35 - e, 0, .35)); c = mix(c, col('#4a5230') * (1 + fnoise(17, 60, 300, .2) * .25)[..., None], moss * .85)
-    c = mix(c, c * .45, crack * .85); h += gap * s01(fnoise(18, 30, 200, .4), -.2, 1) * .012
-    return finish(c, h, m, 1.1, cav=.42) + (m,)
-def courses(xw, yw, m, rows, kmin, kmax, r, var=.7):
+    c = mix(c, c * .62, crack * .7); h += gap * s01(fnoise(18, 30, 200, .4), -.2, 1) * .012
+    return finish(c, h, m, .95, cav=.26) + (m,)
+def courses(xw, yw, m, rows, kmin, kmax, r, var=.7, rc=.05):
     """Reihen aus Steinen unterschiedlicher Breite: (Kantenabstand m, Zufall a, Zufall b, lokale x, y in m)"""
     rh = .75 + r.random(rows) * .5; rh = np.cumsum(rh / rh.sum()); ro = np.minimum(np.searchsorted(rh, yw.ravel() % 1).reshape(yw.shape), rows - 1); lo = np.r_[0, rh[:-1]]
     y0, y1 = lo[ro], rh[ro]; yy = yw % 1; A, B, C, D, LX = (np.zeros(yw.shape) for _ in range(5)); ey = np.minimum(yy - y0, y1 - yy) * m; ex = np.zeros(yw.shape)
     for a in range(rows):
         k = r.integers(kmin, kmax + 1); w = 1 - var / 2 + r.random(k) * var; w = np.cumsum(w / w.sum()); off = r.random(); q = ro == a; u = (xw[q] + off) % 1
         j = np.minimum(np.searchsorted(w, u), k - 1); l, h = np.r_[0, w[:-1]][j], w[j]; ex[q] = np.minimum(u - l, h - u) * m; A[q] = r.random(k)[j]; B[q] = r.random(k)[j]; C[q] = r.random(k)[j]; LX[q] = (u - (l + h) / 2) * m
-    R = .05; qx, qy = np.maximum(R - ex, 0), np.maximum(R - ey, 0); e = np.where((qx > 0) & (qy > 0), R - np.sqrt(qx ** 2 + qy ** 2), np.minimum(ex, ey))
+    R = rc; qx, qy = np.maximum(R - ex, 0), np.maximum(R - ey, 0); e = np.where((qx > 0) & (qy > 0), R - np.sqrt(qx ** 2 + qy ** 2), np.minimum(ex, ey))
     return e, A, B, C, LX, (yy - (y0 + y1) / 2) * m
 def cobble():
-    m = 5.0; r = rng(21); e, tone, w, t3, lx, ly = courses(X + fnoise(22, 2, 24, 1.2) * .010, Y + fnoise(23, 2, 24, 1.2) * .012, m, 17, 10, 14, r)
-    e = e + fnoise(24, 16, 90, .8) * .012; dome = 1 - (1 - np.clip(e / .10, 0, 1)) ** 2.4; big = fnoise(26, 2, 9, 1.2)
+    m = 5.0; r = rng(21); e, tone, w, t3, lx, ly = courses(X + fnoise(22, 2, 9, 1.4) * .009, Y + fnoise(23, 2, 9, 1.4) * .010, m, 17, 10, 15, r, .9, .085)
+    e = e + fnoise(24, 16, 90, .8) * .009; dome = 1 - (1 - np.clip(e / .10, 0, 1)) ** 2.4; big = fnoise(26, 2, 9, 1.2)
     h = dome * (.05 + w * .02 + (t3 - .5) * lx * .12 + (tone - .5) * ly * .12) + fnoise(25, 20, 120, .8) * .003 * dome
     c = mix(col('#504c45'), col('#77716666'[:7]), np.clip(tone + big * .3, 0, 1)); c = mix(c, col('#74654f'), (w > .7) * .4); c = mix(c, col('#575b60'), (w < .25) * .4); c *= (1 + fnoise(27, 10, 100, .9) * .10)[..., None]
-    gap = 1 - s01(e, .002, .035); sand = s01(big + fnoise(28, 6, 30, 1) * .5, .0, 1.0); c = mix(c, mix(col('#332d25'), col('#6a563f'), sand * .7), gap * .92)
+    gap = 1 - s01(e, .002, .035); sand = s01(big + fnoise(28, 6, 30, 1) * .5, .0, 1.0); c = mix(c, mix(col('#443c31'), col('#66553f'), sand * .8), gap * .80)
     fill = sand * .045 + fnoise(29, 20, 120, .6) * .004; bur = s01(fill - h, -.012, .006); h = np.maximum(h, fill); c = mix(c, col('#6b573f') * (1 + fnoise(30, 20, 120, .6) * .12)[..., None], bur * .85)
-    ms = s01(fnoise(31, 2, 16, 1.2), .3, 1.1) * gap; c = mix(c, col('#4b5330'), ms * .8)
-    return finish(c, h, m, 1.2) + (m,)
+    ms = s01(fnoise(31, 2, 16, 1.2), .0, .9) * gap; c = mix(c, col('#4b5330'), ms * .85)
+    return finish(c, h, m, 1.0, cav=.36) + (m,)
 def pebbles(seed, cnt, thr, rmax, m, sq=.5):
     p = rng(seed).random((cnt, 2)); i, e, dx, dy = cells(p, X, Y); r = rng(seed + 1); n = len(p)
     rad = np.where(r.random(n) < thr, (.35 + .65 * r.random(n)) * rmax, 0) / m; an = r.random(n) * 6.28; ca, sa = np.cos(an)[i], np.sin(an)[i]
@@ -58,21 +58,21 @@ def pebbles(seed, cnt, thr, rmax, m, sq=.5):
 def dirt():
     m = 9.0; big = fnoise(41, 2, 9, 1.5); mid = fnoise(42, 6, 60, 1.35); fine = fnoise(43, 40, 200, .8); sc = fnoise(44, 4, 70, 1.2, ax=.7, ay=2.4); gr = fnoise(39, 12, 120, 1.2)
     h = big * .035 + mid * .014 + sc * .010 + gr * .006 + fine * .0012
-    pr = rng(37).random((210, 2)); i, _, dx, dy = cells(pr, X, Y); an = rng(38).random(210) * 6.28; u, v = dx * np.cos(an)[i] + dy * np.sin(an)[i], -dx * np.sin(an)[i] + dy * np.cos(an)[i]; ft = np.sqrt((u / .017) ** 2 + (v / .0075) ** 2) + mid * .25; foot = 1 - s01(ft, .55, 1.0); rim = s01(ft, .9, 1.1) * (1 - s01(ft, 1.1, 1.6)); h += rim * .006 - foot * .013   # Tritte
-    c = mix(col('#51463a'), col('#6d6150'), s01(big * .45 + mid * .35 + sc * .3, -1, 1)); c = mix(c, col('#7d705c'), s01(sc + gr * .4, .5, 1.5) * .45); c = mix(c, col('#443a30'), s01(-big - mid * .3, .6, 1.5) * .45); c *= (1 + gr * .05 - foot * .14)[..., None]
+    pr = rng(37).random((210, 2)); i, _, dx, dy = cells(pr, X, Y); an = rng(38).random(210) * 6.28; u, v = dx * np.cos(an)[i] + dy * np.sin(an)[i], -dx * np.sin(an)[i] + dy * np.cos(an)[i]; ft = np.sqrt((u / .017) ** 2 + (v / .0075) ** 2) + mid * .25; foot = 1 - s01(ft, .55, 1.0); rim = s01(ft, .9, 1.1) * (1 - s01(ft, 1.1, 1.6)); h += rim * .003 - foot * .007   # Tritte
+    c = mix(col('#51463a'), col('#6d6150'), s01(big * .45 + mid * .35 + sc * .3, -1, 1)); c = mix(c, col('#7d705c'), s01(sc + gr * .4, .5, 1.5) * .45); c = mix(c, col('#443a30'), s01(-big - mid * .3, .6, 1.5) * .45); c *= (1 + gr * .05 - foot * .07)[..., None]
     for sd, cn, th, rm in ((45, 1500, .30, .045), (48, 260, .30, .10)):
         k, R, t_ = pebbles(sd, cn, th, rm, m); h += k * R * .55; pc = mix(col('#4f4a44'), col('#77705f'), t_); c = mix(c, pc, s01(k, .05, .45)); sh = np.roll(k, (3, -2), (0, 1)); c *= (1 - .4 * s01(sh, .1, .6) * (1 - s01(k, .05, .4)))[..., None]
     return finish(c, h, m, 1.4) + (m,)
 def grass():
     m = 7.0; S = 2; W = N * S; im = Image.new('RGB', (W, W), (44, 46, 25)); hm = Image.new('L', (W, W), 40); d, dh = ImageDraw.Draw(im), ImageDraw.Draw(hm); r = rng(61)
     clump = fnoise(62, 3, 14, 1.0); hue = fnoise(63, 2, 9, 1.2); flow = fnoise(64, 2, 10, 1.3) * 2.2
-    cols = [hexc(c) for c in ('#33351d', '#454827', '#585a33', '#6f6c42', '#6b5f3f')]
-    for k in range(52000):
-        x, y = r.random(2) * W; q = k / 52000; a = int(y / S) % N, int(x / S) % N; cl = clump[a]
-        L = (16 + 26 * r.random()) * (1 + .35 * cl); an = flow[a] + r.normal() * .75; ex, ey = np.cos(an) * L, np.sin(an) * L
+    cols = [hexc(c) for c in ('#383c20', '#434928', '#4f5530', '#5f623b', '#64593c')]
+    for k in range(80000):
+        x, y = r.random(2) * W; q = k / 80000; a = int(y / S) % N, int(x / S) % N; cl = clump[a]
+        L = (13 + 19 * r.random()) * (1 + .35 * cl); an = flow[a] + r.normal() * .75; ex, ey = np.cos(an) * L, np.sin(an) * L
         t = np.clip(q * 1.5 + cl * .5 + r.normal() * .35, 0, 2.6); c0 = cols[int(t)] * (1 - t % 1) + cols[min(int(t) + 1, 3)] * (t % 1)
         if hue[a] + r.normal() * .5 > 1.0: c0 = lerp(c0, cols[4], .7)
-        c0 = tuple(int(255 * v) for v in np.clip(c0 * (.75 + .35 * q), 0, 1)); w = 2.2 + 2.6 * r.random(); hh = int(60 + 150 * q + 30 * cl)
+        c0 = tuple(int(255 * v) for v in np.clip(c0 * (.86 + .20 * q), 0, 1)); w = 1.8 + 2.0 * r.random(); hh = int(60 + 150 * q + 30 * cl)
         nx, ny = -np.sin(an) * w, np.cos(an) * w
         for ox in ((0, -W) if x > W - 70 else (0, W) if x < 70 else (0,)):
             for oy in ((0, -W) if y > W - 70 else (0, W) if y < 70 else (0,)):
@@ -80,15 +80,15 @@ def grass():
                 d.polygon(pl, fill=c0); dh.polygon(pl, fill=max(0, min(255, hh)))
     c = np.asarray(im.resize((N, N), Image.LANCZOS)) / 255.; h = blur(np.asarray(hm.resize((N, N), Image.LANCZOS)) / 255., .8) * .05 + clump * .02 + fnoise(65, 2, 8, 1) * .012
     bare = s01(fnoise(66, 3, 24, 1.1), .75, 1.35); c = mix(c, col('#4d412c'), bare * .55)
-    return finish(c, h, m, .8, paint=2, cav=.45) + (m,)
+    return finish(c, h, m, .75, paint=2, cav=.34) + (m,)
 def scorch():
     m = 11.0; p = relax(rng(71).random((150, 2)), 1); i, e, dx, dy = cells(p, X + fnoise(72, 4, 60, 1) * .010, Y + fnoise(73, 4, 60, 1) * .010); e = e * m; r = rng(74); n = len(p)
     p2 = rng(75).random((900, 2)); i2, e2, _, _ = cells(p2, X + fnoise(76, 6, 60, 1) * .006, Y + fnoise(77, 6, 60, 1) * .006); e2 = e2 * m
     big = fnoise(78, 2, 10, 1.3); mid = fnoise(79, 8, 60, 1); fine = fnoise(80, 50, 300, .4)
-    vis = s01(big + mid * .3, -.55, .5); c1 = (1 - s01(e + fnoise(81, 20, 80, .8) * .012, .008, .055)) * vis; c2 = (1 - s01(e2, .003, .022)) * s01(big - mid * .2, .1, .9) * .7
-    curl = s01(e, .3, .05) * vis; h = curl * .012 + r.random(n)[i] * .008 + big * .02 + mid * .012 + fine * .002 - c1 * .05 - c2 * .018
-    t = r.random(n)[i]; c = mix(col('#5c3628'), col('#82503a'), s01(t * .5 + big * .35 + mid * .25, -.3, 1.0)); c = mix(c, col('#97694c'), s01(mid + big * .5, .5, 1.6) * .5); c = mix(c, col('#3c2a24'), s01(-big + mid * .5, .35, 1.4) * .7)
-    c *= (1 + fine * .05)[..., None]; c = mix(c, col('#221612'), np.clip(c1 + c2 * .8, 0, 1) * .85)
+    vis = s01(big + mid * .3, .15, 1.0); c1 = (1 - s01(e + fnoise(81, 20, 80, .8) * .010, .003, .032)) * vis; c2 = (1 - s01(e2, .003, .022)) * s01(big - mid * .2, .3, 1.1) * .5
+    curl = s01(e, .3, .05) * vis; sc = fnoise(82, 5, 80, 1.2, ax=.7, ay=2.2); h = curl * .006 + r.random(n)[i] * .006 * vis + big * .02 + mid * .014 + sc * .009 + fine * .002 - c1 * .026 - c2 * .010
+    t = r.random(n)[i]; c = mix(col('#5c4232'), col('#7b5841'), s01(t * .25 + big * .4 + mid * .3 + sc * .25, -.5, 1.0)); c = mix(c, col('#94704f'), s01(sc + mid * .6 - big * .3, .3, 1.5) * .5); c = mix(c, col('#49352b'), s01(-big + mid * .5, .35, 1.4) * .55)
+    c *= (1 + fine * .05)[..., None]; c = mix(c, col('#33231b'), np.clip(c1 + c2 * .8, 0, 1) * .62)
     for sd, cn, th, rm in ((85, 1400, .3, .05), (88, 240, .28, .13)):
         k, R, tt = pebbles(sd, cn, th, rm, m, .4); h += k * R * .55; pc = mix(col('#4d342b'), col('#8c5f4a'), tt); c = mix(c, pc, s01(k, .05, .45)); sh = np.roll(k, (3, -2), (0, 1)); c *= (1 - .4 * s01(sh, .1, .6) * (1 - s01(k, .05, .4)))[..., None]
     return finish(c, h, m, 1.3) + (m,)
@@ -99,8 +99,8 @@ def rock():
     m = 5.0; a, ea, ta = facets(91, 26, 1, 1, .32, m, .02); b, eb, tb = facets(95, 150, 1, 1, .16, m, .012); c3, ec, tc = facets(99, 800, 1, 1, .07, m, .006)
     st = fnoise(103, 4, 70, 1.1); fine = fnoise(104, 40, 300, .5); big = fnoise(105, 2, 9, 1.2)
     h = a + b + c3 * .8 + st * .02 + fine * .004; ck = (1 - s01(ea, 0, .10)) * .6 + (1 - s01(eb, 0, .04)) * .35; h -= ck * .022
-    c = mix(col('#5b5a58'), col('#8b8880'), s01(ta * .4 + tb * .35 + tc * .2 + st * .15 + big * .2, 0, 1)); c = mix(c, col('#7e705f'), s01(big + st * .4, .3, 1.2) * .5); c *= (1 + fine * .06 + st * .06)[..., None]; c = mix(c, col('#2c2b2b'), np.clip(ck, 0, 1) * .22)
-    return finish(c, h, m, .85, cav=.6) + (m,)
+    c = mix(col('#5b5a58'), col('#8b8880'), s01(ta * .4 + tb * .35 + tc * .2 + st * .15 + big * .2, 0, 1)); c = mix(c, col('#7e705f'), s01(big + st * .4, .3, 1.2) * .5); c *= (1 + fine * .06 + st * .06)[..., None]; c = mix(c, col('#2a2828'), np.clip(ck, 0, 1) * .42)
+    return finish(c, h, m, 1.0, cav=.85) + (m,)
 # --- Bauteile
 def dressed():
     m = 2.5; big = fnoise(111, 2, 10, 1.3); mid = fnoise(112, 8, 60, 1.0); fine = fnoise(113, 60, 350, .3); pits = s01(fnoise(114, 25, 110, .3), .6, 1.2)
@@ -139,12 +139,12 @@ def bark():
     m = 1.6; a = fnoise(161, 3, 40, .8, ax=.5, ay=2.2); b = fnoise(162, 10, 100, .7, ax=.5, ay=2); r_ = 1 - np.abs(a) * 1.4; h = r_ * .035 + b * .006
     c = mix(col('#3a3027'), col('#80705d'), s01(r_ + b * .2, .1, 1)); c = mix(c, col('#5c6440'), s01(fnoise(163, 2, 14, 1), .3, 1.2) * .4)
     return finish(c, h, m, 1.) + (m,)
-def stoneface(e, A, B, C, lx, ly, seed, m, dark='#4f4d49', light='#7d7a72', gapc='#322e27', depth=.05, tilt=.05, warm='#75695a', cool='#5a6066', bev=.05, nf=None):
+def stoneface(e, A, B, C, lx, ly, seed, m, dark='#54514b', light='#7a766d', gapc='#3b362d', depth=.05, tilt=.05, warm='#75695a', cool='#5a6066', bev=.05, nf=None):
     fnoise = nf or globals()['fnoise']
     big = fnoise(seed, 2, 9, 1.2); mid = fnoise(seed + 1, 8, 60, 1.0); fine = fnoise(seed + 2, 20, 120, .8); e = e + fnoise(seed + 3, 12, 90, .8) * .010
     b = 1 - (1 - np.clip(e / bev, 0, 1)) ** 2.4; pits = s01(fnoise(seed + 4, 25, 100, .5), .7, 1.3); h = b * (depth + A * .015 + (B - .5) * lx * tilt + (C - .5) * ly * tilt + mid * .005 + fine * .0015 - pits * .006)
     g = 1 - s01(e, .001, .026); c = mix(col(dark), col(light), np.clip(A * .55 + .22 + big * .30 + mid * .16, 0, 1)); c = mix(c, col(warm), (B > .7) * .22); c = mix(c, col(cool), (B < .28) * .25); c *= (1 + fine * .05 - pits * .15)[..., None]
-    c = mix(c, col(gapc), g * .9); ms = s01(big * .7 + fnoise(seed + 5, 4, 40, 1) * .55 + g * .8, .35, 1.1); c = mix(c, col('#4c5432') * (1 + fine * .12)[..., None], ms * (g * .7 + .22)); return c, h
+    c = mix(c, col(gapc), g * .66); ms = s01(big * .7 + fnoise(seed + 5, 4, 40, 1) * .55 + g * .8, .35, 1.1); c = mix(c, col('#4c5432') * (1 + fine * .12)[..., None], ms * (g * .7 + .22)); return c, h
 def polar_noise(r0, m):
     from scipy.ndimage import map_coordinates
     def f(seed, lo, hi, beta=1.0):
@@ -165,7 +165,7 @@ def disc():
     e = np.where(sp, es, np.where((Rw > 4.1) & (Rw < 12.85), np.minimum(e, np.abs(sd - sw)), e)); ra = r.random(32); A = np.where(sp, .75 + .25 * ra[si], A); B = np.where(sp, .5, B); LX = np.where(sp, 0, LX)
     c, h = stoneface(e, A, B, C, LX, LY, 174, m, tilt=.035, nf=polar_noise(r0, m)); g = np.abs(sd - .36); grv = sp * (1 - s01(g, .02, .06)); h -= grv * .02; c = mix(c, col('#3a352c'), grv * .7); h += sp * .02
     ch = (Rw > 12.85) & (Rw < 13.95); h -= ch * .012; tr = ((Rw > 12.85) & (Rw < 13.05)) | ((Rw > 13.75) & (Rw < 13.95)); c = mix(c, col('#7d6a48'), tr * .55); h += tr * .02
-    return finish(c, h, m, 1.15) + (m,)
+    return finish(c, h, m, .92, cav=.40) + (m,)
 def arm():
     """u quer 12 m, v laengs 15 m"""
     r = rng(191); x = X * 12 + fnoise(192, 2, 20, 1.2) * .03; y = Y * 15 + fnoise(193, 2, 20, 1.2) * .03; ed = np.minimum(x, 12 - x); A, B, C, LX, LY = (np.zeros((N, N)) for _ in range(5)); e = np.full((N, N), 9.)
@@ -176,7 +176,7 @@ def arm():
         q = (x >= a) & (x < b) if 0 < a and b < 12 else (x < b if a == 0 else x >= a); k = int(15 / L); w = np.cumsum(.75 + r.random(k) * .5); w /= w[-1]; u = ((y[q] / 15) + r.random()) % 1; j = np.minimum(np.searchsorted(w, u), k - 1); l, hh = np.r_[0, w[:-1]][j], w[j]
         e[q] = np.minimum(np.minimum(x[q] - a if a else 9, b - x[q] if b < 12 else 9), np.minimum(u - l, hh - u) * 15); A[q], B[q], C[q] = r.random(k)[j], r.random(k)[j], r.random(k)[j]; LX[q] = x[q] - (a + b) / 2; LY[q] = (u - (l + hh) / 2) * 15
     c, h = stoneface(e, A, B, C, LX, LY, 194, 13.); rail = (np.abs(x - 5.275) < .11) | (np.abs(x - 6.725) < .11); c = mix(c, col('#5a4e3a'), rail * .8); h -= rail * .02; wear = s01(1.9 - np.abs(np.abs(x - 6) - 2.4), 0, 1.4); c *= (1 + .10 * wear)[..., None]; c = mix(c, col('#4b4a30'), s01(1.2 - ed, 0, 1.1) * s01(fnoise(199, 3, 40, 1), -.2, 1) * .5)
-    return finish(c, h, 13., 1.15) + (13.,)
+    return finish(c, h, 13., .95, cav=.42) + (13.,)
 def pack(name, fns, q):
     cs, ns = [], []
     for f in fns:

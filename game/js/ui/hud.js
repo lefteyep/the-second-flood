@@ -3,6 +3,7 @@ import { h, set, cls, css, attr, clear, img, clock, num, dec, svg, ASSET } from 
 import { tip, hideTip, refreshTip, button, fullButton } from './widgets.js';
 import { ICON, PORTRAIT, statTable, abIcon } from './screens.js';
 import { createMinimap } from './minimap.js';
+import { hiddenFrom } from './sicht.js';
 import { ability, heroName, unitName, shopRow, raceInfo, DENIED, BUFFS, STREAK, ITEMS } from './texts.js';
 import { TEAM_COLORS, TEAM_NAMES } from '../shared/map.js';
 const KEYS = ['Q', 'W', 'E', 'R'], SHOP = ['Tier', 'Weapon', 'Armor', 'Racial', 'HeroItem'];
@@ -72,6 +73,7 @@ export function createHud(app, { sim, data, me, session, view }) {
       else if (k === 'teamOut') announce(`Team ${TEAM_NAMES[e.team]} ist ausgeschieden`, '', { bad: e.team === myTeam, prio: 3 });
       else if (k === 'center') { if (e.team === myTeam && once('c', 25)) feed('', 'Dein Team hält die Mitte', '#e2bd6b'); }
       else if (k === 'finalPhase') announce('Die letzte Schlacht', 'Kasernen heilen nicht mehr', { prio: 3 });
+      else if (k === 'burn') { announce('Die Kasernen brennen', data.match?.burnSparesCenter ? 'Haltet die Mitte, dann bleiben eure verschont' : 'Jetzt entscheidet der letzte Angriff', { bad: true, prio: 4 }); feed('haus', data.match?.burnSparesCenter ? 'Alle Kasernen brennen. Haltet die Mitte!' : 'Alle Kasernen brennen', '#ffb09c'); }
       else if (k === 'siege' && e.slot === me && once('s', 100)) { const u = sim.units.get(e.id); feed('', `Verstärkung: ${u ? unitName(data, u.type) : 'Belagerungseinheit'}`, '#e2bd6b'); }
       else if (k === 'levelup') { const u = sim.units.get(e.id); if (u?.slot === me) { feed('', `Heldenstufe ${e.level}`, '#e2bd6b'); refreshTip(); } }
       else if (k === 'respawn') { const u = sim.units.get(e.id); if (u?.slot === me && sim.time > 5) { toast('Dein Held ist zurück'); spot(u.x, u.z); } }
@@ -109,7 +111,7 @@ export function createHud(app, { sim, data, me, session, view }) {
   function buffs(u) { const ids = [...new Set((u.buffs || []).map(b => b.id))].filter(i => BUFFS[i]).slice(0, 3), k = ids.join(); if (effekte._k === k) return; effekte._k = k; clear(effekte).append(...ids.map(i => h('span' + (/stun|slow|weaken/.test(i) ? '.weh' : ''), BUFFS[i]))); }
   function selection() {
     const ids = input?.selection || new Set(), by = new Map(); let foe = null; for (const i of ids) { const u = sim.units.get(i); if (!u) continue; if (u.slot !== me) { foe = u; continue; } by.set(u.type, (by.get(u.type) || 0) + 1); }
-    const ins = input?.inspect != null ? sim.units.get(input.inspect) || sim.barracks.find(b => b.id === input.inspect) : foe, k = ins ? 'x' + ins.id + '|' + Math.ceil(ins.hp / 5) : [...by].map(q => q.join('×')).join() + (input?.rally ? 'r' : ''); if (k === chips) return; chips = k; clear(wahl);
+    let ins = input?.inspect != null ? sim.units.get(input.inspect) || sim.barracks.find(b => b.id === input.inspect) : foe; if (hiddenFrom(ins, myTeam)) ins = null; const k = ins ? 'x' + ins.id + '|' + Math.ceil(ins.hp / 5) : [...by].map(q => q.join('×')).join() + (input?.rally ? 'r' : ''); if (k === chips) return; chips = k; clear(wahl);
     if (ins) { const pl = sim.players[ins.slot], f = h('i', { style: { '--f': ins.hp / ins.maxHp } }); wahl.append(h('div.chip' + (ins.team !== myTeam ? '.feind' : ''), { style: { '--c': TEAM_COLORS[ins.team] } }, h('b', { style: { color: TEAM_COLORS[ins.team] } }, pl?.name || ''), ins.type ? unitName(data, ins.type) : `Kaserne, Stufe ${ins.tier}`, h('span.lb', f), ` ${Math.ceil(ins.hp)} / ${Math.round(ins.maxHp)}`)); return; }
     if (input?.rally) wahl.append(h('div.chip', h('b', 'Kaserne'), 'Rechtsklick setzt den Sammelpunkt'));
     if (by.size === 1 && by.has(heroId)) return; for (const [t, n] of by) wahl.append(h('button.chip', { type: 'button', onclick: e => input.filterType(t, e.shiftKey) }, h('b', n), unitName(data, t)));

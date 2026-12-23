@@ -20,7 +20,7 @@ const NOISE = `
 
 // ---------- Mauerwerk: Standardmaterial mit Teamfarbe, Ruß, Aufbau-Kante, Schildschimmer ----------
 function wallMaterial(src, time, black) {
-  const m = new THREE.MeshStandardMaterial({ map: src.map, normalMap: src.normalMap, roughnessMap: src.roughnessMap, metalnessMap: src.metalnessMap, aoMap: src.aoMap || src.roughnessMap, roughness: 1, metalness: 1, emissiveMap: src.emissiveMap || black, emissive: 0xffffff, emissiveIntensity: 2.2 });
+  const m = new THREE.MeshStandardMaterial({ side: src.side, map: src.map, normalMap: src.normalMap, roughnessMap: src.roughnessMap, metalnessMap: src.metalnessMap, aoMap: src.aoMap || src.roughnessMap, roughness: 1, metalness: 1, emissiveMap: src.emissiveMap || black, emissive: 0xffffff, emissiveIntensity: 2.2 });
   m.envMapIntensity = 1.75; m.defines = { ...m.defines, FW_WRAP: '0.26' };
   m.onBeforeCompile = s => {
     s.uniforms.uTime = time;

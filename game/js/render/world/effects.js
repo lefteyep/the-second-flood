@@ -1,21 +1,16 @@
 // Leuchtendes und Bewegtes: Nebelmeer, Schluchtnebel, Manaquelle, Runenring, Feuer, Dampf, Lichtflecken.
 import * as THREE from 'three';
-import { shared } from './materials.js';
+import { shared, SEA } from './materials.js';
 const ADD = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendEquation: THREE.AddEquation };
 const sm = (o) => new THREE.ShaderMaterial({ ...o, uniforms: { ...shared, ...(o.uniforms || {}) } });
 const WPOS = 'varying vec3 vW; varying vec2 vU; void main(){ vU = uv; vec4 w = modelMatrix*vec4(position,1.); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }';
 const BANK = `varying vec3 vW; varying vec2 vU; uniform sampler2D uNoise; uniform float uTime;
   float sq(vec2 p){ vec2 q = abs(p); float h = 82.5 + 1.4*smoothstep(50.,66.,min(q.x,q.y)+40.); vec2 d = q-(h-8.); return length(max(d,0.)) + min(max(d.x,d.y),0.) - 8.; }
-  float bank(vec2 p, float s){ vec2 t = vec2(uTime*.0042, uTime*.0027)*s; vec2 w = texture2D(uNoise, p*.006*s + t*.7).rb - .5; float a = texture2D(uNoise, p*.011*s + w*.16 + t).r, b = texture2D(uNoise, p*.027*s - w*.14 - t*1.6).r, c = texture2D(uNoise, p*.041*s + w*.25 + t*2.4).g; return a*.56 + b*.34 + c*.10; }
-  vec3 skySea(vec2 p){ float f = bank(p,1.), g = bank(p*1.7+40.,1.), d = smoothstep(.25,.82,f), e = smoothstep(.40,.80,g); vec3 sky = mix(vec3(.085,.115,.165), vec3(.30,.35,.42), d); sky = mix(sky, vec3(.50,.52,.53), e*d*.6); float far = smoothstep(85.,190.,max(abs(p.x),abs(p.y))); return mix(sky, vec3(.34,.40,.48), far*.6); }`;
+${SEA}`;
 /** Grund: undurchsichtig, füllt alles unter der Insel. Innen leuchtend türkis, außen kühle Wolken. */
 export function cloudSea() {
   const m = sm({ vertexShader: WPOS, fragmentShader: BANK + `
-    void main(){ vec2 p = vW.xz; float r = length(p), in_ = 1.-smoothstep(38.,50.,r); float f = bank(p,1.), g = bank(p*1.7+40.,1.); float d = smoothstep(.25,.82,f), e = smoothstep(.40,.80,g);
-      float ang = atan(p.y,p.x); float swirl = texture2D(uNoise, vec2(ang*.6366*.5 + r*.012 - uTime*.006, r*.022 + uTime*.004)).g; float hot = smoothstep(.45,.85, swirl*.55+f*.5);
-      vec3 teal = mix(vec3(.018,.062,.095), vec3(.075,.27,.36), d) + vec3(.10,.46,.58)*hot*hot*.85 + vec3(.05,.22,.30)*exp(-abs(r-20.)*.16);
-      vec3 sky = skySea(p);
-      gl_FragColor = vec4(mix(sky, teal, in_), 1.); }` });
+    void main(){ vec3 v = normalize(vW - cameraPosition); vec2 p = vW.xz; gl_FragColor = vec4(seaColor(p, p + v.xz/max(-v.y,.25)*9.), 1.); }` });
   const g = new THREE.PlaneGeometry(620, 620).rotateX(-Math.PI / 2); const o = new THREE.Mesh(g, m); o.position.y = -21; o.renderOrder = -5; return o;
 }
 /** ferne Gipfel, gehen nahtlos in das Wolkenmeer ueber */
@@ -25,10 +20,10 @@ export const peakMaterial = () => sm({ vertexShader: 'attribute vec4 aCol; varyi
 /** drei durchscheinende Lagen in der Schlucht und um die Insel */
 export function mistLayers() {
   const grp = new THREE.Group(), geo = new THREE.PlaneGeometry(360, 360).rotateX(-Math.PI / 2);
-  [[-14.5, 1.0, .62], [-9.5, 1.35, .40], [-5.8, 1.8, .22]].forEach(([y, s, a], i) => {
+  [[-14.5, 1.0, .58], [-9.5, 1.35, .42], [-5.8, 1.8, .24]].forEach(([y, s, a], i) => {
     const m = sm({ transparent: true, depthWrite: false, uniforms: { uS: { value: s }, uA: { value: a }, uD: { value: -y } }, vertexShader: WPOS, fragmentShader: BANK + `uniform float uS, uA, uD;
       void main(){ vec2 p = vW.xz; float r = length(p); float wall = 43.2 - uD*.30 - 1.3; float inn = (1.-smoothstep(wall-5., wall, r)) * smoothstep(15.5+uD*.12, 20.5+uD*.12, r); float o = sq(p); float outm = smoothstep(1.5+uD*.1, 9.+uD*.2, o) * (1.-smoothstep(110.,185.,max(abs(p.x),abs(p.y))));
-        float k = inn + outm; if (k < .003) discard; float f = bank(p + uS*31., uS); float al = smoothstep(.47,.80,f) * uA; vec3 c = mix(vec3(.30,.35,.42), vec3(.15,.33,.41), step(r,50.)) * (.7+.75*smoothstep(.5,.85,f)); gl_FragColor = vec4(c, al*k); }` });
+        float k = inn + outm; if (k < .003) discard; float f = bank(p + uS*31., uS); float al = smoothstep(.47,.80,f) * uA; vec3 c = mix(vec3(.30,.35,.42), vec3(.135,.215,.250), step(r,50.)) * (.7+.75*smoothstep(.5,.85,f)); gl_FragColor = vec4(c, al*k); }` });
     const o = new THREE.Mesh(geo, m); o.position.y = y; o.renderOrder = 2 + i; grp.add(o); }); return grp;
 }
 export function fountainWater() {

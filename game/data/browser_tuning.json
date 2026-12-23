@@ -49,170 +49,44 @@
    "3": 0
   }
  },
- "units": {
-  "HU_RuneGuard": {
-   "Damage": 46
-  },
-  "OR_Ogre": {
-   "Damage": 64,
-   "Splash": 1.1
-  },
-  "OR_BoarRider": {
-   "Splash": 0.8
-  }
- },
- "abilities": {
-  "HE_StormMage_Q": {
-   "Amount1": 68,
-   "AmountPerLevel": 17,
-   "Radius": 4.5
-  },
-  "HE_StormMage_W": {
-   "Amount1": 68,
-   "AmountPerLevel": 15
-  },
-  "HE_StormMage_R": {
-   "Amount1": 72,
-   "AmountPerLevel": 27
-  },
-  "HE_BladeDancer_Q": {
-   "Radius": 2.6,
-   "Amount1": 150,
-   "AmountPerLevel": 46
-  },
-  "HE_Shaman_Q": {
-   "Amount1": 25,
-   "AmountPerLevel": 7,
-   "Cooldown": 11
-  },
-  "HE_Shaman_R": {
-   "Amount1": 125,
-   "AmountPerLevel": 55
-  },
-  "HE_Warlord_Q": {
-   "Amount1": 130,
-   "AmountPerLevel": 38,
-   "Radius": 5
-  },
-  "HE_Warlord_E": {
-   "Amount1": 8,
-   "AmountPerLevel": 3
-  },
-  "HE_Shaman_W": {
-   "Amount1": 25,
-   "AmountPerLevel": 4,
-   "Radius": 8
-  },
-  "HE_Captain_Q": {
-   "Amount1": 108,
-   "AmountPerLevel": 27
-  },
-  "HE_WarPriest_Q": {
-   "Amount1": 110,
-   "AmountPerLevel": 35
-  },
-  "HE_Captain_R": {
-   "Amount1": 290,
-   "AmountPerLevel": 130
-  },
-  "HE_Shaman_E": {
-   "Amount1": 5,
-   "AmountPerLevel": 2.5
-  },
-  "HE_Captain_E": {
-   "Amount1": 1,
-   "AmountPerLevel": 0.6
-  },
-  "HE_BladeDancer_R": {
-   "Amount1": 90,
-   "AmountPerLevel": 36
-  },
-  "HE_WarPriest_E": {
-   "Amount1": 1.6,
-   "AmountPerLevel": 1
-  },
-  "HE_WarPriest_R": {
-   "Radius": 6.5,
-   "Amount1": 4,
-   "AmountPerLevel": 0.5
-  },
-  "HE_Warlord_R": {
-   "Amount1": 320,
-   "AmountPerLevel": 140
-  },
-  "HE_Captain_W": {
-   "Amount1": 10,
-   "AmountPerLevel": 2
-  },
-  "HE_Warlord_W": {
-   "Amount1": 15,
-   "AmountPerLevel": 2
-  },
-  "HE_BladeDancer_W": {
-   "Amount1": 30,
-   "AmountPerLevel": 5
-  },
-  "HE_Gaoler_Q": {
-   "Cooldown": 8
-  },
-  "HE_Gaoler_W": {
-   "Cooldown": 13
-  },
-  "HE_Gaoler_R": {
-   "Cooldown": 65
-  }
- },
+ "units": {},
+ "abilities": {},
  "heroes": {
   "HE_BladeDancer": {
-   "Health": 920,
-   "HealthPerLevel": 100,
-   "Power": 1.16
+   "Power": 1.556
   },
   "HE_Captain": {
-   "Health": 1140,
-   "HealthPerLevel": 118,
-   "Damage": 70,
-   "Power": 1.1
+   "Power": 1.058
   },
   "HE_WarPriest": {
-   "Health": 1020,
-   "HealthPerLevel": 112,
-   "Damage": 66,
-   "Power": 0.93
+   "Power": 1.177
   },
   "HE_Warlord": {
-   "Health": 1160,
-   "HealthPerLevel": 120,
-   "Damage": 70,
-   "Power": 0.913
+   "Power": 1.12
   },
   "HE_StormMage": {
-   "Power": 0.896
+   "Power": 0.65
   },
   "HE_Huntress": {
-   "Power": 1.641
+   "Power": 1.12
   },
   "HE_Gaoler": {
-   "Health": 1120,
-   "HealthPerLevel": 118,
-   "Damage": 84,
-   "AttackInterval": 1.3,
-   "Power": 1.529
+   "Power": 1.7
   },
   "HE_MothSeer": {
-   "Power": 1.119
+   "Power": 0.99
   },
   "HE_Warden": {
-   "Power": 0.72
+   "Power": 0.951
   },
   "HE_GraveKing": {
-   "Power": 0.887
+   "Power": 0.938
   },
   "HE_Mourner": {
-   "Power": 0.758
+   "Power": 0.791
   },
   "HE_Shaman": {
-   "Power": 0.962
+   "Power": 1.152
   }
  },
  "upgrades": {
@@ -225,22 +99,22 @@
  },
  "raceBySize": {
   "1": {
-   "Human": 0.905,
-   "Orc": 0.982,
-   "Elf": 1.025,
-   "Undead": 1.092
+   "Human": 0.878,
+   "Orc": 1.022,
+   "Elf": 0.995,
+   "Undead": 1.105
   },
   "2": {
-   "Human": 0.886,
-   "Orc": 1.003,
-   "Elf": 1.055,
-   "Undead": 1.054
+   "Human": 0.888,
+   "Orc": 1.026,
+   "Elf": 1.022,
+   "Undead": 1.065
   },
   "3": {
-   "Human": 0.888,
-   "Orc": 1.025,
-   "Elf": 1.085,
-   "Undead": 1.017
+   "Human": 0.898,
+   "Orc": 1.03,
+   "Elf": 1.049,
+   "Undead": 1.024
   }
  }
 }

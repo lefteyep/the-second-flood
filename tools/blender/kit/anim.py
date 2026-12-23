@@ -139,7 +139,7 @@ def _chains(s, fr, fps, loop, wind):
                             if h.any():
                                 sd = unit(rest[1:] - rest[:1].mean(0) * [1, 1, 0] * 0 - A(0, 0, 1) * rest[1:, 2:3]) if False else None; side_ = np.sign((P0[1] + P0[-1])[1]) or 1.; dirn = w.copy(); dirn[:, 1] = np.where(np.sign(dirn[:, 1]) != side_, side_ * .5 * np.abs(dirn[:, 1]) + side_ * .02, dirn[:, 1]); y[1:][h] = (a_ + t[:, None] * d + unit(dirn) * R_[:, None])[h]
                     for i in range(1, k): d = y[i] - y[i - 1]; y[i] = y[i - 1] + d * (L[i - 1] / max(np.linalg.norm(d), 1e-9))
-                    y[1:, 2] = np.maximum(y[1:, 2], q['radius'] * .4)
+                    y[1:, 2] = np.maximum(y[1:, 2], (s.c.quad.at[2] if getattr(s.c, 'quad', None) is not None else 0.) + q['radius'] * .4)      # floor under the hooves, not at the rider's bind pose feet
                 v = (y - x) / dt; vm = np.linalg.norm(v, axis=1, keepdims=True); v = v * np.minimum(1, 9 / np.maximum(vm, 1e-9)); x = y
             if f >= 0: rec[f] = x.copy()
         for f in range(n):

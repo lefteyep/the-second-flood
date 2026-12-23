@@ -29,7 +29,7 @@ export class Lobby {
   }
   onChange(fn) { return this._changeL.add(fn); }
   onStart(fn) { return this._startL.add(fn); }
-  _fail(code) { this._error = { code, text: TEXT[code] ?? TEXT.offline, at: this._now() }; this._refresh(); return { ok: false, code, text: this._error.text }; }
+  _fail(code) { this._error = { code, text: TEXT[code] ?? TEXT.offline, at: Date.now() }; this._refresh(); return { ok: false, code, text: this._error.text }; }
   _ok() { this._error = null; this._refresh(); return { ok: true }; }
 
   // ---- Aktionen ----------------------------------------------------------------------------------------------------
