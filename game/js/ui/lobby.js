@@ -1,4 +1,5 @@
 // Online: Liste offener Spiele, Raum mit Plätzen, Chat. Logik liegt in ../net/lobby.js (siehe docs/NET.md).
+import { versionOf } from '../net/util.js';
 import { h, clear, store, set } from './dom.js';
 import { button, choice, modal } from './widgets.js';
 import { raceInfo, heroName, LEVELS } from './texts.js';
@@ -12,7 +13,7 @@ export function lobbyScreen(app) {
     try {
       const [{ connectNet }, { Lobby }] = await Promise.all([import('../net/transport.js'), import('../net/lobby.js')]); const tr = await connectNet(); if (dead) return;
       if (!tr) return none('Online-Spiel ist hier nicht verfügbar. Gegen den Computer geht immer.');
-      const catalog = Object.fromEntries(data.races.map(r => [r, data.race[r].heroes])); lobby = new Lobby({ transport: tr, version: app.version, catalog, nickname: store.get('name', '') || 'Spieler ' + (10 + Math.floor(Math.random() * 90)) });
+      const catalog = Object.fromEntries(data.races.map(r => [r, data.race[r].heroes])); lobby = new Lobby({ transport: tr, version: versionOf(data, app.version), catalog, nickname: store.get('name', '') || 'Spieler ' + (10 + Math.floor(Math.random() * 90)) });
       app.lobby = lobby; off.push(lobby.onChange(draw), lobby.onStart(m => { started = true; app.startOnline(m, lobby); })); draw(lobby.state);
     } catch (e) { console.warn('Netz', e); if (!dead) none('Die Verbindung kam nicht zustande. Versuche es später noch einmal.'); }
   })();

@@ -8,3 +8,6 @@
 - Schrift Grenze (Omnibus-Type), SIL Open Font License 1.1, über @fontsource/grenze. Lizenz: game/assets/ui/fonts/OFL-Grenze.txt
 - Schrift Alegreya Sans (Huerta Tipográfica), SIL Open Font License 1.1, über @fontsource/alegreya-sans. Lizenz: game/assets/ui/fonts/OFL-AlegreyaSans.txt
 - Symbole, Rahmen, Stahlfläche: eigene Arbeit (tools/ui). Titelbild, Volksbilder, Porträts: Zuschnitte der eigenen Konzeptbilder in ref/
+
+## Bewegungen
+- Quaternius, Universal Animation Library 1 und 2, CC0: Gerüst vieler Bewegungen des Fußsoldaten

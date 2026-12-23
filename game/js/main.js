@@ -12,7 +12,7 @@ import { AI_NAMES, heroName, raceInfo } from './ui/texts.js';
 const PLAYABLE = ['Human', 'Orc']; // Völker mit fertigen Figuren
 // Bausteine der Oberfläche. ?ui=neu tauscht sie gegen ./ui2 (Entwurf, wartet auf Freigabe).
 const UI = { titleScreen, setupScreen, loadingScreen, endScreen, errorScreen, lobbyScreen, createHud, createTutorial, settingsBox, paintPortraits }, NEU = new URLSearchParams(location.search).get('ui') === 'neu';
-const VERSION = '0.3', mock = window.__fwMock || {}, ui = document.getElementById('ui');
+const VERSION = '0.4', mock = window.__fwMock || {}, ui = document.getElementById('ui');
 const LEVEL = ['easy', 'normal', 'hard'];
 let canvas = document.getElementById('spiel'), view = null, screen = null, game = null, audio = null, audioTried = false, raf = 0;
 const sleep = ms => new Promise(r => setTimeout(r, ms)), nextFrame = () => new Promise(r => setTimeout(r, 30));
@@ -90,7 +90,7 @@ function begin(o, sim, session) {
   canvas.style.visibility = ''; view.setMatch(sim, o.me); view.setSelection([]);
   const hud = UI.createHud(app, { sim, data: app.data, me: o.me, session, view }), input = createInput(app, { canvas, view, sim, session, hud, me: o.me, data: app.data }); hud.bind(input); ui.prepend(hud.el);
   const g = game = { o, sim, session, hud, input, me: o.me, team: Math.floor(o.me / 3), over: false, out: false, tut: null, last: 0, bad: 0 };
-  g.off = [session.onFeedback?.(c => { if (c.x != null && ['move', 'amove', 'rally'].includes(c.t)) view.orderMarker(c.x, c.z, c.t === 'amove' ? 'attack' : 'move'); else if (c.t === 'attack') { const u = sim.units.get(c.target) || sim.barracks.find(b => b.id === c.target); if (u) view.orderMarker(u.x, u.z, 'attack'); } try { audio?.feedback?.(c, sim); } catch (e) { warnOnce('Ton', e); } })];
+  g.off = [session.onFeedback?.(c => { if (c.x != null && ['move', 'amove', 'rally'].includes(c.t)) { view.orderMarker(c.x, c.z, c.t === 'amove' ? 'attack' : 'move'); if (c.t !== 'rally') hud.orderPing?.(c.x, c.z, c.t === 'amove'); } else if (c.t === 'attack') { const u = sim.units.get(c.target) || sim.barracks.find(b => b.id === c.target); if (u) view.orderMarker(u.x, u.z, 'attack'); } try { audio?.feedback?.(c, sim); } catch (e) { warnOnce('Ton', e); } })];
   if (o.hints && (o.manual || !view.film)) g.tut = UI.createTutorial({ sim, me: o.me, input, hud, view, session });
   const u = sim.units.get(sim.players[o.me].heroId); if (u) { input.select([u.id]); view.cam.focus(u.x, u.z, true); }
   try { audio?.setMatch?.(sim, o.me, view); } catch (e) { warnOnce('Ton', e); } music('battle'); app.state = 'game'; publish(); setTimeout(() => game === g && UI.paintPortraits(view, new Set(o.players.map(p => p.hero))), 300);

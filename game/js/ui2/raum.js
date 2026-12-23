@@ -1,4 +1,5 @@
 // Online: offene Spiele und Raum. Die Logik liegt in ../net/lobby.js (siehe docs/NET.md).
+import { versionOf } from '../net/util.js';
 import { h, clear, store, set } from '../ui/dom.js';
 import { button, choice, tip } from '../ui/widgets.js';
 import { LEVELS } from '../ui/texts.js';
@@ -14,7 +15,7 @@ export function lobbyScreen(app) {
   (async () => {
     try {
       const [{ connectNet }, { Lobby }] = await Promise.all([import('../net/transport.js'), import('../net/lobby.js')]), tr = await connectNet(); if (dead) return; if (!tr) return none('Gegen den Computer geht immer.');
-      lobby = new Lobby({ transport: tr, version: app.version, catalog: Object.fromEntries(data.races.map(r => [r, data.race[r].heroes])), nickname: store.get('name', '') || 'Spieler ' + (10 + Math.floor(Math.random() * 90)) });
+      lobby = new Lobby({ transport: tr, version: versionOf(data, app.version), catalog: Object.fromEntries(data.races.map(r => [r, data.race[r].heroes])), nickname: store.get('name', '') || 'Spieler ' + (10 + Math.floor(Math.random() * 90)) });
       app.lobby = lobby; off.push(lobby.onChange(draw), lobby.onStart(m => { started = true; app.startOnline(m, lobby); })); draw(lobby.state);
     } catch (e) { console.warn('Netz', e); if (!dead) none('Die Verbindung kam nicht zustande. Versuche es später noch einmal.'); }
   })();

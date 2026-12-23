@@ -25,7 +25,9 @@ export function createMinimap(canvas, { onMove, onOrder, onPing, mode }) {
   canvas.addEventListener('pointermove', e => { if (drag) { const p = at(e); onMove(p.x, p.z); } });
   for (const n of ['pointerup', 'pointercancel']) canvas.addEventListener(n, () => { drag = false; });
   return {
-    ping(x, z, color = '#ffe08a') { pings.push({ x, z, color, t: performance.now() }); },
+    ping(x, z, color = '#ffe08a') { pings.push({ x, z, color, t: performance.now(), dur: 2600 }); },
+    /** Ziel eines Befehls: ein ruhiger Ring, der sich in 1,6 s zusammenzieht */
+    order(x, z, attack) { for (let i = pings.length; i--;) if (pings[i].order) pings.splice(i, 1); pings.push({ x, z, color: attack ? '#ff6a4a' : '#8fe07a', t: performance.now(), dur: 1600, order: true }); },
     draw(sim, me, view, w, h) {
       const d = Math.min(2, devicePixelRatio || 1), W = Math.round(canvas.clientWidth * d); if (!W) return; if (canvas.width !== W) canvas.width = canvas.height = W; const s = W / S;
       g.setTransform(s, 0, 0, s, 0, 0); g.globalAlpha = 1; g.drawImage(bg, 0, 0, S, S); g.fillStyle = 'rgba(8,10,16,.16)'; g.fillRect(0, 0, S, S);
@@ -37,7 +39,7 @@ export function createMinimap(canvas, { onMove, onOrder, onPing, mode }) {
       for (const q of sim.barracks) { const x = P(q.x), z = P(q.z), r = 13; g.beginPath(); g.moveTo(x, z - r * 1.15); g.lineTo(x + r, z - r * .2); g.lineTo(x + r, z + r); g.lineTo(x - r, z + r); g.lineTo(x - r, z - r * .2); g.closePath(); g.fillStyle = q.alive ? TEAM_COLORS[q.team] : '#4a4a4e'; g.strokeStyle = '#0a0a0c'; g.lineWidth = 3.5; g.fill(); g.stroke(); if (q.slot === me) { g.strokeStyle = '#fff3cf'; g.lineWidth = 1.8; g.stroke(); } }
       for (const u of heroes) { const x = P(u.x), z = P(u.z), r = u.slot === me ? 12.5 : 10.5; g.beginPath(); g.arc(x, z, r, 0, 7); g.fillStyle = '#0a0a0c'; g.fill(); g.beginPath(); g.arc(x, z, r - 2, 0, 7); g.fillStyle = TEAM_COLORS[u.team]; g.fill(); g.strokeStyle = u.slot === me ? '#fff' : '#ffe2a0'; g.lineWidth = u.slot === me ? 3.2 : 2; g.stroke(); const a = Math.atan2(u.dz, u.dx); g.beginPath(); g.moveTo(x + Math.cos(a) * (r + 7), z + Math.sin(a) * (r + 7)); g.lineTo(x + Math.cos(a + .5) * (r + 1), z + Math.sin(a + .5) * (r + 1)); g.lineTo(x + Math.cos(a - .5) * (r + 1), z + Math.sin(a - .5) * (r + 1)); g.fillStyle = '#fff'; g.fill(); }
       const c = view?.ground4?.(w, h); if (c) { g.beginPath(); c.forEach((p, i) => i ? g.lineTo(P(p.x), P(p.z)) : g.moveTo(P(p.x), P(p.z))); g.closePath(); g.strokeStyle = 'rgba(0,0,0,.8)'; g.lineWidth = 5; g.stroke(); g.strokeStyle = '#fff'; g.lineWidth = 2.4; g.stroke(); }
-      const now = performance.now(); for (let i = pings.length; i--;) { const p = pings[i], t = (now - p.t) / 2600; if (t > 1) { pings.splice(i, 1); continue; } g.strokeStyle = p.color; g.globalAlpha = 1 - t; g.lineWidth = 5; g.beginPath(); g.arc(P(p.x), P(p.z), 8 + 44 * ((t * 3) % 1), 0, 7); g.stroke(); g.globalAlpha = 1; }
+      const now = performance.now(); for (let i = pings.length; i--;) { const p = pings[i], t = (now - p.t) / p.dur; if (t > 1) { pings.splice(i, 1); continue; } g.strokeStyle = p.color; g.globalAlpha = 1 - t; g.lineWidth = 5; g.beginPath(); g.arc(P(p.x), P(p.z), p.order ? 26 - 16 * t : 8 + 44 * ((t * 3) % 1), 0, 7); g.stroke(); g.globalAlpha = 1; }
     },
   };
 }

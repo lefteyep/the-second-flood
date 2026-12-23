@@ -27,7 +27,7 @@ export const HEROES = {
 // {a} Wert der Stufe, {r} Radius, {w} Reichweite
 const AB = {
   HE_Captain_Q: '{a} Schaden vor dem Helden. Getroffene sind 0,8 Sekunden betäubt.',
-  HE_Captain_W: 'Verbündete im Umkreis von {r} m laufen 6 Sekunden lang 20 % schneller und machen 10 % mehr Schaden.',
+  HE_Captain_W: 'Verbündete im Umkreis von {r} m laufen 6 Sekunden lang 20 % schneller und machen 11 % mehr Schaden.',
   HE_Captain_E: 'Verbündete im Umkreis von {r} m haben {a} mehr Rüstung.',
   HE_Captain_R: 'Stürmt bis zu {w} m durch die Reihen. {a} Schaden an allen auf dem Weg.',
   HE_StormMage_Q: '{a} Schaden im Kreis. Getroffene sind 3 Sekunden lang 30 % langsamer.',
@@ -72,10 +72,10 @@ export function shopRow(data, p, what) {
   const n = Array.isArray(lvl) ? lvl.length : lvl || 0;
   if (what === 'Hero') return { name: 'Held rufen', price, icon: 'up_Hero', text: heroName(data, p.hero) + ' betritt das Schlachtfeld.', more: 'Der Held bleibt für das ganze Spiel. Fällt er, kommt er nach kurzer Zeit wieder.', level: 0 };
   if (what === 'Tier') { const next = p.nextTierUnit && unitName(data, p.nextTierUnit), siege = data?.units?.[p.nextTierUnit]?.Role === 'Siege';
-    return { name: price == null ? 'Kaserne voll ausgebaut' : `Stufe ${n + 1}: ${next || 'neue Einheit'}`, price, icon: 'up_Tier', level: n, max: 5, text: price == null ? 'Mehr geht nicht.' : siege ? `Alle 48 Sekunden kommt zusätzlich: ${next}.` : `Mit jeder Welle kommt jetzt auch: ${next || 'eine stärkere Einheit'}.`, more: 'Die Kaserne wird größer und hält mehr aus.' }; }
+    return { name: price == null ? 'Kaserne voll ausgebaut' : `Stufe ${n + 1}: ${next || 'neue Einheit'}`, price, icon: 'up_Tier', level: n, max: 5, text: price == null ? 'Mehr geht nicht.' : siege ? `Alle ${data.match?.siegeInterval ?? 36} Sekunden kommt zusätzlich: ${next}.` : `Mit jeder Welle kommt jetzt auch: ${next || 'eine stärkere Einheit'}.`, more: 'Die Kaserne wird größer und hält mehr aus.' }; }
   if (what === 'Racial') { const r = raceInfo(data, p.race), row = u['Racial' + p.race]; return { name: price == null ? r.passiveName : `${r.passiveName} ${n + 1}`, price, icon: 'up_Racial' + p.race, level: n, max: row?.MaxLevel || 3, text: 'Je Stufe: ' + de(row?.EffectPerLevel || '') .replace(/(\d)%/g, '$1 %') + '.', more: r.passive }; }
-  if (what === 'HeroItem') { const it = ITEMS[Math.min(n, 5)]; return { name: price == null ? 'Alle Gegenstände' : it[0], price, icon: price == null ? 'up_HeroItem' : it[1], level: n, max: 6, text: 'Der Held wird um 14 % stärker.', more: 'Ein Gegenstand für den Helden. Es gibt sechs Plätze.' }; }
-  const w = what === 'Weapon'; return { name: price == null ? (w ? 'Waffen' : 'Rüstung') : `${w ? 'Waffen' : 'Rüstung'} ${n + 1}`, price, icon: 'up_' + what, level: n, max: u[what]?.MaxLevel || 9, text: w ? 'Alle Soldaten machen 10 % mehr Schaden.' : 'Neue Soldaten haben 8 % mehr Leben.', more: w ? 'Wirkt sofort, auch bei Soldaten, die schon kämpfen.' : 'Wirkt bei allen Soldaten, die ab jetzt kommen.' };
+  if (what === 'HeroItem') { const it = ITEMS[Math.min(n, 5)]; return { name: price == null ? 'Alle Gegenstände' : it[0], price, icon: price == null ? 'up_HeroItem' : it[1], level: n, max: 6, text: 'Der Held wird um 20 % stärker.', more: 'Ein Gegenstand für den Helden. Es gibt sechs Plätze.' }; }
+  const w = what === 'Weapon'; return { name: price == null ? (w ? 'Waffen' : 'Rüstung') : `${w ? 'Waffen' : 'Rüstung'} ${n + 1}`, price, icon: 'up_' + what, level: n, max: u[what]?.MaxLevel || 9, text: w ? 'Alle Soldaten machen 11 % mehr Schaden.' : 'Neue Soldaten haben 9 % mehr Leben.', more: w ? 'Wirkt sofort, auch bei Soldaten, die schon kämpfen.' : 'Wirkt bei allen Soldaten, die ab jetzt kommen.' };
 }
 export const DENIED = { gold: 'Nicht genug Gold', mana: 'Nicht genug Mana', cooldown: 'Noch nicht bereit', max: 'Schon voll ausgebaut', dead: 'Dein Held ist gefallen', range: 'Zu weit weg', level: 'Noch nicht gelernt', passive: 'Diese Fähigkeit wirkt von allein', hero: 'Dir fehlt noch der Held', invulnerable: 'Die Kaserne ist noch geschützt', stunned: 'Dein Held ist betäubt', target: 'Hier gibt es kein Ziel', barracks: 'Deine Kaserne steht nicht mehr' };
 export const BUFFS = { haste: 'Eile', warcry: 'Kriegsschrei', weaken: 'Geschwächt', stun: 'Betäubt', slow: 'Verlangsamt', bless: 'Segen', sanctuary: 'Unverwundbar', bloodlust: 'Blutrausch' };
@@ -88,7 +88,7 @@ export const TIPS = [
   'Hellebardiere sind stark gegen Reiter. Achte darauf, was der Gegner schickt.',
   'Waffen wirken sofort, Rüstung nur bei neuen Soldaten.',
   'Ein besiegter Held bringt viel Gold. Zieh dich zurück, bevor es deiner ist.',
-  'Ab Minute 20 heilen Kasernen nicht mehr. Dann entscheidet der letzte Angriff.',
+  'Ab Minute 14 heilen Kasernen nicht mehr. Dann entscheidet der letzte Angriff.',
   'Fällt deine Kaserne, kämpft dein Held weiter. Verloren ist erst, wenn alle Kasernen im Team gefallen sind.',
   'Soldaten ohne Befehl ziehen von selbst zur Mitte und dann zum nächsten Gegner.',
 ];
