@@ -8,6 +8,8 @@ export const TORE = {
   "TS_1_Wand": [-2.2, -0.1, -0.05, 2.7, 5.45, 896, 1280, 1], "TS_2_Wand": [-2.2, -0.1, -0.05, 2.7, 5.45, 896, 1280, 1], "TS_3_Wand": [-2.2, -0.1, -0.05, 2.7, 5.45, 896, 1280, 1],
   "DF_1_Wand": [-1.3, 1.3, -0.05, 3.75, 3.87, 1632, 1120], "DF_2_Wand": [-1.3, 1.3, -0.05, 3.75, 3.87, 1632, 1120], "DF_3_Wand": [-1.3, 1.3, -0.05, 3.75, 3.87, 1632, 1120]
 };
+/** Bekommt dieses Bauteil eine Torfläche? */
+export const hatTor = name => name in TORE;
 /** hängt die Fläche an die fertige Geometrie des Bauteils an */
 export function torDicht(name, g, nah = true) {
   const T = TORE[name]; if (!T || (T[7] && !nah)) return g;

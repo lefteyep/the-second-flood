@@ -80,6 +80,8 @@ export async function createArena({ renderer, scene, quality, corners, races = [
     messen() { uhr.an(); },
     /** Rechenzeit der Grafikkarte je Bild in ms, 0 = unbekannt */
     get gpu() { return uhr.ms; }, regler,
+    /** innere Bildhöhe bei der höchsten Schärfe, die der Regler hier zulässt */
+    get hoechst() { return mass(regler.oben)[1]; },
     /** ms = Abstand zweier Bilder; entscheidet nach der Zeit der Karte (regler.js) */
     adapt(ms) { if (!arena.dynamic) return; blind = uhr.n < 12 ? blind + 1 : 0; if (regler.melde(ms, blind ? 0 : uhr.hoch, uhr.da && blind < 600)) { step = regler.stufe; size(); } },
     /** Kaserne als Gruppe; stage '1' | '2' | '3' | 'ruin' */

@@ -7,6 +7,8 @@
 import { lager } from '../lager.js';
 import * as THREE from 'three';
 import { gltfLoader } from './gltf.js';
+import { bauKlein } from './sparnetz.js';
+import { inStuecken } from './luft.js';
 import { heightAt } from '../shared/map.js';
 import { TEAM_CLOTH } from './materials.js'; import * as SCHNELL from './arena/schnell.js'; import { SANFT, SANFT_GLSL } from './bild/sanft.js';
 
@@ -198,7 +200,7 @@ export function createBuildings({ scene: parent, quality = 'high', renderer = nu
     gltf.scene.traverse(o => { if (o.isMesh && !src) src = o; const k = o.name.split('_')[0]; if (nodes[k] && !o.isMesh) { o.matrixWorld.decompose(P, Q, S3); E.setFromQuaternion(Q, 'YXZ'); nodes[k].push({ name: o.name, x: P.x, y: P.y, z: P.z, yaw: E.y, s: S3.x }); } });
     const mt = src.material; if (q === 'low') await Promise.all([shrink(mt.map, 1024), shrink(mt.normalMap, 1024)]); else if (q === 'medium') await shrink(mt.normalMap, 1024);
     for (const t of [mt.map, mt.normalMap]) if (t) t.anisotropy = q === 'low' ? 2 : 4;
-    const geo = src.geometry, mesh = new THREE.InstancedMesh(geo, wallMaterial(mt, time, black), MAX), at = instAttrs(geo, [['iTeam', 4, MAX], ['iFx', 4, MAX]]); mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; mesh.count = 0; mesh.visible = false; mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); mesh.name = `${race}_${stage}`; group.add(mesh);
+    const geo = src.geometry; await inStuecken(bauKlein(geo)); const mesh = new THREE.InstancedMesh(geo, wallMaterial(mt, time, black), MAX), at = instAttrs(geo, [['iTeam', 4, MAX], ['iFx', 4, MAX]]); mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; mesh.count = 0; mesh.visible = false; mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); mesh.name = `${race}_${stage}`; group.add(mesh);
     geo.computeBoundingBox(); const h = geo.boundingBox.max.y;
     // Brandstellen: Höhenkarte des Hauses von oben, daraus weit auseinanderliegende Punkte auf Dächern und Mauern
     const p = geo.attributes.position, ix = geo.index, N = 26, top = new Float32Array(N * N).fill(-1), A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(), c = [];

@@ -28,7 +28,7 @@ export async function createFlutbild({ renderer, scene, quality = 'high', stil =
   wurzel.add(wasser.flaeche, wasser.gischt, truemmer, voegel, weiss); let salz = 0, bereit = false;
   // Die Felder der Rechnung belegen über 40 MB, und die meisten Partien haben keine Flut. Sie entstehen darum erst ab dem ersten Zeichen, eines je Bild; bis zur Welle sind es 46 Sekunden.
   let schlaeft = false, wecke = null;
-  function ruhen() { if (schlaeft) return; schlaeft = true; wecke = null; boden.ruhen(); fluss.ruhen(); }
+  function ruhen() { if (schlaeft) return; schlaeft = true; wecke = null; boden.ruhen(); fluss.ruhen(); wasser.ruhen(); }
   function wecken() { schlaeft = false; wecke ||= [...boden.felder, ...fluss.felder]; const t = wecke.pop(); if (t) renderer.initRenderTarget(t); }
   function vorbereiten() { bauten?.(); boden.neu(scene); fluss.neuerGrund(boden.texture); strom.reset(); truemmer.neu(); fluss.bis(-1); bereit = true; }
   /** Gischt entsteht nur, wo die Kamera hinsieht */

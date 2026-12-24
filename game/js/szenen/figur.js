@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { TEAM_CLOTH } from '../render/materials.js';
 import { gelenke } from '../render/schattennetz.js';
+import { MASS, gewicht } from '../render/sparnetz.js';
 
 const SCHRITT = 20, SCHATTEN = new THREE.MeshBasicMaterial({ shadowSide: THREE.DoubleSide }), FELDER = ['position', 'normal', 'uv', 'skinIndex', 'skinWeight'];
 const KUGEL = new THREE.Sphere(new THREE.Vector3(0, 1.2, 0), 3), weich = x => x * x * (3 - 2 * x);
@@ -25,7 +26,7 @@ export function createFigur({ crowd, art, team = 0, gruppe, lader = null, groess
   const finde = namen => { for (const n of [namen].flat()) if (t.clips[n]) return t.clips[n]; return t.idle; };
   // Wo ist der Kopf, wohin schaut er? Aus den gebackenen Bewegungen gelesen (Knochentextur liegt als Feld vor), Ruhelage aus dem leichtesten Netz
   let ruhe = null; const KJ = kopfNr;
-  const ruhelage = () => { if (ruhe) return ruhe; const g = (t.lod ? t.lod.at(-1).geo : t.geo[2]).attributes, a = [9, 9, 9], b = [-9, -9, -9]; for (let i = 0, s = Math.max(1, Math.floor(g.position.count / 30000)); i < g.position.count; i += s) { if (g.skinIndex.getX(i) !== KJ || g.skinWeight.getX(i) < .7) continue; const v = [g.position.getX(i), g.position.getY(i), g.position.getZ(i)]; for (let k = 0; k < 3; k++) { a[k] = Math.min(a[k], v[k]); b[k] = Math.max(b[k], v[k]); } } return ruhe = a[0] > b[0] ? [0, t.height * .88, .05] : a.map((x, k) => (x + b[k]) / 2); };
+  const ruhelage = () => { if (ruhe) return ruhe; const g = (t.lod ? t.lod.at(-1).geo : t.geo[2]).attributes, a = [9, 9, 9], b = [-9, -9, -9]; for (let i = 0, s = Math.max(1, Math.floor(g.position.count / 30000)); i < g.position.count; i += s) { if (g.skinIndex.getX(i) !== KJ || g.skinWeight.getX(i) < .7) continue; const v = [g.position.getX(i) * MASS, g.position.getY(i) * MASS, g.position.getZ(i) * MASS]; for (let k = 0; k < 3; k++) { a[k] = Math.min(a[k], v[k]); b[k] = Math.max(b[k], v[k]); } } return ruhe = a[0] > b[0] ? [0, t.height * .88, .05] : a.map((x, k) => (x + b[k]) / 2); };
   const o = {
     art, team, typ: t, x: 0, y: 0, z: 0, yaw: 0, groesse: groesse ?? (t.hero ? 1.26 : 1) * (t.groesse || 1), leuchten: 0, dunkel: 1, ton: .74,   // in der Schlacht 1.04: dort hellt es Figuren gegen den Boden auf, aus der Nähe brennt helle Haut damit aus
     neigX: 0, neigZ: 0,
@@ -40,7 +41,7 @@ export function createFigur({ crowd, art, team = 0, gruppe, lader = null, groess
     liegt(namen) {
       const g = (t.lod ? t.lod.at(-1).geo : t.geo[2]).attributes, T = t.bones.image, D = T.data, B = T.width, H = THREE.DataUtils.fromHalfFloat, n = g.position.count, schritt = Math.max(1, Math.floor(n / 700)); let best = null;
       for (const name of namen) { const c = t.clips[name]; if (!c) continue; const reihe = Math.round(zeile(c, c.dur)), hoch = []; let mx = 0, mz = 0;
-        for (let i = 0; i < n; i += schritt) { const v = [0, 0, 0]; for (let j = 0; j < 4; j++) { const w = g.skinWeight.getComponent(i, j); if (!w) continue; const q = (reihe * B + g.skinIndex.getComponent(i, j) * 3) * 4; for (let k = 0; k < 3; k++) { const e = q + k * 4; v[k] += w * (H(D[e]) * g.position.getX(i) + H(D[e + 1]) * g.position.getY(i) + H(D[e + 2]) * g.position.getZ(i) + H(D[e + 3])); } } hoch.push(v[1]); mx += v[0]; mz += v[2]; }
+        for (let i = 0; i < n; i += schritt) { const v = [0, 0, 0]; for (let j = 0; j < 4; j++) { const w = gewicht(g.skinWeight, i, j); if (!w) continue; const q = (reihe * B + g.skinIndex.getComponent(i, j) * 3) * 4; for (let k = 0; k < 3; k++) { const e = q + k * 4; v[k] += w * ((H(D[e]) * g.position.getX(i) + H(D[e + 1]) * g.position.getY(i) + H(D[e + 2]) * g.position.getZ(i)) * MASS + H(D[e + 3])); } } hoch.push(v[1]); mx += v[0]; mz += v[2]; }
         const k = hoch.length; hoch.sort((a, b) => a - b); const wert = hoch[k >> 1] + Math.max(0, -.5 - hoch[0]) * 2; if (!best || wert < best.wert) best = { name, wert, ueber: Math.max(0, hoch[Math.floor(k * .1)]) * o.groesse, mitte: [mx / k * o.groesse, mz / k * o.groesse] }; }
       return best;
     },

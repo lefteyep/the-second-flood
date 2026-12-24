@@ -8,6 +8,7 @@ import { createUnitMaterial, createUnitDepthMaterial, createUnitOutlineMaterial,
 import { onTurntable } from '../shared/map.js';
 import { dummyModel } from './dummy.js';
 import { gelenke, schattenNetz, schattenNetzTeile, kurz } from './schattennetz.js';
+import { figurKlein, figurKleinSofort } from './sparnetz.js';
 import { amStueck, entpackt, inStuecken, istSanft, naechstesBild } from './luft.js';
 import { ERSATZ, WECHSEL, createMarken } from './ersatz.js';
 import { rest, clipTime, spring, fall, slide } from './wucht/koerper.js';
@@ -61,6 +62,8 @@ function* bakeTeile(root, skeleton, bind, animations, stab) {
   return { texture: t, clips, spur, fuss, inv: new THREE.Vector2(1 / (n * 3), 1 / rows) };
 }
 
+// Weniger Schärfe gibt je Bildpunkt Zeit frei, aber keine zusätzlichen Dreiecke: Sonst fräße die feinere Stufe wieder auf, was der Regler im schweren Kampf gerade gespart hat. ?ohnedreieckdeckel = wie früher
+const OHNEDECKEL = /[?&]ohnedreieckdeckel\b/.test(globalThis.location?.search || '');
 const VORN = -2;      // Figuren vor der Arena (0 und höher) zeichnen: Boden hinter ihnen wird verworfen, bevor er berechnet ist. Je Bild zwischen -2 und -1, nahe Netze zuerst
 const KEEP = ['position', 'normal', 'uv', 'skinIndex', 'skinWeight'];
 const KUGEL = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 3);
@@ -93,6 +96,7 @@ function* vorbereiten(gltf, meta) {
   gltf.fwBewegung ||= yield* bakeTeile(root, l0.skeleton, l0.bindMatrix, gltf.animations, meta.stab); yield; root.updateMatrixWorld(true);
   for (const o of netze) { const p = o.geometry.attributes.position, b = new THREE.Box3(); for (let i = 0; i < p.count; i++) { if (!(i % 4000)) yield; b.expandByPoint(o.getVertexPosition(i, punkt)); } o.boundingBox = b; }
   for (const o of netze) { const g = o.geometry; yield; kurz(g); if (g.index && g.index.count < 6e4 && !DUNKEL.has(g)) DUNKEL.set(g, yield* schattenNetzTeile(g)); }
+  for (const o of netze) { yield* figurKlein(o.geometry); if (DUNKEL.has(o.geometry)) yield* figurKlein(DUNKEL.get(o.geometry)); }
 }
 class UnitType {
   constructor(name, gltf, meta) {
@@ -122,7 +126,7 @@ class UnitType {
     this.depth = createUnitDepthMaterial(this.uniforms);
     this.geo = [l0.geometry, l1.geometry, l2.geometry]; this.fine = l2 !== l1;      // fine = neue Figur mit drei Stufen
     this.tris = this.geo.map(g => (g.index ? g.index.count : g.attributes.position.count) / 3);
-    const cap = this.hero ? 24 : CAP, netze = new Map(), dunkel = g => { if (!netze.has(g)) netze.set(g, DUNKEL.get(g) || schattenNetz(g)); return netze.get(g); }; for (const g of new Set(this.geo)) kurz(g);
+    const cap = this.hero ? 24 : CAP, netze = new Map(), dunkel = g => { if (!netze.has(g)) { let d = DUNKEL.get(g); if (!d) { d = schattenNetz(g); if (g.userData.fwKlein) d.userData.fwKlein = true; } figurKleinSofort(d); netze.set(g, d); } return netze.get(g); }; for (const g of new Set(this.geo)) kurz(g); root.traverse(o => { if (o.isSkinnedMesh) figurKleinSofort(o.geometry); });
     // Feine Figur: beliebig viele Stufen mit bekannter Abweichung (extras.fehlerMm, in mm; ab 100 nur für den Schatten, tools/fehlermm.mjs schreibt sie). Gewählt wird nach Bildpunkten, nicht nach fester Entfernung
     const f = []; root.traverse(o => { const n = o.isSkinnedMesh ? [o.userData.fehlerMm, o.geometry.userData.fehlerMm].filter(v => v !== undefined) : [], e = n.length ? Math.max(...n) : undefined; /* stehen zwei Werte in der Datei, gilt der größere */ if (e !== undefined) f.push({ geo: o.geometry, err: e < 100 ? e / 1000 : Infinity, tri: o.geometry.index.count / 3 }); });
     this.lod = null; if (f.length > 1) { f.sort((a, b) => b.tri - a.tri); for (const x of f) { kurz(x.geo); x.bild = new Layer(x.geo, this.material, cap); x.schatten = new Layer(x.tri < 2e4 ? dunkel(x.geo) : x.geo, shadowBase, cap, true, this.depth); } this.lod = f; this.sh = f.length - 1; if (!meta.doppelseitig) this.material.side = THREE.FrontSide; this.layers = f.flatMap(x => [x.bild, x.schatten]); }
@@ -235,7 +239,7 @@ export function createCrowd({ scene, renderer = null, camera = null, heightAt, b
     /** Spiegelungen aus der Arena für alle Figuren, auch für später geladene */
     setEnv(tex, k = 1) { crowd.env = tex; crowd.envK = k; for (const t of types.values()) dress(t); },
     /** Feine Figuren: fehlerPx = erlaubte Abweichung in Bildpunkten, budget = Dreiecke je Bild für alle Figuren, budgetSchatten = je Schattenbild, tol = zurzeit benutzte Abweichung */
-    fein: { fehlerPx: .5, budget: 5e6, budgetSchatten: 1.5e6, schattenMax: 8800, tol: .5, bild: 0, schatten: 0, fest: -1, festSchatten: -1 },
+    fein: { fehlerPx: .5, budget: 5e6, budgetSchatten: 1.5e6, schattenMax: 8800, tol: .5, bild: 0, schatten: 0, fest: -1, festSchatten: -1, hoechst: 0 },
     stats: { leihe: {}, units: 0, drawn0: 0, drawn1: 0, shadow: 0, tris: 0 },
     /** lädt eine Einheitenart; fehlt die Datei, steht sofort eine Ersatzfigur bereit */
     loadType(name) {
@@ -348,7 +352,7 @@ export function createCrowd({ scene, renderer = null, camera = null, heightAt, b
       glutZeit = (glutZeit + dt) % 3600;
       for (const t of types.values()) { for (const l of t.layers) l.n = 0; t.uniforms.uGlut.value.x = glutZeit; }
       crowd.stats.units = 0;
-      { const F = crowd.fein, B = F.jetzt = F.budget * (F.ohneBild ? 1 : Math.min(1, Math.pow(1080 / pxH, 1.65))); F.tol = Math.min(16, Math.max(F.fehlerPx, F.bild > B ? F.tol * Math.min(1.5, F.bild / B) : F.bild < B * .75 ? F.tol * .985 : F.tol));      // zu viel: sofort gröber, Platz frei: langsam feiner
+      { const F = crowd.fein, B = F.jetzt = F.budget * (F.ohneBild ? 1 : Math.min(1, Math.pow(1080 / Math.max(pxH, OHNEDECKEL ? 0 : F.hoechst), 1.65))); F.tol = Math.min(16, Math.max(F.fehlerPx, F.bild > B ? F.tol * Math.min(1.5, F.bild / B) : F.bild < B * .75 ? F.tol * .985 : F.tol));      // zu viel: sofort gröber, Platz frei: langsam feiner
         for (const t of types.values()) if (t.lod) { const n = t.shN || 0; let k = 0; if (t.lod.at(-1).err === Infinity && F.schattenMax < 1e4) k = t.lod.length - 1; while (k + 1 < t.lod.length && (t.lod[k].tri > F.schattenMax || t.lod[k].tri * F.nS > F.budgetSchatten)) k++; if (k > t.sh || k + 1 < t.sh || !n) t.sh = n ? k : t.lod.length - 1; if (F.festSchatten >= 0) t.sh = Math.min(F.festSchatten, t.lod.length - 1); } }
       if (sim) sim.units.forEach(each);
       recs.forEach(sweep);

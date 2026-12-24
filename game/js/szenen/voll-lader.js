@@ -6,6 +6,7 @@
 // Datei: assets/units/voll/<Name>.glb, ein Netz, gleiche Knochen und Ruhehaltung wie assets/units/<Name>.glb. Darum gelten alle Bewegungen
 // des Kampfmodells unverändert, und seine Bilder liegen schon auf der Karte: geladen werden nur Punkte und Dreiecke (11 bis 18 MB auf der Karte).
 import { entpackt } from '../render/luft.js';
+import { SPARNETZ, ortBytes } from '../render/sparnetz.js';
 import * as THREE from 'three';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
@@ -23,10 +24,11 @@ export function createVollLader({ renderer, basis = BASIS }) {
     return { g: JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 20, n))), bin: new Uint8Array(buf, 28 + n, v.getUint32(20 + n, true)) };
   }
   /** ein Attribut: entpacken (ein Schritt), dann in Stücken hochladen */
-  function* teil(g, bin, nr, ziel, setze) {
-    const a = g.accessors[nr], b = g.bufferViews[a.bufferView], m = b.extensions?.EXT_meshopt_compression, bytes = m ? m.count * m.byteStride : b.byteLength;
-    let roh; if (m) { roh = new Uint8Array(bytes); MeshoptDecoder.decodeGltfBuffer(roh, m.count, m.byteStride, bin.subarray(m.byteOffset || 0, (m.byteOffset || 0) + m.byteLength), m.mode, m.filter); yield; } else roh = bin.subarray(b.byteOffset || 0, (b.byteOffset || 0) + bytes);
-    const buf = gl.createBuffer(); setze(buf, a, m?.byteStride || b.byteStride || 0, bytes);
+  function* teil(g, bin, nr, ziel, setze, ort = false) {
+    let a = g.accessors[nr]; const b = g.bufferViews[a.bufferView], m = b.extensions?.EXT_meshopt_compression, laenge = m ? m.count * m.byteStride : b.byteLength;
+    let roh; if (m) { roh = new Uint8Array(laenge); MeshoptDecoder.decodeGltfBuffer(roh, m.count, m.byteStride, bin.subarray(m.byteOffset || 0, (m.byteOffset || 0) + m.byteLength), m.mode, m.filter); yield; } else roh = bin.subarray(b.byteOffset || 0, (b.byteOffset || 0) + laenge);
+    let schritt = m?.byteStride || b.byteStride || 0; if (ort && SPARNETZ && a.componentType === 5126) { roh = ortBytes(roh.byteOffset % 4 ? roh.slice() : roh, schritt || 12); schritt = 8; a = { ...a, componentType: 5122, normalized: true }; yield; }
+    const bytes = roh.byteLength, buf = gl.createBuffer(); setze(buf, a, schritt, bytes);
     // Dreiecke brauchen ihre eigene Bindungsart, und die hängt am gebundenen Netz: dafür kurz ein leeres nehmen, danach steht alles wie vorher
     const an = f => { const vor = gl.getParameter(gl.VERTEX_ARRAY_BINDING); if (ziel === gl.ELEMENT_ARRAY_BUFFER) gl.bindVertexArray(leer); gl.bindBuffer(ziel, buf); f(); gl.bindBuffer(ziel, null); if (ziel === gl.ELEMENT_ARRAY_BUFFER) gl.bindVertexArray(vor); };
     an(() => gl.bufferData(ziel, bytes, gl.STATIC_DRAW));
@@ -36,7 +38,7 @@ export function createVollLader({ renderer, basis = BASIS }) {
     const { g, bin } = lies(buf), p = g.meshes[0].primitives[0]; yield;
     const art = (attr, b, a, schritt) => { const gr = BYTES[a.componentType], n = TEILE[a.type]; return Object.assign(new THREE.GLBufferAttribute(b, a.componentType, schritt ? schritt / gr : n, gr, a.count, !!a.normalized), { name: attr }); };
     yield* teil(g, bin, p.indices, gl.ELEMENT_ARRAY_BUFFER, (b, a, s, n) => { netz.puffer.push(b); netz.bytes += n; netz.index = art('index', b, a, 0); });
-    for (const k in p.attributes) if (NAME[k]) yield* teil(g, bin, p.attributes[k], gl.ARRAY_BUFFER, (b, a, s, n) => { netz.puffer.push(b); netz.bytes += n; netz.attribute[NAME[k]] = art(NAME[k], b, a, s); });
+    for (const k in p.attributes) if (NAME[k]) yield* teil(g, bin, p.attributes[k], gl.ARRAY_BUFFER, (b, a, s, n) => { netz.puffer.push(b); netz.bytes += n; netz.attribute[NAME[k]] = art(NAME[k], b, a, s); }, k === 'POSITION');
     netz.fuer = g.extras?.kampfDreiecke; netz.dreiecke = g.accessors[p.indices].count / 3; netz.punkte = g.accessors[p.attributes.POSITION].count; netz.bereit = true;
   }
   const api = {

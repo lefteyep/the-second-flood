@@ -138,7 +138,7 @@ export async function createView(canvas, { quality = 'high', standins = false } 
       place(dt); crowd.film = !!film; flutbild(alpha, dt);      // in Kamerafilmen leuchtet kein Held durch Mauern
       wucht?.events(events, sim); for (let i = 0; i < events.length; i++) react(events[i]);
       const turn = bridge(alpha);
-      const spielt = view.buehne || sim; crowd.update(spielt, alpha, dt, camera, arena ? arena.height : post.height, turn);
+      const spielt = view.buehne || sim; crowd.fein.hoechst = arena?.hoechst || 0; crowd.update(spielt, alpha, dt, camera, arena ? arena.height : post.height, turn);
       if (sim) { arena?.update(sim, view.bridgeAngle, dt); world?.update?.(sim, time, dt, alpha); buildings?.update?.(sim, time, dt, alpha); vfx?.update?.(spielt, alpha, time, dt); wucht?.update(sim, dt); }
       umwelt?.update(dt, cam.at(), spielt, alpha);
       decorate(alpha, dt); light?.fit(camera);

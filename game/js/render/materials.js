@@ -3,6 +3,7 @@
 //  - Schatten: glatter 4x4-Filter ohne Rauschen
 //  - Nebel: Entfernung plus Höhennebel in der Schlucht (jedes Material mit fog:true, solange scene.fog gesetzt ist)
 //  - weiches Halblambert-Licht für Materialien, die durch applyLight() gegangen sind
+import { MASS } from './sparnetz.js';
 import * as THREE from 'three';
 import { GELENKE } from './schattennetz.js';
 import { TEAM_COLORS } from '../shared/map.js';
@@ -185,8 +186,9 @@ const CROWD_PARS = `
   vec3 fwPos; vec3 fwNor;
   void fwRows( float frame, float w, inout vec4 r0, inout vec4 r1, inout vec4 r2 ) {
     float y = ( frame + 0.5 ) * uBonesInv.y;
+    vec4 g = skinWeight.w == 1.0 ? vec4( skinWeight.xy, max( 0.0, 1.0 - skinWeight.x - skinWeight.y ), 0.0 ) : skinWeight;      // zwei Zahlen statt vier, siehe sparnetz.js
     for ( int k = 0; k < 4; k ++ ) {
-      float sw = skinWeight[ k ] * w; if ( sw <= 0.0 ) continue;
+      float sw = g[ k ] * w; if ( sw <= 0.00001 ) continue;
       float x = ${GELENKE ? 'floor( skinIndex[ k ] * 255.0 + 0.5 )' : 'skinIndex[ k ]'} * 3.0 + 0.5;      // Bruchteile von 255, siehe gelenke() in schattennetz.js
       r0 += sw * textureLod( uBones, vec2( x * uBonesInv.x, y ), 0.0 );
       r1 += sw * textureLod( uBones, vec2( ( x + 1.0 ) * uBonesInv.x, y ), 0.0 );
@@ -197,7 +199,7 @@ const CROWD_PARS = `
     vec4 r0 = vec4( 0.0 ), r1 = vec4( 0.0 ), r2 = vec4( 0.0 );
     fwRows( iB.x, 1.0 - iB.z, r0, r1, r2 );
     if ( iB.z > 0.0 ) fwRows( iB.y, iB.z, r0, r1, r2 );
-    vec4 q = vec4( p, 1.0 );
+    vec4 q = vec4( p * ${MASS.toFixed(1)}, 1.0 );      // siehe sparnetz.js
     vec3 a = vec3( dot( r0, q ), dot( r1, q ), dot( r2, q ) );
     vec3 b = vec3( dot( r0.xyz, n ), dot( r1.xyz, n ), dot( r2.xyz, n ) );
     if ( iE.w != 0.0 ) { float so = sin( iE.w ), co = cos( iE.w ), hm = uUnitH * 0.5; vec2 k = vec2( a.y - hm, a.z ); a.y = hm + k.x * co - k.y * so; a.z = k.x * so + k.y * co; b.yz = vec2( b.y * co - b.z * so, b.y * so + b.z * co ); }

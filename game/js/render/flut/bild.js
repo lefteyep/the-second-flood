@@ -171,5 +171,5 @@ farbe.rgb=toneMapping(farbe.rgb);
 #endif
 farbe=linearToOutputTexel(farbe);farbe=vec4(farbe.rgb*a,a);}` });
   const gischt = new THREE.Mesh(gg, gm); gischt.frustumCulled = false; gischt.name = 'flut:gischt'; gischt.renderOrder = 6;
-  return { flaeche, gischt, uni, dispose() { geo.dispose(); for (const g of teile) g.dispose(); gg.dispose(); mat.dispose(); gm.dispose(); } };
+  return { flaeche, gischt, uni, ruhen() { for (const g of teile) g.dispose(); }, dispose() { geo.dispose(); for (const g of teile) g.dispose(); gg.dispose(); mat.dispose(); gm.dispose(); } };
 }
