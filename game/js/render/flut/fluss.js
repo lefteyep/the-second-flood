@@ -5,6 +5,8 @@ import { BODEN } from '../../shared/map.js';
 import { BODEN as GELAENDE } from './boden.js';
 
 export const FELD = { L: 220, N: 384, TAKT: 1 / 60, START: 54.6 };
+// Sparstufen (fluss.sparen): 0 volle Rechnung; 1 halbes Netz, ein Rechenschritt je Takt, Schaum und Neigung einmal je Bild, zusammen etwa ein Sechstel der Arbeit;
+// 2 keine Rechnung: Höhe und Strömung kommen aus der Formel der Welle (LAUF), immer genau zur Sekunde s
 const V = 'precision highp float;out vec2 q;void main(){vec2 p=vec2(gl_VertexID&1,gl_VertexID>>1)*2.;q=p;gl_Position=vec4(p*2.-1.,0.,1.);}';
 
 // Lauf der Welle und Zufluss am Nordrand. Dieselbe Funktion zeichnet auch das Meer nördlich der Karte.
@@ -28,7 +30,7 @@ vec2 zufluss(vec2 p){
 }`;
 
 const G = /* glsl */`precision highp float;precision highp sampler2D;in vec2 q;
-const float L=${FELD.L.toFixed(1)};const int N=${FELD.N};const float DX=${(FELD.L / FELD.N).toFixed(6)};const float g=9.81;const float WAND=8.;`;
+const float L=${FELD.L.toFixed(1)};uniform int N;uniform float DX;const float g=9.81;const float WAND=8.;`;
 
 const RECHNEN = G + LAUF + /* glsl */`
 uniform sampler2D zu,boden,vor;uniform float dt,halb,offen;out vec4 aus;
@@ -106,7 +108,7 @@ void main(){ivec2 i=ivec2(gl_FragCoord.xy);vec4 a=texelFetch(zu,i,0);vec4 nb=tex
 // breites Mittel der Wasserhöhe (9 m je Zelle); FLACH mildert daran das Relief: das Bild zeigt niedrige, runde Dünung statt steiler Grate
 const BREIT = G + /* glsl */`
 uniform sampler2D zu;out vec4 aus;
-void main(){float w=0.,n=1e-4;for(int y=0;y<8;y++)for(int x=0;x<8;x++){vec4 a=texelFetch(zu,ivec2(gl_FragCoord.xy)*16+ivec2(x,y)*2+1,0);if(a.y>.05){w+=a.x;n+=1.;}}aus=vec4(w/n,min(n/20.,1.),0.,1.);}`;
+void main(){float w=0.,n=1e-4;for(int y=0;y<8;y++)for(int x=0;x<8;x++){vec4 a=texelFetch(zu,ivec2(gl_FragCoord.xy)*(N/24)+ivec2(x,y)*(N/192)+N/384,0);if(a.y>.05){w+=a.x;n+=1.;}}aus=vec4(w/n,min(n/20.,1.),0.,1.);}`;
 export const FLACH = /* glsl */`
 uniform sampler2D breit;
 float flach(float w,float h,vec2 q){vec2 a=texture(breit,q).xy;vec2 e=vec2(.75/24.,0.);a=.4*a+.15*(texture(breit,q+e.xy).xy+texture(breit,q-e.xy).xy+texture(breit,q+e.yx).xy+texture(breit,q-e.yx).xy);
@@ -184,6 +186,21 @@ void main(){ivec2 i=ivec2(gl_FragCoord.xy);float r=0.,d=99.,e=99.;for(int y=-1;y
   for(int y=-7;y<=7;y++)for(int x=-7;x<=7;x++)if(w(i+ivec2(x,y)*3)>.5)e=min(e,length(vec2(x,y))*3.);
   aus=vec4(r,1.-smoothstep(1.,7.,d),1.-smoothstep(8.,21.,e),1.);}`;
 
+// Stufe wechseln: vier Zellen werden eine
+const KLEIN = G + /* glsl */`
+uniform sampler2D zu;out vec4 aus;
+void main(){ivec2 i=ivec2(gl_FragCoord.xy)*2;aus=.25*(texelFetch(zu,i,0)+texelFetch(zu,i+ivec2(1,0),0)+texelFetch(zu,i+ivec2(0,1),0)+texelFetch(zu,i+ivec2(1,1),0));}`;
+// Sparstufe 2: die Welle aus der Formel, danach sinkt der Spiegel ungleichmäßig unter den Boden
+const FORMEL = G + LAUF + /* glsl */`
+uniform sampler2D boden;out vec4 aus;
+void main(){vec2 p=(q-.5)*L;float B=grund(texelFetch(boden,ivec2(gl_FragCoord.xy),0).x);vec2 z=zufluss(p);float ab=smoothstep(71.,72.5,s);
+  float w=2.7-3.4*smoothstep(71.5,84.,s)+.5*smoothstep(72.,78.,s)*(wn(p.x*.075+1.8*wn(p.y*.05))+.6*wn(p.y*.09+1.6*wn(p.x*.06+5.)));
+  float h=B>WAND?0.:max(mix(z.x,w,ab)-B,0.),v=mix(z.y,-1.2,ab);
+  if(B<WAND)h=max(h,clamp(3.3-B,.3,1.5)*smoothstep(3.,16.,front(p.x)-p.y)*(1.-smoothstep(70.5,74.,s)));   // auch die Sockel der Kasernen stehen unter Wasser
+  h*=1.-smoothstep(72.,74.5,s)*smoothstep(-1.,-2.,texelFetch(boden,ivec2(gl_FragCoord.xy),0).x);              // die Schlucht läuft zuerst leer
+  if(p.y>front(p.x)&&s<71.)h=0.;   // vor der Welle ist auch die Schlucht trocken
+  aus=vec4(h,0.,h*v,0.);}`;
+
 function pass(fs, uni) { return new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: V, fragmentShader: fs, uniforms: uni, depthTest: false, depthWrite: false }); }
 
 /** roh: Höhenbild als Textur (R = Meter, u mit x, v mit z), -110..110 m; neuerGrund(textur) nach jeder Änderung */
@@ -193,18 +210,44 @@ export function createFluss(renderer, roh, { teilchen = 160 } = {}) {
   const zB = ziel(N, F, nah), tB = zB.texture, zN = ziel(N, H, lin), tN = zN.texture;
   let A = ziel(N, F, nah), B = ziel(N, F, nah), C = ziel(N, F, nah), S0 = ziel(N * 2, H, lin), S1 = ziel(N * 2, H, lin), D0 = ziel(N, H, lin), D1 = ziel(N, H, lin), P0 = ziel(teilchen, F, nah, 2), P1 = ziel(teilchen, F, nah, 2);
   const zeig = ziel(N, H, lin), breit = ziel(24, H, lin), neige = ziel(N, H, lin), u = v => ({ value: v }), us = u(FELD.START), offen = u(0);
-  const m1 = pass(RECHNEN, { zu: u(), vor: u(), halb: u(0), offen, boden: u(tB), dt: u(TAKT / 2), s: us }), m2 = pass(ZEIGEN, { s: us, zu: u(), boden: u(tB), nahe: u(tN) }),
-    mW = pass(BREIT, { zu: u(zeig.texture) }), mN = pass(NEIGE, { s: us, breit: u(breit.texture), zeig: u(zeig.texture) }), m3 = pass(SCHAUM, { nahe: u(tN), boden: u(tB), zu: u(), zeig: u(zeig.texture), dt: u(TAKT), s: us }), m4 = pass(ZUG, { zu: u(), zeig: u(zeig.texture), dt: u(TAKT), na: u(0), nb: u(0) }),
-    m5 = pass(TROPFEN, { s: us, zeig: u(zeig.texture), schaum: u(), ort: u(), tempo: u(), dt: u(TAKT), zeit: u(0), blick: u(new THREE.Vector4(0, 0, 60, 60)) });
+  const masse = { N: u(N), DX: u(+(L / N).toFixed(6)) }, m1 = pass(RECHNEN, { ...masse, zu: u(), vor: u(), halb: u(0), offen, boden: u(tB), dt: u(TAKT / 2), s: us }), m2 = pass(ZEIGEN, { ...masse, s: us, zu: u(), boden: u(tB), nahe: u(tN) }),
+    mW = pass(BREIT, { ...masse, zu: u(zeig.texture) }), mN = pass(NEIGE, { ...masse, s: us, breit: u(breit.texture), zeig: u(zeig.texture) }), m3 = pass(SCHAUM, { ...masse, nahe: u(tN), boden: u(tB), zu: u(), zeig: u(zeig.texture), dt: u(TAKT), s: us }), m4 = pass(ZUG, { ...masse, zu: u(), zeig: u(zeig.texture), dt: u(TAKT), na: u(0), nb: u(0) }),
+    m5 = pass(TROPFEN, { ...masse, s: us, zeig: u(zeig.texture), schaum: u(), ort: u(), tempo: u(), dt: u(TAKT), zeit: u(0), blick: u(new THREE.Vector4(0, 0, 60, 60)) });
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3)); geo.setDrawRange(0, 3);
   const dreieck = new THREE.Mesh(geo, m1), sz = new THREE.Scene(), ka = new THREE.Camera(); dreieck.frustumCulled = false; sz.add(dreieck); sz.matrixWorldAutoUpdate = false;
   const mal = (m, t) => { dreieck.material = m; renderer.setRenderTarget(t); renderer.render(sz, ka); };
   const T = 1.2; let takt = -1;
   const uni = { zeig: u(zeig.texture), neige: u(neige.texture), breit: u(breit.texture), schaum: u(), zug: u(), ort: u(), tempo: u(), gewicht: u(0), offen, s: us, boden: u(tB), nahe: u(tN) };
-  const mG = pass(GRUND, { roh: u() }), mH = pass(NAHE, { boden: u(tB) });   // bleibt am Leben, sonst wird der Shader mitten im Spiel neu gebaut
-  const neuerGrund = r => { offen.value = BODEN.offen ? 1 : 0;   // Karten ohne Schlucht: das Wasser versickert überall
+  // kleine Felder für die Sparstufen, erst angelegt, wenn sie gebraucht werden
+  let stufe = 0, K = null; const gross = { A, B, C, S0, S1, D0, D1, zeig, neige, zB, zN };
+  const satz = k => { ({ A, B, C, S0, S1, D0, D1 } = k); const n = k.A.width; masse.N.value = n; masse.DX.value = +(L / n).toFixed(6); m1.uniforms.dt.value = k === gross ? TAKT / 2 : TAKT;
+    for (const m of [m1, m2, m3]) m.uniforms.boden.value = k.zB.texture; for (const m of [m2, m3]) m.uniforms.nahe.value = k.zN.texture; for (const m of [mN, m3, m4, m5]) m.uniforms.zeig.value = k.zeig.texture; uni.zeig.value = k.zeig.texture; uni.neige.value = k.neige.texture; };
+  const voll = () => { if (stufe) { stufe = 0; satz(gross); } };
+  const mG = pass(GRUND, { ...masse, roh: u() }), mH = pass(NAHE, { ...masse, boden: u(tB) }), mK = pass(KLEIN, { ...masse, zu: u() }), mF = pass(FORMEL, { ...masse, s: us, boden: u() });   // bleibt am Leben, sonst wird der Shader mitten im Spiel neu gebaut
+  const neuerGrund = r => { voll(); offen.value = BODEN.offen ? 1 : 0;   // Karten ohne Schlucht: das Wasser versickert überall
     const rt = renderer.getRenderTarget(), ac = renderer.autoClear; renderer.autoClear = false; mG.uniforms.roh.value = r; mal(mG, zB); mal(mH, zN); renderer.autoClear = ac; renderer.setRenderTarget(rt); }; neuerGrund(roh);
   const zuruecksetzen = () => { const c = new THREE.Color(), a = renderer.getClearAlpha(); renderer.getClearColor(c); renderer.setClearColor(0, 0); for (const t of [A, B, C, S0, S1, D0, D1, P0, P1, zeig, neige, breit]) { renderer.setRenderTarget(t); renderer.clear(true, false, false); } renderer.setClearColor(c, a); takt = 0; };
+  /** Sparstufe 1 oder 2 ab jetzt bis zur nächsten Flut; der Stand des Wassers bleibt */
+  function sparen(n) {
+    if (n <= stufe) return; const rt = renderer.getRenderTarget(), ac = renderer.autoClear; renderer.autoClear = false;
+    if (!stufe) {
+      const h = N / 2; K ||= { A: ziel(h, F, nah), B: ziel(h, F, nah), C: ziel(h, F, nah), S0: ziel(N, H, lin), S1: ziel(N, H, lin), D0: ziel(h, H, lin), D1: ziel(h, H, lin), zeig: ziel(h, H, lin), neige: ziel(h, H, lin), zB: ziel(h, F, nah), zN: ziel(h, H, lin) };
+      const v = { A, S0, D0, zB }; satz(K); for (const k in v) { mK.uniforms.zu.value = v[k].texture; mal(mK, K[k]); } mH.uniforms.boden.value = K.zB.texture; mal(mH, K.zN); mH.uniforms.boden.value = tB; mF.uniforms.boden.value = K.zB.texture;
+      m2.uniforms.zu.value = A.texture; mal(m2, zeigt()); mal(mW, breit); mal(mN, neigt());
+    }
+    stufe = n; renderer.autoClear = ac; renderer.setRenderTarget(rt);
+  }
+  const zeigt = () => (masse.N.value < N ? K : gross).zeig, neigt = () => (masse.N.value < N ? K : gross).neige;
+  /** ein Bild in Sparstufe: n Takte auf einmal */
+  function sparschritt(n) {
+    const w = Math.round(T / TAKT), von = takt, v = m1.uniforms;
+    if (stufe === 1) for (let i = 0; i < n; i++) { us.value = FELD.START + (von + i) * TAKT; v.zu.value = A.texture; v.halb.value = 0; mal(m1, B); us.value += TAKT; v.zu.value = B.texture; v.vor.value = A.texture; v.halb.value = 1; mal(m1, C);[A, C] = [C, A]; }
+    takt = von + n; us.value = FELD.START + takt * TAKT; if (stufe === 2) mal(mF, A); const dt = Math.min(n, 15) * TAKT, neu = b => Math.floor((takt - b) / w) !== Math.floor((von - b) / w) ? 1 : 0;
+    m2.uniforms.zu.value = A.texture; mal(m2, zeigt()); mal(mW, breit); mal(mN, neigt()); m3.uniforms.dt.value = m4.uniforms.dt.value = m5.uniforms.dt.value = dt;
+    m3.uniforms.zu.value = S0.texture; mal(m3, S1);[S0, S1] = [S1, S0]; m4.uniforms.na.value = neu(0); m4.uniforms.nb.value = neu(w / 2); m4.uniforms.zu.value = D0.texture; mal(m4, D1);[D0, D1] = [D1, D0];
+    m5.uniforms.schaum.value = S0.texture; m5.uniforms.ort.value = P0.textures[0]; m5.uniforms.tempo.value = P0.textures[1]; m5.uniforms.zeit.value = takt * .618; mal(m5, P1);[P0, P1] = [P1, P0];
+    uni.gewicht.value = Math.abs(((takt % w) / w) * 2 - 1); m3.uniforms.dt.value = m4.uniforms.dt.value = m5.uniforms.dt.value = TAKT;
+  }
   function schritt() {
     const alt = us.value; us.value = FELD.START + takt * TAKT;
     for (let k = 0; k < 2; k++) { const v = m1.uniforms; v.zu.value = A.texture; v.halb.value = 0; mal(m1, B); us.value += TAKT / 2; v.zu.value = B.texture; v.vor.value = A.texture; v.halb.value = 1; mal(m1, C);[A, C] = [C, A]; }
@@ -217,11 +260,11 @@ export function createFluss(renderer, roh, { teilchen = 160 } = {}) {
     uni.gewicht.value = Math.abs(((takt % n) / n) * 2 - 1);                // Gewicht von Satz B: 1 wenn A gerade neu ist
   }
   return {
-    uni, neuerGrund, blick: m5.uniforms.blick.value, get takt() { return takt; },
+    uni, neuerGrund, blick: m5.uniforms.blick.value, get takt() { return takt; }, get stufe() { return stufe; }, sparen,
     /** bringt die Rechnung auf Sekunde s; höchstens max Takte je Aufruf. Gibt true, wenn sie dort ist. */
     bis(s, max = 1e9) {
-      const soll = Math.floor((s - FELD.START) / TAKT); if (takt < 0 || soll < takt - 6) zuruecksetzen();
-      const rt = renderer.getRenderTarget(), ac = renderer.autoClear; renderer.autoClear = false; let n = 0; while (takt < soll && n++ < max) schritt(); renderer.autoClear = ac; renderer.setRenderTarget(rt);
+      const soll = Math.floor((s - FELD.START) / TAKT); if (takt < 0 || soll < takt - 6) { voll(); zuruecksetzen(); }
+      const rt = renderer.getRenderTarget(), ac = renderer.autoClear; renderer.autoClear = false; let n = 0; if (stufe) { if (takt < soll) sparschritt(stufe === 2 ? soll - takt : Math.min(max, soll - takt)); } else while (takt < soll && n++ < max) schritt(); renderer.autoClear = ac; renderer.setRenderTarget(rt);
       uni.schaum.value = S0.texture; uni.zug.value = D0.texture; uni.ort.value = P0.textures[0]; uni.tempo.value = P0.textures[1]; return takt >= soll;
     },
     stand() { return [A, S0, D0, P0].flatMap(t => t.textures.map((x, i) => { const w = t.width, a = x.type === H ? new Uint16Array(w * w * 4) : new Float32Array(w * w * 4); renderer.readRenderTargetPixels(t, 0, 0, w, w, a, undefined, i); return a; })).concat(takt); },
@@ -229,6 +272,6 @@ export function createFluss(renderer, roh, { teilchen = 160 } = {}) {
       const tx = k.map(([t, x], i) => { const d = new THREE.DataTexture(a[i], t.width, t.width, THREE.RGBAFormat, x.type); d.minFilter = d.magFilter = nah; d.needsUpdate = true; return d; });
       k.forEach(([t, x, i], j) => { if (i) return; m.uniforms.t.value = tx[j]; m.uniforms.t2.value = tx[j + 1]; mal(t.textures.length > 1 ? m : m0, t); }); takt = a.at(-1); us.value = FELD.START + takt * TAKT; m2.uniforms.zu.value = A.texture; mal(m2, zeig); mal(mW, breit); mal(mN, neige); for (const d of tx) d.dispose(); m.dispose(); m0.dispose(); const n = Math.round(T / TAKT); uni.gewicht.value = Math.abs(((takt % n) / n) * 2 - 1); },
     lesen() { const a = new Float32Array(N * N * 4); renderer.readRenderTargetPixels(A, 0, 0, N, N, a); return a; },
-    dispose() { for (const t of [A, B, C, S0, S1, D0, D1, P0, P1, zeig, neige, breit]) t.dispose(); zB.dispose(); zN.dispose(); geo.dispose(); for (const m of [mG, mH, m1, m2, mW, mN, m3, m4, m5]) m.dispose(); },
+    dispose() { voll(); if (K) for (const t of Object.values(K)) t.dispose(); for (const t of [A, B, C, S0, S1, D0, D1, P0, P1, zeig, neige, breit]) t.dispose(); zB.dispose(); zN.dispose(); geo.dispose(); for (const m of [mG, mH, mK, mF, m1, m2, mW, mN, m3, m4, m5]) m.dispose(); },
   };
 }

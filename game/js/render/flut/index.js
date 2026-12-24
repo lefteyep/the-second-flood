@@ -26,13 +26,24 @@ export function createFlutbild({ renderer, scene, quality = 'high', stil = {}, b
   function vorbereiten() { bauten?.(); boden.neu(scene); fluss.neuerGrund(boden.texture); strom.reset(); truemmer.neu(); fluss.bis(-1); bereit = true; }
   /** Gischt entsteht nur, wo die Kamera hinsieht */
   function schaut(k) { k.getWorldDirection(blick); const steil = Math.max(.25, -blick.y), d = Math.min(260, Math.max(8, k.position.y / steil)), h = d * Math.tan(k.fov * .00873); fluss.blick.set(k.position.x + blick.x * d, k.position.z + blick.z * d, h * k.aspect * 1.25, h / steil * 1.35); }
+  // Wächter: Schafft der Rechner die Wasserrechnung nicht, wird jedes Bild langsamer, und online warten alle auf ihn. Darum schaltet er bei 0,7 s Rückstand
+  // auf die nächste Sparstufe (fluss.js), für den Rest dieser Flut. Nur das Bild ändert sich, die Regeln stehen in sim/flut.js.
+  const LAHM = 1000 / 28; let zuletzt = 0, lahm = 0, zahl = 0, gnade = 0;
+  const wieder = () => { gnade = performance.now() + 2000; lahm = zahl = 0; }; document.addEventListener('visibilitychange', wieder);   // nach verdecktem Fenster holt die Rechnung kurz auf
+  function wache(s, dt) {
+    const jetzt = performance.now(), ms = jetzt - zuletzt; zuletzt = jetzt; if (!F.wacht || jetzt < gnade) return; const n = fluss.stufe;
+    if (ms <= LAHM || dt * 1000 > Math.min(ms, 95) * .7) { lahm = Math.max(0, lahm + Math.min(ms, 600) - LAHM); if (ms > LAHM) zahl++; if (!lahm) zahl = 0; }   // Rückstand gegen 28 Bilder je Sekunde; ein einzelner Stocker reicht nie. Von Hand gesetzte Schritte (Prüfung, Film) zählen nicht
+    const weiter = lahm > 700 && zahl > 1; if (n > 1 || !weiter || (n && s < FELD.START)) return;
+    fluss.sparen(n + 1); lahm = zahl = 0; gnade = jetzt + 150;
+  }
   const F = {
+    wacht: true, get sparstufe() { return fluss.stufe; },   // zum Messen: wacht = false hält die volle Rechnung
     wurzel, stil: S, front: -999, uni, wasser, fluss, boden, strom, ZEIT: FLUT, frontZ, licht: 0, nass: 0, blitz: 0, schatten: true, weit: true,   // zum Messen: Schattenkarte auf dem Wasser; Schatten im Flutfilm über die ganze Karte (sonst nur um die Spielkamera)
     /** ganz = Sekunden, seit die Welle die Kamera genommen hat (0 = noch nicht) */
     update(s, dt, ganz = 0, kamera = null, at = null) {
-      if (s < 0) { wurzel.visible = false; bereit = false; F.front = -999; F.licht = F.nass = 0; umwelt.uFlut.value.set(-999, 0, 0, salz); return; }
+      if (s < 0) { wurzel.visible = false; bereit = false; lahm = zahl = 0; F.front = -999; F.licht = F.nass = 0; umwelt.uFlut.value.set(-999, 0, 0, salz); return; }
       uni.uT.value += dt; const fr = F.front = frontZ(s); wurzel.visible = s < FLUT.ende + 4; if (s > VOR && s < FLUT.ende && !bereit) vorbereiten();
-      if (kamera) schaut(kamera); const laeuft = bereit && s < FLUT.ende + 2; if (laeuft && s > FELD.START) { fluss.bis(s, 40); strom.lesen(); } else fluss.uni.s.value = Math.min(s, FELD.START);
+      if (kamera) schaut(kamera); const laeuft = bereit && s < FLUT.ende + 2; if (laeuft && s > VOR + 1) wache(s, dt); else { zuletzt = performance.now(); lahm = zahl = 0; } if (laeuft && s > FELD.START) { fluss.bis(s, 40); strom.lesen(); } else fluss.uni.s.value = Math.min(s, FELD.START);
       F.licht = (.62 * ss(2, 40, s) + .38 * ss(FLUT.stille, FLUT.kante, s)) * (1 - ss(FLUT.sinkt + 4, FLUT.ende + 9, s)); F.nass = ss(FLUT.stille, FLUT.stille + 2, s) * (1 - ss(FLUT.sinkt + 5, FLUT.sinkt + 8, s));
       wasser.flaeche.visible = laeuft; wasser.gischt.visible = laeuft && s > FELD.START; truemmer.visible = laeuft && fr > -95; if (truemmer.visible) truemmer.zieht(Math.min(dt, .1), fr, ss(FLUT.ende - 1, FLUT.ende + 1.5, s));
       voegel.visible = s > 1 && s < 22; if (at) uni.uMitte.value.set(at.x, at.z, s, Math.max(10, at.d)); uni.uWeiss.value = ganz ? Math.min(1, ganz / .3) * (1 - ss(.75, 2.1, ganz)) : 0; weiss.visible = uni.uWeiss.value > .003;
@@ -45,9 +56,9 @@ export function createFlutbild({ renderer, scene, quality = 'high', stil = {}, b
     reset() { salz = 0; F.update(-1, 0); },
     setQuality(n) { const q = STUFE[n] || STUFE.high; wasser.gischt.geometry.instanceCount = Math.round(tropfen * q.gischt); for (const o of truemmer.children) o.count = Math.max(1, Math.round(o.userData.n * q.truemmer)); },
     /** Höhenbild und Rechnung einmal laufen lassen, damit ihre Shader vor dem Spiel gebaut sind (die Netze baut view.vorwaermen) */
-    vorwaermen() { bauten?.(); boden.neu(scene); fluss.neuerGrund(boden.texture); fluss.bis(FELD.START + .04); strom.lesen(); strom.reset(); fluss.bis(-1); bereit = false; },
+    vorwaermen() { bauten?.(); boden.neu(scene); fluss.neuerGrund(boden.texture); fluss.bis(FELD.START + .04); for (const n of [1, 2]) { fluss.sparen(n); fluss.bis(FELD.START + .04 + .04 * n); } strom.lesen(); strom.reset(); fluss.bis(-1); bereit = false; },
     warm(an) { wurzel.visible = an; for (const o of wurzel.children) o.visible = an; if (an) F.vorwaermen(); },
-    dispose() { wurzel.removeFromParent(); wurzel.traverse(o => { o.geometry?.dispose(); o.material?.dispose?.(); }); karte.dispose(); boden.dispose(); fluss.dispose(); strom.dispose(); wasser.dispose(); for (const t of Object.values(kacheln)) t.dispose(); },
+    dispose() { document.removeEventListener('visibilitychange', wieder); wurzel.removeFromParent(); wurzel.traverse(o => { o.geometry?.dispose(); o.material?.dispose?.(); }); karte.dispose(); boden.dispose(); fluss.dispose(); strom.dispose(); wasser.dispose(); for (const t of Object.values(kacheln)) t.dispose(); },
   };
   F.setQuality(quality); return F;
 }
