@@ -1,9 +1,20 @@
-// GLTF-Lader für die veröffentlichte Seite: Bilder über <img> statt fetch(blob:), das die Sicherheitsregeln dort sperren können.
+// GLTF-Lader für die veröffentlichte Seite: Bilder nicht über fetch(blob:), das die Sicherheitsregeln dort sperren können,
+// sondern direkt aus den Daten entpackt, auf Nebenfäden (bilder.js). Geht das nicht, über <img>.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { bitmap } from './bilder.js';
 export function gltfLoader() {
   const l = new GLTFLoader(); l.setMeshoptDecoder(MeshoptDecoder);
-  l.register(parser => { parser.textureLoader = new THREE.TextureLoader(parser.options.manager); return { name: 'bilder_ohne_fetch' }; });
+  l.register(parser => {
+    parser.textureLoader = new THREE.TextureLoader(parser.options.manager); const alt = parser.loadImageSource.bind(parser), quellen = new Map();
+    parser.loadImageSource = (i, lader) => {
+      const d = parser.json.images[i]; if (d.bufferView === undefined || lader !== parser.textureLoader) return alt(i, lader);
+      if (quellen.has(i)) return quellen.get(i).then(t => { t.source.geteilt = true; return t.clone(); });   // ein Bild, zwei Texturen: keine darf es allein schließen
+      const p = parser.getDependency('bufferView', d.bufferView).then(b => bitmap(new Blob([b], { type: d.mimeType }))).then(b => { const t = new THREE.Texture(b); t.needsUpdate = true; t.userData.mimeType = d.mimeType; return t; }).catch(() => alt(i, lader));
+      quellen.set(i, p); return p;
+    };
+    return { name: 'bilder_ohne_fetch' };
+  });
   return l;
 }

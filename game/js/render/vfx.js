@@ -6,6 +6,7 @@
 //   reset(), setQuality('low'|'medium'|'high'), stats, dispose()
 import * as THREE from 'three';
 import { kompaktIn } from './kompakt.js';
+import { bildIn } from './bilder.js';
 import { gain, clock, arms, PALETTES, paletteForRace, Pool, FRIEND, ENEMY, WHITE, TEAM, quad, heightAt, rnd } from './vfx/core.js';
 import { Particles, FX } from './vfx/particles.js';
 import { Decals, Marks, Lights } from './vfx/decals.js';
@@ -107,7 +108,7 @@ export function createVfx({ scene, camera, quality = 'high', renderer = null, sh
     setGain(k) { gain.value = k; },
     group: root, palettes: PALETTES, teamPalettes: teamPal, abilities: TABLE, kinds: KIND,
     async load() {
-      const url = n => ASSETS + n + '.webp'; await Promise.all(Object.keys(T).map(async n => { const im = new Image(); im.src = url(n); await im.decode(); const half = q === 'low'; let src = im; if (half) { const cv = document.createElement('canvas'); cv.width = im.naturalWidth >> 1; cv.height = im.naturalHeight >> 1; cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height); src = cv; } T[n].image = src; T[n].needsUpdate = true; if (n === 'particles') T[n] = kompaktIn(root, T[n]); renderer?.initTexture(T[n]); }));
+      const url = n => ASSETS + n + '.webp'; await Promise.all(Object.keys(T).map(async n => { const half = q === 'low'; if (!half) { await bildIn(T[n], url(n)); if (n === 'particles') T[n] = kompaktIn(root, T[n]); renderer?.initTexture(T[n]); return; } const im = new Image(); im.src = url(n); await im.decode(); let src = im; if (half) { const cv = document.createElement('canvas'); cv.width = im.naturalWidth >> 1; cv.height = im.naturalHeight >> 1; cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height); src = cv; } T[n].image = src; T[n].needsUpdate = true; if (n === 'particles') T[n] = kompaktIn(root, T[n]); renderer?.initTexture(T[n]); }));
       await m2.load(ASSETS + 'zauber.webp', q === 'low'); if (m2.bereit) m2.tex = kompaktIn(root, m2.tex);
       try { specOf = (await import('../sim/abilities.js')).abilitySpec || null; } catch { specOf = null; } api.setQuality(q); ready = true; return api;
     },

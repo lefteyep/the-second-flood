@@ -18,4 +18,4 @@ um('Aufruf', 'cam.updateMatrixWorld(); sonne(); {', 'cam.updateMatrixWorld(); so
 um('Ausgabe', 'neu: () => { dirty = true; }, ZIEL', 'neu: () => { dirty = netzNeu = true; }, schattenVon: f => { schattenKamera = f; dirty = true; }, schattenStand: () => schattenKamera?.stand, ZIEL');
 um('Freigeben', 'function weg() { welt', 'function weg() { schattenKamera?.weg(); welt');
 for (const f of fs.readdirSync(A)) fs.rmSync(A + f); for (const f of fs.readdirSync(Q + '/a')) if (!/^figur/.test(f)) fs.copyFileSync(`${Q}/a/${f}`, A + f);
-fs.writeFileSync(F, s); laufe('arena-schnell.mjs'); laufe('bild-anpassen.mjs'); execFileSync('node', ['--check', F], { stdio: 'inherit' });
+fs.writeFileSync(F, s); laufe('arena-schnell.mjs'); laufe('bild-anpassen.mjs'); laufe('arena-vorrat.mjs'); execFileSync('node', ['--check', F], { stdio: 'inherit' });

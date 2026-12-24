@@ -5,10 +5,11 @@
 import * as THREE from 'three';
 
 const kurz = () => new Promise(r => { let da = false; const ja = () => { if (!da) { da = true; r(); } }; requestAnimationFrame(ja); setTimeout(ja, 40); }); // setTimeout: läuft auch in verdeckten Fenstern weiter
+const flink = () => new Promise(r => setTimeout(r, 3));   // zwischen den Gruppen: nicht jedes Mal auf das nächste Bild des Schirms warten
 /** wartet, bis die Grafikkarte alles Bisherige erledigt hat, ohne die Seite anzuhalten */
-export async function fertig(R, hoechstens = 8000) {
+export async function fertig(R, hoechstens = 8000, warte = kurz) {
   const gl = R.getContext(), s = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); if (!s) return kurz(); const t = performance.now();
-  do await kurz(); while (gl.clientWaitSync(s, 0, 0) === gl.TIMEOUT_EXPIRED && !gl.isContextLost() && performance.now() - t < hoechstens); gl.deleteSync(s);
+  do await warte(); while (gl.clientWaitSync(s, 0, 0) === gl.TIMEOUT_EXPIRED && !gl.isContextLost() && performance.now() - t < hoechstens); gl.deleteSync(s);
 }
 const zeichenbar = o => (o.isMesh || o.isPoints || o.isLine || o.isSprite) && o.geometry && o.material;
 const sammle = (scene, schon) => { const l = []; scene.traverse(o => { if (zeichenbar(o) && !schon?.has(o)) l.push(o); }); return l; };
@@ -50,11 +51,14 @@ export async function waerme({ renderer: R, scene, camera, zeichne, schon = new 
     R.setRenderTarget(rt); const m = R.compile(scene, camera); R.setRenderTarget(alt); const t = performance.now(), offen = new Set(m);
     while (offen.size && performance.now() - t < 20000 && weiter()) { for (const x of offen) { const p = R.properties.get(x).currentProgram; if (!p || p.isReady()) offen.delete(x); } fortschritt(.5 * (1 - offen.size / Math.max(1, m.size))); await kurz(); }
   } catch (e) { console.warn('Vorwärmen, Übersetzen:', e); } finally { R.setRenderTarget(alt); rt.dispose(); }
+  // Bilder einzeln hochladen und dazwischen Luft lassen: mehrere große in einem Zug halten sonst das Menü an, hinter dem vorgeladen wird
+  const bilder = new Set(); for (const o of neu) for (const x of [o.material].flat()) for (const t of [...Object.values(x), ...Object.values(x.uniforms || {}).map(u => u?.value)]) if (t?.isTexture && !t.isRenderTargetTexture && t.version > 0 && t.image?.width >= 512) bilder.add(t);
+  for (const t of bilder) { if (!weiter()) return 0; try { R.initTexture(t); } catch (e) { console.warn('Vorwärmen, Bild:', e); } await new Promise(r => setTimeout(r)); }
   // 2. Jedes Netz einmal wirklich zeichnen. Gleiche Stoffe nebeneinander, damit je Gruppe wenig Neues dazukommt
   neu.sort((a, b) => ([a.material].flat()[0].id - [b.material].flat()[0].id) || a.id - b.id);
   for (let i = 0; i < neu.length && weiter(); i += je) {
     const g = neu.slice(i, i + je); try { einmal(alle, g, zeichne); } catch (e) { console.warn('Vorwärmen:', e); } for (const o of g) schon.add(o);
-    fortschritt(.5 + .5 * Math.min(1, (i + je) / neu.length)); await fertig(R);
+    fortschritt(.5 + .5 * Math.min(1, (i + je) / neu.length)); await fertig(R, 8000, flink);
   }
   return neu.length;
 }

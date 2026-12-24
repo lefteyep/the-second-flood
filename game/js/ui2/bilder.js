@@ -36,7 +36,7 @@ export function setupScreen(app) {
   el.addEventListener('keydown', e => { // Pfeiltasten: links und rechts Volk, hoch und runter Held
     const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key], v = { ArrowUp: -1, ArrowDown: 1 }[e.key]; if (d) { const l = data.races, r = l[(l.indexOf(o.race) + d + l.length) % l.length]; pick(r); cols.find(c => c.r === r).main.focus(); e.preventDefault(); } if (v) { const l = data.race[o.race].heroes; o.hero = l[(l.indexOf(o.hero) + v + l.length) % l.length]; mark(); e.preventDefault(); }
   });
-  el.tabIndex = -1; requestAnimationFrame(() => el.focus({ preventScroll: true })); return { el, back: () => app.show('title') };
+  el.tabIndex = -1; requestAnimationFrame(() => el.focus({ preventScroll: true })); return { el, wahl: o, back: () => app.show('title') };
 }
 export function loadingScreen(app, o) {
   const f = h('i'), was = h('div.was'), tp = h('p.rat'), mates = h('div.mitlader'), T = tips(app.data); let n = Math.floor(Math.random() * T.length); if (app.data) tp.textContent = T[n];

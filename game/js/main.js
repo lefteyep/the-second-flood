@@ -35,7 +35,7 @@ const warned = new Set(); function warnOnce(k, e) { if (!warned.has(k)) { warned
 function setScreen(s) { hideTip(); screen?.dispose?.(); screen?.el.remove(); screen = s; if (s) ui.append(s.el); }
 function show(name) {
   if (game) endGame(); closeAll(); app.state = name; canvas.style.visibility = 'hidden';
-  setScreen(name === 'setup' ? UI.setupScreen(app) : name === 'lobby' ? UI.lobbyScreen(app) : UI.titleScreen(app)); music('menu');
+  setScreen(name === 'setup' ? UI.setupScreen(app) : name === 'lobby' ? UI.lobbyScreen(app) : UI.titleScreen(app)); music('menu'); vorladen();
 }
 function film(on) { try { audio?.intro?.(on); } catch (e) { warnOnce('Ton', e); } }
 function music(m) { try { audio?.music?.(m); } catch (e) { warnOnce('Musik', e); } }
@@ -51,12 +51,35 @@ function volume() { try { audio?.setVolume?.({ master: settings.master, music: s
 onChange((k, v) => { if (k === 'quality') view?.setQuality?.(v); if (['master', 'music', 'sfx'].includes(k)) volume(); });
 
 // ---------- Spiel vorbereiten
+for (const t of ['click', 'keyup']) document.addEventListener(t, () => { if (screen?.wahl) vorladen(screen.wahl); });   // jede Änderung der Auswahl
 function roster(o) {
   const d = app.data, names = [...AI_NAMES].sort(() => Math.random() - .5), me = o.team * 3, zufall = n => Math.floor(Math.random() * n), plaetze = [], fest = { [o.team]: o.race };
   for (let t = 0; t < 4; t++) { if (o.races?.[t * 3] && t !== o.team) fest[t] = o.races[t * 3]; for (let i = 0; i < o.teamSize; i++) plaetze.push({ slot: t * 3 + i, held: t * 3 + i === me ? o.hero : null }); }
-  const ecken = eckenVoelker(d.races, fest, zufall), helden = heldenVerteilen(plaetze, ecken, r => d.race[r].heroes, zufall);
+  const v = !o.manual && !o.races && vor?.o.race === o.race && vor.o.team === o.team ? vor : null, ecken = v?.ecken || eckenVoelker(d.races, fest, zufall), helden = v && v.o.hero === o.hero && v.o.teamSize === o.teamSize ? v.helden : heldenVerteilen(plaetze, ecken, r => d.race[r].heroes, zufall);
   const out = plaetze.map(({ slot }) => slot === me ? { slot, race: o.race, hero: o.hero, name: o.name || store.get('name', '') || T('Du'), ai: o.auto ? o.difficulty : null } : { slot, race: ecken[Math.floor(slot / 3)], hero: helden[slot], name: names.pop(), ai: o.difficulty });
-  return { players: out, me };
+  return { players: out, me, ecken, helden };
+}
+const ladung = l => ({ races: [...new Set(l.map(p => p.race))], heroes: [...new Set(l.map(p => p.hero).filter(Boolean))], corners: [0, 1, 2, 3].map(t => l.find(p => Math.floor(p.slot / 3) === t)?.race || 'Human') });
+async function baueSicht() {
+  if (view) return; const { createView } = await import('./render/view.js');
+  try { view = await createView(canvas, { quality: settings.quality }); canvas.addEventListener?.('webglcontextlost', grafikWeg, { once: true }); } catch (e) { console.error(e); const n = canvas.cloneNode(); canvas.replaceWith(n); canvas = n; throw new Error('grafik'); }
+}
+// ---------- Vorladen: Solange der Spieler im Menü wählt, entsteht dahinter schon die Schlacht, die er gleich startet: dieselben Völker in denselben Ecken.
+// Ein Start wartet auf den Rest davon. Wählt der Spieler anders, bricht das Vorladen am nächsten Halt ab; geladene Bilder und Figuren bleiben.
+let vor = null, vorUhr = 0; const OHNE = /[?&]ohnevorladen\b/.test(location.search) || !!navigator.connection?.saveData;
+function vorladen(wahl = app.lastOpts()) {
+  clearTimeout(vorUhr); if (OHNE || mock.view || game || app.state === 'loading' || document.hidden) return;
+  if (vor && ['race', 'team', 'hero', 'teamSize'].every(k => vor.o[k] === wahl[k])) return; const o = { ...wahl };
+  vorUhr = setTimeout(async () => {
+    const davor = vor, gleich = davor?.o.race === o.race && davor.o.team === o.team, r = roster(o), l = r.players, ich = vor = { o, ecken: r.ecken, helden: r.helden, aus: false, stand: 0, sag: null }; if (davor) davor.aus = !gleich || davor.aus;
+    const weiter = () => !ich.aus && !game, sag = f => { ich.stand = f; ich.sag?.(f); };
+    ich.fertig = (async () => {
+      await davor?.fertig; if (!weiter()) return; try {
+        const { createSim } = await import('./sim/sim.js'); await baueSicht(); if (!weiter()) return; await view.load({ ...ladung(l), warmlauf: false, onProgress: f => sag(f * .7) }); if (!weiter()) return;
+        await view.vorwaermen?.(createSim({ data: app.data, seed: 1, teamSize: o.teamSize, bridge: true, players: l }), r.me, { weiter, onProgress: f => sag(.7 + f * .3) }); view.setMatch(null); ich.bereit = true;
+      } catch (e) { warnOnce('Vorladen', e); }
+    })();
+  }, 350);
 }
 async function start(opts = {}) {
   const o = { ...app.lastOpts(), ...opts }; store.set('match', { race: o.race, hero: o.hero, teamSize: o.teamSize, difficulty: o.difficulty, bridge: o.bridge, team: o.team });
@@ -68,14 +91,14 @@ const startOnline = (m, lobby) => run({ seed: m.seed, teamSize: m.teamSize, brid
 function grafikWeg() { endGame(); closeAll(); const n = canvas.cloneNode(); canvas.replaceWith(n); canvas = n; view = null; app.state = 'fehler'; setScreen(UI.errorScreen(app, T('Die Grafikkarte wurde zurückgesetzt'), T('Die Schlacht ist leider verloren gegangen. Starte im Hauptmenü eine neue.'))); }
 let ticket = 0;
 async function run(o) {
-  if (game) endGame(); const my = ++ticket, stale = () => my !== ticket; closeAll(); app.state = 'loading'; const load = UI.loadingScreen(app, o); setScreen(load); music('menu');
+  if (game) endGame(); clearTimeout(vorUhr); const my = ++ticket, stale = () => my !== ticket; closeAll(); app.state = 'loading'; const load = UI.loadingScreen(app, o); setScreen(load); music('menu');
   const tell = (f, l) => { load.progress(f, l); o.lobby?.setLoading?.(f); };
   try {
     tell(.02, T('Schlachtfeld wird vorbereitet')); await nextFrame();
-    const [simMod, sesMod, viewMod] = await Promise.all([mock.sim || import('./sim/sim.js'), import('./net/session.js'), mock.view || import('./render/view.js')]); if (stale()) return;
-    if (!view) { try { view = await viewMod.createView(canvas, { quality: settings.quality }); canvas.addEventListener?.('webglcontextlost', grafikWeg, { once: true }); } catch (e) { console.error(e); const n = canvas.cloneNode(); canvas.replaceWith(n); canvas = n; throw new Error('grafik'); } }
-    const races = [...new Set(o.players.map(p => p.race))], heroes = [...new Set(o.players.map(p => p.hero).filter(Boolean))];
-    const corners = [0, 1, 2, 3].map(t => o.players.find(p => Math.floor(p.slot / 3) === t)?.race || 'Human');
+    const [simMod, sesMod] = await Promise.all([mock.sim || import('./sim/sim.js'), import('./net/session.js')]); if (stale()) return;
+    const { races, heroes, corners } = ladung(o.players);
+    if (vor) { const v = vor; vor = null; if (v.ecken.join() !== corners.join()) v.aus = true; v.sag = f => { if (!stale()) tell(.05 + f * .7, T('Schlachtfeld wird vorbereitet')); }; v.sag(v.stand); await v.fertig; if (stale()) return; }
+    if (mock.view) view ||= await mock.view.createView(canvas, { quality: settings.quality }); else await baueSicht(); if (stale()) return;
     await view.load({ races, heroes, corners, warmlauf: !view.vorwaermen, onProgress: (f, l) => { if (!stale()) tell(.05 + f * .7, l); } }); if (stale()) return;
     const sim = simMod.createSim({ data: app.data, seed: o.seed, teamSize: o.teamSize, bridge: o.bridge, players: o.players });
     await view.vorwaermen?.(sim, o.me, { weiter: () => !stale(), onProgress: f => { if (!stale()) tell(.75 + f * .24, T('Zauber und Truppen werden vorbereitet')); } }); if (stale()) return;
@@ -154,7 +177,7 @@ function pauseMenu() {
   const g = game; if (!g || g.over || topModal()) return; const solo = !g.session.online, res = () => { if (game === g && solo && !topModal()) g.session.pause(false); }; if (solo) g.session.pause(true); let sub = false;
   const m = modal(solo ? T('Pause') : T('Menü'), [h('div.stapel', button(T('Weiterspielen'), () => m.close(), 'haupt'), button(T('Einstellungen'), () => UI.settingsBox()), button(T('Steuerung'), () => keysBox()), button(T('Vollbild'), () => toggleFullscreen(app.toast)), button(T('Aufgeben'), () => confirmBox(T('Aufgeben?'), solo ? T('Diese Schlacht zählt dann als Niederlage.') : T('Der Computer übernimmt dein Heer. Die anderen spielen weiter.'), T('Aufgeben'), () => { m.close(); g.session.pause?.(false); g.session.surrender(); }), 'rot'), button(T('Hauptmenü'), () => confirmBox(T('Schlacht verlassen?'), T('Der Spielstand geht verloren.'), T('Verlassen'), () => leave())))], { onclose: res }); void sub;
 }
-document.addEventListener('visibilitychange', () => { if (document.hidden && game && !game.session.online && !game.over && app.state === 'game' && !game.o.manual) pauseMenu(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !game && (app.state === 'title' || screen?.wahl)) vorladen(screen?.wahl); if (document.hidden && game && !game.session.online && !game.over && app.state === 'game' && !game.o.manual) pauseMenu(); });
 
 // ---------- enges Fenster
 const eng = h('div.eng', h('div', h('h2', T('Hier ist es zu eng für eine Schlacht')), h('p', T('Das Spiel braucht ein breiteres Fenster. Öffne es im Vollbild oder drehe dein Gerät quer.')), h('button.knopf.haupt', { type: 'button', onclick: () => toggleFullscreen(app.toast) }, T('Vollbild')), h('button.knopf', { type: 'button', onclick: () => { eng.off = true; fit(); } }, T('Trotzdem weiter')))); document.body.append(eng);
@@ -162,7 +185,7 @@ function fit() { eng.classList.toggle('an', !eng.off && (innerWidth < 720 || inn
 addEventListener('resize', fit);
 
 // ---------- Prüfhilfen
-function publish() { window.__fw = { app, view, sim: game?.sim, session: game?.session, hud: game?.hud, input: game?.input, tut: game?.tut, settings, step, finish: () => game && finish(game), get audio() { return audio; }, get state() { return app.state; } }; }
+function publish() { window.__fw = { app, view, get vorgeladen() { return !vor ? null : vor.bereit ? 'fertig' : vor.stand; }, sim: game?.sim, session: game?.session, hud: game?.hud, input: game?.input, tut: game?.tut, settings, step, finish: () => game && finish(game), get audio() { return audio; }, get state() { return app.state; } }; }
 window.__fwStart = async o => { await ready; await start({ hints: false, ...o }); return window.__fw; };
 const ready = (async () => {
   fit(); publish(); if (NEU) try { Object.assign(UI, await (await import('./ui2/index.js')).open(app)); } catch (e) { console.error('Neue Oberfläche', e); }

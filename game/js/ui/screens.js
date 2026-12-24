@@ -74,7 +74,7 @@ export function setupScreen(app) {
     if (i === 2) body.append(h('div.helden', { style: { backgroundImage: `url(${ASSET}art/titel.webp)` } }), optionsPanel(data, o));
     app.sound?.('klick');
   }
-  go(0); return { el, back: () => (step ? go(step - 1) : app.show('title')), go };
+  go(0); return { el, wahl: o, back: () => (step ? go(step - 1) : app.show('title')), go };
 }
 function optionsPanel(data, o) {
   const t1 = h('p'), t2 = h('p'), t3 = h('p'), t4 = h('p');

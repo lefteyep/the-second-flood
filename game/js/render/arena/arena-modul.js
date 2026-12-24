@@ -15,8 +15,10 @@
 import * as THREE from 'three';
 import { createBild } from '../bild/bild.js';
 import * as SCHNELL from './schnell.js';
+import { ladeTextur } from '../bilder.js';
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 export const ladeBinaer = async (n, basis = 'a/') => Uint8Array.from(atob((await (await fetch(`${basis}${n}.json`)).json())[0]), c => c.charCodeAt(0)).buffer;
+const VORRAT = new WeakMap();   // je Renderer: Name -> Bild
 export async function ladeArena({ R, scene, lite: LITE = false, ecken = ['menschen', 'menschen', 'menschen', 'menschen'], basis = 'a/', fortschritt = () => {}, packen = null }) {
 const welt = new THREE.Group(); welt.name = 'arena'; scene.add(welt); // alles der Arena hängt hier
 R.toneMapping = THREE.NoToneMapping; R.outputColorSpace = THREE.LinearSRGBColorSpace; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFShadowMap; R.shadowMap.autoUpdate = false;
@@ -79,8 +81,11 @@ ${o.fahne ? WEH : ''}\n#include <project_vertex>
 // ---------- Laden mit echtem Fortschritt ----------
 const TEX = ['disc_c', 'disc_n', 'disc_e', 'arm_c', 'arm_n', ...new Set(ecken.slice(0, 4).flatMap(v => [`land_${v}_c`, `land_${v}_n`])), 'stein_c', 'stein_n', 'fels_c', 'fels_n', 'fels_d', 'metall_c', 'metall_n', 'kante_c', 'kante_n', 'bronze_c', 'bronze_n', 'laub', 'flamme', 'balken_c', 'balken_n', 'quader_c', 'quader_n', ...(ecken.includes('menschen') ? ['feder_c', 'feder_n'] : []), ...(ecken.includes('orcs') ? ['platte_c', 'platte_n', 'loch_c', 'loch_n', 'loch_e', 'strebe_c', 'strebe_n'] : []), ...(ecken.includes('untote') ? ['schiefer_c', 'schiefer_n', ...['elfu1'].flatMap(n => ['_c', '_n', '_x'].map(k => n + k))] : []), ...(ecken.includes('elfen') ? ['birke_c', 'birke_n', 'kupfer', 'schnitt', 'elf1_c', 'elf1_n', 'elf1_x', 'elf2_c', 'elf2_n', 'elf2_x', 'elf3_c', 'elf3_n', 'elf3_x'] : []), ...(ecken.includes('orcs') ? ['land_orcs_e'] : []), 'banner', 'team_x', 'ao_disc', 'ao_arm', 'ao_land', 'gl_disc', 'gl_arm', 'gl_land'], T = {};
 let done = 0; const tick = () => fortschritt(++done / (TEX.length + 2));
-const SRGB = /_c$|laub|banner|loch_e|kupfer|schnitt/, tl = new THREE.TextureLoader();
-const loadT = n => tl.loadAsync(`${basis}${n}.webp`).then(t => { t.colorSpace = SRGB.test(n) ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 8; if (/^bronze|^quader|^kante|^fels_d/.test(n)) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.generateMipmaps = true; T[n] = packen ? packen(t, n) : t; tick(); });
+const SRGB = /_c$|laub|banner|loch_e|kupfer|schnitt/;
+// Fertige Bilder bleiben für die nächste Arena liegen (Noch einmal, anderes Volk). Was die neue nicht braucht, geht von der Karte
+const VOR = VORRAT.get(R) || VORRAT.set(R, new Map()).get(R); for (const [n, p] of VOR) if (!TEX.includes(n)) { VOR.delete(n); p.then(t => t.dispose(), () => {}); }
+const loadT = n => { if (!VOR.has(n)) VOR.set(n, hole(n).catch(e => { VOR.delete(n); throw e; })); return VOR.get(n).then(t => { T[n] = t; tick(); }); };
+const hole = n => ladeTextur(R, `${basis}${n}.webp`).then(t => { t.colorSpace = SRGB.test(n) ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 8; if (/^bronze|^quader|^kante|^fels_d/.test(n)) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.generateMipmaps = true; return packen ? packen(t, n) : t; });
 // Binärdaten liegen als Base64 in JSON, weil die Seite .bin und .glb nicht zuverlässig ausliefert
 const [J, BUF] = await Promise.all([fetch(basis + 'daten.json').then(r => r.json()).then(r => (tick(), r)), ladeBinaer('netze', basis).then(r => (tick(), r)), ...TEX.map(loadT)]);
 
@@ -368,7 +373,7 @@ function muldenlicht(dt) { const u = MAT.mulde.uniforms; MULDEN.forEach((m, i) =
 function bild(dt, cam, ort) { U.t.value += dt; muldenlicht(dt); C.x = ort.x; C.z = ort.z; C.d = ort.d; const nah = 1 - glatt(30, 58, C.d); for (const [m, n, w] of HALME) { m.count = Math.ceil(n * (w + (1 - w) * nah)); m.visible = m.count > 1; } cam.updateMatrixWorld(); sonne(cam); { const k = C.d > (stufeJetzt === 2 ? 42 : 46) ? 2 : C.d > (stufeJetzt >= 1 ? 27 : 31) ? 1 : 0; if (k !== stufeJetzt) stufe(k); } root.updateMatrixWorld(); feuerlicht(); teilchen(); R.setRenderTarget(main); R.render(scene, cam); BILD.zeichne(cam); }
 SCHNELL.ordne(R, welt); { const l = [...BILD.stoffe]; welt.traverse(o => { if (o.material) l.push(o.material); }); SCHNELL.binde(l); }
 // Alles wieder freigeben: Lichter, Netze, Texturen, Zwischenbilder. Danach darf ladeArena neu aufgerufen werden, auch mit anderen Völkern
-function weg() { schattenKamera?.weg(); welt.removeFromParent(); kopf.removeFromParent(); kopf.geometry.dispose(); kopf.material.dispose(); klein.dispose(); for (const h of HAUFEN.values()) for (const m of h.netze) { m.removeFromParent(); m.geometry.dispose(); } WERF.forEach(m => m.dispose()); vorrat?.depthTexture.dispose(); vorrat?.dispose(); for (const l of LOD.values()) for (const q of l) q.dispose(); welt.traverse(o => { if (o.isInstancedMesh) o.dispose(); o.geometry?.dispose(); for (const m of [o.material].flat()) m?.dispose(); }); sun.shadow.dispose(); for (const l of Object.values(GEO)) l.dispose(); for (const m of Object.values(MAT)) m.dispose(); for (const t of Object.values(T)) t?.dispose?.();
+function weg() { schattenKamera?.weg(); welt.removeFromParent(); kopf.removeFromParent(); kopf.geometry.dispose(); kopf.material.dispose(); klein.dispose(); for (const h of HAUFEN.values()) for (const m of h.netze) { m.removeFromParent(); m.geometry.dispose(); } WERF.forEach(m => m.dispose()); vorrat?.depthTexture.dispose(); vorrat?.dispose(); for (const l of LOD.values()) for (const q of l) q.dispose(); welt.traverse(o => { if (o.isInstancedMesh) o.dispose(); o.geometry?.dispose(); for (const m of [o.material].flat()) m?.dispose(); }); sun.shadow.dispose(); for (const l of Object.values(GEO)) l.dispose(); for (const m of Object.values(MAT)) m.dispose(); for (const [n, t] of Object.entries(T)) if (!TEX.includes(n)) t?.dispose?.();
   BILD.dispose(); welt.clear(); }
 return { weg, GEO, welt, root, dreh, fest, lands, sun, sky, SUN, U, AN, T, FEUER, NOISE, groesse, winkel, warnung: v => { U.warn.value = v; }, schatten: () => { R.shadowMap.needsUpdate = true; }, mulde, baue, neu: () => { dirty = netzNeu = true; }, schattenVon: f => { schattenKamera = f; dirty = true; }, schattenStand: () => schattenKamera?.stand, nebel: patch, bild, BILD };
 }

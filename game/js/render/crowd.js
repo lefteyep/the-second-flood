@@ -1,6 +1,6 @@
 // Menge: jede Einheitenart = eine Bewegungstextur + je ein Zeichenaufruf für LOD0, LOD1 und Schatten.
 // Pro Bild entsteht kein Speichermüll: alle Datensätze sind wiederverwendet.
-import { kompakt } from './kompakt.js';
+import { gepackt, kompakt } from './kompakt.js';
 import * as THREE from 'three';
 import { gltfLoader } from './gltf.js';
 import { createUnitMaterial, createUnitDepthMaterial, TEAM_CLOTH } from './materials.js';
@@ -205,7 +205,7 @@ export function createCrowd({ scene, heightAt, base = new URL('../../assets/unit
     },
     /** einzelne Figur für Porträt und Menü: { mesh, height, play(name), update(dt) } */
     async solo(name, team = 0) {
-      const t = await crowd.loadType(name); t.nutzer = (t.nutzer || 0) + 1; const l = new Layer(t.geo[0], t.material, 1), sh = new Layer(t.geo[0], shadowBase, 1, true, t.depth), d = l.data;
+      const t = await crowd.loadType(name); await gepackt(); t.nutzer = (t.nutzer || 0) + 1; const l = new Layer(t.geo[0], t.material, 1), sh = new Layer(t.geo[0], shadowBase, 1, true, t.depth), d = l.data;
       let clip = t.idle, tt = 0, b = null, tb = 0, blend = 0; const c = TEAM_CLOTH[team];
       const o = { type: t, group: new THREE.Group(), height: t.height, yaw: 0, x: 0, y: 0, z: 0, speed: 1, flash: 0,
         play(n) { b = clip; tb = tt; blend = 1; clip = t.clips[n] || t.idle; tt = 0; },

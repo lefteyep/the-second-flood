@@ -1,4 +1,5 @@
 // Gemalte Teilchen für Treffer: ein Bilderbogen (assets/fx/wucht.webp), zwei Zeichenaufrufe (Boden, Luft). Die Bahn rechnet der Shader.
+import { bildIn } from '../bilder.js';
 import * as THREE from 'three';
 import { Pool, Konto, clock, quad, rnd, heightAt } from '../vfx/core.js';
 
@@ -59,7 +60,7 @@ export class Teilchen {
     this.boden = new Pool(root, { name: 'wucht-boden', geometry: quad(), layout: LAYOUT, capacity: 90, vert: VERT, frag: FRAG, uniforms: u, order: 11 });
     this.luft = new Pool(root, { name: 'wucht', geometry: quad(), layout: LAYOUT, capacity: 1600, vert: VERT, frag: FRAG, uniforms: u, order: 30 }); this.density = 1; this.staub = new Konto(110);
   }
-  async load(url) { const im = new Image(); im.src = url; await im.decode(); this.tex.image = im; this.tex.needsUpdate = true; }
+  async load(url) { await bildIn(this.tex, url); }
   put(pool, t, x, y, z, vx, vy, vz, life, s0, s1, rot, spin, feld, art, g, alpha) { const d = pool.d, o = pool.alloc(t + life); d[o] = x; d[o + 1] = y; d[o + 2] = z; d[o + 3] = t; d[o + 4] = vx; d[o + 5] = vy; d[o + 6] = vz; d[o + 7] = life; d[o + 8] = s0; d[o + 9] = s1; d[o + 10] = rot; d[o + 11] = spin; d[o + 12] = feld; d[o + 13] = art; d[o + 14] = g; d[o + 15] = alpha; }
   many(n) { n *= this.density; const k = Math.floor(n); return k + (Math.random() < n - k ? 1 : 0); }
   /** Funkenstoß; ang = Bildrichtung für einseitige Stöße, sonst rundum */

@@ -10,7 +10,7 @@ import { filmAt, introPath, endPath } from './film.js';
 import { MAP, heightAt, barracksPos, OBSTACLES, onArm, TEAM_COLORS } from '../shared/map.js';
 import { createLighting, createEnvironment } from './lighting.js';
 import { createPost, QUALITY } from './post.js';
-import { kompaktMit, speicher } from './kompakt.js';
+import { gepackt, kompaktMit, speicher } from './kompakt.js';
 import { createCrowd } from './crowd.js';
 import { createGround, createHud, SHAPE, barColor } from './overlay.js';
 import { TEAM_GLOW, applyLight } from './materials.js';
@@ -100,7 +100,7 @@ export async function createView(canvas, { quality = 'high', standins = false } 
       jobs.push(crowd.load(names, (f, n) => { part[2] = f; tell(T('Truppen')); }));
       await Promise.all(jobs); if (!wucht && !standins) { const m = await optional('./wucht/wucht.js', () => import('./wucht/wucht.js')); try { if (m) { const w = m.createWucht({ scene, camera, crowd, cam, vfx, quality: q }); await w.load(); wucht = w; vfx?.setWucht?.(true, w.teilchen); } } catch (e) { console.error('Wucht: ', e); } }
       if (arena) { if (buildings?.group) arena.light(buildings.group, 1); vfx?.setGain?.(.45); await umgebung(want); }
-      if (wucht && umwelt && !umwelt.extern) { umwelt.extern = true; wucht.on(s => umwelt.stoss(s)); } if (warmlauf) warm(); onProgress(1, T('Bereit'));
+      if (wucht && umwelt && !umwelt.extern) { umwelt.extern = true; wucht.on(s => umwelt.stoss(s)); } await gepackt(); if (warmlauf) warm(); onProgress(1, T('Bereit'));
     },
     /** nach load, noch hinter dem Ladebildschirm: baut die Partie auf und zeichnet jedes Netz einmal, damit im Spiel nichts zum ersten Mal übersetzt oder hochgeladen wird. false = abgebrochen */
     async vorwaermen(s, slot, { onProgress = () => {}, weiter = () => true } = {}) {
