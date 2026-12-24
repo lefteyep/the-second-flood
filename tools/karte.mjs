@@ -1,9 +1,10 @@
 import fs from 'node:fs'; import path from 'node:path'; process.chdir(path.join(import.meta.dirname, '..')); const { open } = await import('./browser.mjs');
 // node tools/karte.mjs [Höhe] [Volk ...]   danach python3 tools/karte.py [Volk ...]
 const HOCH = +(process.argv[2] || 45);   // unter Wolken und Dunst der Arena, über den Dächern
+const KARTE = process.env.KARTE || '';   // KARTE=hafen: die Heimatkarte statt der Sonnenuhr, Bild /tmp/karte-hafen.png
 const HELD = { Human: 'HE_Captain', Orc: 'HE_Warlord', Elf: 'HE_Huntress', Undead: 'HE_Mourner', Tideshell: 'HE_Iva', Bronzehorn: 'HE_Tarek', Dunefang: 'HE_Rauk' }, WER = process.argv.slice(3);
 for (const race of WER.length ? WER : Object.keys(HELD)) {
-  const { page, close } = await open('index.html?voelker=neu&roh&ohnevorladen', { w: 640, h: 360 });
+  const { page, close } = await open('index.html?voelker=neu&roh&ohnevorladen' + (KARTE ? '&karte=' + KARTE : ''), { w: 640, h: 360 });
   try {
     await page.evaluate(([r, hero]) => window.__fwStart({ manual: true, seed: 7, race: r, hero, teamSize: 1, auto: true, races: Array(12).fill(r) }), [race, HELD[race]]);
     const url = await page.evaluate(async hoch => {
@@ -19,6 +20,6 @@ for (const race of WER.length ? WER : Object.keys(HELD)) {
       const netze = [], B = new T.Box3(); sc.traverseVisible(o => { if (o.isMesh) { B.setFromObject(o); netze.push([o.name || o.material?.name || o.material?.type, +(B.max.x - B.min.x).toFixed(0), +B.min.y.toFixed(0), +B.max.y.toFixed(0)]); } });
       R.render(sc, cam); R.render(sc, cam); return { u: R.domElement.toDataURL('image/png'), H, names, netze };
     }, HOCH);
-    console.log(race, url.H, JSON.stringify(url.netze.filter(n => n[1] > 60)).slice(0, 2500)); fs.writeFileSync(`/tmp/karte-${race}.png`, Buffer.from(url.u.split(',')[1], 'base64'));
+    console.log(race, url.H, JSON.stringify(url.netze.filter(n => n[1] > 60)).slice(0, 2500)); fs.writeFileSync(`/tmp/karte-${KARTE || race}.png`, Buffer.from(url.u.split(',')[1], 'base64'));
   } finally { await close(); }
 }

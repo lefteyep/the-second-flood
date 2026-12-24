@@ -53,6 +53,8 @@ vec3 R(vec4 a,vec4 b,vec4 c,vec4 d,vec4 e){
   vec3 F1=HLL(h1,bo.yz,h2,cw.yz),F2=HLL(h3,co.yz,h4,dw.yz);
   F1.y+=.5*g*(cw.x*cw.x-h2*h2);F2.y+=.5*g*(co.x*co.x-h3*h3);
   vec3 r=F1-F2;r.y-=.5*g*(co.x+cw.x)*(co.w-cw.w);return r;}
+// Boden ohne Schlucht versickert fleckig: der letzte Rest zerfällt in Lachen statt in glatte Bögen
+float sicker(vec2 p){p+=5.*vec2(wn(p.y*.06),wn(p.x*.07+3.));return .5+.28*wn(p.x*.075+1.8*wn(p.y*.05))+.22*wn(p.y*.09+1.6*wn(p.x*.06+5.))+.16*wn(p.x*.23+p.y*.17+1.5*wn(p.y*.2))+.12*wn(p.y*.33-p.x*.21);}
 void main(){
   ivec2 i=ivec2(gl_FragCoord.xy);vec2 p=(gl_FragCoord.xy/float(N)-.5)*L;
   vec4 c=T(i);float B=c.w;
@@ -67,6 +69,7 @@ void main(){
   if(halb>.5)U=.5*(U+texelFetch(vor,i,0).xyz);
   float h=max(U.x,0.);vec2 v=h>.004?U.yz/h:vec2(0.);
   float r=length(v);v/=1.+dt*g*.0009*r/pow(max(h,.05),1.3333);r=length(v);if(r>26.)v*=26./r;
+  v/=1.+dt*3.*offen*smoothstep(71.,74.,s);   // auf offenem Boden bleibt das Wasser beim Sinken stehen, statt von den Rändern her keilförmig abzulaufen
   // die Front hält die Linie, an der die Regeln die Einheiten sterben lassen
   float f=front(p.x);
   if(s<67.5){ h*=clamp((f-p.y)/DX+.5,0.,1.); if(p.y<f){ float n=f-p.y; if(n<14.&&h>.05) v.y+=max(0.,19.-v.y)*(1.-n/14.)*dt*3.;
@@ -76,7 +79,7 @@ void main(){
   if(B>WAND)h=0.;   // Kasernen ragen heraus
   // Abfluss in der Schlucht und an den Rändern
   float ab=smoothstep(71.5,74.,s);
-  if(ab>0.){ float loch=smoothstep(-1.5,-2.2,B),rand=smoothstep(L*.5-7.,L*.5-1.,max(abs(p.x),abs(p.y))); h=max(0.,h-dt*ab*(loch*9.*step(s<82.5?.7:0.,h)+rand*4.+.10+.13*offen+.35*smoothstep(80.,85.,s))); }
+  if(ab>0.){ float loch=smoothstep(-1.5,-2.2,B),rand=smoothstep(L*.5-7.,L*.5-1.,max(abs(p.x),abs(p.y))); h=max(0.,h-dt*ab*(loch*9.*step(s<82.5?.7:0.,h)+rand*4.*(1.-.93*offen)+.10+offen*(.05+.20*sicker(p))+.35*smoothstep(80.,85.,s))); }
   aus=vec4(h,h*v,0.);
 }`;
 
@@ -184,17 +187,17 @@ export function createFluss(renderer, roh, { teilchen = 160 } = {}) {
   const ziel = (n, type, filter, count = 1) => new THREE.WebGLRenderTarget(n, n, { type, format: THREE.RGBAFormat, minFilter: filter, magFilter: filter, depthBuffer: false, count, generateMipmaps: false });
   const zB = ziel(N, F, nah), tB = zB.texture, zN = ziel(N, H, lin), tN = zN.texture;
   let A = ziel(N, F, nah), B = ziel(N, F, nah), C = ziel(N, F, nah), S0 = ziel(N * 2, H, lin), S1 = ziel(N * 2, H, lin), D0 = ziel(N, H, lin), D1 = ziel(N, H, lin), P0 = ziel(teilchen, F, nah, 2), P1 = ziel(teilchen, F, nah, 2);
-  const zeig = ziel(N, H, lin), breit = ziel(24, H, lin), neige = ziel(N, H, lin), u = v => ({ value: v }), us = u(FELD.START);
-  const m1 = pass(RECHNEN, { zu: u(), vor: u(), halb: u(0), offen: u(0), boden: u(tB), dt: u(TAKT / 2), s: us }), m2 = pass(ZEIGEN, { s: us, zu: u(), boden: u(tB), nahe: u(tN) }),
+  const zeig = ziel(N, H, lin), breit = ziel(24, H, lin), neige = ziel(N, H, lin), u = v => ({ value: v }), us = u(FELD.START), offen = u(0);
+  const m1 = pass(RECHNEN, { zu: u(), vor: u(), halb: u(0), offen, boden: u(tB), dt: u(TAKT / 2), s: us }), m2 = pass(ZEIGEN, { s: us, zu: u(), boden: u(tB), nahe: u(tN) }),
     mW = pass(BREIT, { zu: u(zeig.texture) }), mN = pass(NEIGE, { s: us, breit: u(breit.texture), zeig: u(zeig.texture) }), m3 = pass(SCHAUM, { nahe: u(tN), boden: u(tB), zu: u(), zeig: u(zeig.texture), dt: u(TAKT), s: us }), m4 = pass(ZUG, { zu: u(), zeig: u(zeig.texture), dt: u(TAKT), na: u(0), nb: u(0) }),
     m5 = pass(TROPFEN, { s: us, zeig: u(zeig.texture), schaum: u(), ort: u(), tempo: u(), dt: u(TAKT), zeit: u(0), blick: u(new THREE.Vector4(0, 0, 60, 60)) });
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3)); geo.setDrawRange(0, 3);
   const dreieck = new THREE.Mesh(geo, m1), sz = new THREE.Scene(), ka = new THREE.Camera(); dreieck.frustumCulled = false; sz.add(dreieck); sz.matrixWorldAutoUpdate = false;
   const mal = (m, t) => { dreieck.material = m; renderer.setRenderTarget(t); renderer.render(sz, ka); };
   const T = 1.2; let takt = -1;
-  const uni = { zeig: u(zeig.texture), neige: u(neige.texture), breit: u(breit.texture), schaum: u(), zug: u(), ort: u(), tempo: u(), gewicht: u(0), s: us, boden: u(tB), nahe: u(tN) };
+  const uni = { zeig: u(zeig.texture), neige: u(neige.texture), breit: u(breit.texture), schaum: u(), zug: u(), ort: u(), tempo: u(), gewicht: u(0), offen, s: us, boden: u(tB), nahe: u(tN) };
   const mG = pass(GRUND, { roh: u() }), mH = pass(NAHE, { boden: u(tB) });   // bleibt am Leben, sonst wird der Shader mitten im Spiel neu gebaut
-  const neuerGrund = r => { m1.uniforms.offen.value = BODEN.offen ? 1 : 0;   // Karten ohne Schlucht: das Wasser versickert überall
+  const neuerGrund = r => { offen.value = BODEN.offen ? 1 : 0;   // Karten ohne Schlucht: das Wasser versickert überall
     const rt = renderer.getRenderTarget(), ac = renderer.autoClear; renderer.autoClear = false; mG.uniforms.roh.value = r; mal(mG, zB); mal(mH, zN); renderer.autoClear = ac; renderer.setRenderTarget(rt); }; neuerGrund(roh);
   const zuruecksetzen = () => { const c = new THREE.Color(), a = renderer.getClearAlpha(); renderer.getClearColor(c); renderer.setClearColor(0, 0); for (const t of [A, B, C, S0, S1, D0, D1, P0, P1, zeig, neige, breit]) { renderer.setRenderTarget(t); renderer.clear(true, false, false); } renderer.setClearColor(c, a); takt = 0; };
   function schritt() {

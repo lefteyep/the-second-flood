@@ -39,7 +39,7 @@ const LICHT = FARBE + /* glsl */`
 uniform vec3 sonne,sonnenfarbe,oben,horizont;
 vec3 himmel(vec3 r){float h=clamp(r.y,0.,1.);vec3 c=mix(horizont,oben,pow(h,.55));float d=max(dot(r,sonne),0.);return c+sonnenfarbe*(.10*pow(d,6.)+.35*pow(d,60.));}`;
 const LESEN = /* glsl */`
-uniform sampler2D zeig,neige,schaum,zug,kw,kl;uniform sampler2D boden,nahe;uniform float gewicht;const float L=${FELD.L.toFixed(1)};
+uniform sampler2D zeig,neige,schaum,zug,kw,kl;uniform sampler2D boden,nahe;uniform float gewicht,offen;const float L=${FELD.L.toFixed(1)};
 // zwei wandernde Bilder überblendet: Ort p in Metern, Kachelgröße k in Metern
 const mat2 DA=mat2(.83,-.56,.56,.83),DB=mat2(.62,.78,-.78,.62);   // Wellenbilder gegeneinander verdreht, sonst liegt ein Gitter im Wasser
 vec4 zieh(sampler2D t,vec2 p,vec4 z,float k){vec2 m=k*vec2(1.,1.35);return mix(texture(t,(p-z.xy)/m),texture(t,(p-z.zw)/m+.37),gewicht);}
@@ -94,7 +94,7 @@ void main(){vec2 p=pp,q=p/L+.5;vec4 c,n,f;bool aussen=p.y<-L*.5;
   // Schaum: in der Strömung zu Streifen gezogen, an der Front und unter dem Sturz geschlossen, sonst nur Fäden
   float zug2=smoothstep(5.,13.,tempo);vec2 lang=mix(vec2(1.),vec2(.92,1.5),zug2*(1.-bruch));
   float st1=mix(texture(kl,(pz-zz.xy)/(9.*lang)).r,texture(kl,(pz-zz.zw)/(9.*lang)+.37).r,gewicht),st2=mix(texture(kl,(pz-zz.xy)/(31.*lang)).b,texture(kl,(pz-zz.zw)/(31.*lang)+.37).b,gewicht);
-  float dichte=clamp(f.r,0.,1.);dichte=smoothstep(.12,1.,dichte*mix(.18,1.2,smoothstep(.34,.68,st2)));dichte=max(dichte,.85*smoothstep(.15,.8,bruch));dichte*=mix(1.,.42,smoothstep(63.,67.5,s)*step(s,72.));dichte=max(dichte,.12*smoothstep(6.,14.,tempo)*smoothstep(.40,.75,st2)*smoothstep(.4,1.5,h));dichte=max(dichte,.5*smoothstep(.45,.06,h)*smoothstep(1.2,4.,tempo)*step(p.y,110.)*(aussen?1.:1.-texture(nahe,q).g));
+  float dichte=clamp(f.r,0.,1.);dichte=smoothstep(.12,1.,dichte*mix(.18,1.2,smoothstep(.34,.68,st2)));dichte=max(dichte,.85*smoothstep(.15,.8,bruch));dichte*=mix(1.,.42,smoothstep(63.,67.5,s)*step(s,72.));dichte=max(dichte,.12*smoothstep(6.,14.,tempo)*smoothstep(.40,.75,st2)*smoothstep(.4,1.5,h));dichte=max(dichte,.5*smoothstep(.45,.06,h)*smoothstep(1.2,4.,tempo)*(1.-offen*smoothstep(71.,73.,s))*step(p.y,110.)*(aussen?1.:1.-texture(nahe,q).g));
   // Kasernen: abgerissener Schaumsaum an der Mauer, treibende Schauminseln im Stillwasser dahinter
   vec2 nw=aussen?vec2(0.):texture(nahe,q).gb*(1.-smoothstep(73.,76.,s));
   dichte=max(dichte,.62*smoothstep(.50+.45*l1.b,1.15,nw.x+.35*(l2.b-.5))*smoothstep(.38,.66,.6*l3.b+.4*l1.b));

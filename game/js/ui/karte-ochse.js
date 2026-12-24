@@ -1,8 +1,10 @@
 // Kleine Karte für „The Walking Mountain“: Bohlendeck im Balkenrahmen, Seilring um die Mitte, beim Straucheln Pfeile bergab. Für beide Oberflächen.
 import { TEAM_COLORS } from '../shared/map.js';
+import { kartenbild } from './karte-bild.js';
 export const istOchse = sim => !!sim?.ochse?.R.an;
 /** Deckt Schlucht und Brücke zu; C = Bildmitte, K = Bildpunkte je Meter */
 function deck(g, C, K) {
+  g.save(); g.translate(C, C); const da = kartenbild(g, 'ochse', 80 * K); g.restore(); if (da) return;
   const R = 88 * K; g.fillStyle = '#4f3f2f'; g.fillRect(C - R, C - R, 2 * R, 2 * R); g.strokeStyle = 'rgba(24,17,11,.55)'; g.lineWidth = 1;
   g.beginPath(); for (let i = -4; i < 5; i++) { const q = C + (i * 18 + 9) * K; g.moveTo(q, C - R); g.lineTo(q, C + R); g.moveTo(C - R, q); g.lineTo(C + R, q); } g.stroke();
 }
