@@ -1,6 +1,7 @@
 // Fließendes Wasser: Flachwassergleichungen auf der Grafikkarte (WebGL 2, three.js r188), dazu Schaum, Nässe und Gischt, die mit der gerechneten Strömung ziehen.
 // Einheiten: Meter, Sekunden. x nach Osten, z nach Süden, y nach oben. s = Sekunden seit dem ersten Zeichen der Flut.
 import * as THREE from 'three';
+import { BODEN } from '../../shared/map.js';
 
 export const FELD = { L: 220, N: 384, TAKT: 1 / 60, START: 54.6 };
 const V = 'precision highp float;out vec2 q;void main(){vec2 p=vec2(gl_VertexID&1,gl_VertexID>>1)*2.;q=p;gl_Position=vec4(p*2.-1.,0.,1.);}';
@@ -29,7 +30,7 @@ const G = /* glsl */`precision highp float;precision highp sampler2D;in vec2 q;
 const float L=${FELD.L.toFixed(1)};const int N=${FELD.N};const float DX=${(FELD.L / FELD.N).toFixed(6)};const float g=9.81;const float WAND=8.;`;
 
 const RECHNEN = G + LAUF + /* glsl */`
-uniform sampler2D zu,boden,vor;uniform float dt,halb;out vec4 aus;
+uniform sampler2D zu,boden,vor;uniform float dt,halb,offen;out vec4 aus;
 vec4 T(ivec2 i){i=clamp(i,ivec2(0),ivec2(N-1));vec4 a=texelFetch(zu,i,0);float h=max(a.x,0.);float k=h>.004?1./h:0.;vec2 v=a.yz*k;return vec4(h,v,grund(texelFetch(boden,i,0).x));}
 float mm(float a,float b){return a*b<=0.?0.:abs(a)<abs(b)?a:b;}
 float gr(float a,float b){return mm(.5*(a+b),1.3*mm(a,b));}
@@ -75,7 +76,7 @@ void main(){
   if(B>WAND)h=0.;   // Kasernen ragen heraus
   // Abfluss in der Schlucht und an den Rändern
   float ab=smoothstep(71.5,74.,s);
-  if(ab>0.){ float loch=smoothstep(-1.5,-2.2,B),rand=smoothstep(L*.5-7.,L*.5-1.,max(abs(p.x),abs(p.y))); h=max(0.,h-dt*ab*(loch*9.*step(s<82.5?.7:0.,h)+rand*4.+.10+.35*smoothstep(80.,85.,s))); }
+  if(ab>0.){ float loch=smoothstep(-1.5,-2.2,B),rand=smoothstep(L*.5-7.,L*.5-1.,max(abs(p.x),abs(p.y))); h=max(0.,h-dt*ab*(loch*9.*step(s<82.5?.7:0.,h)+rand*4.+.10+.13*offen+.35*smoothstep(80.,85.,s))); }
   aus=vec4(h,h*v,0.);
 }`;
 
@@ -184,7 +185,7 @@ export function createFluss(renderer, roh, { teilchen = 160 } = {}) {
   const zB = ziel(N, F, nah), tB = zB.texture, zN = ziel(N, H, lin), tN = zN.texture;
   let A = ziel(N, F, nah), B = ziel(N, F, nah), C = ziel(N, F, nah), S0 = ziel(N * 2, H, lin), S1 = ziel(N * 2, H, lin), D0 = ziel(N, H, lin), D1 = ziel(N, H, lin), P0 = ziel(teilchen, F, nah, 2), P1 = ziel(teilchen, F, nah, 2);
   const zeig = ziel(N, H, lin), breit = ziel(24, H, lin), neige = ziel(N, H, lin), u = v => ({ value: v }), us = u(FELD.START);
-  const m1 = pass(RECHNEN, { zu: u(), vor: u(), halb: u(0), boden: u(tB), dt: u(TAKT / 2), s: us }), m2 = pass(ZEIGEN, { s: us, zu: u(), boden: u(tB), nahe: u(tN) }),
+  const m1 = pass(RECHNEN, { zu: u(), vor: u(), halb: u(0), offen: u(0), boden: u(tB), dt: u(TAKT / 2), s: us }), m2 = pass(ZEIGEN, { s: us, zu: u(), boden: u(tB), nahe: u(tN) }),
     mW = pass(BREIT, { zu: u(zeig.texture) }), mN = pass(NEIGE, { s: us, breit: u(breit.texture), zeig: u(zeig.texture) }), m3 = pass(SCHAUM, { nahe: u(tN), boden: u(tB), zu: u(), zeig: u(zeig.texture), dt: u(TAKT), s: us }), m4 = pass(ZUG, { zu: u(), zeig: u(zeig.texture), dt: u(TAKT), na: u(0), nb: u(0) }),
     m5 = pass(TROPFEN, { s: us, zeig: u(zeig.texture), schaum: u(), ort: u(), tempo: u(), dt: u(TAKT), zeit: u(0), blick: u(new THREE.Vector4(0, 0, 60, 60)) });
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3)); geo.setDrawRange(0, 3);
@@ -193,7 +194,8 @@ export function createFluss(renderer, roh, { teilchen = 160 } = {}) {
   const T = 1.2; let takt = -1;
   const uni = { zeig: u(zeig.texture), neige: u(neige.texture), breit: u(breit.texture), schaum: u(), zug: u(), ort: u(), tempo: u(), gewicht: u(0), s: us, boden: u(tB), nahe: u(tN) };
   const mG = pass(GRUND, { roh: u() }), mH = pass(NAHE, { boden: u(tB) });   // bleibt am Leben, sonst wird der Shader mitten im Spiel neu gebaut
-  const neuerGrund = r => { const rt = renderer.getRenderTarget(), ac = renderer.autoClear; renderer.autoClear = false; mG.uniforms.roh.value = r; mal(mG, zB); mal(mH, zN); renderer.autoClear = ac; renderer.setRenderTarget(rt); }; neuerGrund(roh);
+  const neuerGrund = r => { m1.uniforms.offen.value = BODEN.offen ? 1 : 0;   // Karten ohne Schlucht: das Wasser versickert überall
+    const rt = renderer.getRenderTarget(), ac = renderer.autoClear; renderer.autoClear = false; mG.uniforms.roh.value = r; mal(mG, zB); mal(mH, zN); renderer.autoClear = ac; renderer.setRenderTarget(rt); }; neuerGrund(roh);
   const zuruecksetzen = () => { const c = new THREE.Color(), a = renderer.getClearAlpha(); renderer.getClearColor(c); renderer.setClearColor(0, 0); for (const t of [A, B, C, S0, S1, D0, D1, P0, P1, zeig, neige, breit]) { renderer.setRenderTarget(t); renderer.clear(true, false, false); } renderer.setClearColor(c, a); takt = 0; };
   function schritt() {
     const alt = us.value; us.value = FELD.START + takt * TAKT;
