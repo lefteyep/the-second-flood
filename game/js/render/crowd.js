@@ -303,7 +303,7 @@ export function createCrowd({ scene, heightAt, base = new URL('../../assets/unit
     let ziel = r.act === 1 || r.act === 2 ? r.lean * .4 : r.lean; if (!r.act && r.nahe < 8 && r.speed < .25 && r.kind !== 'hero') { let w = r.gegner - r.yaw; w -= Math.round(w / 6.283185307) * 6.283185307; if (w > -1.6 && w < 1.6) ziel = r.lean * .6 + Math.max(-.87, Math.min(.87, w)); }
     r.look += (ziel - r.look) * Math.min(1, dt * (r.act ? 9 : 4));
     spring(r, dt); advance(r, clipTime(r, dt));
-    const fort = crowd.verborgen?.(u) ? 1 : 0; r.weg = r.age <= dt ? fort : fort > r.weg ? Math.min(1, r.weg + dt * 5) : Math.max(0, r.weg - dt * 7); if (r.weg >= 1) { r.vis = false; return; }
+    const fort = crowd.verborgen?.(u) ? 1 : 0; r.weg = r.age <= dt ? fort : fort ? Math.min(1, r.weg + dt * 5) : Math.max(0, r.weg - dt * 7); if (r.weg >= 1) { r.vis = false; return; }
     write(r, r.y, 1 - r.weg * .9);
   }
   function stufe(t, ppm) { const F = crowd.fein, l = t.lod; if (F.fest >= 0) return l[Math.min(F.fest, l.length - 1)].bild; const zul = (t.hero ? Math.min(F.tol, F.fehlerPx * 2) * .5 : F.tol) / ppm; let k = 0; while (k + 1 < l.length && l[k + 1].err <= zul) k++; return l[k].bild; }
