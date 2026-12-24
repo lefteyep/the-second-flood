@@ -38,7 +38,8 @@ export function createRegie({ view, ton = () => null, an = () => 'an' }) {
   const roh = { blick: [0, 0, 0] }, einstellung = (sz, t) => sz.buch.kamera.findLast(e => t >= e.von) || sz.buch.kamera[0];
   function stelle(sz, t) {
     const k = einstellung(sz, t); let u = clamp((t - k.von) / (k.bis - k.von), 0, 1); if (ruhig()) u = 1; u = KURVE[k.kurve || 'weich'](u);
-    for (let i = 0; i < 3; i++) roh.blick[i] = misch(k.a.blick[i], k.b.blick[i], u); for (const q of ['d', 'p', 'w', 'f']) roh[q] = misch(k.a[q], k.b[q], u); return roh;
+    for (let i = 0; i < 3; i++) roh.blick[i] = misch(k.a.blick[i], k.b.blick[i], u); for (const q of ['d', 'p', 'w', 'f']) roh[q] = misch(k.a[q], k.b[q], u);
+    if (k.spur) { const q = clamp((t - k.von) * SPUR, 0, k.spur.length - 1.001), i = q | 0; roh.blick[1] = misch(k.spur[i], k.spur[i + 1], q - i); } return roh;
   }
   /** wird von view.js je Bild gerufen und schreibt Blickpunkt, Abstand und Winkel */
   function bild(shot) {
@@ -106,10 +107,19 @@ export function createRegie({ view, ton = () => null, an = () => 'an' }) {
 
   /** Einstellungen mit kopf: Blickpunkt und Winkel vom Gesicht der Figur aus. Einmal je Szene, damit die Fahrt ruhig bleibt */
   function ausrichten(sz) {
-    const m = sz.ort.mass || 1; for (const k of sz.buch.kamera) { const e = k.kopf; if (!e) continue; const f = e.wer === 'sieger' ? sz.sieger : sz.held; if (!f) { k.a.blick = [0, 1.3, -1.6]; k.b.blick = [0, 1.35, -1.6]; continue; } let v = e.von || 0, b = e.bis; if (e.treffer !== undefined) { const c = f.typ.clips[e.was.find(q => f.hat(q))] || f.typ.idle, h = c.dur * c.hit; v = Math.max(0, h + e.treffer); b = h + e.bis; }
+    const m = sz.ort.mass || 1; for (const k of sz.buch.kamera) { if (k.folgt && sz.held) k.spur = spur(sz, k, m); const e = k.kopf; if (!e) continue; const f = e.wer === 'sieger' ? sz.sieger : sz.held; if (!f) { k.a.blick = [0, 1.3, -1.6]; k.b.blick = [0, 1.35, -1.6]; continue; } let v = e.von || 0, b = e.bis; if (e.treffer !== undefined) { const c = f.typ.clips[e.was.find(q => f.hat(q))] || f.typ.idle, h = c.dur * c.hit; v = Math.max(0, h + e.treffer); b = h + e.bis; }
       const q = f.kopf(e.was, v, b), pl = e.wer === 'sieger' ? sz.buch.sieger.platz : [0, 0]; for (const n of ['a', 'b']) { const r = k[n]; r.blick = [q.ort[0] / m + r.blick[0] + pl[0] / m, q.ort[1] / m + r.blick[1], q.ort[2] / m + r.blick[2] + pl[1] / m]; r.w += q.w; const y = r.blick[1] * m, d = r.d * m; r.p = Math.max(r.p - clamp(q.p, -14, 34) * .62, -Math.asin(clamp((y - .3) / d, 0, 1)) / D2R); } }   // gesenkter Kopf: Kamera tiefer, aber nie im Boden
   }
 
+  /** Wie hoch muss der Blickpunkt im Sprung mindestens liegen, damit Kopf, Mähne und Hörner im Bild sind? Vorab für die ganze Einstellung, weit geglättet: die Kamera hebt sich vor dem Sprung und ruckt nicht */
+  const SPUR = 30, FREI = .82;   // Werte je Sekunde; Anteil der Bildhöhe zwischen den beiden Filmbalken (.film in ui.css, je 9vh)
+  function spur(sz, k, m) {
+    const f = sz.held, e = sz.buch.spiel.find(q => q.tut === 'spiele' && String(q.was) === String(k.folgt)), g = sz.buch.gang; if (!e) return null;
+    const c = f.typ.clips[e.was.find(q => f.hat(q))] || f.typ.idle, ab = e.treffer === undefined ? 0 : Math.max(0, c.dur * c.hit - (e.treffer - e.t)), n = Math.ceil((k.bis - k.von) * SPUR) + 1, roh = [];
+    for (let i = 0; i < n; i++) { const t = k.von + i / SPUR, u = clamp((t - g.von) / (g.bis - g.von), 0, 1), v = KURVE[k.kurve || 'weich'](clamp((t - k.von) / (k.bis - k.von), 0, 1)), halb = Math.tan(misch(k.a.f, k.b.f, v) / 2 * D2R) * misch(k.a.d, k.b.d, v) * m;
+      const y = f.kopf(e.was, clamp(ab + t - e.t, 0, c.dur - .01)).ort[1] + (g.hoch || 0) * Math.sin(u * Math.PI) + .72 * m; roh.push(Math.max(misch(k.a.blick[1], k.b.blick[1], v), (y - halb * FREI) / m)); }
+    const R = 4, hoch = roh.map((_, i) => Math.max(...roh.slice(Math.max(0, i - R), i + R + 1))); return hoch.map((_, i) => { let s = 0; for (let j = -R; j <= R; j++) s += hoch[clamp(i + j, 0, n - 1)]; return s / (2 * R + 1); });
+  }
   const TUT = {
     spiele(sz, e) { const f = sz.held, c = e.treffer !== undefined; let ab = e.ab || 0; if (c) { const n = e.was.find(q => f.hat(q)), cl = f.typ.clips[n] || f.typ.idle, vor = e.treffer - e.t; ab = Math.max(0, cl.dur * cl.hit - vor); } let tempo = 1; if (!c && f.bewegung === e.was.find(q => f.hat(q))) return; if (e.gehen) { const g = sz.buch.gang, cl = f.typ.clips.walk; tempo = cl ? clamp(g.weit / (g.bis - g.von) / (cl.speed * f.groesse), .6, 1.7) : 1; } f.spiele(e.was, { ab, blende: e.blende, dann: e.dann, tempo }); },
     ton(sz, e) { if (sz.stumm) return; klang(e.was, e.o); },

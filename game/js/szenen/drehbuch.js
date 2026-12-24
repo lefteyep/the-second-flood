@@ -1,6 +1,7 @@
 // Drehbücher der Szenen: reine Angaben, kein Zeichnen. Ort und Richtung gelten vor der Figur: seit = rechts von ihr, hoch, vor = Blickrichtung.
 // Kamera: blick [seit, hoch, vor], d = Abstand, p = Neigung nach unten in Grad, w = Winkel um die Figur (0 = genau vor ihrem Gesicht), f = Brennweite als Bildwinkel (klein = Tele)
 // Einstellung: { von, bis, a, b, kurve }, a und b sind Anfang und Ende. Zwischen zwei Einstellungen ist ein Schnitt, außer b und a sind gleich.
+// folgt: Bewegung an einer Einstellung, der die Kamera in der Höhe folgt. Sie steigt nur so weit, dass der Kopf auch im Sprung im Bild bleibt.
 // tempo: [von, bis, Faktor] verlangsamt Figuren, Staub und Einsturz, nicht die Kamera.
 const K = (blick, d, p, w, f = 38) => ({ blick, d, p, w, f });
 
@@ -53,7 +54,7 @@ export function sprung(seite = 1, h = {}) {
     mal: 1.75, dauer: 5.4, titel: 2.9,
     kamera: [
       { von: 0, bis: 1.0, kopf: { was: ['ready', 'idle'], von: 0, bis: .9 }, a: K([0, -.1, 0], 2.5, 4, g * 32, 30), b: K([0, -.04, 0], 2.2, 2, g * 22, 30) },
-      { von: 1.0, bis: 2.45, a: K([0, .95, .3], 5.6, 4, s * -26, 38), b: K([0, .8, .3], 5.0, 3, s * -20, 38), kurve: 'aus' },
+      { von: 1.0, bis: 2.45, folgt: ['attack6', 'ult', 'attack'], a: K([0, .95, .3], 7.0, 4, s * -26, 38), b: K([0, .8, .3], 5.2, 3, s * -20, 38), kurve: 'aus' },
       { von: 2.45, bis: 4.5, kopf: { was: h.bruell || BRUELL, von: .2 + (h.ab || 0), bis: 1.8 + (h.ab || 0) }, a: K([0, -.05, 0], 2.9, -3, g * 18, 32), b: K([0, -.25, 0], 4.3, 2, g * 10, 34) },
     ],
     heim: [4.5, 5.4],
