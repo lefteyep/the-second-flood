@@ -24,9 +24,10 @@ export function createGround({ scene }) {
       float band(float d, float w){ float a = fwidth(d)*1.1; return smoothstep(w + a, w - a*.3, abs(d)); }
       void main(){ int k = int(par.x + .5); float R = par.y, l = length(p), a = 0., glow = 0., dark = 0.; vec3 c = col.rgb; float I = 1.0;
         float ang = atan(p.x, p.y);
-        if (k == 0) { float d = l - R; a = band(d, .032); glow = exp(-abs(d)*9.)*.30 + (d < 0. ? .05*l/R : 0.); I = .9; }
-        else if (k == 1) { float d = l - R; float tick = smoothstep(.86,.92, cos(ang*3. + time*.7));
-          a = max(band(d, .034 + .026*tick), band(l - R*.87, .008)*.40); glow = exp(-abs(d)*5.5)*.42 + (d < 0. ? .16*pow(l/R,3.) : 0.); I = 1.05; }
+        // Ringe unter Figuren: weicher Strich statt harter Kante, und auf der abgewandten Seite blasser, dort liegen Säume und Mäntel davor
+        if (k == 0) { float d = l - R, h = mix(.35, 1., smoothstep(-.95, -.15, cos(ang))); a = exp(-d*d*1500.)*.85*h; glow = (exp(-abs(d)*8.)*.32 + (d < 0. ? .05*l/R : 0.))*h; I = .9; }
+        else if (k == 1) { float d = l - R, h = mix(.22, 1., smoothstep(-.95, -.05, cos(ang))), tick = smoothstep(.80, .97, cos(ang*3. + time*.7));
+          a = exp(-d*d*mix(1100., 420., tick))*mix(.72, .95, tick)*h; glow = (exp(-abs(d)*4.6)*.40 + (d < 0. ? .14*pow(l/R,3.) : 0.))*h; I = 1.; }
         else if (k == 2) { float q = length(p/ext); dark = pow(max(0., 1.-q), 1.4) * .66; glow = smoothstep(1., .72, q) * smoothstep(.25, .72, q) * .13 * max(0., gain * 2. - 1.); }
         else if (k == 3) { float d = l - R; float dash = smoothstep(.15,.3, abs(fract(ang*${fl(12 / Math.PI / 2)} + time*.10)-.5)*2.);
           a = max(band(d, .06), band(l - R*.93, .025)*dash*.7); glow = exp(-abs(d)*3.)*.35*step(-R, d) + (d < 0. ? .10 + .16*pow(l/R, 4.) : 0.);
