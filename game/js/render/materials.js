@@ -55,7 +55,7 @@ const lin = hex => new THREE.Color(hex);           // three wandelt sRGB -> line
 export const TEAM_LINEAR = TEAM_COLORS.map(lin);
 // Stofffarbe: etwas tiefer als die Anzeigefarbe, damit Falten und Licht sichtbar bleiben (nicht "Plastik")
 // Gelb wird zu Ocker verschoben: reines Gelb sieht mit dunkler Mähne nach Wespe aus, abgedunkeltes Gelb wird oliv und verschwindet neben grüner Orc-Haut
-const CLOTH_TONE = [[0.66, 0.62], [0.70, 0.56], [0.66, 0.62], [0.66, 0.60, -0.024]];
+const CLOTH_TONE = [[0.66, 0.62], [0.70, 0.56], [0.66, 0.62], [0.86, 0.69, -0.012]];
 export const TEAM_CLOTH = TEAM_COLORS.map((h, i) => { const c = lin(h), l = { h: 0, s: 0, l: 0 }; c.getHSL(l, THREE.SRGBColorSpace); const [ks, kl, dh = 0] = CLOTH_TONE[i] || CLOTH_TONE[0]; return c.setHSL(l.h + dh, l.s * ks, l.l * kl, THREE.SRGBColorSpace); });
 // Leuchtfarbe für Ringe und Balken
 export const TEAM_GLOW = TEAM_COLORS.map(h => { const c = lin(h), l = { h: 0, s: 0, l: 0 }; c.getHSL(l, THREE.SRGBColorSpace); return c.setHSL(l.h, Math.min(1, l.s * 1.15), Math.min(0.62, l.l * 1.05), THREE.SRGBColorSpace); });
