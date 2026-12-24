@@ -66,8 +66,17 @@
  },
  "units": {
   "OR_Warrior": {
+   "Radius": 0.7,
+   "Health": 470,
+   "Range": 1.9
+  },
+  "OR_AxeThrower": {
+   "Radius": 0.58
+  },
+  "OR_Berserker": {
    "Radius": 0.6,
-   "Health": 455
+   "Range": 2.1,
+   "Health": 560
   }
  },
  "abilities": {
@@ -88,61 +97,61 @@
  },
  "heroes": {
   "HE_BladeDancer": {
-   "Power": 1.664
+   "Power": 1.665
   },
   "HE_Captain": {
-   "Power": 1.052
+   "Power": 0.999
   },
   "HE_WarPriest": {
-   "Power": 1.357
+   "Power": 1.304
   },
   "HE_Warlord": {
-   "Power": 1.139
+   "Power": 1.019
   },
   "HE_StormMage": {
-   "Power": 0.828
+   "Power": 0.907
   },
   "HE_Huntress": {
-   "Power": 1.265
+   "Power": 1.302
   },
   "HE_Gaoler": {
-   "Power": 1.95,
+   "Power": 2,
    "Health": 1040,
    "Damage": 72
   },
   "HE_MothSeer": {
-   "Power": 1.037
+   "Power": 0.922
   },
   "HE_Warden": {
-   "Power": 0.804
+   "Power": 0.878
   },
   "HE_GraveKing": {
-   "Power": 0.695
+   "Power": 0.645
   },
   "HE_Mourner": {
-   "Power": 0.632
+   "Power": 0.594
   },
   "HE_Shaman": {
-   "Power": 1.059
+   "Power": 1.182
   },
   "HE_Nara": {
    "Radius": 1.15,
-   "Power": 1.067
+   "Power": 1.099
   },
   "HE_Tarek": {
-   "Power": 0.937
+   "Power": 0.91
   },
   "HE_Iva": {
-   "Power": 1.092
+   "Power": 1.094
   },
   "HE_Anchor": {
-   "Power": 0.915
+   "Power": 0.914
   },
   "HE_Rauk": {
-   "Power": 1.254
+   "Power": 1.234
   },
   "HE_Hekka": {
-   "Power": 0.797
+   "Power": 0.81
   }
  },
  "upgrades": {
@@ -155,31 +164,51 @@
  },
  "raceBySize": {
   "1": {
-   "Human": 0.91,
-   "Orc": 0.988,
-   "Elf": 1.009,
-   "Undead": 1.097,
-   "Bronzehorn": 1.117,
-   "Tideshell": 1.054,
-   "Dunefang": 0.895
+   "Human": 0.921,
+   "Orc": 1.017,
+   "Elf": 0.98,
+   "Undead": 1.085,
+   "Bronzehorn": 1.113,
+   "Tideshell": 1.035,
+   "Dunefang": 0.917
   },
   "2": {
    "Human": 0.906,
-   "Orc": 1.029,
-   "Elf": 0.999,
-   "Undead": 1.074,
-   "Bronzehorn": 1.069,
-   "Tideshell": 1.024,
-   "Dunefang": 0.927
+   "Orc": 1.089,
+   "Elf": 0.956,
+   "Undead": 1.06,
+   "Bronzehorn": 1.078,
+   "Tideshell": 1.018,
+   "Dunefang": 0.936
   },
   "3": {
-   "Human": 0.902,
-   "Orc": 1.072,
-   "Elf": 0.989,
-   "Undead": 1.052,
-   "Bronzehorn": 1.076,
-   "Tideshell": 1.025,
-   "Dunefang": 0.946
+   "Human": 0.914,
+   "Orc": 1.086,
+   "Elf": 0.965,
+   "Undead": 1.049,
+   "Bronzehorn": 1.075,
+   "Tideshell": 1.023,
+   "Dunefang": 0.962
+  }
+ },
+ "raceByMap": {
+  "hafen": {
+   "Human": 0.981,
+   "Orc": 0.961,
+   "Elf": 1.02,
+   "Undead": 1.039
+  },
+  "nacht": {
+   "Human": 0.989,
+   "Orc": 0.966,
+   "Elf": 1.032,
+   "Undead": 1.015
+  },
+  "hammer": {
+   "Human": 0.986,
+   "Orc": 1.011,
+   "Elf": 0.984,
+   "Undead": 1.019
   }
  }
 }

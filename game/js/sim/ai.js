@@ -44,8 +44,11 @@ export function createBrain(sim) {
     for (const b of bs) { let w = 0; for (const u of sim.query(b.x, b.z, T.homeRadius)) if (u.team !== t) w += worth(u); if (w > tw) { tw = w; threat = b; } }
     let L = 0, nL = 0; for (const p of sim.players) if (p && p.team === t) { L += lvl(p).army; nL++; } const army = L / nL, spare = Math.min(...sim.players.filter(p => p && p.team === t).map(p => p.ai ? lvl(p).spareHumans || 0 : 0)), smart = sim.players.some(p => p && p.team === t && lvl(p).smart), def = Math.max(...sim.players.filter(p => p && p.team === t).map(p => lvl(p).defend));
     S.threat = threat && tw > 2.5 / def && !(now < M.barracksInvulnerableUntil - 40 && tw < 6) ? threat : null;
-    const A0 = sim.players.find(p => p && p.team === t && p.ai) && lvl(sim.players.find(p => p && p.team === t && p.ai)); S.tw = tw; S.guards = null;
-    if (S.threat && A0?.measured) { // nur so viele Soldaten zurückrufen, wie der Angriff verlangt, die nächsten zuerst
+    const A0 = sim.players.find(p => p && p.team === t && p.ai) && lvl(sim.players.find(p => p && p.team === t && p.ai)); S.tw = tw; S.guards = null; S.hunt = null;
+    // Ein einzelner Störer darf nicht das ganze Heer zu Hause festhalten: Nach 10 s wird er gejagt statt nur bewacht, und ist er schwach, darf der Rest angreifen
+    if (!S.threat) S.threatAt = 0; else S.threatAt ||= now; const lang = S.threat && now - S.threatAt > 10, klein = lang && tw < pw[t] * T.pinned;
+    if (lang && tw < pw[t]) { let bw = 0; for (const u of sim.query(S.threat.x, S.threat.z, T.homeRadius)) if (u.team !== t && !u.m.invis && worth(u) > bw) { bw = worth(u); S.hunt = u; } }
+    if (S.threat && (A0?.measured || klein)) { // nur so viele Soldaten zurückrufen, wie der Angriff verlangt, die nächsten zuerst
       const b = S.threat, l = []; for (const u of sim.list) if (!u.dead && u.team === t && u.kind === 'soldier' && u.group !== S.group) { const d = (u.x - b.x) * (u.x - b.x) + (u.z - b.z) * (u.z - b.z); if (d < 90 * 90) l.push([d, u]); }
       l.sort((x, y) => x[0] - y[0] || x[1].id - y[1].id); let need = tw * 2 + 2; S.guards = new Set(); for (const [, u] of l) { if (need <= 0) break; S.guards.add(u.id); need -= worth(u); }
     }
@@ -59,7 +62,7 @@ export function createBrain(sim) {
       if (!S.tb?.alive || sim.teamOut[S.tb.team]) pick(S, foe); else if (now - S.since > 12 && (mine < 3 || (mine < S.startPow * 0.4 && mine < T.abort * strength(t, S.tb.x, S.tb.z, 34)))) { S.mode = 'center'; S.since = now; }
     } else if (open && foe >= 0) {
       const wait = now - S.since; const need = T.attackBase * army - Math.min(0.5, wait * 0.006); const sturm = sim.flut?.laeuft && sim.M.flut?.sturm; const ready = sim.list.filter(u => !u.dead && u.team === t && u.kind === 'soldier' && Math.abs(u.x) + Math.abs(u.z) < 60).length >= (sim.finalPhase || sturm ? 5 : 7) + 3 * bs.length; // Die Flut kommt: das Heer ist ohnehin verloren, also ein letzter Sturm
-      if (ready && (ratio > need || sturm || (sim.finalPhase && !sim.burning) || (sim.burning && sim.center.team === t)) && !S.threat) { pick(S, foe); S.mode = 'attack'; S.since = now; S.group = now; S.startPow = 0; for (const u of sim.list) if (!u.dead && u.team === t && u.kind === 'soldier' && Math.abs(u.x) + Math.abs(u.z) < 95) { u.group = S.group; S.startPow += worth(u); } }
+      if (ready && (ratio > need || sturm || (sim.finalPhase && !sim.burning) || (sim.burning && sim.center.team === t)) && (!S.threat || klein)) { pick(S, foe); S.mode = 'attack'; S.since = now; S.group = now; S.startPow = 0; for (const u of sim.list) if (!u.dead && u.team === t && u.kind === 'soldier' && Math.abs(u.x) + Math.abs(u.z) < 95 && !(klein && S.guards?.has(u.id))) { u.group = S.group; S.startPow += worth(u); } }
     }
     // Nachzügler sammeln sich in der Mitte und stoßen als Gruppe nach
     if (S.mode === 'attack') { const w = sim.list.filter(u => !u.dead && u.team === t && u.kind === 'soldier' && u.group !== S.group && u.x * u.x + u.z * u.z < 20 * 20); if (w.length >= (sim.finalPhase ? 3 : 5) + 2 * bs.length) for (const u of w) { u.group = S.group; S.startPow += worth(u) * 0.3; } }
@@ -103,7 +106,7 @@ export function createBrain(sim) {
     const S = teams[u.team]; let gx, gz, stop = 1.2; const h = (u.id * 0.6180339887498949) % 1;
     if (u.group === -1) { const F = S.flank; if (!F) u.group = 0; else { const dx = u.x - F.tb.x, dz = u.z - F.tb.z; if (dx * dx + dz * dz < 14 * 14 && !F.tb.invulnerable) { u.target = F.tb.id; sim.approach(u, F.tb); u.state = 'move'; return; } sim.go(u, F.tb.x, F.tb.z, stop); u.rest = false; u.state = 'move'; return; } }
     if (S.muster && u.group !== S.group && u.spawnT >= S.muster.from - 6 && !(S.guards?.has(u.id))) { const there = sim.go(u, S.muster.x + 4 * (h - 0.5), S.muster.z + 5 * u.lane, 2.5); if (there || (u.stuck > 1 && u.near < 60)) { u.want = false; u.rest = true; u.state = 'idle'; } else { u.rest = false; u.state = 'move'; } return; }
-    if (S.threat && (!S.guards || S.guards.has(u.id)) && u.group !== S.group && (u.x - S.threat.x) * (u.x - S.threat.x) + (u.z - S.threat.z) * (u.z - S.threat.z) < 75 * 75) { const c = CORNERS[u.team]; gx = S.threat.x - c[0] * (7 + 3 * h); gz = S.threat.z - c[1] * (7 + 3 * h); gx += u.lane * 5 * c[1]; gz -= u.lane * 5 * c[0]; stop = 2; }
+    if (S.threat && (!S.guards || S.guards.has(u.id)) && u.group !== S.group && (u.x - S.threat.x) * (u.x - S.threat.x) + (u.z - S.threat.z) * (u.z - S.threat.z) < 75 * 75) { const c = CORNERS[u.team]; gx = S.threat.x - c[0] * (7 + 3 * h); gz = S.threat.z - c[1] * (7 + 3 * h); gx += u.lane * 5 * c[1]; gz -= u.lane * 5 * c[0]; stop = 2; if (S.hunt && !S.hunt.dead) { gx = S.hunt.x; gz = S.hunt.z; } }
     else if (S.mode === 'attack' && S.tb && u.group === S.group) {
       const dx = u.x - S.tb.x, dz = u.z - S.tb.z, d = Math.sqrt(dx * dx + dz * dz); gx = S.tb.x; gz = S.tb.z;
       if (d < 14 && S.tb.alive && !S.tb.invulnerable) { u.target = S.tb.id; sim.approach(u, S.tb); u.state = 'move'; return; } if (S.tb.invulnerable) { gx -= CORNERS[S.tb.team][0] * 20; gz -= CORNERS[S.tb.team][1] * 20; stop = 4; }

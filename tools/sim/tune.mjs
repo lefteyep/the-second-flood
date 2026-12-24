@@ -1,6 +1,7 @@
 // Gleicht Völker (raceBySize) und Helden (heroes.*.Power) aus.
 //   node tools/sim/tune.mjs <blöcke> <größe> <start> <ausgabe.json> [zusatz.json]   spielt mit zufällig leicht verstellten Werten
 //   node tools/sim/tune.mjs fit <ausgabe1.json> [ausgabe2.json …] [--write]          rechnet daraus die neuen Werte, --write trägt sie ein
+// --alle: alle sieben Völker angleichen
 // --neue: die ersten vier Völker und ihre Helden bleiben, wie sie sind; nur die danach werden angeglichen
 // Statt einzelne Quoten zu vergleichen, werden alle Aufstellungen gemeinsam ausgewertet (Plackett-Luce). Zählt vor allem der Sieg, die Plätze dahinter nur wenig. Alte Ausgaben lassen sich weiter mitverwenden, solange die Regeln gleich sind.
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
@@ -19,7 +20,7 @@ if (!isMainThread && workerData?.tune) {
     parentPort.postMessage({ size, b, rot, x, y, win: g.win, out: g.out, t: g.t, teams: [0, 1, 2, 3].map(t => { const p = g.p.filter(p => p.team === t); return { race: p[0].race, heroes: p.filter(q => q.hero).map(q => q.hero) }; }) });
   });
 } else if (process.argv[2] === 'fit') {
-  const files = process.argv.slice(3).filter(f => !f.startsWith('--')), G = files.flatMap(f => JSON.parse(readFileSync(f, 'utf8'))), data = await loadWith(process.argv.includes('--neue') ? { neueVoelker: true } : {}), H = Object.keys(data.heroes), RC = data.races, sizes = [...new Set(G.map(g => g.size))].sort();
+  const files = process.argv.slice(3).filter(f => !f.startsWith('--')), G = files.flatMap(f => JSON.parse(readFileSync(f, 'utf8'))), data = await loadWith(process.argv.includes('--neue') || process.argv.includes('--alle') ? { neueVoelker: true } : {}), H = Object.keys(data.heroes), RC = data.races, sizes = [...new Set(G.map(g => g.size))].sort();
   const T0 = JSON.parse(readFileSync(FILE, 'utf8')); for (const g of G) { g.x = Object.fromEntries(H.map(h => [h, g.x[h] - Math.log(T0.heroes[h]?.Power ?? 1)])); g.y = Object.fromEntries(RC.map(q => [q, g.y[q] - Math.log(T0.raceBySize?.[g.size]?.[q] ?? 1)])); } // Abstand zu den Werten, die jetzt eingetragen sind
   const avgH = {}; for (const g of G) { const a = avgH[g.size] ??= []; for (const t of g.teams) a.push(t.heroes.length); } for (const s in avgH) avgH[s] = avgH[s].reduce((a, b) => a + b, 0) / avgH[s].length; // Helden je Ecke
   const names = [], ix = k => { let i = names.indexOf(k); if (i < 0) i = names.push(k) - 1; return i; };

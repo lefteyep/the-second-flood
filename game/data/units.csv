@@ -33,7 +33,7 @@ TS_ShieldSoldier,Tideshell,0,Schildsoldat,Frontline,450,3,Heavy,20,Normal,1.45,2
 TS_Harpooner,Tideshell,1,Harpunenschuetze,Ranged,320,1,Medium,39,Pierce,2.30,8.5,3.8,0.50,42,24,1,1
 TS_ShearFighter,Tideshell,2,Scherenkaempfer,Shock,480,1,Medium,39,Normal,1.20,1.8,4.4,0.45,50,30,1,1
 TS_TidePriestess,Tideshell,3,Gezeitenpriesterin,Ranged,580,1,Medium,50,Magic,1.80,8.0,4.0,0.45,60,38,1,1
-TS_CrabRider,Tideshell,4,Krabbenreiter,Cavalry,1060,5,Heavy,70,Normal,1.70,2.2,4.3,1.1,80,55,1,1
+TS_CrabRider,Tideshell,4,Krabbenreiter,Cavalry,1060,5,Heavy,70,Normal,1.70,2.2,4.3,1.6,80,55,1,1
 TS_HarpoonCrab,Tideshell,5,Harpunenkrabbe,Siege,1300,6,Fortified,155,Siege,4.00,11.0,2.8,2.0,150,100,2,1
 DF_HyenaWarrior,Dunefang,0,Hyaenenkrieger,Frontline,460,1,Medium,29,Normal,1.40,1.9,4.2,0.50,35,20,1,1
 DF_TuskThrower,Dunefang,1,Stosszahnwerfer,Ranged,350,0,Light,34,Pierce,1.80,8.5,4.2,0.50,42,24,1,1

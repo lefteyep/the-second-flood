@@ -163,6 +163,6 @@ test('Flut: tötet alle, Kasernen und Ausbau bleiben, alle beginnen zugleich', (
   assert.deepEqual(P, ['zeichen', 'horn', 'horizont', 'stille', 'panik', 'welle', 'steht', 'sinkt', 'vorbei']); assert.ok(s.units.size > 20);
 });
 test('Flut: ohne Los läuft die Schlacht genau wie mit ausgeschalteter Flut', async () => {
-  const { loadWith } = await import('../../tools/sim/lab.mjs'), aus = await loadWith({ match: { flut: { an: false } } }), lauf = (d, seed) => { const s = createSim({ data: d, seed, teamSize: 2, players: roster(d, { size: 2, seed }) }); while (s.time < 700) s.tick([]); return [s.hash(), s.flut.soll]; };
+  const { loadWith } = await import('../../tools/sim/lab.mjs'), aus = await loadWith({ match: { flut: { an: false } } }), lauf = (d, seed) => { const s = createSim({ data: d, seed, teamSize: 2, players: roster(d, { size: 2, seed }) }); while (s.time < 700 && !s.over) s.tick([]); return [s.hash(), s.flut.soll]; };
   let n = 0; for (let seed = 1; seed < 5; seed++) { const [a, soll] = lauf(data, seed); if (soll < 0) { n++; assert.equal(a, lauf(aus, seed)[0]); } } assert.ok(n > 1);
 });
