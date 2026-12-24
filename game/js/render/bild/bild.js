@@ -67,7 +67,7 @@ export function createBild(R, { sun, U, NOISE, TON, lite = false }) {
   const draw = (m, t) => { quad.material = m; R.setRenderTarget(t); R.render(qs, qc); };
   const ziele = [main, tief, raum, ...ecke, ...dunst, ...bl.flatMap(q => [q.a, q.b])];
   return {
-    main, hoch,
+    main, hoch, stoffe: [mTief, mEcke, mDunst, mWisch, mRaum, mHell, mWeich, mKlein, mOut],
     /** b, h = innere Auflösung, B, H = Leinwand, mb, mh = größte innere Auflösung: nur wenn sie sich ändert, entstehen neue Bildpuffer */
     groesse(b, h, B = b, H = h, mb = b, mh = h) {
       const z = (t, d) => { t.setSize(Math.max(1, Math.ceil(mb / d)), Math.max(1, Math.ceil(mh / d))); nutze(t, Math.max(1, Math.ceil(b / d)), Math.max(1, Math.ceil(h / d))); };

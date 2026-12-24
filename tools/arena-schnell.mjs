@@ -11,7 +11,7 @@ s = um(s, 'Rauschen in Stoffen', 's.uniforms.uT = U.t; s.uniforms.uWarn = U.warn
 { const m = s.match(/f = f\.replace\('#include <common>', '#include <common>\\nuniform vec4 uVt\[4\];'\).*? \}'\); \}\n/); if (!m) { console.error('ACHTUNG Felsfarbe: nicht gefunden'); process.exit(1); } s = s.replace(m[0], () => 'SCHNELL.felsEckpunkt(s, NOISE); f = SCHNELL.felsfarbe(s, f); }\n'); }
 s = um(s, 'Tiefe zuletzt', 'd.position.y = -30; welt.add(d);', 'd.position.y = -30; if (SCHNELL.AN.ordnung) d.renderOrder = SCHNELL.STUFE.tiefe; welt.add(d);');
 s = um(s, 'Netze benennen', 'g.setIndex(new THREE.BufferAttribute(V(Uint32Array, q.i), 1));', 'g.name = k; g.setIndex(new THREE.BufferAttribute(V(Uint32Array, q.i), 1));');
-s = um(s, 'Ordnen', '// Alles wieder freigeben:', 'SCHNELL.ordne(R, welt); { const l = [mBright, mBlur, mRaum, mWisch, mOut]; welt.traverse(o => { if (o.material) l.push(o.material); }); SCHNELL.binde(l); }\n// Alles wieder freigeben:');
+s = um(s, 'Ordnen', '// Alles wieder freigeben:', 'SCHNELL.ordne(R, welt); { const l = [...BILD.stoffe]; welt.traverse(o => { if (o.material) l.push(o.material); }); SCHNELL.binde(l); }\n// Alles wieder freigeben:');
 s = um(s, 'Dunst nur wo sichtbar', 'float n=fb(q+fb(q*.7+5.)*1.3); gl_FragColor=', "float n=fb(q+fb(q*.7+5.)*1.3); ${SCHNELL.AN.schichten ? 'if(n<.425) discard;' : ''} gl_FragColor=");
 x = um(x, 'Himmel zuletzt', 'himmel.renderOrder = -10;', 'himmel.renderOrder = SCHNELL.AN.ordnung ? SCHNELL.STUFE.himmel : -10;');
 x = um(x, 'Einfuhr', "import { ladeArena } from './arena-modul.js';", "import { ladeArena } from './arena-modul.js';\nimport * as SCHNELL from './schnell.js';");

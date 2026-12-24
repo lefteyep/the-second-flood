@@ -226,7 +226,7 @@ function winkel(ang) { dreh.rotation.y = ang; const h = AN.sonne * ang; SUN.set(
 function mulde(i, an = true, farbe = '#fff0cc', team = '#ffffff') { const m = MULDEN[i]; m.soll = an ? 1 : 0; if (an) { m.farbe.set(farbe); m.team.set(team); } }
 function muldenlicht(dt) { const u = MAT.mulde.uniforms; MULDEN.forEach((m, i) => { m.k += clamp(m.soll - m.k, -dt / 1.5, dt / 1.5); u.licht.value[i].set(m.farbe.r, m.farbe.g, m.farbe.b, m.k); u.team.value[i].copy(m.team); }); }
 function bild(dt, cam, ort) { U.t.value += dt; muldenlicht(dt); C.x = ort.x; C.z = ort.z; C.d = ort.d; cam.updateMatrixWorld(); sonne(cam); root.updateMatrixWorld(); feuerlicht(); teilchen(); R.setRenderTarget(main); R.render(scene, cam); BILD.zeichne(cam); }
-SCHNELL.ordne(R, welt); { const l = [mBright, mBlur, mRaum, mWisch, mOut]; welt.traverse(o => { if (o.material) l.push(o.material); }); SCHNELL.binde(l); }
+SCHNELL.ordne(R, welt); { const l = [...BILD.stoffe]; welt.traverse(o => { if (o.material) l.push(o.material); }); SCHNELL.binde(l); }
 // Alles wieder freigeben: Lichter, Netze, Texturen, Zwischenbilder. Danach darf ladeArena neu aufgerufen werden, auch mit anderen Völkern
 function weg() { schattenKamera?.weg(); welt.removeFromParent(); welt.traverse(o => { if (o.isInstancedMesh) o.dispose(); o.geometry?.dispose(); for (const m of [o.material].flat()) m?.dispose(); }); sun.shadow.dispose(); for (const l of Object.values(GEO)) l.dispose(); for (const m of Object.values(MAT)) m.dispose(); for (const t of Object.values(T)) t?.dispose?.();
   BILD.dispose(); welt.clear(); }

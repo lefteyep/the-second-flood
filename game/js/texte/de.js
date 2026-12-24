@@ -8,6 +8,8 @@ export default {
   "Gruppe {0} ist leer": "Gruppe {0} ist leer",
   // main.js
   "Du": "Du",
+  "Die Grafikkarte wurde zurückgesetzt": "Die Grafikkarte wurde zurückgesetzt",
+  "Die Schlacht ist leider verloren gegangen. Starte im Hauptmenü eine neue.": "Die Schlacht ist leider verloren gegangen. Starte im Hauptmenü eine neue.",
   "Schlachtfeld wird vorbereitet": "Schlachtfeld wird vorbereitet",
   "Zauber und Truppen werden vorbereitet": "Zauber und Truppen werden vorbereitet",
   "Bereit": "Bereit",
