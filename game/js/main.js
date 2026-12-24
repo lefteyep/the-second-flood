@@ -24,7 +24,7 @@ const datei = async n => { const r = await fetch('data/' + n); if (!r.ok) throw 
 // Bausteine der Oberfläche. ?ui=neu tauscht sie gegen ./ui2 (Entwurf, wartet auf Freigabe).
 const UI = { titleScreen, setupScreen, loadingScreen, endScreen, errorScreen, lobbyScreen, createHud, createTutorial, settingsBox, paintPortraits }, NEU = new URLSearchParams(location.search).get('ui') === 'neu';
 const SZENEN = new URLSearchParams(location.search).get('szenen') !== 'alt';   // ?szenen=alt: die bisherigen Kamerafahrten
-const VERSION = '0.8.5', mock = window.__fwMock || {}, ui = document.getElementById('ui');
+const VERSION = '0.9', mock = window.__fwMock || {}, ui = document.getElementById('ui');
 const LEVEL = ['easy', 'normal', 'hard'];
 let canvas = document.getElementById('spiel'), view = null, regie = null, screen = null, game = null, audio = null, audioTried = false, raf = 0;
 const sleep = ms => new Promise(r => setTimeout(r, ms)), nextFrame = () => new Promise(r => setTimeout(r, 30));
