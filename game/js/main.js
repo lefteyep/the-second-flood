@@ -13,6 +13,7 @@ import { sanft } from './render/luft.js';
 import { createHud } from './ui/hud.js';
 import { createInput } from './input.js';
 import { createTutorial } from './ui/tutorial.js';
+import { hdr } from './render/hdr.js';
 import { modal, button, settingsBox, keysBox, confirmBox, volkstasten, closeAll, topModal, toggleFullscreen, hideTip } from './ui/widgets.js';
 import { aiNames, heroName, raceInfo } from './ui/texts.js';
 
@@ -71,7 +72,7 @@ async function wakeAudio() {
 for (const t of ['pointerdown', 'keydown']) window.addEventListener(t, wakeAudio, { capture: true });
 document.addEventListener('click', e => { const b = e.target.closest?.('button'); if (b && !b.disabled) app.sound('klick'); });
 function volume() { try { audio?.setVolume?.({ master: settings.master, music: settings.music, sfx: settings.sfx }); } catch (e) { warnOnce('Lautstärke', e); } }
-onChange((k, v) => { if (k === 'quality') view?.setQuality?.(v); if (['master', 'music', 'sfx'].includes(k)) volume(); });
+onChange((k, v) => { if (k === 'quality') view?.setQuality?.(v); if (k === 'hdr' && view) hdr(v, canvas); if (['master', 'music', 'sfx'].includes(k)) volume(); });
 
 // ---------- Spiel vorbereiten
 for (const t of ['click', 'keyup']) document.addEventListener(t, () => { if (screen?.wahl) vorladen(screen.wahl); });   // jede Änderung der Auswahl
@@ -86,7 +87,7 @@ const mitFlut = o => !!(o.flut || app.data.tuning.match.flut?.an);      // sonst
 const ladung = l => ({ races: [...new Set(l.map(p => p.race))], heroes: [...new Set(l.map(p => p.hero).filter(Boolean))], corners: [0, 1, 2, 3].map(t => l.find(p => Math.floor(p.slot / 3) === t)?.race || 'Human') });
 async function baueSicht() {
   if (view) return; const { createView } = await import('./render/view.js');
-  try { view = await createView(canvas, { quality: settings.quality }); canvas.addEventListener?.('webglcontextlost', grafikWeg, { once: true }); } catch (e) { console.error(e); const n = canvas.cloneNode(); canvas.replaceWith(n); canvas = n; throw new Error('grafik'); }
+  try { view = await createView(canvas, { quality: settings.quality }); canvas.addEventListener?.('webglcontextlost', grafikWeg, { once: true }); if (settings.hdr) hdr(true, canvas); } catch (e) { console.error(e); const n = canvas.cloneNode(); canvas.replaceWith(n); canvas = n; throw new Error('grafik'); }
   if (SZENEN) try { regie = (await import('./szenen/regie.js')).createRegie({ view, ton: () => audio, an: () => settings.szenen || 'an' }); } catch (e) { warnOnce('Szenen', e); }
 }
 // ---------- Vorladen: Solange der Spieler im Menü wählt, entsteht dahinter schon die Schlacht, die er gleich startet: dieselben Völker in denselben Ecken.

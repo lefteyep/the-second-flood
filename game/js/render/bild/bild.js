@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { createHochrechnen } from './hochrechnen.js';
 import { sanftMerken, sanftAus, BODEN, SANFTWAHL } from './sanft.js';
 import { uDampf, uDampfK } from '../arena/schnell.js';
+import { HDR, TEIL } from '../hdr.js';
 import { LK, STAERKE } from '../lichtkraft/schalter.js';
 import { jetzt } from '../lichtkraft/karte.js';
 import { createRueckblick } from '../lichtkraft/nass.js';
@@ -60,6 +61,8 @@ export function createBild(R, { sun, U, NOISE, TON, lite = false }) {
   // Lichtkraft: Feuer, Zauber, Gold sind satt und leuchten ab .55; Weiß in der Sonne ist genauso hell, soll es aber nicht: Blasses erst ab 1.15, so hell werden Stoffe nicht (DECKEL in umwelt/stoffe.js).
   // Heller Teil mit weichem Knie, einzelne flackernde Punkte zählen weniger; die Stufen werden von grob nach fein aufaddiert, das große Bild liest nur noch eine
   const mHell = LK.glanz ? pass(LIES + 'uniform sampler2D t; uniform vec4 l; uniform vec2 p; uniform float uSt; void main(){ vec3 c=vec3(0.); float s=0.; for(int x=-1;x<2;x++)for(int y=-1;y<2;y++){ vec3 k=min(lies(t,l,v+vec2(x,y)*p),vec3(12.)); float w=1./(1.+.30*max(k.r,max(k.g,k.b))); c+=k*w; s+=w; } c/=s; float m=max(c.r,max(c.g,c.b)), a=mix(1.15,.55,smoothstep(.58,.78,1.-min(c.r,min(c.g,c.b))/max(m,1e-3))), q=clamp(m-a,0.,.8); gl_FragColor=vec4(c*max(q*q/1.6,m-a-.4)/max(m,1e-3)*uSt,1.); }', { t: w(main.texture), l: main.l, p: p2(), uSt: STAERKE }) : pass(LIES + 'uniform sampler2D t; uniform vec4 l; uniform vec2 p; void main(){ vec3 c=vec3(0.); for(int x=-1;x<2;x++)for(int y=-1;y<2;y++)c+=min(lies(t,l,v+vec2(x,y)*p),vec3(6.)); c/=9.; gl_FragColor=vec4(max(c-.62,0.)*1.5,1.); }', { t: w(main.texture), l: main.l, p: p2() });
+  // Licht oberhalb von Weiß für die HDR-Leinwand: dieselbe Auswahl wie beim Leuchten (Sattes früh, Blasses spät), in der Farbe des Lichts, höchstens doppelt so hoch kodiert wie Weiß. Entsteht erst, wenn HDR an ist
+  let mHdr = null; const hdrStoff = () => mHdr ||= pass(LIES + 'uniform sampler2D t,a; uniform vec4 l,la; uniform vec2 p; uniform float uBe,uAuge,uHk; float ko(){ return (fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5)/255.; } void main(){ vec3 c=vec3(0.); for(int x=0;x<2;x++)for(int y=0;y<2;y++)c+=min(lies(t,l,v+(vec2(x,y)-.5)*p),vec3(12.)); c=c*.25*uBe*uAuge+lies(a,la,v); float m=max(c.r,max(c.g,c.b)), s=smoothstep(.45,.75,1.-min(c.r,min(c.g,c.b))/max(m,1e-3)), e=pow(1.+1.1*uHk*max(m-mix(1.7,1.,s),0.),.4545)-1.; e=e<.01?0.:min(e,.98); gl_FragColor=vec4(c/max(m,1e-3)*e+(e>0.?ko():0.),1.); }', { t: w(main.texture), l: main.l, a: w(bl[0].a.texture), la: bl[0].a.l, p: p2(), uBe: U.belichtung || w(1), uAuge: jetzt.auge, uHk: HDR.kraft });
   const mAuf = LK.glanz ? pass(LIES + 'uniform sampler2D t; uniform vec4 l; uniform vec2 p; uniform float k; void main(){ gl_FragColor=vec4((lies(t,l,v+p)+lies(t,l,v-p)+lies(t,l,v+vec2(p.x,-p.y))+lies(t,l,v+vec2(-p.x,p.y)))*.25*k,1.); }', { t: w(null), l: w(null), p: p2(), k: w(1) }) : null; if (mAuf) { mAuf.transparent = true; mAuf.blending = THREE.CustomBlending; mAuf.blendSrc = mAuf.blendDst = THREE.OneFactor; }
   const G = i => .2 * Math.exp(-i * i / 9), paar = i => { const a = G(i), b = G(i + 1); return [(i + b / (a + b)).toFixed(5), (a + b).toFixed(6)]; }, [g1, w1] = paar(1), [g2, w2] = paar(3), w5 = G(5).toFixed(6), gs = (.2 + 2 * [1, 2, 3, 4, 5].reduce((s, i) => s + G(i), 0)).toFixed(6);
   const zwei = o => `(lies(t,l,v+p*${o})+lies(t,l,v-p*${o}))`;
@@ -87,6 +90,7 @@ export function createBild(R, { sun, U, NOISE, TON, lite = false }) {
       if(uTo>.5) k=farbton(k,r); else { k*=1.04; k*=1.-.26*(1.-min(k,1.)); k*=1.+vec3(-.030,0.,.035)*(1.-min(dot(k,vec3(.333))*2.2,1.)); k*=vec3(1.035,1.,.955); float l=dot(k,vec3(.333)); k=l+(k-l)*1.04; k*=1.-.30*smoothstep(.55,1.15,r); } gl_FragColor=vec4(k,1.); }`,
     { uAuge: jetzt.auge, g: main.g, gra: raum.g, la: bl[0].a.l, lb: bl[1].a.l, lc: bl[2].a.l, t: w(main.texture), ti: w(main.depthTexture), ra: w(raum.texture), a: w(bl[0].a.texture), b: w(bl[1].a.texture), c: w(bl[2].a.texture), uKo: U.kontur, uTo: U.ton, fx: U.fx, an: U.an, nf, vf, wx: w(new THREE.Vector4()), wy: w(new THREE.Vector4()), wz: w(new THREE.Vector4()), uBe: U.belichtung || w(1), uDa: uDampf, uDk: uDampfK, uHi: U.himmel || w(0), uNa: w(new THREE.Vector4()), uMo: w(new THREE.Vector4()), tSi: w(null) });
 
+  const sicht4 = new THREE.Vector4();
   const AUF = [1.0, .95, .85, .75]; // Anteil der jeweils gröberen Stufe
   const qs = new THREE.Scene(), qc = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); quad.frustumCulled = false; qs.add(quad);
   const draw = (m, t) => { quad.material = m; R.setRenderTarget(t); R.render(qs, qc); };
@@ -110,8 +114,10 @@ export function createBild(R, { sun, U, NOISE, TON, lite = false }) {
         mD.uniforms.sch.value = sun.shadow.map.depthTexture; draw(mD, dunst[0]); x.g.value = dunst[0].g.value; x.t.value = dunst[0].texture; draw(mWisch, dunst[1]); x.t.value = dunst[1].texture; x.r.value.set(0, 1); draw(mWisch, dunst[0]); draw(mRaum, raum);
         if (SANFTWAHL.an) { const u = mSichtW.uniforms, k = Math.min(.12, 1.05 * .5 / t * Math.max(.05, e[9]) / Math.max(4, e[13])); draw(mSicht, sicht[0]); u.t.value = sicht[0].texture; u.l.value = sicht[0].l.value; u.p.value.set(k / cam.aspect, 0); draw(mSichtW, sicht[1]); u.t.value = sicht[1].texture; u.p.value.set(0, k); draw(mSichtW, sicht[0]); sanftMerken(sicht[0], cam); } else sanftAus();      // k: 1 m am Boden in der Bildmitte
       } else sanftAus();
-      mOut.uniforms.wx.value.set(e[0], e[4], e[8], e[12]); mOut.uniforms.wy.value.set(e[1], e[5], e[9], e[13]); mOut.uniforms.wz.value.set(e[2], e[6], e[10], e[14]); draw(mOut, hoch.ziel || aus); hoch.zeige(aus);
+      mOut.uniforms.wx.value.set(e[0], e[4], e[8], e[12]); mOut.uniforms.wy.value.set(e[1], e[5], e[9], e[13]); mOut.uniforms.wz.value.set(e[2], e[6], e[10], e[14]);
+      if (HDR.nimm && !aus) { const c = R.domElement, b = Math.ceil(c.width / TEIL), h = Math.ceil(c.height / TEIL), m = hdrStoff(); m.uniforms.p.value.set(.5 / b, .5 / h); R.getViewport(sicht4); R.setRenderTarget(null); R.setViewport(0, 0, b, h); draw(m, null); HDR.nimm(b, h); R.setViewport(sicht4); }
+      draw(mOut, hoch.ziel || aus); hoch.zeige(aus);
     },
-    dispose() { sanftAus(); main.depthTexture.dispose(); for (const t of ziele) t.dispose(); for (const m of [mTief, mEcke, mEckeS, mDunst, mDunstS, mWisch, mRaum, mSicht, mSichtW, mHell, mWeich, mKlein, mOut]) m.dispose(); mAuf?.dispose(); rueck?.stoff.dispose(); quad.geometry.dispose(); hoch.dispose(); },
+    dispose() { sanftAus(); main.depthTexture.dispose(); for (const t of ziele) t.dispose(); for (const m of [mTief, mEcke, mEckeS, mDunst, mDunstS, mWisch, mRaum, mSicht, mSichtW, mHell, mWeich, mKlein, mOut]) m.dispose(); mAuf?.dispose(); mHdr?.dispose(); rueck?.stoff.dispose(); quad.geometry.dispose(); hoch.dispose(); },
   };
 }

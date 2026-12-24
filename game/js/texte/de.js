@@ -697,6 +697,8 @@ export default {
   "Tipps im Spiel": "Tipps im Spiel",
   "Kurze Hilfen, jede nur einmal": "Kurze Hilfen, jede nur einmal",
   "Grafik": "Grafik",
+  "HDR": "HDR",
+  "Feuer und Zauber leuchten heller als Weiß": "Feuer und Zauber leuchten heller als Weiß",
   "Niedriger läuft flüssiger": "Niedriger läuft flüssiger",
   "Niedrig": "Niedrig",
   "Hoch": "Hoch",

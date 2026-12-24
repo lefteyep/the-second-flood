@@ -1,6 +1,7 @@
 // Tooltip, Fenster, Schalter: überall gleich.
 import { T, LANG, SPRACHEN, sprache } from '../texte/index.js';
 import { zeiger } from '../zeiger.js';
+import { hdrMoeglich } from '../render/hdr.js';
 import { h, clear, svg } from './dom.js';
 import { settings, change } from './settings.js';
 import { tippsVonVorn } from './tutorial.js';
@@ -55,6 +56,7 @@ function tippZeile() {
 export function settingsBox(onclose) {
   const m = modal(T('Einstellungen'), [
     row(T('Grafik'), T('Niedriger läuft flüssiger'), choice([['low', T('Niedrig')], ['medium', T('Mittel')], ['high', T('Hoch')]], settings.quality, v => change('quality', v))),
+    hdrMoeglich() && row(T('HDR'), T('Feuer und Zauber leuchten heller als Weiß'), choice([[true, T('An')], [false, T('Aus')]], !!settings.hdr, v => change('hdr', v))),
     row(T('Gesamtlautstärke'), '', range('master')), row(T('Musik'), '', range('music')), row(T('Effekte und Stimmen'), '', range('sfx')),
     row(T('Fähigkeiten auslösen'), T('Wie Q, W, E und R wirken'), choice([['hold', T('Halten, loslassen')], ['click', T('Taste, dann Klick')]], settings.cast, v => change('cast', v))),
     row(T('Kamera am Bildrand'), T('Maus an den Rand schiebt das Bild'), choice([[true, T('An')], [false, T('Aus')]], settings.edgePan, v => change('edgePan', v))),

@@ -511,6 +511,8 @@ export default {
   "Anfang und Ende": "Start and end",
   "Tempo der Kamera": "Camera speed",
   "Grafik": "Graphics",
+  "HDR": "HDR",
+  "Feuer und Zauber leuchten heller als Weiß": "Fire and spells shine brighter than white",
   "Niedriger läuft flüssiger": "Lower runs smoother",
   "Niedrig": "Low",
   "Hoch": "High",
