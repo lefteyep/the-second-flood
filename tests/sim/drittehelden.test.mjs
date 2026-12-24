@@ -63,10 +63,10 @@ test('Varga: Beute erlegen trifft fünfmal; fällt der Held, ist sie sofort wied
   e.hp = 60; los(s, h, 'R', 3, -6, e.id); lauf(s, 1.5); assert.ok(e.dead); assert.equal(h.cd.R, 0);
 });
 test('Computergegner setzen jede Fähigkeit der dritten Helden ein, zwei Läufe sind gleich', () => {
-  const mk = () => createSim({ data, seed: 11, teamSize: 1, players: DRITTE_HELDEN.concat('HE_Rauk').map((hero, i) => ({ slot: i * 3, race: data.heroes[hero].Race, hero, name: 'x', ai: 'normal' })) }), n = {}, a = mk(), b = mk(); for (let i = 0; i < 20 * 60 * 14 && !a.over; i++) { a.tick([]); b.tick([]); for (const e of a.events) if (e.type === 'cast') n[e.hero + e.key] = (n[e.hero + e.key] || 0) + 1; } assert.equal(a.hash(), b.hash());
+  const n = {}; for (const seed of [11]) { const mk = () => createSim({ data, seed, teamSize: 2, players: DRITTE_HELDEN.concat('HE_Rauk').flatMap(h => [h, h]).map((hero, i) => ({ slot: (i >> 1) * 3 + i % 2, race: data.heroes[hero].Race, hero, name: 'x', ai: 'normal' })) }), a = mk(), b = mk(); for (let i = 0; i < 20 * 60 * 14 && !a.over; i++) { a.tick([]); b.tick([]); for (const e of a.events) if (e.type === 'cast') n[e.hero + e.key] = (n[e.hero + e.key] || 0) + 1; } assert.equal(a.hash(), b.hash()); }
   console.log(JSON.stringify(n)); for (const h of DRITTE_HELDEN) for (const k of h === 'HE_Batur' || h === 'HE_Haldor' || h === 'HE_Varga' ? 'QWR' : '') assert.ok(n[h + k] > 0, h + ' ' + k + ' nie benutzt');
 });
 test('heldBySize ändert nur den genannten Helden und nur bei dieser Teamgröße', () => {
   const kraft = (hero, teamSize) => { const s = createSim({ data, seed: 1, teamSize, players: [0, 3, 6, 9].map((slot, i) => ({ slot, race: i ? 'Human' : data.heroes[hero].Race, hero: i ? 'HE_Captain' : hero, name: 'x', ai: null })) }); s.players[0].gold = 9999; s.tick([{ p: 0, t: 'buy', item: 'Hero' }]); s.tick([]); return s.power(s.units.get(s.players[0].heroId)); };
-  const W = data.tuning.sim.heldBySize; for (const h of DRITTE_HELDEN) for (const n of [2, 3]) assert.ok(Math.abs(kraft(h, n) / kraft(h, 1) - (W[h][n] ?? 1)) < 1e-9, h + n); assert.equal(kraft('HE_Rauk', 3), kraft('HE_Rauk', 1));
+  const W = data.tuning.sim.heldBySize; for (const h of DRITTE_HELDEN) for (const n of [2, 3]) assert.ok(Math.abs(kraft(h, n) / kraft(h, 1) - (W[h][n] ?? 1) / (W[h][1] ?? 1)) < 1e-9, h + n); assert.equal(kraft('HE_Rauk', 3), kraft('HE_Rauk', 1));
 });

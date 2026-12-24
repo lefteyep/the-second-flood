@@ -29,6 +29,7 @@ test('raceByAi: ein Eintrag mit Spielerzahl je Ecke (hard2) geht vor, sonst gilt
   assert.ok(Math.abs(wert(1, 'hard') - 1.1) < 1e-9); assert.ok(Math.abs(wert(2, 'hard') - 1.2) < 1e-9); assert.ok(Math.abs(wert(2, null) - 1) < 1e-9); assert.ok(Math.abs(wert(2, 'normal') - 1) < 1e-9);
 });
 test('Ausgleich "sieben" gilt nur mit neueVoelker, sonst bleiben die Werte der ersten vier Völker', async () => {
-  const roh = JSON.parse(await readData('browser_tuning.json')), lade = an => loadData(async n => n === 'browser_tuning.json' ? JSON.stringify({ ...roh, neueVoelker: an }) : await readData(n)), K = ['raceBySize', 'raceByMap', 'raceByAi'];
+  const roh = JSON.parse(await readData('browser_tuning.json')), lade = (an, dritteHelden = false) => loadData(async n => n === 'browser_tuning.json' ? JSON.stringify({ ...roh, neueVoelker: an, dritteHelden }) : await readData(n)), K = ['raceBySize', 'raceByMap', 'raceByAi'];
   const aus = await lade(false), an = await lade(true); for (const k of K) { assert.deepEqual(aus.tuning[k], roh[k]); assert.deepEqual(an.tuning[k], roh.sieben[k]); }
+  const d = await lade(true, true), ohne = await lade(false, true); for (const k of K) { assert.deepEqual(d.tuning[k], roh.siebenDritte[k] ?? roh.sieben[k]); assert.deepEqual(ohne.tuning[k], roh[k]); }
 });

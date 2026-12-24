@@ -38,7 +38,7 @@ export const REGELN = {
 };
 export function buildData({ units, heroes, abilities, upgrades, damage, match, tuning = {}, ai = {} }) {
   for (const k in REGELN) if (tuning.regeln?.[k]) tuning = merge(REGELN[k], tuning); // eigene Einträge in match und sim gehen vor
-  if (tuning.neueVoelker && tuning.sieben) tuning = { ...tuning, ...tuning.sieben }; // Ausgleich für alle sieben Völker ersetzt den für die ersten vier (raceBySize, raceByMap, raceByAi)
+  if (tuning.neueVoelker && tuning.sieben) tuning = { ...tuning, ...tuning.sieben, ...(tuning.dritteHelden ? tuning.siebenDritte : null) }; // Ausgleich für alle sieben Völker ersetzt den für die ersten vier (raceBySize, raceByMap, raceByAi); siebenDritte gilt nur mit den dritten Helden
   const d = { races: [], raceList: [], units: {}, heroes: {}, abilities: {}, upgrades: {}, damage: {}, match: merge({ finalPhaseGrowth: 0.10, ...match }, tuning.match || {}), tuning, ai };
   const byRace = {}, race = n => byRace[n] ??= (d.raceList.push(byRace[n] = { name: n, units: [], heroes: [], racial: null }), d.races.push(n), byRace[n]);
   for (const r of parseCSV(units)) { Object.assign(r, tuning.units?.['*'], tuning.units?.[r.Name]); d.units[r.Name] = r; race(r.Race).units[r.Tier] = r.Name; }
