@@ -17,7 +17,8 @@ import { modal, button, settingsBox, keysBox, confirmBox, volkstasten, closeAll,
 import { aiNames, heroName, raceInfo } from './ui/texts.js';
 
 const PLAYABLE = ['Human', 'Orc', 'Elf', 'Undead', 'Tideshell', 'Bronzehorn', 'Dunefang']; // Völker mit Figuren. Die letzten drei zeigt erst der Schalter neueVoelker in data/browser_tuning.json; zum Ausprobieren reicht ?voelker=neu in der Adresse
-const VOELKER_NEU = new URLSearchParams(location.search).get('voelker') === 'neu';
+if (/[?&]schau\b/.test(location.search)) globalThis.FW_SCHAU ||= { still: /[?&]still\b/.test(location.search) };
+const VOELKER_NEU = !!globalThis.FW_SCHAU || new URLSearchParams(location.search).get('voelker') === 'neu';      // FW_SCHAU: die Lagerseite zeigt die drei neuen Völker zum Ansehen (schau.js)
 const datei = async n => { const r = await fetch('data/' + n); if (!r.ok) throw new Error('Datei fehlt: ' + n); return n === 'browser_tuning.json' ? JSON.stringify({ ...await r.json(), neueVoelker: true }) : r.text(); };
 // Bausteine der Oberfläche. ?ui=neu tauscht sie gegen ./ui2 (Entwurf, wartet auf Freigabe).
 const UI = { titleScreen, setupScreen, loadingScreen, endScreen, errorScreen, lobbyScreen, createHud, createTutorial, settingsBox, paintPortraits }, NEU = new URLSearchParams(location.search).get('ui') === 'neu';
@@ -89,7 +90,7 @@ async function baueSicht() {
 // Ein Start wartet auf den Rest davon. Wählt der Spieler anders, bricht das Vorladen am nächsten Halt ab; geladene Bilder und Figuren bleiben.
 let vor = null, vorUhr = 0; const OHNE = /[?&]ohnevorladen\b/.test(location.search) || !!navigator.connection?.saveData;
 function vorladen(wahl = app.lastOpts()) {
-  clearTimeout(vorUhr); if (OHNE || mock.view || game || app.state === 'loading' || document.hidden) return;
+  clearTimeout(vorUhr); if (OHNE || globalThis.FW_SCHAU || mock.view || game || app.state === 'loading' || document.hidden) return;
   if (vor && ['race', 'team', 'hero', 'teamSize'].every(k => vor.o[k] === wahl[k])) return; const o = { ...wahl };
   vorUhr = setTimeout(async () => {
     const davor = vor, gleich = davor?.o.race === o.race && davor.o.team === o.team, r = roster(o), l = r.players, ich = vor = { o, ecken: r.ecken, helden: r.helden, aus: false, stand: 0, sag: null }; if (davor) davor.aus = !gleich || davor.aus;
@@ -268,6 +269,6 @@ const ready = (async () => {
   fit(); publish(); if (NEU) try { Object.assign(UI, await (await import('./ui2/index.js')).open(app)); } catch (e) { console.error('Neue Oberfläche', e); }
   const boot = UI.loadingScreen(app, null); boot.el.querySelector('h2').textContent = ''; setScreen(boot); boot.progress(.3, '');
   try { const m = await import('./sim/data.js'); app.data = await m.loadData(VOELKER_NEU ? datei : undefined); if (new URLSearchParams(location.search).get('karte') === 'amboss') app.data.match.hammer = { ...app.data.match.hammer, an: true }; if (new URLSearchParams(location.search).get('karte') === 'hafen') app.data.match.hafen = { ...app.data.match.hafen, an: true }; if (new URLSearchParams(location.search).get('karte') === 'hirsch') app.data.match.nacht = { ...app.data.match.nacht, an: true }; if (new URLSearchParams(location.search).get('karte') === 'glocke') app.data.match.glocke = { ...app.data.match.glocke, an: true }; if (new URLSearchParams(location.search).get('karte') === 'kiefer') app.data.match.kiefer = { ...app.data.match.kiefer, an: true }; if (new URLSearchParams(location.search).get('karte') === 'falke') app.data.match.schwinge = { ...app.data.match.schwinge, an: true }; if (new URLSearchParams(location.search).get('karte') === 'ochse') app.data.match.ochse = { ...app.data.match.ochse, an: true }; app.data.races = app.data.races.filter(r => PLAYABLE.includes(r)); if (app.data.races.some(r => PLAYABLE.indexOf(r) > 3)) volkstasten(); await Promise.race([document.fonts?.ready, sleep(1500)]); } catch (e) { console.error(e); setScreen(UI.errorScreen(app, T('Das Spiel konnte nicht laden'), T('Eine Datei fehlt. Lade die Seite neu.'))); throw e; }
-  show('title'); voelkerDazu().catch(e => console.warn('Neue Völker bleiben weg: ' + e.message));
+  if (globalThis.FW_SCHAU) return void (await import('./schau.js')).schau({ app, ui, lager }); show('title'); voelkerDazu().catch(e => console.warn('Neue Völker bleiben weg: ' + e.message));
 })(); ready.catch(() => {});
 void clear;

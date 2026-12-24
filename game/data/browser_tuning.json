@@ -1,7 +1,7 @@
 {
  "_hinweis": "Liegt über den CSV-Dateien. Erklärung: js/sim/README.md, Abschnitt Feinwerte",
  "neueVoelker": false,
- "dritteHelden": false,
+ "dritteHelden": true,
  "regeln": {
   "mitte": true,
   "schlaege": true,

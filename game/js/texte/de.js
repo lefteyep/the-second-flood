@@ -978,4 +978,9 @@ export default {
   "Alle Soldaten weichen manchen Angriffen ganz aus.": "Alle Soldaten weichen manchen Angriffen ganz aus.",
   "Schläfert Gegner ein und rettet Verbündete.": "Schläfert Gegner ein und rettet Verbündete.",
   "Hüllt einen Verbündeten 2 Sekunden in Rinde. Er ist unverwundbar und wird um {a} Leben geheilt.": "Hüllt einen Verbündeten 2 Sekunden in Rinde. Er ist unverwundbar und wird um {a} Leben geheilt.",
+  "Völker": "Völker",
+  "Auftritt ansehen": "Auftritt ansehen",
+  "Gehen": "Gehen",
+  "Wähle eine Figur. Ziehen dreht sie, das Mausrad holt sie näher.": "Wähle eine Figur. Ziehen dreht sie, das Mausrad holt sie näher.",
+  "{0} tritt an: {1} %": "{0} tritt an: {1} %"
 };
