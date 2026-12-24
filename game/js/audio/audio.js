@@ -32,6 +32,8 @@ export function createAudio({ settings } = {}) {
     if (!ctx) return; const n = ctx.currentTime, s = (p, v) => t ? p.setTargetAtTime(v, n, t) : p.setValueAtTime(v, n), sq = v => clamp(+v || 0, 0, 1) ** 1.7;
     s(bus.master.gain, muted ? 0 : sq(vol.master)); s(bus.sfx.gain, sq(vol.sfx) * 1.15); s(bus.music.gain, clamp(+vol.music || 0, 0, 1) ** 1.2 * 1.9);
   }
+  /** Tongerät schon vor dem ersten Klick anlegen; es bleibt still, bis unlock() es einschaltet */
+  function vorbereiten() { graph(); }
   function unlock() { graph(); if (ctx?.state === 'suspended') ctx.resume().catch(() => {}); if (ctx && !manP) load(); return ctx?.state === 'running'; }
 
   // ---------- Laden: erst Oberfläche und Kampf, dann der Rest im Hintergrund, Helden je nach Schlacht zuerst
@@ -229,7 +231,7 @@ export function createAudio({ settings } = {}) {
 
   if (globalThis.document) { for (const t of ['pointerdown', 'keydown', 'click']) document.addEventListener(t, unlock, { capture: true, passive: true }); if (globalThis.navigator?.userActivation?.hasBeenActive) unlock(); }
   return { setVoice,
-    load, unlock, handle, update, music, intro, feedback, setMatch, setListener, play,
+    load, vorbereiten, unlock, handle, update, music, intro, feedback, setMatch, setListener, play,
     ui(name) { unlock(); const n = UI[name] || (man?.sfx['ui_' + name] ? 'ui_' + name : name); if (n === 'alarm') alarm(); else play(n); },
     setVolume(v) { Object.assign(vol, v); applyVol(); }, get muted() { return muted; }, set muted(v) { muted = !!v; applyVol(); }, get context() { return ctx; }, get listener() { return L; }, stats: st,
     /** nur für die Tonprobe: Schichten von Hand mischen */ mix(w) { return volk.mix(w); },

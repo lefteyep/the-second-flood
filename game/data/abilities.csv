@@ -55,6 +55,10 @@ HE_Nara,Q,Gesenkte Lanze,Ansturm auf dem Ochsen; Schaden auf dem Weg,100,28,2,11
 HE_Nara,W,Lanzenstoss,Stoss nach vorn; Schaden in einer Linie,95,27,1.1,7,8,65,0.25
 HE_Nara,E,Leitochse,passiv: Verbuendete Soldaten laufen schneller (Prozent),4,2,10,0,0,0,0
 HE_Nara,R,Steigender Ochse,Der Ochse baeumt sich auf und stampft dreimal; Schaden je Stampfer und 0.5 s Betaeubung,120,50,6,0,82,160,0.45
+HE_Batur,Q,Pflock,Zeltpflock trifft den ersten Gegner auf der Linie; Schaden und nagelt ihn 1.5 s fest; Gegner im Umkreis von 3 m nehmen halben Schaden,95,28,0.7,11,11,75,0.35
+HE_Batur,W,Lagerplatz,vier Pfloecke im Viereck; Verbuendete darin heilen in 6 s insgesamt so viel Leben,190,55,5,8,13,90,0.3
+HE_Batur,E,Dickes Zelt,passiv: Verbuendete nah bei ihm nehmen weniger Fernkampfschaden (Prozent),10,4,9,0,0,0,0
+HE_Batur,R,Die Herde kommt,Moschusochsen rennen in einer breiten Linie durch; Schaden und 0.6 s Betaeubung,230,102,4.5,22,85,170,0.6
 HE_Iva,Q,Harpune am Tau,trifft den ersten Gegner auf der Linie und zieht ihn heran; Schaden,110,34,0.7,12,10,75,0.35
 HE_Iva,W,Weiter Schwung,Rundschlag; Schaden und stoesst Gegner 1.5 m weg,85,25,4.2,0,10,70,0.3
 HE_Iva,E,Schalenpanzer,passiv: nach 6 s ohne Treffer entsteht eine Schale; sie faengt so viel Schaden ab,75,36,0,0,0,0,0
@@ -63,6 +67,10 @@ HE_Anchor,Q,Ankerwurf,Anker schlaegt ein; Schaden und 40% langsamer fuer 2.5 s,9
 HE_Anchor,W,Tau halten,Verbuendete im Umkreis nehmen 6 s weniger Schaden (Prozent),14,2.5,8,0,18,85,0.25
 HE_Anchor,E,Schwere See,passiv: Verbuendete im Umkreis +1 Ruestung je Stufe,1,1,10,0,0,0,0
 HE_Anchor,R,Sog,Anker reisst Gegner im Kreis zu sich; Schaden und 1 s Betaeubung,230,100,7,0,85,170,0.55
+HE_Haldor,Q,Hornstoss,Schaden im Kegel; Flut stoesst Gegner 3 m weg und Ebbe zieht sie 3 m heran,95,27,7,7,10,80,0.4
+HE_Haldor,W,Springflut,Wasser steigt 5 s lang im Kreis; Gegner darin sind 40% langsamer; Schaden pro Sekunde,22,7,5,10,15,95,0.4
+HE_Haldor,E,Alte Seebeine,passiv: nach jedem Wechsel der Gezeiten 8 s mehr Schaden (Prozent),12,5,0,0,0,0,0
+HE_Haldor,R,Tiefer Ruf,drei Wellen nacheinander rund um Haldor; Schaden je Welle; Flut stoesst weg und Ebbe zieht heran,95,42,8,0,85,175,0.6
 HE_Rauk,Q,Ruf des Rudels,Geheul: Verbuendete +15% Tempo und so viel mehr Schaden fuer 6 s (Prozent),12,2,10,0,16,75,0.3
 HE_Rauk,W,Schulterramme,rammt sich durch die Reihe; Schaden und stoesst Gegner 2 m weg,95,27,1.8,7,9,70,0.2
 HE_Rauk,E,Blutspur,passiv: mehr Schaden gegen Helden unter 50% Leben (Prozent),12,5,0,0,0,0,0
@@ -71,3 +79,7 @@ HE_Hekka,Q,Geworfene Kugel,die Kugel fliegt an der Kette in einer Linie; Schaden
 HE_Hekka,W,Volle Drehung,Schaden rundum und stoesst Gegner 1 m weg,90,26,4.6,0,9,70,0.3
 HE_Hekka,E,Rostige Wunden,passiv: getroffene Ziele werden 3 s lang schlechter geheilt (Prozent),20,8,0,0,0,0,0
 HE_Hekka,R,Drei Drehungen,drei Rundschlaege mit je 30% Schaden; dann Sprung bis 7 m und voller Schaden bei der Landung,240,105,5,7,82,165,0.4
+HE_Varga,Q,Hakennetz,Netz haelt einen Gegner 1.2 s fest und markierte Beute 2 s; Schaden,85,26,0,8,11,75,0.3
+HE_Varga,W,Sprung in den Ruecken,Satz hinter das Ziel mit Speerstoss; Schaden; Gegner daneben nehmen 75% davon,115,33,0,9,9,70,0.15
+HE_Varga,E,Witterung,passiv: laeuft schneller auf Helden unter 50% Leben zu (Prozent),12,4,18,0,0,0,0
+HE_Varga,R,Beute erlegen,fuenf Stoesse auf einen Helden; Schaden je Stoss; faellt er dabei ist die Faehigkeit sofort wieder bereit,72,31,0,5,85,160,0.3

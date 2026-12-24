@@ -10,7 +10,7 @@ export const SONDER = {
   sturm: { on: true, cooldown: 35, radius: 10, dur: 3, speed: 1.6, bonus: 1, shove: 0.8 }, // Ochsensturm: erster Treffer jedes Reiters
   wand: { on: true, cooldown: 40, radius: 9, dur: 5, take: 0.8, speed: 0.6 }, // Schildwall der Seeleute // foe = Mindestabstand zu fremden Kasernen, team = auch Wellen der Mitspieler, heal = Leben je s als Anteil
   saeulen: { life: 8, max: 12, radius: 0.5, block: true, gap: 1.6, damage: 10, perLevel: 2, splash: 2.4, range: 10, area: 4, cooldown: 12 },
-  flut: { period: 30, push: 0.3, heavy: 1 / 3, perSecond: 0.9, call: true, callCd: 45, carry: 1, flood: true, ebb: true, ranged: true },
+  flut: { period: 30, push: 0.3, heavy: 1 / 3, perSecond: 0.9, call: true, callCd: 45, carry: 1, flood: true, ebb: true, ranged: true, beine: 8 },
   beute: { bonus: 0.24, sides: 5, near: 3.4, time: 12, heal: 0.02, healRadius: 9, slow: 0.85, slowDur: 4, cooldown: 6, range: 16, pull: 3 },
 };
 const d2 = (a, b) => (a.x - b.x) * (a.x - b.x) + (a.z - b.z) * (a.z - b.z);
@@ -71,7 +71,8 @@ export function createSonder(sim) {
   function flow(u, src) { const p = sim.players[src.slot]; if (!of(p, 'flut') || u.fixed || u.kind === 'barracks' || u.dead) return; const t = tide[p.team], x = u.x - src.x, z = u.z - src.z, l = Math.sqrt(x * x + z * z); st[p.slot].hits++; if (l < 0.3) return;
     if (t.flood ? !F.flood : !F.ebb) return; if (t.flood && F.ranged && src.melee && src.kind !== 'hero') return; // Flut: nur Fernkämpfer und Held schieben, sonst schlägt der Nahkampf ins Leere
     if (!t.flood && l < u.radius + src.radius + 0.5) return; const now = sim.time; if (!(u.flowT > now - 1)) { u.flowT = now; u.flowN = 0; } const n = Math.min(F.push * (u.kind === 'hero' || u.siege ? F.heavy : 1), F.perSecond - u.flowN); if (n <= 0.01) return; u.flowN += n; st[p.slot].shoves += n; const s = t.flood ? n / l : -Math.min(n, l - u.radius - src.radius) / l; sim.shove(u, x * s, z * s); if (t.flood && F.carry && src.melee && src.kind !== 'hero' && !src.fixed && !src.dead) sim.shove(src, x * s * F.carry, z * s * F.carry); } // die Strömung trägt den eigenen Nahkämpfer mit, sonst verliert er sein Ziel
-  function callTide(p) { if (!F.call) return; if (sim.time < ready[p.slot]) return sim.deny(p.slot, 'cd'); const t = tide[p.team]; t.flood = !t.flood; t.next = sim.time + F.period; ready[p.slot] = sim.time + F.callCd; st[p.slot].use++; sim.ev({ type: 'tide', team: p.team, flood: t.flood }); return true; }
+  const gewendet = team => { for (const h of sim.heroes(team)) if (h.passive?.seebeine) sim.addBuff(h, 'flutkraft', F.beine, { flutkraft: h.passive.seebeine }, h); }; // Alte Seebeine: nach jedem Wechsel kurz mehr Schaden
+  function callTide(p) { if (!F.call) return; if (sim.time < ready[p.slot]) return sim.deny(p.slot, 'cd'); const t = tide[p.team]; t.flood = !t.flood; t.next = sim.time + F.period; ready[p.slot] = sim.time + F.callCd; st[p.slot].use++; sim.ev({ type: 'tide', team: p.team, flood: t.flood }); gewendet(p.team); return true; }
 
   // ---- Beute ----
   function mark(p, id) { const t = sim.units.get(id); if (!t || t.dead || t.team === p.team || t.fixed || t.m.invul || sim.hidden(t)) return sim.deny(p.slot, 'target'); if (sim.time < ready[p.slot]) return sim.deny(p.slot, 'cd'); if (!sim.list.some(u => !u.dead && u.team === p.team && d2(u, t) < B.range * B.range)) return sim.deny(p.slot, 'target');
@@ -87,7 +88,7 @@ export function createSonder(sim) {
     rotate(rot, dir, on) { for (const q of pillars) if (on(q)) { rot(q); dir(q); } },
     update() {
       const now = sim.time;
-      for (const t in tide) if (now >= tide[t].next) { tide[t].flood = !tide[t].flood; tide[t].next += F.period; sim.ev({ type: 'tide', team: +t, flood: tide[t].flood }); }
+      for (const t in tide) if (now >= tide[t].next) { tide[t].flood = !tide[t].flood; tide[t].next += F.period; sim.ev({ type: 'tide', team: +t, flood: tide[t].flood }); gewendet(+t); }
       let k = 0; for (const q of pillars) { if (!q.gone && q.until <= now) drop(q); if (!q.gone) pillars[k++] = q; } pillars.length = k;
       for (const t in prey) { const q = prey[t]; if (!q) continue; const u = sim.units.get(q.id); if (!u || u.dead) { prey[t] = null; continue; } if (sim.tickCount % 5 === 0) { q.sides = sidesOf(u, +t); q.bonus = B.bonus * Math.min(1, Math.max(0, q.sides - 1) / (B.sides - 1)); st[q.slot].bonus += q.bonus; st[q.slot].bonusN++; }
         if (now >= q.until) { prey[t] = null; st[q.slot].missed++; for (const v of sim.query(u.x, u.z, 14)) if (v.team === +t && v.kind !== 'hero') sim.addBuff(v, 'slow', B.slowDur, { spd: B.slow }, u); } }

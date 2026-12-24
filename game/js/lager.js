@@ -1,7 +1,7 @@
 // Lager: Dateien der drei neuen Völker, die nicht mehr auf die Spielseite passen, liegen auf einer zweiten Seite und kommen über deren Einbettung in Stücken herüber.
 // Schalter: Nur ein Bau mit globalThis.FW_LAGER = { slug, liste } (tools/lager.mjs) benutzt es. Ohne den Eintrag ist lager null, und nichts ändert sich.
 // Jede Datei gilt erst, wenn Länge und SHA-256 stimmen. Antwortet das Lager nicht, bleiben die neuen Völker weg; die vier alten brauchen es nie.
-const PLAN = globalThis.FW_LAGER, STUMM = 25000, wurzel = new URL('.', document.baseURI).href;      // STUMM: so lange darf eine Datei ohne ein einziges neues Stück bleiben
+const PLAN = globalThis.FW_LAGER, STUMM = 40000, wurzel = new URL('.', document.baseURI).href;      // STUMM: so lange darf eine Datei ohne ein einziges neues Stück bleiben
 const ART = { glb: 'model/gltf-binary', json: 'application/json', webp: 'image/webp', mp3: 'audio/mpeg' };
 
 function setze(ziel, ab, text) {      // Base64 an seinen Platz schreiben

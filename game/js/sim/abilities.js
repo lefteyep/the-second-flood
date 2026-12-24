@@ -92,6 +92,12 @@ export const ABILITIES = {
     E: { aim: 'passive', aura: { id: 'leitochse', who: 'soldiers', m: { spd: a => 1 + a / 100 } } },
     R: { aim: 'self', ai: 'ult', fx: [{ k: 'stamp', n: 3, every: 0.6, stun: 0.5 }] },
   },
+  HE_Batur: {
+    Q: { aim: 'dir', ai: 'pflock', fx: [{ k: 'first', root: 1.5, rund: 3, anteil: 0.5 }] },
+    W: { aim: 'point', ai: 'heal', fx: [{ k: 'zone', dur: 6, every: 1, square: true, heal: 1 / 6 }] },
+    E: { aim: 'passive', aura: { id: 'zelt', m: { fern: a => a / 100 } } },
+    R: { aim: 'dir', ai: 'ult', fx: [{ k: 'wave', speed: 13, dtype: 'Magic', stun: 0.6, knock: 1.5 }] },
+  },
   // Tideshell
   HE_Iva: {
     Q: { aim: 'dir', ai: 'snipe', fx: [{ k: 'first', hook: true }] },
@@ -105,6 +111,12 @@ export const ABILITIES = {
     E: { aim: 'passive', aura: { id: 'schweresee', m: { arm: a => a } } },
     R: { aim: 'self', ai: 'ult', fx: [{ k: 'circle', at: 'self', pull: 4, stun: 1 }] },
   },
+  HE_Haldor: { // tide: Flut stößt weg, Ebbe zieht heran
+    Q: { aim: 'dir', ai: 'aoe', fx: [{ k: 'cone', cos: 0.6, tide: 3 }] },
+    W: { aim: 'point', ai: 'aoe', fx: [{ k: 'zone', dur: 5, every: 0.5, dtype: 'Magic', dps: true, slow: 0.6 }] },
+    E: { aim: 'passive', self: { seebeine: a => a / 100 } },
+    R: { aim: 'self', ai: 'ult', fx: [{ k: 'stamp', n: 3, every: 0.8, tide: 2.5 }] },
+  },
   // Dunefang
   HE_Rauk: {
     Q: { aim: 'self', ai: 'buff', raw: true, fx: [{ k: 'buff', who: 'allies', id: 'rudel', dur: 6, m: { spd: 1.15, dmg: a => 1 + a / 100 } }] },
@@ -117,6 +129,12 @@ export const ABILITIES = {
     W: { aim: 'self', ai: 'aoe', fx: [{ k: 'circle', at: 'self', knock: 1 }] },
     E: { aim: 'passive', self: { rot: a => a / 100 } },
     R: { aim: 'point', ai: 'ult', fx: [{ k: 'stamp', n: 3, every: 0.4, share: 0.3, leap: { k: 'leap', speed: 16, knock: 1.5 } }] },
+  },
+  HE_Varga: {
+    Q: { aim: 'unit', ai: 'netz', fx: [{ k: 'netz', root: 1.2, prey: 2 }] },
+    W: { aim: 'unit', ai: 'gap', fx: [{ k: 'ruecken', speed: 22, rund: 3.2, anteil: 0.75 }] },
+    E: { aim: 'passive', self: { witterung: a => a / 100 } },
+    R: { aim: 'unit', heroOnly: true, ai: 'mark', fx: [{ k: 'stoesse', n: 5, every: 0.25 }] },
   },
 };
 

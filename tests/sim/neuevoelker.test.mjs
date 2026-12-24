@@ -2,14 +2,14 @@ import test from 'node:test'; import assert from 'node:assert/strict';
 import { getData, readData, createSim } from './lib.mjs'; import { loadData } from '../../game/js/sim/data.js'; import { abilitySpec } from '../../game/js/sim/abilities.js'; import { encodeCommand, decodeFrame } from '../../game/js/net/codec.js';
 const data = await getData({ neueVoelker: true }), NEU = ['Bronzehorn', 'Tideshell', 'Dunefang'];
 test('Schalter neueVoelker: aus bleibt es bei vier Völkern', async () => { assert.deepEqual((await getData()).races, ['Human', 'Orc', 'Elf', 'Undead']); assert.equal(data.races.length, 7); });
-test('Neue Völker: sechs Stufen, zwei Helden, vier feste Fähigkeiten', () => { for (const r of NEU) { const R = data.race[r]; assert.equal(R.units.length, 6); assert.ok(R.units.every(Boolean)); assert.equal(R.heroes.length, 2); assert.ok(R.racial); for (const h of R.heroes) for (const k of 'QWER') { assert.ok(data.abilities[h][k], h + k); assert.ok(abilitySpec(data, h, k)); } } });
+test('Neue Völker: sechs Stufen, zwei oder drei Helden, vier feste Fähigkeiten', () => { for (const r of NEU) { const R = data.race[r]; assert.equal(R.units.length, 6); assert.ok(R.units.every(Boolean)); assert.equal(R.heroes.length, data.tuning.dritteHelden ? 3 : 2); assert.ok(R.racial); for (const h of R.heroes) for (const k of 'QWER') { assert.ok(data.abilities[h][k], h + k); assert.ok(abilitySpec(data, h, k)); } } });
 test('Neue Helden: jede Fähigkeit wirkt', () => {
   for (const r of NEU) for (const hero of data.race[r].heroes) for (const key of 'QWR') {
     const s = createSim({ data, seed: 3, teamSize: 1, bridge: false, players: [0, 3, 6, 9].map((slot, i) => ({ slot, race: i ? 'Human' : r, hero: i ? 'HE_Captain' : hero, name: 'x', ai: null })) }); const p = s.players[0]; s.tick([{ p: 0, t: 'buy', item: 'Hero' }]); s.tick([]);
     const h = s.units.get(p.heroId); assert.ok(h, hero); h.level = 6; h.mana = h.maxMana; s.recalc(h); for (const q of 'QWER') h.abilityLevel[q] = Math.max(1, h.abilityLevel[q] || 0);
     s.teleport(h, -4, -6); const feinde = []; for (let i = 0; i < 3; i++) { const u = s.addSoldier(s.players[3], 'HU_Footman', -1 + i * 0.8, -7 + i * 0.8); feinde.push([u, u.hp]); u.group = 0; } const freund = s.addSoldier(p, data.race[r].units[0], -5, -7); s.buildGrid(); const E = [];
     s.tick([{ p: 0, t: 'cast', key, x: -0.5, z: -6, id: h.id }]); for (let i = 0; i < 80; i++) { E.push(...s.events.filter(e => e.type === 'effect' || e.type === 'deny')); s.tick([]); }
-    const getroffen = feinde.some(([u, hp]) => u.dead || u.hp < hp), hilfe = ['W'].includes(key) && ['HE_Tarek', 'HE_Anchor'].includes(hero) || key === 'Q' && hero === 'HE_Rauk'; assert.ok(!E.some(e => e.type === 'deny'), hero + key + ' abgelehnt'); if (!hilfe) assert.ok(getroffen, hero + ' ' + key + ' trifft nicht'); assert.ok(!freund.dead || true);
+    const getroffen = feinde.some(([u, hp]) => u.dead || u.hp < hp), hilfe = ['W'].includes(key) && ['HE_Tarek', 'HE_Anchor'].includes(hero) || key === 'Q' && hero === 'HE_Rauk' || hero === 'HE_Batur' && key === 'W' || hero === 'HE_Varga' && key === 'R'; assert.ok(!E.some(e => e.type === 'deny'), hero + key + ' abgelehnt'); if (!hilfe) assert.ok(getroffen, hero + ' ' + key + ' trifft nicht'); assert.ok(!freund.dead || true);
   }
 });
 test('Sonderregel hängt am Volk und geht über die Leitung', () => {

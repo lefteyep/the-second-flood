@@ -60,9 +60,12 @@ function film(on) { try { audio?.intro?.(on); } catch (e) { warnOnce('Ton', e); 
 function music(m) { try { audio?.music?.(m); } catch (e) { warnOnce('Musik', e); } }
 
 // ---------- Ton: erst nach dem ersten Klick erlaubt
+// Das Tongerät anzulegen hält die Seite an, bis das Betriebssystem antwortet. Darum geschieht das schon vor dem Startbild; der Klick schaltet es nur noch ein.
+let tonVor = null;
+const tonVorab = () => tonVor ??= (async () => { const m = mock.audio || await import('./audio/audio.js'), t = await (m.createAudio || m.default)({ settings }); t.vorbereiten?.(); return t; })();
 async function wakeAudio() {
   if (audioTried) return; audioTried = true;
-  try { const m = mock.audio || await import('./audio/audio.js'); audio = await (m.createAudio || m.default)({ settings }); audio.unlock?.(); volume(); music(game ? 'battle' : 'menu'); if (game) audio.setMatch?.(game.sim, game.me, view); } catch (e) { warnOnce('Ton fehlt', e); }
+  try { audio = await tonVorab(); audio.unlock?.(); volume(); music(game ? 'battle' : 'menu'); if (game) audio.setMatch?.(game.sim, game.me, view); } catch (e) { warnOnce('Ton fehlt', e); }
 }
 for (const t of ['pointerdown', 'keydown']) window.addEventListener(t, wakeAudio, { capture: true });
 document.addEventListener('click', e => { const b = e.target.closest?.('button'); if (b && !b.disabled) app.sound('klick'); });
@@ -146,10 +149,10 @@ window.addEventListener('keydown', e => { if (e.key !== 'Escape' || e.repeat || 
 async function bedienungZeigen(laden) {
   const g = game; if (!g || g.o.manual) return nextFrame(); const el = g.hud.el, zu = el.classList.contains('zu'); g.vor = !g.session.online;
   try {
-    laden.style.opacity = '.99'; el.classList.remove('zu'); g.hud.update(performance.now(), []);
+    laden.style.opacity = '.99'; el.classList.remove('zu'); g.hud.update(performance.now(), []); g.hud.vorzeigen?.(true);
     await Promise.race([Promise.all([g.hud.kartenbild?.(), ...[...el.querySelectorAll('img')].map(i => i.src ? i.decode().catch(() => {}) : 0)]), sleep(600)]); if (game === g) g.hud.update(performance.now(), []);   // kleine Karte einmal mit ihrem Bild zeichnen
     await Promise.race([sleep(2500), (async () => { for (let i = 0; i < 8 && game === g; i++) { await new Promise(r => requestAnimationFrame(r)); if (g.vor) view.frame(g.session.alpha, 0, []); } await sleep(60); })()]);   // echte Bilder abwarten, höchstens 2,5 s
-  } catch (e) { warnOnce('Anzeige', e); } finally { if (zu && game === g && g.imFilm) el.classList.add('zu'); laden.style.opacity = ''; g.vor = false; g.last = performance.now(); }
+  } catch (e) { warnOnce('Anzeige', e); } finally { g.hud.vorzeigen?.(false); if (zu && game === g && g.imFilm) el.classList.add('zu'); laden.style.opacity = ''; g.vor = false; g.last = performance.now(); }
 }
 function begin(o, sim, session) {
   sanft(true);      // ab jetzt lädt alles, was nachkommt, in kleinen Stücken
@@ -269,6 +272,6 @@ const ready = (async () => {
   fit(); publish(); if (NEU) try { Object.assign(UI, await (await import('./ui2/index.js')).open(app)); } catch (e) { console.error('Neue Oberfläche', e); }
   const boot = UI.loadingScreen(app, null); boot.el.querySelector('h2').textContent = ''; setScreen(boot); boot.progress(.3, '');
   try { const m = await import('./sim/data.js'); app.data = await m.loadData(VOELKER_NEU ? datei : undefined); if (new URLSearchParams(location.search).get('karte') === 'amboss') app.data.match.hammer = { ...app.data.match.hammer, an: true }; if (new URLSearchParams(location.search).get('karte') === 'hafen') app.data.match.hafen = { ...app.data.match.hafen, an: true }; if (new URLSearchParams(location.search).get('karte') === 'hirsch') app.data.match.nacht = { ...app.data.match.nacht, an: true }; if (new URLSearchParams(location.search).get('karte') === 'glocke') app.data.match.glocke = { ...app.data.match.glocke, an: true }; if (new URLSearchParams(location.search).get('karte') === 'kiefer') app.data.match.kiefer = { ...app.data.match.kiefer, an: true }; if (new URLSearchParams(location.search).get('karte') === 'falke') app.data.match.schwinge = { ...app.data.match.schwinge, an: true }; if (new URLSearchParams(location.search).get('karte') === 'ochse') app.data.match.ochse = { ...app.data.match.ochse, an: true }; app.data.races = app.data.races.filter(r => PLAYABLE.includes(r)); if (app.data.races.some(r => PLAYABLE.indexOf(r) > 3)) volkstasten(); await Promise.race([document.fonts?.ready, sleep(1500)]); } catch (e) { console.error(e); setScreen(UI.errorScreen(app, T('Das Spiel konnte nicht laden'), T('Eine Datei fehlt. Lade die Seite neu.'))); throw e; }
-  show('title'); voelkerDazu().catch(e => console.warn('Neue Völker bleiben weg: ' + e.message));
+  await tonVorab().catch(e => { tonVor = null; warnOnce('Ton fehlt', e); }); show('title'); voelkerDazu().catch(e => console.warn('Neue Völker bleiben weg: ' + e.message));
 })(); ready.catch(() => {});
 void clear;

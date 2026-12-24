@@ -8,7 +8,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { readData, createSim } from '../../tests/sim/lib.mjs';
 import { vorsprung } from '../../game/js/sim/flut.js';
-import { loadData, merge } from '../../game/js/sim/data.js';
+import { loadData, merge, NEUE_VOELKER } from '../../game/js/sim/data.js';
 
 const PERSONAS = ['tech', 'weapons', 'hero', 'siege', 'balanced'];
 const rng = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -25,7 +25,7 @@ export function play(data, v, block, rot, size) { const cpu0 = performance.now()
   const SO = v.sonderOrders ? [v.sonder[0], ...[[1, 2, 3], [1, 3, 2], [2, 1, 3], [2, 3, 1], [3, 1, 2], [3, 2, 1]][block % 6].map(i => v.sonder[i])] : v.sonder; // vier Regeln in allen 24 Sitzordnungen
   if (v.auswahl) { const R = data.races, C = []; for (let a = 0; a < R.length; a++) for (let b = a + 1; b < R.length; b++) for (let c = b + 1; c < R.length; c++) for (let d = c + 1; d < R.length; d++) C.push([a, b, c, d]); const q = C[block * 11 % C.length].map(i => R[i]); for (let i = 3; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [q[i], q[j]] = [q[j], q[i]]; } q.forEach((x, i) => { lineup[i] = x; }); } // mehr als vier Völker: jede Viererauswahl gleich oft
   const P = []; for (let k = 0; k < 4; k++) { const race = v.races?.[k] ?? lineup[k], team = (k + rot) % 4, H = data.race[race].heroes, off = Math.floor(r() * 3);
-    for (let i = 0; i < size; i++) { const p = pickOf(r, PERSONAS); const hero = v.heroes?.[k]?.[i] ?? (block % 3 ? pickOf(r, H) : H[(off + i) % H.length]), hat = i < (v.heroCount ?? 1); P.push({ slot: team * 3 + i, race, hero: hat ? hero : null, name: 'KI', ai: Array.isArray(v.ai) ? v.ai[k] : v.ai || 'normal', persona: v.persona?.[k] ?? p, plan: v.plan?.[k], opening: v.opening?.[k], ...(SO ? { sonder: SO[k] ?? null } : {}) }); if (!hat && i === 1) spare[team] = hero; cast[team] = k; } } // ein Held je Ecke, mit heroCount mehr
+    for (let i = 0; i < size; i++) { const p = pickOf(r, PERSONAS); const hero = v.heroes?.[k]?.[i] ?? (v.dritte && H.length > 2 && data.tuning.sieben && NEUE_VOELKER.includes(race) && r() < v.dritte ? H[2] : block % 3 ? pickOf(r, H) : H[(off + i) % H.length]), hat = i < (v.heroCount ?? 1); P.push({ slot: team * 3 + i, race, hero: hat ? hero : null, name: 'KI', ai: Array.isArray(v.ai) ? v.ai[k] : v.ai || 'normal', persona: v.persona?.[k] ?? p, plan: v.plan?.[k], opening: v.opening?.[k], ...(SO ? { sonder: SO[k] ?? null } : {}) }); if (!hat && i === 1) spare[team] = hero; cast[team] = k; } } // ein Held je Ecke, mit heroCount mehr
   P.sort((a, b) => a.slot - b.slot);
   const s = createSim({ data, seed: block * 4 + rot, teamSize: size, bridge: v.bridge ?? true, players: P, flut: v.flut }); s.nav.cache = fields[size] ??= new Fields();
   if (v.allyGold != null) for (const p of s.players) if (p && !p.hero) p.gold = v.allyGold;
@@ -51,7 +51,7 @@ export function play(data, v, block, rot, size) { const cpu0 = performance.now()
   }
   const W = s.over ? s.winner : -1;
   return { b: block, rot, t: s.time, win: W, winK: W < 0 ? -1 : cast[W], down, out, lead, swaps, dC, dH, dA, held: held / secs, contested: contested / secs, units: units / secs, mx, burnt, vs, flutAt, vorher, heroDead: heroDead / heroN, turnDeaths,
-    p: T.map(p => ({ team: p.team, k: cast[p.team], race: p.race, hero: p.heroBought ? p.hero : null, persona: p.persona, plan: p.planName, ai: p.ai, lv: p.heroLevel, d: p.deaths, hk: p.heroKills, kills: p.kills, tier: p.tier, gold: Math.round(p.goldEarned), items: p.items, w: p.weapon, a: p.armor, r: p.racial, dmg: Math.round(p.stats.hero), hd: Math.round(p.stats.heroDamage), bd: Math.round(p.stats.barracksDamage) })) };
+    p: T.map(p => ({ team: p.team, k: cast[p.team], race: p.race, hero: p.heroBought ? p.hero : null, h2: p.h2?.hero ?? null, persona: p.persona, plan: p.planName, ai: p.ai, lv: p.heroLevel, d: p.deaths, hk: p.heroKills, kills: p.kills, tier: p.tier, gold: Math.round(p.goldEarned), items: p.items, w: p.weapon, a: p.armor, r: p.racial, dmg: Math.round(p.stats.hero), hd: Math.round(p.stats.heroDamage), bd: Math.round(p.stats.barracksDamage) })) };
 }
 
 const avg = a => a.reduce((x, y) => x + y, 0) / Math.max(1, a.length), q = (a, f) => { const s = [...a].sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(s.length * f))]; };

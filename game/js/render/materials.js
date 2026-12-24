@@ -310,19 +310,31 @@ export function createUnitOutlineMaterial(uniforms) {
 
 /** Uhr für das sanfte Wehen der Geister, crowd.js stellt sie je Bild */
 export const geistZeit = { value: 0 };
-// Durchscheinende Geister (Netz GEIST in der Figurdatei): Farbe aus der Farbtextur, Dichte aus dem Metallkanal. Der Rand wird über den Blickwinkel weich, zu den Enden hin wehen und verblassen sie
-export function createUnitGhostMaterial(uniforms, map, orm) {
-  const m = new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, fog: false });
+// Geisterfeuer (Netz GEIST in der Figurdatei, stufen_geist.mjs mit FEUER=<Anzahl>): je Zunge ein Viereck, dessen Ecken alle am Fußpunkt liegen. uv = Ecke, normal = ( sin g, 0, cos g ) mit g = Höhe in Metern.
+// Das Viereck stellt sich zur Kamera, die Zunge selbst rechnet der Pixel: weicher Rand, wandernde Spitzen, innen Gold, außen Orange bis Rot. Vormultipliziert, damit es auch vor hellem Boden glüht statt zu verblassen
+export function createUnitGhostMaterial(uniforms) {
+  const m = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
   m.defines = { FW_DEPTH: '' };
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, uniforms, { uGeistT: geistZeit, uGeistO: { value: orm } });
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + CROWD_PARS + 'uniform float uGeistT; uniform sampler2D uGeistO; varying vec3 vGp; varying vec3 vGn; varying vec3 vGv; varying float vGa;')
-      .replace('#include <begin_vertex>', `fwSkin( position, normal ); vec3 transformed = fwPos;
-        { float w = iB.w * ( 0.008 + 0.055 * ( 1.0 - texture2D( uGeistO, uv ).b ) ), t = uGeistT + iA.x * 1.7 + iA.z; transformed += w * vec3( sin( t * 1.3 + position.y * 5.0 ), 0.35 * sin( t * 0.9 + 1.0 ), cos( t * 1.1 + position.y * 4.0 ) ); }`)
-      .replace('#include <project_vertex>', '#include <project_vertex>\n vGp = position; vGn = ( viewMatrix * vec4( fwNor, 0.0 ) ).xyz; vGv = - mvPosition.xyz; vGa = iD.w;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n uniform float uGeistT; uniform sampler2D uGeistO; varying vec3 vGp; varying vec3 vGn; varying vec3 vGv; varying float vGa;')
-      .replace('#include <opaque_fragment>', `float nv = abs( dot( normalize( vGn ), normalize( vGv ) ) ), dichte = texture2D( uGeistO, vMapUv ).b, zug = 0.84 + 0.16 * sin( vGp.y * 26.0 + sin( vGp.x * 19.0 + uGeistT ) * 2.0 - uGeistT * 1.6 );
-        gl_FragColor = vec4( diffuseColor.rgb * ( 1.15 + 1.35 * dichte * dichte ), 0.90 * smoothstep( 0.04, 0.70, nv ) * dichte * zug * vGa );`);
+    Object.assign(s.uniforms, uniforms, { uGeistT: geistZeit });
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + CROWD_PARS + 'varying vec4 vFeuer; varying float vGa;')
+      .replace('#include <begin_vertex>', `fwSkin( position, vec3( 0.0, 1.0, 0.0 ) ); vec3 transformed = fwPos;
+        { float h = atan( normal.x, normal.z ), s = fract( sin( dot( position, vec3( 12.9, 78.2, 37.7 ) ) ) * 437.5 ); vec2 e = uv;
+          vec3 re = vec3( viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0] ), ob = vec3( viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1] ), zu = vec3( viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2] );
+          float hoch = h * ( 0.82 + 0.34 * s ) * iB.w; transformed += re * ( e.x - 0.5 ) * hoch * 0.92 + normalize( ob + vec3( 0.0, 0.8, 0.0 ) ) * ( e.y - 0.10 ) * hoch + zu * 0.10;
+          vFeuer = vec4( e.x * 2.0 - 1.0, e.y, s * 31.0 + iA.x * 0.7 + iA.z, 1.0 + s ); }`)
+      .replace('#include <project_vertex>', '#include <project_vertex>\n vGa = iD.w;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+        uniform float uGeistT; varying vec4 vFeuer; varying float vGa;
+        float fwH( vec2 p ) { p = fract( p * vec2( 0.1031, 0.1130 ) ); p += dot( p, p.yx + 33.33 ); return fract( ( p.x + p.y ) * p.x * 7.0 ); }
+        float fwN( vec2 p ) { vec2 i = floor( p ), f = p - i; f = f * f * ( 3.0 - 2.0 * f ); return mix( mix( fwH( i ), fwH( i + vec2( 1.0, 0.0 ) ), f.x ), mix( fwH( i + vec2( 0.0, 1.0 ) ), fwH( i + 1.0 ), f.x ), f.y ); }`)
+      .replace('#include <opaque_fragment>', `float y = vFeuer.y, t = uGeistT * 1.25 * vFeuer.w, k = vFeuer.z + 40.0;
+        float a = fwN( vec2( vFeuer.x * 1.5 + k, y * 2.0 - t ) ), b = fwN( vec2( vFeuer.x * 3.6 + k * 1.7, y * 4.2 - t * 1.9 ) );
+        float x = vFeuer.x + ( a - 0.5 ) * 1.1 * y, breit = 0.62 * ( 1.0 - 0.80 * y ) + 0.03;
+        float d = ( 1.0 - abs( x ) / breit ) + ( b - 0.52 ) * ( 0.5 + 1.5 * y ) - 0.35 * y;
+        float rand = smoothstep( 0.0, 0.10, 1.0 - abs( vFeuer.x ) ); d = smoothstep( 0.0, 0.85, d ) * smoothstep( 0.0, 0.20, y ) * ( 1.0 - smoothstep( 0.55, 0.98, y ) ) * rand;
+        vec3 f = mix( vec3( 0.75, 0.075, 0.012 ), vec3( 1.45, 0.31, 0.028 ), smoothstep( 0.05, 0.60, d ) ); f = mix( f, vec3( 1.9, 0.74, 0.13 ), smoothstep( 0.62, 1.0, d ) * ( 1.0 - 0.6 * y ) );
+        gl_FragColor = vec4( f * d * vGa, d * 0.72 * vGa );`);
   };
   m.customProgramCacheKey = () => 'fwUnitGeist';
   return m;

@@ -43,6 +43,9 @@ export const HEROES = {
   HE_Nara: { role: T('Sturm'), text: T('Reitet mit gesenkter Lanze durch die Reihen.') },
   HE_Rauk: { role: T('Front'), text: T('Treibt das Rudel an und springt mitten in die Gegner.') },
   HE_Hekka: { role: T('Fläche'), text: T('Schwingt eine schwere Kugel an der Kette. Stark gegen dichte Gruppen.') },
+  HE_Batur: { role: T('Hilfe und Kontrolle'), text: T('Schlägt ein Lager auf, in dem alle heilen, und nagelt Gegner am Boden fest.') },
+  HE_Haldor: { role: T('Fläche und Kontrolle'), text: T('Sein Horn stößt bei Flut alle weg und zieht sie bei Ebbe heran.') },
+  HE_Varga: { role: T('Heldenjagd'), text: T('Hält einen Gegner im Netz, bis das Rudel da ist.') },
 };
 // {a} Wert der Stufe, {r} Radius, {w} Reichweite
 const AB = {
@@ -118,6 +121,18 @@ const AB = {
   HE_Hekka_W: T('{a} Schaden an allen Gegnern im Umkreis von {r} m. Stößt sie 1 m weg.'),
   HE_Hekka_E: T('Wen Hekka trifft, der wird 3 Sekunden lang {a} % schlechter geheilt.'),
   HE_Hekka_R: T('Drei Drehungen mit je 30 % des Schadens, dann ein Sprung bis {w} m. Die Landung macht {a} Schaden.'),
+  HE_Batur_Q: T('Trifft den ersten Gegner bis {w} m weit. {a} Schaden und 1,5 Sekunden festgenagelt. Gegner daneben nehmen die Hälfte.'),
+  HE_Batur_W: T('Vier Pflöcke stecken ein Viereck ab. Verbündete darin heilen in 6 Sekunden {a} Leben.'),
+  HE_Batur_E: T('Verbündete im Umkreis von {r} m nehmen {a} % weniger Schaden aus der Ferne.'),
+  HE_Batur_R: T('Moschusochsen rennen {w} m weit durch die Reihen. {a} Schaden und 0,6 Sekunden Betäubung.'),
+  HE_Haldor_Q: T('{a} Schaden vor dem Helden. Flut stößt Getroffene 3 m weg, Ebbe zieht sie heran.'),
+  HE_Haldor_W: T('Wasser steigt 5 Sekunden lang im Kreis. {a} Schaden je Sekunde, Gegner darin sind 40 % langsamer.'),
+  HE_Haldor_E: T('Nach jedem Wechsel von Ebbe und Flut macht der Held 8 Sekunden lang {a} % mehr Schaden.'),
+  HE_Haldor_R: T('Drei Wellen im Umkreis von {r} m, jede macht {a} Schaden. Flut stößt weg, Ebbe zieht heran.'),
+  HE_Varga_Q: T('{a} Schaden. Das Netz hält einen Gegner 1,2 Sekunden fest, markierte Beute 2 Sekunden.'),
+  HE_Varga_W: T('Springt bis zu {w} m hinter einen Gegner und stößt zu. {a} Schaden, Gegner daneben nehmen 75 % davon.'),
+  HE_Varga_E: T('Läuft {a} % schneller auf Helden zu, die unter halbem Leben sind.'),
+  HE_Varga_R: T('Fünf Stöße auf einen Helden, jeder macht {a} Schaden. Fällt er dabei, ist die Fähigkeit sofort wieder bereit.'),
 };
 export const heroName = (data, id) => de(data?.heroes?.[id]?.DisplayDE || id);
 export function heroInfo(data, id) {
@@ -163,7 +178,7 @@ export const SONDERTEXT = {
 };
 /** Meldungen der zweiten Flut je Abschnitt: Überschrift, Zeile darunter */
 export const FLUTTEXT = { zeichen: [T('Die Vögel fliehen nach Süden'), T('Etwas kommt aus dem Norden')], horn: [T('Im Norden bricht das Eis'), T('Bald schweigen die Waffen. Nutzt die Zeit.')], horizont: [T('Eine weiße Linie am Horizont'), T('Die Flut holt jedes Heer. Nur die Kasernen bleiben stehen.')], vorbei: [T('Das Wasser ist fort'), T('Alle beginnen im selben Augenblick neu')] };
-export const BUFFS = { haste: T('Eile'), warcry: T('Kriegsschrei'), weaken: T('Geschwächt'), stun: T('Betäubt'), slow: T('Verlangsamt'), bless: T('Segen'), sanctuary: T('Unverwundbar'), bloodlust: T('Blutrausch'), rudel: T('Ruf des Rudels'), leitochse: T('Leitochse'), schweresee: T('Schwere See'), stampede: T('Ochsensturm'), shieldwall: T('Schildwall') };
+export const BUFFS = { haste: T('Eile'), warcry: T('Kriegsschrei'), weaken: T('Geschwächt'), stun: T('Betäubt'), slow: T('Verlangsamt'), bless: T('Segen'), sanctuary: T('Unverwundbar'), bloodlust: T('Blutrausch'), rudel: T('Ruf des Rudels'), leitochse: T('Leitochse'), schweresee: T('Schwere See'), stampede: T('Ochsensturm'), shieldwall: T('Schildwall'), zelt: T('Dickes Zelt'), flutkraft: T('Alte Seebeine'), witterung: T('Witterung') };
 export const STREAK = { 2: T('Doppelschlag'), 3: T('Blutspur'), 4: T('Heldenbrecher'), 5: T('Unaufhaltsam'), 6: T('Schrecken der Brücke'), 7: T('Legende') };
 /** Die ersten Ladebilder eines neuen Spielers: das Wichtigste zuerst */
 export const TIPS_ANFANG = [

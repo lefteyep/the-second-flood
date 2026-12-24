@@ -85,6 +85,18 @@ export function createHud(app, { sim, data, me, session, view }) {
   function announce(t, sub = '', { bad = false, prio = 1 } = {}) { queue.push({ t, sub, bad, prio }); queue.sort((a, b) => b.prio - a.prio); if (queue.length > 3) queue.length = 3; if (!busy) step(); }
   function step() { const a = queue.shift(); if (!a) { mitte.classList.remove('weg'); ansage.style.visibility = 'hidden'; busy = 0; return; } mitte.classList.add('weg'); aT.textContent = a.t; aP.textContent = a.sub; ansage.style.visibility = ''; ansage.className = 'ansage' + (a.bad ? ' schlecht' : ''); void ansage.offsetWidth; ansage.classList.add('kommt'); busy = setTimeout(() => { ansage.classList.add('geht'); busy = setTimeout(step, 420); }, queue.length ? 1500 : 2500); }
   function alarm() { rand.classList.add('an'); setTimeout(() => rand.classList.remove('an'), 250); }
+  // Was erst im Kampf erscheint (Pause, Bereit-Blitz und graue Bilder der Zauberknöpfe, Ansage, Zuruf, Meldung, roter Rand), braucht in der Grafikkarte eigene Zustände. Der Browser baut sie beim ersten Zeigen und hält das Bild dabei an.
+  // Darum hinter dem Ladebild einmal alles zeigen: vorzeigen(true), ein paar Bilder warten, vorzeigen(false). Die Knöpfe sind Kopien, die echten bleiben unberührt
+  let proben = null;
+  function vorzeigen(an) {
+    if (an === !!proben) return; const alle = [rand, ansage, zuruf], still = v => alle.forEach(n => { n.style.transition = v; n.toggleAttribute('inert', an); });
+    if (an) {
+      still('none'); aT.textContent = T('Deine Kaserne wird angegriffen'); aP.textContent = T('Leertaste: hinspringen'); zuruf.textContent = T('Dein Held ist zurück'); ansage.style.visibility = ''; ansage.className = 'ansage schlecht kommt'; rand.classList.add('an'); zuruf.classList.add('an');
+      proben = ['laeuft', 'laeuft ohne', 'ohne', 'fern', 'bereit', 'zielt'].map((k, i) => { const b = at[i % at.length].cloneNode(true); b.className = 'taste fest ' + k; b.inert = true; b.style.setProperty('--i', i); const pause = k.startsWith('laeuft'); b.querySelector('.dreh').style.setProperty('--cd', pause ? .6 : 0); b.querySelector('.zahl').textContent = pause ? '7' : ''; b.querySelector('.kosten').textContent = '70'; at[0].parentNode.append(b); return b; });
+      const m = h('div.meld', svg('haus'), h('b', { style: { color: TEAM_COLORS[0] } }, 'A'), h('span', T('Deine Kaserne wird angegriffen'))); m.inert = true; meldungen.append(m); proben.push(m); return;
+    }
+    for (const n of proben) n.remove(); proben = null; rand.classList.remove('an'); zuruf.classList.remove('an'); ansage.className = 'ansage'; ansage.style.visibility = 'hidden'; aT.textContent = aP.textContent = zuruf.textContent = zuruf._t = ''; void el.offsetWidth; still('');
+  }
   let lastSpot = null; const spot = (x, z) => { if (Number.isFinite(x)) lastSpot = { x, z }; };
   function ping(x, z, color) { mini.ping(x, z, color); view.orderMarker?.(x, z, 'cast'); spot(x, z); app.sound?.('ping', x, z); }
   // Das Wasser am unteren Rand steigt in 20 Minuten, vor der großen Flut zieht es sich zurück
@@ -174,5 +186,5 @@ export function createHud(app, { sim, data, me, session, view }) {
     for (const n of s.notices || []) if (!notices.has('n' + n.id)) { notices.add('n' + n.id); feed('', n.text, n.kind === 'warn' ? '#ffb09c' : ''); } for (const c of s.chat || []) if (!notices.has('c' + c.id)) { notices.add('c' + c.id); feed('', c.text, '', c.name, `color-mix(in srgb, ${TEAM_COLORS[Math.floor((c.slot || 0) / 3)]} 65%, #fff)`); }
   }
   function chat() { if (!session.online) return; const i = h('input.eingabe.fest', { maxLength: 120, placeholder: T('Nachricht an alle, Eingabetaste sendet'), style: { left: '50%', bottom: '32rem', width: '60rem', transform: 'translateX(-50%)' }, onkeydown(e) { e.stopPropagation(); if (e.key === 'Enter') { if (this.value.trim()) session.chat(this.value.trim()); this.remove(); } if (e.key === 'Escape') this.remove(); }, onblur() { setTimeout(() => this.remove(), 0); } }); el.append(i); i.focus(); }
-  return { el, update, kartenbild: () => mini.vorbereiten(sim), toast, announce, feed, buy, ping, volkstexte: vText, volksbefehl: s => { vLetzte = { s, t: sim.time }; }, orderPing: (x, z, a) => mini.order(x, z, a), overview, chat, hist, get lastSpot() { return lastSpot; }, get overviewOpen() { return !!tafel; }, bind(i) { input = i; }, dispose() { hideTip(); clearTimeout(busy); el.remove(); } };
+  return { el, update, vorzeigen, kartenbild: () => mini.vorbereiten(sim), toast, announce, feed, buy, ping, volkstexte: vText, volksbefehl: s => { vLetzte = { s, t: sim.time }; }, orderPing: (x, z, a) => mini.order(x, z, a), overview, chat, hist, get lastSpot() { return lastSpot; }, get overviewOpen() { return !!tafel; }, bind(i) { input = i; }, dispose() { hideTip(); clearTimeout(busy); el.remove(); } };
 }
