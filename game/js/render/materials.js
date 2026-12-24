@@ -67,7 +67,7 @@ const FRAG_PARS = `
 `;
 const TEAM = `
   #ifdef FW_TEAM
-    float fwMask = diffuseColor.a;
+    float fwMask = diffuseColor.a, fwGelb = smoothstep( 0.18, 0.32, min( vFwTeam.r, vFwTeam.g ) / max( vFwTeam.r + vFwTeam.g + vFwTeam.b, 0.001 ) );      // yellow is bright by nature: held down to the brightness of the others it turns into brown
     #ifdef FW_HERO_FILL
       // cloth that is painted blue would turn red and yellow teams into brown: take the paint's brightness, let the team give the colour
       float fwTuch = smoothstep( 0.3, 0.7, fwMask ), fwBlau = smoothstep( 0.25, 0.6, vFwTeam.b / max( vFwTeam.r + vFwTeam.g + vFwTeam.b, 0.001 ) );
@@ -83,7 +83,7 @@ const TEAM = `
       float fwF = smoothstep( 7.0, 17.0, length( vViewPosition ) ), fwB = clamp( vFwTeam.b / max( vFwTeam.r + vFwTeam.g + vFwTeam.b, 0.001 ), 0.0, 1.0 );
       diffuseColor.rgb *= 1.0 + 1.5 * fwF * ( 1.0 - 0.8 * smoothstep( 0.15, 0.6, dot( vFwTeam.rgb, vec3( 0.21, 0.72, 0.07 ) ) ) ) * ( 1.0 - 0.8 * smoothstep( 0.25, 0.6, fwB ) ) * smoothstep( 0.3, 0.7, fwMask );
       // bright cloth (yellow above all) would burn out to white in the sun: keep its brightness below that of sunlit stone
-      diffuseColor.rgb *= mix( 1.0, min( 1.0, 0.085 / max( dot( diffuseColor.rgb, vec3( 0.21, 0.72, 0.07 ) ), 0.001 ) ), fwMask );
+      diffuseColor.rgb *= mix( 1.0, min( 1.0, mix( 0.085, 0.125, fwGelb ) / max( dot( diffuseColor.rgb, vec3( 0.21, 0.72, 0.07 ) ), 0.001 ) ), fwMask );
     }
     #endif
   #endif
@@ -91,7 +91,7 @@ const TEAM = `
     // read from afar: with growing distance the cloak gains colour, so near it is the dark wool of the artwork and in battle a clear blue shape
     float fwFar = smoothstep( FW_HERO_FAR.x, FW_HERO_FAR.y, length( vViewPosition ) );
     diffuseColor.rgb *= 1.0 + ( 1.4 + 3.2 * ( 1.0 - smoothstep( 0.03, 0.10, average( diffuseColor.rgb ) ) ) ) * fwFar * smoothstep( 0.3, 0.7, fwMask );   // dark cloth gains more than bright cloth
-    diffuseColor.rgb *= mix( 1.0, min( 1.0, 0.055 / max( dot( diffuseColor.rgb, vec3( 0.21, 0.72, 0.07 ) ), 0.001 ) ), fwTuch * ( 1.0 - fwBlau ) );   // red, green and yellow never glow
+    diffuseColor.rgb *= mix( 1.0, min( 1.0, mix( 0.055, 0.118, fwGelb ) / max( dot( diffuseColor.rgb, vec3( 0.21, 0.72, 0.07 ) ), 0.001 ) ), fwTuch * ( 1.0 - fwBlau ) );   // red, green and yellow never glow
   #endif
   #ifdef FW_GRADIENT
     diffuseColor.rgb *= mix( FW_GRADIENT, 1.10, smoothstep( 0.02, 0.78, vFwMisc.x ) );
