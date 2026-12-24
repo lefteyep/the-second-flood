@@ -22,6 +22,7 @@ export default {
   "Alle gegnerischen Kasernen sind gefallen": "Every enemy barracks has fallen",
   "Die Kasernen deines Teams sind gefallen": "Your team's barracks have fallen",
   "Grafik vereinfacht, damit es flüssig läuft": "Graphics lowered to keep the game smooth",
+  "Grafik wieder eine Stufe schöner": "Graphics back up one level",
   "Das Spiel ist stehen geblieben": "The game has stopped",
   "Tut mir leid, hier ging etwas schief. Starte eine neue Schlacht.": "Sorry, something went wrong. Please start a new battle.",
   "Dein Team ist ausgeschieden": "Your team is out",

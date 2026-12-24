@@ -22,6 +22,7 @@ export default {
   "Alle gegnerischen Kasernen sind gefallen": "Alle gegnerischen Kasernen sind gefallen",
   "Die Kasernen deines Teams sind gefallen": "Die Kasernen deines Teams sind gefallen",
   "Grafik vereinfacht, damit es flüssig läuft": "Grafik vereinfacht, damit es flüssig läuft",
+  "Grafik wieder eine Stufe schöner": "Grafik wieder eine Stufe schöner",
   "Das Spiel ist stehen geblieben": "Das Spiel ist stehen geblieben",
   "Tut mir leid, hier ging etwas schief. Starte eine neue Schlacht.": "Tut mir leid, hier ging etwas schief. Starte eine neue Schlacht.",
   "Dein Team ist ausgeschieden": "Dein Team ist ausgeschieden",

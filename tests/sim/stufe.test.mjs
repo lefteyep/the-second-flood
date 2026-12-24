@@ -1,0 +1,5 @@
+import test from 'node:test'; import assert from 'node:assert/strict'; import { createStufe } from '../../game/js/stufe.js';
+const lauf = (s, stufe, sek, fps) => { const w = []; for (let t = 0; t < sek * 1000; t += 1000 / fps) { const n = s.bild(1000 / fps, stufe); if (n) { w.push(n); stufe = n; } } return [stufe, w]; };
+test('langsam senkt, danach gut kehrt zurück', () => { const s = createStufe('high'); let [q] = lauf(s, 'high', 7, 20); assert.equal(q, 'medium'); [q] = lauf(s, q, 20, 60); assert.equal(q, 'medium'); [q] = lauf(s, q, 30, 60); assert.equal(q, 'high'); });
+test('nie höher als gewünscht, mittleres Tempo ändert nichts', () => { const s = createStufe('medium'); assert.deepEqual(lauf(s, 'medium', 300, 60)[1], []); assert.deepEqual(lauf(createStufe('high'), 'medium', 300, 40)[1], []); });
+test('springt nicht hin und her: Stufe hoch immer zu langsam', () => { const s = createStufe('high'); let q = 'high', wechsel = 0; for (let i = 0; i < 1200; i++) { const [n, w] = lauf(s, q, 1, q === 'high' ? 20 : 60); wechsel += w.length; q = n; } assert.ok(wechsel <= 12, `${wechsel} Wechsel in 20 Minuten`); });

@@ -5,6 +5,7 @@ import { h, store, clear } from './ui/dom.js';
 import { settings, onChange, change, touched } from './ui/settings.js';
 import { titleScreen, setupScreen, loadingScreen, endScreen, errorScreen, paintPortraits } from './ui/screens.js';
 import { lobbyScreen } from './ui/lobby.js';
+import { createStufe, STUFEN } from './stufe.js';
 import { createHud } from './ui/hud.js';
 import { createInput } from './input.js';
 import { createTutorial } from './ui/tutorial.js';
@@ -147,10 +148,13 @@ function finale(g, won) {
   view.film?.('end', at); view.triumph?.(w); g.off.push(curtain(g, won ? T('Sieg') : T('Niederlage'), won ? T('Alle gegnerischen Kasernen sind gefallen') : T('Die Kasernen deines Teams sind gefallen'), won ? '.sieg' : '.verloren'));
 }
 function loop(t) { if (!game) return; raf = requestAnimationFrame(loop); const dt = Math.min(250, Math.max(0, t - game.last)); game.last = t; if (game.vor) return; step(dt); if (game) pace(game, dt); }
-// Läuft es dauerhaft unter 28 Bildern je Sekunde, wird die Grafik eine Stufe einfacher (nur wenn der Spieler sie nicht selbst gewählt hat)
+// Läuft es zu langsam, wird die Grafik eine Stufe einfacher und kommt später zurück (stufe.js). Nur wenn der Spieler sie nicht selbst gewählt hat. Filme und die Flut zählen nicht.
+let stufe = null;
 function pace(g, dt) {
-  if (touched() || document.hidden || g.session.paused || g.sim.time < 6) return; g.pt = (g.pt || 0) + dt; g.pn = (g.pn || 0) + 1; if (g.pt < 6000) return; const fps = g.pn * 1000 / g.pt; g.pt = g.pn = 0;
-  if (fps < 28 && settings.quality !== 'low') { change('quality', settings.quality === 'high' ? 'medium' : 'low', true); g.hud.feed('', T('Grafik vereinfacht, damit es flüssig läuft'), '#e2bd6b'); }
+  if (touched()) return; stufe ||= createStufe(settings.quality);
+  if (document.hidden || g.session.paused || g.sim.time < 6 || view.filming || g.imFilm || g.sim.flut?.laeuft) return stufe.aussetzen();
+  const alt = settings.quality, neu = stufe.bild(dt, alt); if (!neu) return; change('quality', neu, true);
+  g.hud.feed('', STUFEN.indexOf(neu) < STUFEN.indexOf(alt) ? T('Grafik vereinfacht, damit es flüssig läuft') : T('Grafik wieder eine Stufe schöner'), '#e2bd6b');
 }
 function step(ms, draw = true) {
   const g = game; if (!g) return; const now = performance.now();
