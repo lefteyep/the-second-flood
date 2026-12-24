@@ -19,6 +19,8 @@ function tafel(hash) {
 }
 const glsl = (name, tex) => `float ${name}(vec3 x){ vec3 i=floor(x),f=x-i; f=f*f*(3.-2.*f); ivec3 k=ivec3(i); vec4 m=mix(texelFetch(${tex},k&${M},0),texelFetch(${tex},ivec3(k.xy,k.z+1)&${M},0),f.z); vec2 n=mix(m.xy,m.zw,f.y); return mix(n.x,n.y,f.x); }`;
 export const uRausch = { value: null }, uBauRausch = { value: null };
+// Einsturzwolke: xy = Ort auf dem Boden, z = Radius, w = Beginn; K = Stärke. In ihr zeichnet das Bild keine feinen Kantenlinien.
+export const uDampf = { value: new THREE.Vector4(0, 0, 1, -99) }, uDampfK = { value: 0 };
 /** alt = NOISE der Arena; ersetzt vn() */
 export function rauschen(alt) {
   uRausch.value ||= tafel(h3); if (!AN.rauschen) return alt;

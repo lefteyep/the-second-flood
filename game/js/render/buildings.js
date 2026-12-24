@@ -102,7 +102,7 @@ function createParticles(scene, time, loopN, burstN) {
         else p += iB.xyz * t + vec3( sin( t * 2. + q * 9. ), 0., cos( t * 1.7 + q * 7. ) ) * .15;
         float s = mix( iC.x, iC.y, iC.z < 1.5 ? 1. - ( 1. - a ) * ( 1. - a ) : a ); vC = iD; vK = vec3( a, q, iC.z );
         vC.a *= iC.z < 1.5 ? smoothstep( 0., .12, a ) * pow( 1. - a, 1.3 ) : smoothstep( 0., .08, a ) * ( 1. - a );
-        vec4 mv = viewMatrix * vec4( p, 1. ); mv.xy += position.xy * s; gl_Position = projectionMatrix * mv; }`,
+        vec4 mv = viewMatrix * vec4( p, 1. ); mv.xy += position.xy * s; if ( iC.z < 1.5 ) mv.xyz *= max( .4, 1. - .9 * s / length( mv.xyz ) ); gl_Position = projectionMatrix * mv; }` /* Wolken rücken entlang des Blicks vor: gleicher Ort im Bild, aber der Boden schneidet ihren unteren Rand nicht gerade ab */,
     fragmentShader: `varying vec2 vU; varying vec4 vC; varying vec3 vK; ${NOISE}
       void main() { float r = length( vU ); if ( r > 1. ) discard;
         if ( vK.z < 1.5 ) { vec3 p = vec3( vU * 1.6 + vK.y * 40., vK.x * 1.6 + vK.y * 9. ); float n = fwN( p ) * .6 + fwN( p * 2.3 ) * .28 + fwN( p * 5. ) * .12;
@@ -144,8 +144,10 @@ function createFlames(scene, time, n) {
 }
 // ---------- Trümmer beim Einsturz ----------
 function createRubble(scene, n) {
-  const g = new THREE.IcosahedronGeometry(1, 1), p = g.attributes.position, v = new THREE.Vector3(), cut = Array.from({ length: 9 }, () => new THREE.Vector3(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).normalize());
-  for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); let k = 1; for (const c of cut) k = Math.min(k, .7 / Math.max(v.dot(c), .01)); v.multiplyScalar(k); p.setXYZ(i, v.x, v.y * .8, v.z); } g.computeVertexNormals();
+  // Bruchsteine: ein Quader, von schiefen Ebenen angeschlagen, mit rauer Haut (keine runden Kugeln)
+  const g = new THREE.IcosahedronGeometry(1, 3), p = g.attributes.position, v = new THREE.Vector3(), H = (x, y, z) => { const s = Math.sin(x * 12.9 + y * 78.2 + z * 37.7) * 43758.5; return s - Math.floor(s); };
+  const cut = [[1, .10, .06, .92], [-1, .14, -.1, .86], [.08, 1, .12, .52], [-.12, -1, .06, .50], [.1, -.08, 1, .66], [-.06, .1, -1, .70], [.8, .7, .35, .84], [-.7, .45, .8, .80], [.5, -.7, -.7, .82], [-.6, .75, -.55, .86]].map(c => [new THREE.Vector3(c[0], c[1], c[2]).normalize(), c[3]]);
+  for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).normalize(); let k = 1.3; for (const [c, d] of cut) k = Math.min(k, d / Math.max(v.dot(c), .01)); const q = x => Math.round(x * 60); k *= .955 + .075 * H(q(v.x), q(v.y), q(v.z)); p.setXYZ(i, v.x * k, v.y * k, v.z * k); } g.computeVertexNormals();
   const mesh = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial({ roughness: .92 }), n); mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; mesh.count = 0; mesh.visible = false; scene.add(mesh);
   const c = new THREE.Color(); for (let i = 0; i < n; i++) mesh.setColorAt(i, c.setRGB(1, 1, 1));
   const S = [], M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), s3 = new THREE.Vector3();
@@ -272,12 +274,12 @@ export function createBuildings({ scene: parent, quality = 'high', renderer = nu
   function dustRing(r, n, y0, sp, size, col, a, delay = 0) { for (let i = 0; i < n; i++) { const t = i / n * 6.283 + rnd(-.2, .2), d = rnd(2.8, 4.6); parts.burst([r.x + Math.cos(t) * d, r.y + y0 + rnd(0, .6), r.z + Math.sin(t) * d], [Math.cos(t) * sp * rnd(.6, 1.2), rnd(.6, 2.2), Math.sin(t) * sp * rnd(.6, 1.2)], rnd(1.1, 2.1), size * .4, size * rnd(.8, 1.3), 1, col, a, delay + rnd(0, .25)); } }
   const DUST = [.36, .31, .25], SOOT = [.045, .042, .042];
   function startUpgrade(r, to) {
-    r.from = r.stage; r.stage = to; r.t = 0; r.fall = -1; sourcesDirty = true; dustRing(r, 34, .3, 6.5, 3.0, DUST, .95); dustRing(r, 22, 1.2, 3.2, 3.4, DUST, .85, .15); dustRing(r, 14, .2, 5, 2.8, DUST, .7, .7);
+    r.from = r.stage; r.stage = to; r.t = 0; r.fall = -1; sourcesDirty = true; SCHNELL.uDampf.value.set(r.x, r.z, 10, time.value); dustRing(r, 34, .3, 6.5, 3.0, DUST, .95); dustRing(r, 22, 1.2, 3.2, 3.4, DUST, .85, .15); dustRing(r, 14, .2, 5, 2.8, DUST, .7, .7);
     for (let i = 0; i < 34; i++) { const a = rnd(0, 6.283), d = rnd(2, 5); parts.burst([r.x + Math.cos(a) * d, r.y + rnd(0, 3), r.z + Math.sin(a) * d], [0, rnd(2, 5.5), 0], rnd(.8, 1.7), .16, .03, 3, [2.6, 1.5, .5], 1, rnd(.1, .8)); }
   }
   function startFall(r) {
     if (r.down) return; r.down = true; r.fall = 0; r.from = null; r.t = 9; sourcesDirty = true; const m = form(r, r.stage), h = m?.h || 8, col = index?.[r.race]?.rubble || [.42, .37, .30];
-    rubble.add(r.x, r.y, r.z, h, arena ? col.map(c => c * .42) : col, 46); dustRing(r, 30, .3, 8.5, 3.6, DUST, .8, .25); dustRing(r, 22, 1.5, 4, 4.2, DUST, .7, .7);
+    SCHNELL.uDampf.value.set(r.x, r.z, 11, time.value); rubble.add(r.x, r.y, r.z, h, arena ? col.map(c => c * .42) : col, 46); dustRing(r, 30, .3, 8.5, 3.6, DUST, .8, .25); dustRing(r, 22, 1.5, 4, 4.2, DUST, .7, .7);
     for (let i = 0; i < 16; i++) parts.burst([r.x + rnd(-3, 3), r.y + rnd(1, h * .7), r.z + rnd(-3, 3)], [rnd(-1, 1), rnd(1, 4), rnd(-1, 1)], rnd(1.6, 3), 1.5, rnd(3.4, 5), 1, i % 3 ? DUST : SOOT, .75, rnd(.1, 1.1));
     for (let i = 0; i < 46; i++) { const a = rnd(0, 6.283); parts.burst([r.x + rnd(-2.5, 2.5), r.y + rnd(1, h * .6), r.z + rnd(-2.5, 2.5)], [Math.cos(a) * rnd(1, 6), rnd(3, 9), Math.sin(a) * rnd(1, 6)], rnd(.8, 1.8), .13, .04, 2, [3.2, 1.2, .25], 1, rnd(.0, .8)); }
   }
@@ -302,7 +304,7 @@ export function createBuildings({ scene: parent, quality = 'high', renderer = nu
     r = { id: b.id, team: b.team, race: b.race, x: b.x, y, z: b.z, yaw, stage: stageOf(b.tier), from: null, t: 9, fall: -1, down: !b.alive, dmg: 0, flash: 0, shield: b.invulnerable ? 1 : 0, char: 0, seed: (b.id * 7.31) % 19, visible: true }; recs.set(b.id, r);
     const p = new THREE.Mesh(pickGeo, pickMat); p.position.set(b.x, y, b.z); p.scale.y = 6; p.visible = false; p.userData.barracksId = b.id; p.updateMatrixWorld(); group.add(p); pickables.push(p); r.pick = p; sourcesDirty = true; return r;
   }
-  function clear() { abbauen(); for (const p of pickables) p.removeFromParent(); pickables.length = 0; recs.clear(); rubble.clear(); parts.clear(); sourcesDirty = true; }
+  function clear() { abbauen(); for (const p of pickables) p.removeFromParent(); pickables.length = 0; recs.clear(); rubble.clear(); parts.clear(); SCHNELL.uDampf.value.w = -99; sourcesDirty = true; }
   function setMatch(sim) { clear(); lastSim = sim; if (arena && sim) for (const b of sim.barracks) { const r = rec(b); for (const s of STAGES) halle(r, s); } }
 
   function push(m, r, sx, sy, ox, dy, clip, char, tilt = 0) {
@@ -344,7 +346,7 @@ export function createBuildings({ scene: parent, quality = 'high', renderer = nu
     patch.mesh.count = np; patch.mesh.visible = np > 0; patch.mesh.instanceMatrix.needsUpdate = patch.at.iK.needsUpdate = true;
     for (const k of kits.values()) { for (const s of STAGES) { const m = k[s]; if (!m) continue; m.mesh.visible = m.mesh.count > 0; if (m.mesh.count) m.mesh.instanceMatrix.needsUpdate = m.at.iTeam.needsUpdate = m.at.iFx.needsUpdate = true; }
       if (k.flags) { k.flags.mesh.geometry.instanceCount = k.flags.count; k.flags.mesh.visible = k.flags.count > 0; for (const a of ['iPos', 'iDir', 'iCol']) k.flags.at[a].needsUpdate = true; } }
-    if (sourcesDirty) rebuildSources(); rubble.update(dt);
+    if (sourcesDirty) rebuildSources(); rubble.update(dt); { const d = SCHNELL.uDampf.value, a = time.value - d.w; SCHNELL.uDampfK.value = a < 0 ? 0 : sm(0, .35, a) * (1 - sm(2.2, 4.2, a)); }
     // Bilder der nächsten Stufe vorab auf die Grafikkarte, je Bild eines: kein Ruckler beim Ausbau
     if (renderer) { if (!warm.length && !warm.done) { for (const s of ['1', '2', 'ruin', '3']) for (const k of kits.values()) if (k[s]) warm.push(...k[s].tex); warm.done = true; } if (warm.length) { try { renderer.initTexture(warm.shift()); } catch (e) { warm.length = 0; } } }
   }
