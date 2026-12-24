@@ -127,7 +127,7 @@ export function createVfx({ scene, camera, quality = 'high', renderer = null, sh
     /** Art, Palette und Reichweite einer Fähigkeit */
     artVon: (hero, key, sim) => spec(hero, key, sim),
     update(sim, alpha = 1, time = 0, dt = 0) {
-      if (!ready) return; clock.value += dt; dtNow = dt; const br = sim?.bridge; if (br && br.c !== undefined) arms.value.set(br.c, br.s, 1); else arms.value.z = 0; budget = Math.min(HITS[q], budget + HITS[q] * Math.min(1, dt * 60)); camera.updateMatrixWorld(); vp.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); m = vp.elements; const t = clock.value;
+      if (!ready) return; clock.value += dt; dtNow = dt; const br = sim?.bridge; if (br && br.c !== undefined && !sim.hafen?.R.an && !sim.ochse?.R.an && !sim.nacht?.R.an) arms.value.set(br.c, br.s, 1); else arms.value.z = 0; budget = Math.min(HITS[q], budget + HITS[q] * Math.min(1, dt * 60)); camera.updateMatrixWorld(); vp.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); m = vp.elements; const t = clock.value;
       s.rib.l.begin(); marks.p.begin(); icons.begin(); m2.marke.begin(); nat.begin();
       if (sim) { curSim = sim; curAlpha = alpha; updateZones(sim, dt); sim.units.forEach(eachUnit); if (sim.sonder) { if (!nat.stand && sim.players.some(p => p && (p.sonder === 'lager' || p.sonder === 'beute'))) nat.laden(ASSETS + 'herde.webp', renderer); dauerzeichen(a, sim.sonder, sim, marks, alpha, teamPal); } nat.update(a, dt, FX, PALETTES); proj.update(sim, alpha, dt); }
       for (let i = 0; i < quakes.length; i++) if (quakes[i].t <= t) { a.shake(quakes[i].k, quakes[i].x, quakes[i].z); quakes[i].t = 1e9; }

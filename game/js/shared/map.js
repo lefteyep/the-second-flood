@@ -12,6 +12,8 @@ export const MAP = {
   barracksRadius: 5.5,
   becken: { d: 15.75, r: 1.45 },   // vier Steinbecken am Rand der Scheibe, mitten zwischen den Armen, drehen mit
 };
+// Offener Boden ohne Schlucht, Säule und Hindernisse (Karte „Hafen“). Jede Simulation stellt ihn zu Beginn jedes Takts selbst ein.
+export const BODEN = { offen: false, steine: null, schwingen: false, fluegel: false }; // steine: Hindernisse {x, z, r} auf offenem Boden (Karte „Kiefer“)
 // Team 0 Blau NW, 1 Rot NO, 2 Grün SO, 3 Gelb SW
 export const CORNERS = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
 export const TEAM_COLORS = ['#3F7BE0', '#D8383D', '#3FAE5A', '#E3B53A'];
@@ -41,8 +43,14 @@ export function onArm(x, z, c, s, margin = 0) {
   const au = u < 0 ? -u : u, av = v < 0 ? -v : v, w = MAP.armHalfWidth - margin;
   return (au <= w && av <= MAP.armOuter) || (av <= w && au <= MAP.armOuter);
 }
+/** Karte „Falke“: zwei Federflächen über der Schlucht im Westen und Osten, nur über Körper und Hals des Falken (|x| < ab) bleibt der Abgrund offen */
+export const FLUEGEL = { ab: 13 };
+export function aufFluegel(x, z, margin = 0) {
+  const ax = x < 0 ? -x : x, r2 = x * x + z * z; return ax >= FLUEGEL.ab + margin && r2 > MAP.discRadius * MAP.discRadius && r2 < MAP.canyonOuter * MAP.canyonOuter;
+}
+const imFluegelfeld = (x, z, m) => (x < 0 ? -x : x) >= FLUEGEL.ab + m; // ohne Prüfung des Rings
 export function onTurntable(x, z, c, s) { // fährt bei Drehung mit
-  const r2 = x * x + z * z;
+  if (BODEN.offen) return false; const r2 = x * x + z * z;
   return r2 <= MAP.discRadius * MAP.discRadius || (r2 < MAP.canyonOuter * MAP.canyonOuter && onArm(x, z, c, s));
 }
 const BK = MAP.becken.d * Math.sqrt(0.5);
@@ -63,10 +71,10 @@ export function ausBecken(p, c, s, margin, innen) {
 }
 export function walkable(x, z, c, s, margin = 0) {
   if (x < -MAP.walkHalf || x > MAP.walkHalf || z < -MAP.walkHalf || z > MAP.walkHalf) return false;
-  const r2 = x * x + z * z, f = MAP.fountainRadius + margin;
+  if (BODEN.offen) { if (BODEN.steine) for (const o of BODEN.steine) { const dx = x - o.x, dz = z - o.z, rr = o.r + margin; if (dx * dx + dz * dz < rr * rr) return false; } return true; } const r2 = x * x + z * z, f = MAP.fountainRadius + margin;
   if (r2 < f * f) return false;
   const inner = MAP.discRadius - margin, outer = MAP.canyonOuter + margin;
-  if (r2 > inner * inner && r2 < outer * outer) return onArm(x, z, c, s, margin);
+  if (r2 > inner * inner && r2 < outer * outer) return onArm(x, z, c, s, margin) || BODEN.fluegel && imFluegelfeld(x, z, margin);
   if (r2 <= inner * inner && r2 > 121) return !imBecken(x, z, c, s, margin);
   for (const o of OBSTACLES) { const dx = x - o.x, dz = z - o.z, rr = o.r + margin; if (dx * dx + dz * dz < rr * rr) return false; }
   return true;

@@ -2,6 +2,13 @@
 import { MAP, TEAM_COLORS, OBSTACLES, CORNERS } from '../shared/map.js';
 import { ASSET } from './dom.js';
 import { hiddenFrom } from './sicht.js';
+import { istAmboss, schlacke, amboss } from './karte-amboss.js';
+import { istHafen, hafen } from './karte-hafen.js';
+import { istOchse, ochse } from './karte-ochse.js';
+import { istHirsch, hirsch } from './karte-hirsch.js';
+import { istGlocke, grab, glocke } from './karte-glocke.js';
+import { istKiefer, wueste, kiefer } from './karte-kiefer.js';
+import { istFalke, falke } from './karte-falke.js';
 const team0 = me => Math.floor(me / 3);
 const S = 512, half = MAP.half, K = S / (2 * half), P = v => (v + half) * K;
 function painted() {                                         // Ersatz, bis die Bilder da sind
@@ -37,12 +44,13 @@ export function createMinimap(canvas, { onMove, onOrder, onPing, mode }) {
     draw(sim, me, view, w, h) {
       const d = Math.min(2, devicePixelRatio || 1), W = Math.round(canvas.clientWidth * d); if (!W) return; if (canvas.width !== W) canvas.width = canvas.height = W; const s = W / S;
       g.setTransform(s, 0, 0, s, 0, 0); g.globalAlpha = 1; grund(sim); g.drawImage(bg, 0, 0, S, S); g.fillStyle = 'rgba(8,10,16,.16)'; g.fillRect(0, 0, S, S);
+      const eisen = istAmboss(sim); if (eisen) schlacke(g, S / 2, K); else if (istGlocke(sim)) grab(g, S / 2, K); else if (istKiefer(sim)) wueste(g, S / 2, K); else if (istFalke(sim)) falke(g, sim, S / 2, K);
       const b = sim.bridge; g.save(); g.translate(S / 2, S / 2); g.rotate(b?.angle || 0); const L = MAP.armOuter * K, A = MAP.armHalfWidth * K; g.fillStyle = b?.state === 'warn' ? (performance.now() % 600 < 300 ? '#e9c06a' : '#9d907a') : b?.state === 'turn' ? '#c9b070' : '#9b9184'; g.strokeStyle = 'rgba(20,16,12,.75)'; g.lineWidth = 2.5; g.beginPath();
       g.moveTo(-A, -L); g.lineTo(A, -L); g.lineTo(A, -A); g.lineTo(L, -A); g.lineTo(L, A); g.lineTo(A, A); g.lineTo(A, L); g.lineTo(-A, L); g.lineTo(-A, A); g.lineTo(-L, A); g.lineTo(-L, -A); g.lineTo(-A, -A); g.closePath(); g.fill(); g.stroke(); g.restore();
       // Weg der eigenen Verstärkung, vor der Drehung zusätzlich der nächste gestrichelt
       if (sim.route && Math.abs(sim.time - wegT) > 1) { wegT = sim.time; weg = sim.players[me]?.alive ? [sim.route(me), b?.state === 'warn' ? sim.route(me, true) : null] : []; }
       weg.forEach((l, i) => { if (!l?.length) return; g.beginPath(); l.forEach((p, k) => k ? g.lineTo(P(p.x), P(p.z)) : g.moveTo(P(p.x), P(p.z))); g.setLineDash(i ? [9, 8] : []); g.lineJoin = 'round'; g.strokeStyle = 'rgba(6,8,12,.55)'; g.lineWidth = 6; g.stroke(); g.strokeStyle = i ? '#ffd27a' : TEAM_COLORS[team0(me)]; g.globalAlpha = i ? .9 : .6; g.lineWidth = 2.6; g.stroke(); g.globalAlpha = 1; g.setLineDash([]); });
-      const ct = sim.center?.team; g.fillStyle = '#857b6e'; g.beginPath(); g.arc(S / 2, S / 2, MAP.discRadius * K, 0, 7); g.fill(); g.strokeStyle = ct >= 0 ? TEAM_COLORS[ct] : 'rgba(20,16,12,.75)'; g.lineWidth = ct >= 0 ? 5 : 2.5; g.stroke(); g.fillStyle = '#7cc8ff'; g.beginPath(); g.arc(S / 2, S / 2, 9, 0, 7); g.fill();
+      const ct = sim.center?.team; if (eisen) amboss(g, sim, S / 2, K); else if (istOchse(sim)) ochse(g, sim, S / 2, K); else if (istHafen(sim)) hafen(g, sim, S / 2, K); else if (istHirsch(sim)) hirsch(g, sim, S / 2, K); else if (istGlocke(sim)) glocke(g, sim, S / 2, K); else if (istKiefer(sim)) kiefer(g, sim, S / 2, K); else { g.fillStyle = '#857b6e'; g.beginPath(); g.arc(S / 2, S / 2, MAP.discRadius * K, 0, 7); g.fill(); g.strokeStyle = ct >= 0 ? TEAM_COLORS[ct] : 'rgba(20,16,12,.75)'; g.lineWidth = ct >= 0 ? 5 : 2.5; g.stroke(); g.fillStyle = '#7cc8ff'; g.beginPath(); g.arc(S / 2, S / 2, 9, 0, 7); g.fill(); }
       const heroes = [], team = Math.floor(me / 3);
       for (const u of sim.units.values()) { if (hiddenFrom(u, team)) continue; if (u.kind === 'hero') { heroes.push(u); continue; } const r = u.slot === me ? 4.6 : 4; g.fillStyle = 'rgba(0,0,0,.75)'; g.fillRect(P(u.x) - r - 1.2, P(u.z) - r - 1.2, r * 2 + 2.4, r * 2 + 2.4); g.fillStyle = u.slot === me ? '#eaf6ff' : TEAM_COLORS[u.team]; g.fillRect(P(u.x) - r, P(u.z) - r, r * 2, r * 2); if (u.slot === me) { g.fillStyle = TEAM_COLORS[u.team]; g.fillRect(P(u.x) - r + 2, P(u.z) - r + 2, r * 2 - 4, r * 2 - 4); } }
       for (const q of sim.barracks) { const x = P(q.x), z = P(q.z), r = 13; g.beginPath(); g.moveTo(x, z - r * 1.15); g.lineTo(x + r, z - r * .2); g.lineTo(x + r, z + r); g.lineTo(x - r, z + r); g.lineTo(x - r, z - r * .2); g.closePath(); g.fillStyle = q.alive ? TEAM_COLORS[q.team] : '#4a4a4e'; g.strokeStyle = '#0a0a0c'; g.lineWidth = 3.5; g.fill(); g.stroke(); if (q.slot === me) { g.strokeStyle = '#fff3cf'; g.lineWidth = 1.8; g.stroke(); } }

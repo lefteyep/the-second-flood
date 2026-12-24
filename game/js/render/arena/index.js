@@ -2,6 +2,13 @@
 // Welt (Brücke, Mulden, Ecken je Volk), Licht für Einheiten und Kasernen, Nachbearbeitung mit selbsttätiger Auflösung.
 import * as THREE from 'three';
 import { ladeArena } from './arena-modul.js';
+import { createAmboss, ladeAmboss } from './amboss.js';
+import { createHafenBild } from './hafen.js';
+import { createHirschBild } from './hirsch.js';
+import { createOchseBild } from './ochse.js';
+import { createGlockeBild } from './glocke.js';
+import { createKieferBild } from './kiefer.js';
+import { createFalkeBild } from './falke.js';
 import * as SCHNELL from './schnell.js';
 import { QUALITY } from '../post.js';
 import { createSchatten } from '../lichtsparen.js';
@@ -13,14 +20,21 @@ const BASIS = new URL('../../../assets/arena/', import.meta.url).href;
 const ECKE = { Human: 'menschen', Orc: 'orcs', Undead: 'untote', Elf: 'elfen', Tideshell: 'see', Bronzehorn: 'bronzehorn', Dunefang: 'duene' };
 const OHNE_HALLE = new Set(['Tideshell']);   // ihre Kasernen kommen als GLB über buildings.js
 const STUNDE = { Human: '#ffe3b0', Orc: '#ffd27a', Elf: '#ff9a5c', Undead: '#8fb4ff', Tideshell: '#c4e8ff', Bronzehorn: '#ffc27a', Dunefang: '#ffcf7a' };
-export const arenaKey = (corners, races = []) => corners.join() + '|' + [...new Set([...corners, ...races])].sort().join();
+export const arenaKey = (corners, races = [], karte = '') => corners.join() + '|' + [...new Set([...corners, ...races])].sort().join() + (karte ? '|' + karte : '');
 const STEPS = [1, .92, .84, .76, .71, .66, .6, .56, .52, .5];   // feine Stufen fallen beim Wechsel kaum auf
 
 /** corners = Volk je Team (Blau, Rot, Grün, Gelb), races = alle Völker der Partie (für ihre Kasernen) */
-export async function createArena({ renderer, scene, quality, corners, races = [], teamColors, onProgress = () => {} }) {
+export async function createArena({ renderer, scene, quality, corners, races = [], karte = '', teamColors, onProgress = () => {} }) {
   const before = new Set(scene.children), ecken = corners.map(r => ECKE[r] || 'menschen'), voelker = [...new Set([...corners, ...races])].filter(r => ECKE[r]);
   for (const r of voelker) if (!ecken.includes(ECKE[r])) ecken.push(ECKE[r]);
   const a = await ladeArena({ R: renderer, scene, lite: quality === 'low', ecken, basis: BASIS, fortschritt: onProgress, packen: (t, n) => kompakt(renderer, t, 512, /_n$/.test(n) ? 'normal' : 'farbe') });
+  const amboss = karte === 'amboss' ? createAmboss(a, { lite: quality === 'low', daten: await ladeAmboss(new URL('../../../assets/amboss/', import.meta.url).href, renderer) }) : null;
+  const hafen = karte === 'hafen' ? createHafenBild(a, { lite: quality === 'low' }) : null;
+  const hirsch = karte === 'hirsch' ? createHirschBild(a, { lite: quality === 'low' }) : null;
+  const glocke = karte === 'glocke' ? createGlockeBild(a, { lite: quality === 'low' }) : null;
+  const kiefer = karte === 'kiefer' ? createKieferBild(a, { lite: quality === 'low' }) : null;
+  const falke = karte === 'falke' ? createFalkeBild(a, { lite: quality === 'low' }) : null;
+  const ochse = karte === 'ochse' ? createOchseBild(a, { lite: quality === 'low' }) : null;
   const added = scene.children.filter(c => !before.has(c));
   a.sun.shadow.camera.layers.enable(1);                    // Ebene 1 = nur Schatten (Einheiten)
   a.schattenVon(createSchatten({ R: renderer, scene, sun: a.sun, richtung: a.SUN, lite: quality === 'low' }));
@@ -42,7 +56,7 @@ export async function createArena({ renderer, scene, quality, corners, races = [
   const flammen = []; a.welt.traverse(o => { if (o.isMesh && /feuer|LaternenLicht/i.test(o.name)) flammen.push(o); });
   const tag = a.sun.color.clone(), ziel = new THREE.Color(); let sieg = 0;   // Licht zum Sieg
   const arena = {
-    raw: a, key: arenaKey(corners, races), env: a.T.env, dynamic: true, group: a.root,
+    raw: a, amboss, hafen, hirsch, ochse, glocke, kiefer, falke, key: arenaKey(corners, races, karte), env: a.T.env, dynamic: true, group: a.root,
     get scale() { return q.scale * STEPS[step]; }, get height() { return rh; }, get width() { return rw; },
     setSize(w, h, f = 38) { const neu = Math.abs(w * h - W * H) > W * H * .1; W = w; H = h; fov = f; rw = 0; if (neu) start(); size(); },
     setQuality(n) { q0 = n; q = QUALITY[n] || QUALITY.high; start(); fx = a.U.fx.value = n === 'low' ? 0 : 1; a.AN.funken = n === 'low' ? 0 : 1; a.AN.feuer = n === 'low' ? 0 : 1; if (W) { rw = 0; size(); } },
@@ -54,7 +68,7 @@ export async function createArena({ renderer, scene, quality, corners, races = [
     triumph(team) { for (let i = 0; i < 4; i++) arena.teamOut(i); ziel.set(STUNDE[corners[team]] || '#ffe3b0').lerp(tag, .35); sieg = 1e-3; },
     update(sim, angle, dt) {
       if (sieg > 0 && sieg < 1) { sieg = Math.min(1, sieg + dt / 4); a.sun.color.lerpColors(tag, ziel, sieg); }
-      const b = sim?.bridge; turn(angle); const goal = b?.state === 'warn' ? .6 + .4 * Math.sin(sim.time * 5) : b?.state === 'turn' ? .9 : 0;
+      amboss?.update(sim, dt); hafen?.update(sim, dt); hirsch?.update(sim, dt); ochse?.update(sim, dt); if (ochse) { himmel.visible = false; } glocke?.update(sim, dt); kiefer?.update(sim, dt); falke?.update(sim, dt); const b = sim?.bridge; turn(angle); const goal = b?.state === 'warn' ? .6 + .4 * Math.sin(sim.time * 5) : b?.state === 'turn' ? .9 : 0;
       warn += (goal - warn) * Math.min(1, dt * 4); a.warnung(warn < .003 ? 0 : warn);
     },
     /** zeichnet Szene samt Einheiten; at = { x, z, d } */
@@ -67,7 +81,7 @@ export async function createArena({ renderer, scene, quality, corners, races = [
     hatHalle: race => !!ECKE[race] && (race === 'Tideshell' || !OHNE_HALLE.has(race)),
     halle: (race, stage, team) => arena.hatHalle(race) ? a.baue(ECKE[race] + (stage === 'ruin' ? '_ruine' : '_halle' + stage), teamColors[team]) : null,
     light(root, k = 1) { root.traverse(o => { for (const m of [o.material].flat()) if (m?.isMeshStandardMaterial) { m.envMap = a.T.env; m.envMapIntensity = k; m.needsUpdate = true; } }); },
-    dispose() { if (a.weg) return a.weg(); for (const o of added) { o.removeFromParent(); o.traverse(m => { m.geometry?.dispose(); m.shadow?.dispose?.(); for (const x of [m.material].flat()) if (x) { for (const t of Object.values(x)) t?.isTexture && t.dispose(); x.dispose(); } }); } },
+    dispose() { amboss?.weg(); hafen?.weg(); hirsch?.weg(); ochse?.weg(); glocke?.weg(); kiefer?.weg(); falke?.weg(); if (a.weg) return a.weg(); for (const o of added) { o.removeFromParent(); o.traverse(m => { m.geometry?.dispose(); m.shadow?.dispose?.(); for (const x of [m.material].flat()) if (x) { for (const t of Object.values(x)) t?.isTexture && t.dispose(); x.dispose(); } }); } },
   };
   arena.setQuality(quality); return arena;
 }

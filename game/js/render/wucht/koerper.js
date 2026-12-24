@@ -1,6 +1,6 @@
 // Was ein Schlag mit einem Körper macht. Nur Anzeige: die Regeln sehen davon nichts, Online-Partien bleiben gleich.
 // Lebende: Halt der Bewegung (hold), Oberkörper gibt nach (bx, bz), kleiner Versatz (ox, oz). Tote: rutschen oder fliegen, prallen auf, bleiben liegen.
-import { MAP, OBSTACLES, CORNERS, barracksPos, onArm } from '../../shared/map.js';
+import { MAP, BODEN, OBSTACLES, CORNERS, barracksPos, onArm } from '../../shared/map.js';
 
 const PI2 = Math.PI * 2, wrap = a => a - Math.round(a / PI2) * PI2, clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const BEND = .8, STIFF = 150, DAMP = 10.5, STEP = 1 / 120;          // Feder des Oberkörpers: ein sichtbarer Nachschwinger, dann Ruhe
@@ -39,8 +39,8 @@ export function fall(r, clips, force) {
   else best = clips[(Math.random() * clips.length) | 0];
   r.turn = clamp(turn, -1.35, 1.35); const air = f > .62, v = air ? 1.4 + 2.6 * f : .5 + 3.6 * f; r.vx = r.hx * v; r.vz = r.hz * v; r.vy = air ? 2 + 3.2 * f : 0; r.cy = 0; r.landed = false; r.landAt = best.land ?? best.dur * .52; r.hold = 0; r.lag = 0; r.sink = -1; r.drop = false; return best;
 }
-const solid = (x, z, br) => { const q = x * x + z * z; return q <= (MAP.discRadius + .1) ** 2 || q >= (MAP.canyonOuter - .1) ** 2 || !br || onArm(x, z, br.c, br.s, -.15); };
-function blocked(x, z) { const q = x * x + z * z; if (q < (MAP.fountainRadius + .5) ** 2) return true; if (q < 1600) return false; for (const o of OBSTACLES) if ((x - o.x) ** 2 + (z - o.z) ** 2 < (o.r + .3) ** 2) return true; for (const p of POSTS) if ((x - p.x) ** 2 + (z - p.z) ** 2 < 26) return true; return false; }
+const solid = (x, z, br) => { if (BODEN.offen) return true; const q = x * x + z * z; return q <= (MAP.discRadius + .1) ** 2 || q >= (MAP.canyonOuter - .1) ** 2 || !br || onArm(x, z, br.c, br.s, -.15); };
+function blocked(x, z) { if (BODEN.offen) return false; const q = x * x + z * z; if (q < (MAP.fountainRadius + .5) ** 2) return true; if (q < 1600) return false; for (const o of OBSTACLES) if ((x - o.x) ** 2 + (z - o.z) ** 2 < (o.r + .3) ** 2) return true; for (const p of POSTS) if ((x - p.x) ** 2 + (z - p.z) ** 2 < 26) return true; return false; }
 /** Toter Körper für ein Bild. Liefert true in dem Bild, in dem er aufschlägt. */
 export function slide(r, dt, br) {
   if (r.turn) { const s = r.turn * Math.min(1, dt * 11); r.yaw += s; r.turn -= s; if (Math.abs(r.turn) < .004) r.turn = 0; }

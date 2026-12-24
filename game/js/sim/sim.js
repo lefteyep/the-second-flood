@@ -1,8 +1,15 @@
 // Deterministische Simulation, 20 Ticks je Sekunde. Beschreibung: README.md, Vertrag: docs/CONTRACT.md
-import { MAP, CORNERS, barracksPos, onArm, onTurntable, walkable } from '../shared/map.js';
+import { MAP, BODEN, CORNERS, barracksPos, onArm, onTurntable, walkable } from '../shared/map.js';
 import { sin, cos, PI, TAU, clamp, makeRng } from './detmath.js';
 import { upgradeCost } from './data.js';
 import { Nav, REST, inCanyon } from './nav.js';
+import { createSchwinge, schwingeBoden, schwingeTakt, schwingeNetz, schwingeEinheit, schwingeSperre } from './schwinge.js';
+import { createKiefer, kieferTakt, kieferEinheit, kieferWeg, kieferWand, kieferBeute, getrennt, ZAEHNE } from './kiefer.js';
+import { createGlocke, glockeTakt, glockeTod, glockeDreht } from './glocke.js';
+import { createNacht, nachtTakt, imDunkeln } from './nacht.js';
+import { createOchse, ochseTakt, ochseRutscht } from './ochse.js';
+import { createHafen, hafenTakt, hafenEinheit, hafenSperre } from './hafen.js';
+import { createHammer, hammerTakt, hammerEinheit, hammerSperre } from './hammer.js';
 import { abilitySpec, racialSpec, PROJECTILES, HERO_DTYPE } from './abilities.js';
 import { FX, TASKS, dashHit, mods } from './effects.js';
 import { createBrain } from './ai.js';
@@ -35,7 +42,7 @@ class Sim {
     this.xpA = +(/([\d.]+)\*L\*\(L\+1\)/.exec(data.match.xpForLevel)?.[1] ?? 60); const r = /([\d.]+)\s*\+\s*([\d.]+)/.exec(data.match.heroRespawn); this.respawn = data.tuning.sim?.respawn ?? [+(r?.[1] ?? 8), +(r?.[2] ?? 1.6)];
     this.cap = this.M.unitCapPerPlayer[teamSize] ?? 24;
     for (const d of defs) this.addPlayer(d);
-    this.nav = new Nav(this.barracks); this.sonder = createSonder(this); this.brain = createBrain(this); this.flut = createFlut(this, seed, flut);
+    this.ochse = createOchse(this); this.hafen = createHafen(this); this.nacht = createNacht(this); this.kiefer = createKiefer(this); this.schwinge = createSchwinge(this); schwingeBoden(this.schwinge); BODEN.steine = this.kiefer.R.an ? ZAEHNE : null; BODEN.offen = this.ochse.R.an || this.hafen.R.an || this.nacht.R.an || this.kiefer.R.an; this.nav = new Nav(this.barracks); this.sonder = createSonder(this); this.brain = createBrain(this); this.glocke = createGlocke(this); this.hammer = createHammer(this); this.flut = createFlut(this, seed, flut);
   }
 
   // ---------- Aufbau ----------
@@ -130,7 +137,7 @@ class Sim {
     for (let b = b0; b <= b1; b++) for (let a = a0; a <= a1; a++) for (let i = this.head[b * GN + a]; i >= 0; i = this.next[i]) { const u = this.list[i]; if (u.dead) continue; const dx = u.x - x, dz = u.z - z, q = r + u.radius; if (dx * dx + dz * dz <= q * q) out.push(u); }
     return out;
   }
-  nearestEnemy(team, x, z, r) { let b = null, bd = 1e9; for (const u of this.query(x, z, r)) if (u.team !== team && !u.m.invul && !this.hidden(u)) { const d = (u.x - x) * (u.x - x) + (u.z - z) * (u.z - z); if (d < bd) { bd = d; b = u; } } return b; }
+  nearestEnemy(team, x, z, r) { let b = null, bd = 1e9; for (const u of this.query(x, z, r)) if (u.team !== team && !u.m.invul && !this.hidden(u, team)) { const d = (u.x - x) * (u.x - x) + (u.z - z) * (u.z - z); if (d < bd) { bd = d; b = u; } } return b; }
   get(id) { return this.units.get(id) ?? this.bById?.get(id); }
   hasLos(a, b) {
     if (this.bridge.state === 'turn' && (inCanyon(a.x, a.z) || inCanyon(b.x, b.z))) { const dx = b.x - a.x, dz = b.z - a.z, n = Math.floor(Math.sqrt(dx * dx + dz * dz)) + 1; for (let i = 1; i < n; i++) if (!walkable(a.x + dx * i / n, a.z + dz * i / n, this.bridge.c, this.bridge.s, 0.2)) return false; return true; }
@@ -200,15 +207,15 @@ class Sim {
     for (const b of u.buffs) if (b.id === 'swarm' && b.until - this.time > 0.4) { const h = this.units.get(b.src), R = +this.data.abilities.HE_MothSeer?.Q?.Radius || 7; if (h) { let t = null, bd = 1e9; for (const v of this.query(u.x, u.z, R)) if (v.team === u.team && !v.fixed && !v.m.invul) { const d = (v.x - u.x) * (v.x - u.x) + (v.z - u.z) * (v.z - u.z) - (v.kind === 'hero' ? 9 : 0); if (d < bd) { bd = d; t = v; } } if (t) this.addBuff(t, 'swarm', b.until - this.time, b.m, h); } } else if (b.id === 'mark' && b.until > this.time) { const h = this.units.get(b.src); if (h) h.cd.R *= 0.5; }
     if (u.kind === 'soldier' && !u.returned) for (const h of this.heroes(u.team)) { if (h.m.toll) { const R = +this.data.abilities[h.type].E.Radius || 9; if ((h.x - u.x) * (h.x - u.x) + (h.z - u.z) * (h.z - u.z) < R * R) this.heal(h, h.m.toll, h, true); } }
     if (u.kind === 'soldier' && !u.returned && !silent && p.spec.trait.return && this.bById.get(p.barracksId).alive && (u.def.Tier === 0 || p.racial) && this.rng.next() < (u.def.Tier === 0 ? p.spec.trait.return : 0) + (p.spec.per.return || 0) * p.racial) this.returns.push({ at: this.time + (this.M.undeadReturnDelay ?? 2), slot: u.slot, type: u.type, x: u.x, z: u.z, dx: u.dx, dz: u.dz, group: u.group, order: u.order });
-    if (u.kind === 'soldier') { p.lost++; if (!u.siege) { this.corpses.push({ type: u.type, x: u.x, z: u.z, t: this.time }); if (this.corpses.length > 40) this.corpses.shift(); } }
+    if (u.kind === 'soldier') { p.lost++; if (!u.siege) { this.corpses.push({ type: u.type, x: u.x, z: u.z, t: this.time }); if (this.corpses.length > 40) this.corpses.shift(); if (!silent) glockeTod(this, u); } }
     if (u.kind === 'hero') { const R = this.heroRec(u); R.heroAlive = false; R.heroCd = u.cd; R.heroLevel = u.level; R.heroXp = u.xp; p.deaths++; if (p.alive) R.heroRespawnAt = this.time + this.respawn[0] + this.respawn[1] * u.level; this.refreshCosts(p); }
     if (!k || u.returned) { if (u.kind === 'hero') p.streak = 0; if (k) k.kills++; return; }
     const T = this.T, ud = this.underdog(k);
     if (u.kind === 'hero') {
-      const g = this.M.heroKillGold + T.streakGold * Math.min(p.streak, T.streakGoldMax); this.gold(k, g * ud, u.x, u.z, p.streak >= 3 ? 'shutdown' : 'heroKill'); k.heroKills++; k.kills++; p.streak = 0; k.streak++;
+      const g = this.M.heroKillGold + T.streakGold * Math.min(p.streak, T.streakGoldMax); this.gold(k, g * ud * kieferBeute(this, u, k), u.x, u.z, p.streak >= 3 ? 'shutdown' : 'heroKill'); k.heroKills++; k.kills++; p.streak = 0; k.streak++;
       if (!this.first) { this.first = true; this.ev({ type: 'firstBlood', slot: k.slot, victim: u.slot }); } if (k.streak >= 3) this.ev({ type: 'streak', slot: k.slot, count: k.streak });
       for (const q of this.players) if (q && q !== k && q.team === k.team) { let h = null; for (const e of [q.heroAlive && q.heroId, q.h2?.heroAlive && q.h2.heroId]) { const v = e && this.units.get(e); if (v && (!h || (v.x - u.x) * (v.x - u.x) + (v.z - u.z) * (v.z - u.z) < (h.x - u.x) * (h.x - u.x) + (h.z - u.z) * (h.z - u.z))) h = v; } if (h && (h.x - u.x) * (h.x - u.x) + (h.z - u.z) * (h.z - u.z) < 400) this.gold(q, this.M.heroKillGold * T.assistGold, u.x, u.z, 'assist'); }
-    } else { k.kills++; if (u.def.Bounty) this.gold(k, u.def.Bounty * (T.bounty ?? 1) * ud * (src?.kind === 'hero' ? T.heroLastHit ?? 1 : 1), u.x, u.z, 'kill'); }
+    } else { k.kills++; if (u.def.Bounty) this.gold(k, u.def.Bounty * (T.bounty ?? 1) * ud * kieferBeute(this, u, k) * (src?.kind === 'hero' ? T.heroLastHit ?? 1 : 1), u.x, u.z, 'kill'); }
     // Erfahrung wird nie geteilt: Soldat voll für jeden lebenden Helden im Umkreis, Held voll für das ganze Team, auch für gefallene Helden
     if (u.kind === 'hero') { const xp = (T.heroXp + T.heroXpPerLevel * u.level) * ud; for (const q of this.players) if (q && q.team === k.team) for (const R of [q, q.h2]) if (R?.heroBought) { const h = R.heroAlive && this.units.get(R.heroId); if (h) this.addXp(h, xp); else this.bankXp(q, xp, R); } }
     else if (u.def.XP) for (const h of this.heroes(k.team)) { if ((h.x - u.x) * (h.x - u.x) + (h.z - u.z) * (h.z - u.z) < T.xpRadius * T.xpRadius) this.addXp(h, u.def.XP * T.xpShare * ud); }
@@ -234,7 +241,7 @@ class Sim {
     let t = tid ? this.units.get(tid) : null;
     if (s.aim === 'ally') { if (!t || t.team !== h.team || t.fixed) { t = null; let b = 16; for (const u of this.query(x ?? h.x, z ?? h.z, 4)) if (u.team === h.team && !u.fixed) { const d = (u.x - (x ?? h.x)) * (u.x - (x ?? h.x)) + (u.z - (z ?? h.z)) * (u.z - (z ?? h.z)) - (u.kind === 'hero' ? 6 : 0); if (d < b) { b = d; t = u; } } t ??= h; } }
     else if (t && t.team === h.team && s.ai !== 'heal') t = null;
-    if (s.heroOnly) { if (t?.kind !== 'hero' || t.clone || t.m.invul) { t = null; let b = 1e9; for (const u of this.query(x ?? h.x, z ?? h.z, 5)) if (u.kind === 'hero' && u.team !== h.team && !u.m.invul && (!u.m.invis || u.m.marked)) { const d = (u.x - (x ?? h.x)) * (u.x - (x ?? h.x)) + (u.z - (z ?? h.z)) * (u.z - (z ?? h.z)); if (d < b) { b = d; t = u; } } } if (!t) { this.deny(h.slot, 'target'); return false; } } if (s.aim === 'unit' && !t) t = this.nearestEnemy(h.team, x ?? h.x, z ?? h.z, 5); if (t) { x = t.x; z = t.z; } if (x == null || Number.isNaN(x)) { x = h.x + h.dx * 3; z = h.z + h.dz * 3; }
+    if (s.heroOnly) { if (t?.kind !== 'hero' || t.clone || t.m.invul) { t = null; let b = 1e9; for (const u of this.query(x ?? h.x, z ?? h.z, 5)) if (u.kind === 'hero' && u.team !== h.team && !u.m.invul && !this.hidden(u, h.team)) { const d = (u.x - (x ?? h.x)) * (u.x - (x ?? h.x)) + (u.z - (z ?? h.z)) * (u.z - (z ?? h.z)); if (d < b) { b = d; t = u; } } } if (!t) { this.deny(h.slot, 'target'); return false; } } if (s.aim === 'unit' && !t) t = this.nearestEnemy(h.team, x ?? h.x, z ?? h.z, 5); if (t) { x = t.x; z = t.z; } if (x == null || Number.isNaN(x)) { x = h.x + h.dx * 3; z = h.z + h.dz * 3; }
     if (s.aim === 'point' || s.aim === 'unit' || s.aim === 'ally') { const dx = x - h.x, dz = z - h.z, d = Math.sqrt(dx * dx + dz * dz); if (d > r.Range + (t ? t.radius : 0) + 0.05) { h.order = { k: 'cast', key, x, z, target: t?.id ?? 0 }; return true; } }
     this.beginCast(h, key, x, z, t, r, s); return true;
   }
@@ -246,7 +253,7 @@ class Sim {
     this.ev({ type: 'cast', id: h.id, hero: h.type, key, x: h.x, z: h.z, tx: x, tz: z, dx: h.dx, dz: h.dz, radius: +r.Radius, length: dist ?? L, telegraph: r.Telegraph });
   }
   reveal(u) { if (!u.m.invis) return; for (const b of u.buffs) if (b.m.invis) b.until = 0; u.dirty = true; u.m.invis = 0; }
-  hidden(u) { return !!(u.m.invis && !u.m.marked); }
+  hidden(u, team) { return !!(u.m.invis && !u.m.marked) || (team !== undefined && imDunkeln(this.nacht, u, team)); } // mit team: auch die Nacht der Hirschkarte
   landCast(h) {
     const c = h.casting; h.casting = null; if (c.target && !c.target.dead && (c.spec.aim === 'unit' || c.spec.aim === 'ally')) { c.tx = c.target.x; c.tz = c.target.z; } let ids = [];
     if (c.spec.aim === 'self') { c.tx = h.x; c.tz = h.z; } for (const p of c.spec.fx) { const r = FX[p.k](this, h, p, c); for (const i of r) if (!ids.includes(i)) ids.push(i); }
@@ -308,7 +315,7 @@ class Sim {
     if (tx === undefined) {
       const mvd = (u.wgx - gx) * (u.wgx - gx) + (u.wgz - gz) * (u.wgz - gz); if (u.direct && mvd < 9) { u.wpx = gx; u.wpz = gz; }
       if (u.wpT <= this.tickCount || !(mvd < 1.5)) {
-        const cfg = hero && b.state === 'warn' ? this.curCfg() : can ? this.curCfg() : this.cfg(); u.wgx = gx; u.wgz = gz; u.wpT = this.tickCount + 5 + (u.id & 3);
+        const cfg = (hero && b.state === 'warn' ? this.curCfg() : can ? this.curCfg() : this.cfg()) + (this.schwinge.R.an ? schwingeNetz(this, u) : 0); u.wgx = gx; u.wgz = gz; u.wpT = this.tickCount + 5 + (u.id & 3);
         if (this.nav.los(cfg, u.x, u.z, gx, gz)) { u.wpx = gx; u.wpz = gz; u.direct = true; } else { u.direct = false; if (this.nav.waypoint(cfg, u.x, u.z, gx, gz, this.tmp)) { u.wpx = this.tmp.x; u.wpz = this.tmp.z; } if (!hero) { const ex = u.wpx - u.x, ez = u.wpz - u.z, l = Math.sqrt(ex * ex + ez * ez) || 1, o = u.lane * Math.min(3.2, l * 0.35), qx = u.wpx - ez / l * o, qz = u.wpz + ex / l * o; if (this.nav.free(cfg, qx, qz) && this.nav.los(cfg, u.x, u.z, qx, qz)) { u.wpx = qx; u.wpz = qz; } } }
       }
       tx = u.wpx; tz = u.wpz;
@@ -360,14 +367,14 @@ class Sim {
   weight(u, o) { if (u.fixed) return 0; let w = u.want ? 1 : u.state === 'attack' ? 0.22 : u.order?.k === 'hold' ? 0.1 : 0.7; if (u.kind === 'hero' && o.team === u.team) w *= 0.12; else if (!u.want && u.state === 'attack' && o.want && o.team === u.team) w *= this.T.standfest; return w * 0.25 / (u.radius * u.radius); }
 
   // ---------- Kämpfen ----------
-  reach(u, t) { return (u.m.fog && !u.melee ? Math.min(u.range, 3) : u.range) + t.radius + (t.kind === 'barracks' && u.melee ? 0.4 : 0); }
+  reach(u, t) { return (u.m.fog && !u.melee ? Math.min(u.range, 3) : !u.melee && t.licht && this.nacht.phase === 'nacht' ? u.range * this.nacht.R.hell : u.range) + t.radius + (t.kind === 'barracks' && u.melee ? 0.4 : 0); }
   acquire(u) {
     const ord = u.order?.k, hero = u.kind === 'hero', R = ord === 'hold' || u.fixed ? u.range + 0.6 : hero ? Math.max(u.range + 2, 7) : Math.max(ord ? this.T.aggro : this.brain.focus(u), u.range + 1), team = u.team; let best = null, bs = 1e9; const x = u.x, z = u.z, cur = u.target;
     if (u.siege) for (const b of this.barracks) if (b.alive && !b.invulnerable && b.team !== team) { const d = Math.sqrt((b.x - x) * (b.x - x) + (b.z - z) * (b.z - z)); if (d < u.range + 12) return b; }
     let wall = null; if (!hero && u.id % 5 < 3) for (const b of this.barracks) if (b.alive && !b.invulnerable && b.team !== team) { const r = this.reach(u, b) + 1.5; if ((b.x - x) * (b.x - x) + (b.z - z) * (b.z - z) < r * r) { if (this.time - u.hitT > 1.5 || u.id % 5 === 0) return b; wall = b; } } // drei von fünf bleiben am Tor, solange sie niemand schlägt
     const a0 = Math.max(0, Math.floor((x - R + GH) / CELL)), a1 = Math.min(GN - 1, Math.floor((x + R + GH) / CELL)), b0 = Math.max(0, Math.floor((z - R + GH) / CELL)), b1 = Math.min(GN - 1, Math.floor((z + R + GH) / CELL));
     for (let b = b0; b <= b1; b++) for (let a = a0; a <= a1; a++) for (let i = this.head[b * GN + a]; i >= 0; i = this.next[i]) {
-      const o = this.list[i]; if (o.dead || o.team === team || o.m.invul || (o.m.invis && !o.m.marked)) continue; const dx = o.x - x, dz = o.z - z, d = Math.sqrt(dx * dx + dz * dz) - o.radius; if (d > R) continue;
+      const o = this.list[i]; if (o.dead || o.team === team || o.m.invul || this.hidden(o, team) || getrennt(this.kiefer, u, o)) continue; const dx = o.x - x, dz = o.z - z, d = Math.sqrt(dx * dx + dz * dz) - o.radius; if (d > R) continue;
       let s = d; if (u.melee && !u.siege) { s += Math.max(0, o.attPrev - (o.id === cur ? 1 : 0) - 1 - o.radius * 2) * 1.5; } if (o.kind === 'hero') s += 0.4; if (o.fixed) s += 0.5; if (o.id === cur) s -= 1.2; if (this.sonder && !hero && o.id === this.sonder.preyOf(team)) s -= this.sonder.P.beute.pull; if (o.id === u.hitBy && this.time - u.hitT < 2) s -= 1; s += o.hp / o.maxHp * 0.8;
       if (s < bs) { bs = s; best = o; }
     }
@@ -425,12 +432,12 @@ class Sim {
     const o = o0, k = o?.k;
     if (k === 'move') { u.idleT = 0; u.state = 'move'; const done = this.go(u, o.sx, o.sz, hero ? 0.15 : 0.35); if (done || this.settled(u, o)) { u.order = null; u.state = 'idle'; u.target = 0; } return; }
     if (k === 'cast') { const t = o.target ? this.units.get(o.target) : null; if (t && !t.dead) { o.x = t.x; o.z = t.z; } else if (o.target) { u.order = u.back ?? null; return; } const r = this.data.abilities[u.type][o.key], d2 = (o.x - u.x) * (o.x - u.x) + (o.z - u.z) * (o.z - u.z), R = +r.Range + (t ? t.radius : 0); if (d2 <= R * R) { const b = u.back; if (this.canCast(u, o.key)) { u.order = b ?? null; this.deny(u.slot, this.canCast(u, o.key)); } else { this.tryCast(u, o.key, o.x, o.z, o.target); } return; } u.state = 'move'; this.go(u, o.x, o.z, 0.2); return; }
-    let t = u.target ? this.get(u.target) : null; if (t && (t.dead || t.m?.invul || (t.m?.invis && !t.m.marked) || t.team === u.team || t.invulnerable)) { t = null; }
-    if (k === 'attack') { const q = this.get(o.target); if (!q || q.dead || o.until < now || (q.m && this.hidden(q))) { u.order = null; u.idleT = o.until ? 99 : 0; t = null; } else { t = q; if (!this.fight(u, t)) { u.state = 'move'; if (t.kind !== 'barracks' && this.hasLosCached(u, t)) this.approach(u, t); else if (t.kind === 'barracks') this.approach(u, t); else this.go(u, t.x, t.z, 0.3); } return; } }
+    let t = u.target ? this.get(u.target) : null; if (t && (t.dead || t.m?.invul || (t.m && this.hidden(t, u.team)) || getrennt(this.kiefer, u, t) || t.team === u.team || t.invulnerable)) { t = null; }
+    if (k === 'attack') { const q = this.get(o.target); if (!q || q.dead || o.until < now || (q.m && this.hidden(q, u.team))) { u.order = null; u.idleT = o.until ? 99 : 0; t = null; } else { t = q; if (!this.fight(u, t)) { u.state = 'move'; if (t.kind !== 'barracks' && this.hasLosCached(u, t)) this.approach(u, t); else if (t.kind === 'barracks') this.approach(u, t); else this.go(u, t.x, t.z, 0.3); } return; } }
     const scan = (this.tickCount + u.id) % (t ? 7 : hero ? 2 : 4) === 0;
     if (scan || (!t && u.target)) { // neues Ziel nur, wenn das alte nicht gerade geschlagen wird
       const inR = t && this.inReach(u, t); if (!inR || (u.siege && t.kind !== 'barracks')) { const n = u.brainMove || hero && u.m.invis && !k ? (t = null) : this.acquire(u); if (n && !t) { u.ax = u.x; u.az = u.z; } if (n && (!t || n !== t)) { t = n; u.slotDir = -1; } else if (!n) t = null; }
-      if (!t && u.hitBy && !u.m.invis && now - u.hitT < 1.2 && k !== 'hold' && !u.fixed && !u.brainMove) { const a = this.units.get(u.hitBy); if (a && !a.dead && !a.m.invul && a.team !== u.team && Math.abs(a.x - u.x) + Math.abs(a.z - u.z) < 20 && this.hasLos(u, a)) { t = a; u.ax = u.x; u.az = u.z; } }
+      if (!t && u.hitBy && !u.m.invis && now - u.hitT < 1.2 && k !== 'hold' && !u.fixed && !u.brainMove) { const a = this.units.get(u.hitBy); if (a && !a.dead && !a.m.invul && a.team !== u.team && !this.hidden(a, u.team) && !getrennt(this.kiefer, u, a) && Math.abs(a.x - u.x) + Math.abs(a.z - u.z) < 20 && this.hasLos(u, a)) { t = a; u.ax = u.x; u.az = u.z; } }
     }
     if (t && !u.fixed && !this.inReach(u, t)) { const ax = u.x - u.ax, az = u.z - u.az, L = k === 'amove' || (!hero && !k) ? 18 : hero && u.ai ? 14 : 9; if (ax * ax + az * az > L * L) { t = null; u.ax = u.x; u.az = u.z; } }
     u.target = t ? t.id : 0;
@@ -461,7 +468,7 @@ class Sim {
       if (end) { const i = (this.angle45 + 1) % 8, q = REST[1][0], w = REST[0][0]; c = [q, w, 0, -w, -q, -w, 0, w][i]; s = [0, w, q, w, 0, -w, -q, -w][i]; } else { c = cos(a); s = sin(a); }
       const dc = c * oc + s * os, ds = s * oc - c * os; const rot = o => { const x = o.x * dc - o.z * ds; o.z = o.x * ds + o.z * dc; o.x = x; }, dir = o => { const x = o.dx * dc - o.dz * ds; o.dz = o.dx * ds + o.dz * dc; o.dx = x; };
       for (const u of this.list) if (!u.dead && !u.dash && onTurntable(u.x, u.z, oc, os)) { rot(u); dir(u); const x = u.vx * dc - u.vz * ds; u.vz = u.vx * ds + u.vz * dc; u.vx = x; u.rides = true; } for (const z of this.zones) if (onTurntable(z.x, z.z, oc, os)) { rot(z); dir(z); const x = z.vx * dc - z.vz * ds; z.vz = z.vx * ds + z.vz * dc; z.vx = x; }
-      this.sonder?.rotate(rot, dir, q => onTurntable(q.x, q.z, oc, os)); for (const q of this.corpses) if (onTurntable(q.x, q.z, oc, os)) rot(q); for (const q of this.returns) if (onTurntable(q.x, q.z, oc, os)) { rot(q); dir(q); }
+      this.sonder?.rotate(rot, dir, q => onTurntable(q.x, q.z, oc, os)); for (const q of this.corpses) if (onTurntable(q.x, q.z, oc, os)) rot(q); glockeDreht(this, rot, (x, z) => onTurntable(x, z, oc, os)); for (const q of this.returns) if (onTurntable(q.x, q.z, oc, os)) { rot(q); dir(q); }
       for (const u of this.list) for (const l of u.buffs) if (l.ax !== undefined) { const q = { x: l.ax, z: l.az }; if (onTurntable(q.x, q.z, oc, os)) { rot(q); l.ax = q.x; l.az = q.z; } }
       b.c = c; b.s = s; b.angle = a; if (end) { this.angle45++; b.index = this.angle45; b.angle = this.angle45 * PI / 4; b.state = 'idle'; b.nextAt = b.turnAt + B.interval; b.warnAt = b.nextAt - B.warning; this.ev({ type: 'bridge', state: 'idle' }); for (const u of this.list) u.wpT = 0; }
     }
@@ -470,16 +477,16 @@ class Sim {
   // ---------- Takt ----------
   tick(cmds) {
     this.events = []; if (this.over) { for (const u of this.list) { u.px = u.x; u.pz = u.z; } return; }
-    this.tickCount++; this.time = this.tickCount / 20; const now = this.time, M = this.M, T = this.T, L = this.list;
+    BODEN.steine = this.kiefer.R.an ? ZAEHNE : null; BODEN.offen = this.ochse.R.an || this.hafen.R.an || this.nacht.R.an || this.kiefer.R.an; schwingeBoden(this.schwinge); this.tickCount++; this.time = this.tickCount / 20; const now = this.time, M = this.M, T = this.T, L = this.list;
     if (this.tickCount === 1) { this.bById = new Map(this.barracks.map(b => [b.id, b])); for (const p of this.players) if (p) { if (T.heroAutoBuy && p.hero && p.gold >= M.heroCost) this.buy(p, 'Hero'); for (let i = 0; i < T.openingUnits; i++) { const q = this.spawnPos(p, i); this.addSoldier(p, this.data.race[p.race].units[0], q.x, q.z); } } }
     for (const u of L) { u.px = u.x; u.pz = u.z; u.attPrev = u.att; u.att = 0; u.occPrev = u.occ; u.occ = 0; }
-    flutTakt(this); this.updateBridge(); this.economy(); if (this.over) return; this.buildGrid(); const ruhe = this.flut.ruhe;
+    flutTakt(this); this.updateBridge(); if (this.schwinge.R.an) { schwingeTakt(this); schwingeBoden(this.schwinge); } kieferTakt(this); glockeTakt(this); hafenTakt(this); ochseTakt(this); hammerTakt(this); if (this.over) return; this.economy(); if (this.over) return; this.buildGrid(); nachtTakt(this); const ruhe = this.flut.ruhe;
     if (this.sonder && !ruhe) { this.sonder.update(); if (this.over) return; }
     if (cmds) for (const c of cmds) if (c) this.command(c, false);
     if (!ruhe) this.brain.update();
-    const n = L.length; for (let i = 0; i < n; i++) { const u = L[i]; if (u.dead) continue; if (u.buffs.length || u.dirty) if (!this.updateBuffs(u)) continue; if (ruhe) { flutEinheit(this, u); continue; } this.vitals(u, i); if (u.dead) continue; this.think(u); if (this.over) return; if (u.melee && u.target && !u.dead) { const t = this.units.get(u.target); if (t) t.att++; } }
-    for (let i = 0; i < n; i++) if (!L[i].dead) this.moveUnit(L[i]); if (this.over) return;
-    this.separate(); for (let i = 0; i < n; i++) { const u = L[i]; if (!u.dead) { if (u.m.leash) { this.hold(u); if (u.dead) continue; } if (!u.dash?.fly) this.resolveUnit(u); this.progress(u); } }
+    const n = L.length; for (let i = 0; i < n; i++) { const u = L[i]; if (u.dead) continue; if (u.buffs.length || u.dirty) if (!this.updateBuffs(u)) continue; if (ruhe) { flutEinheit(this, u); continue; } this.vitals(u, i); if (u.dead) continue; if (hammerEinheit(this, u)) continue; if (hafenEinheit(this, u)) continue; if (kieferEinheit(this, u) || schwingeEinheit(this, u)) continue; this.think(u); if (this.over) return; if (this.kiefer.R.an) kieferWeg(this, u); if (this.schwinge.R.an) schwingeSperre(this, u); if (this.hafen.R.an) hafenSperre(this, u); if (this.hammer.R.an) hammerSperre(this, u); if (u.melee && u.target && !u.dead) { const t = this.units.get(u.target); if (t) t.att++; } }
+    for (let i = 0; i < n; i++) if (!L[i].dead) this.moveUnit(L[i]); if (this.over) return; ochseRutscht(this);
+    this.separate(); for (let i = 0; i < n; i++) { const u = L[i]; if (!u.dead) { if (u.m.leash) { this.hold(u); if (u.dead) continue; } if (!u.dash?.fly) this.resolveUnit(u); if (this.kiefer.R.an) kieferWand(this, u); this.progress(u); } }
     this.updateProjectiles(); if (this.over) return; this.updateZones(); if (this.over) return; if (!ruhe) this.towers();
     let k = 0; for (let i = 0; i < L.length; i++) if (!L[i].dead) L[k++] = L[i]; L.length = k; this.buildGrid(); // damit query() auch zwischen zwei Takten stimmt
   }
@@ -515,7 +522,7 @@ class Sim {
     if (this.tickCount % 100 === 0) { const w = [0, 0, 0, 0]; for (const p of this.players) if (p) w[p.team] += p.goldEarned + 500; this.worth = w; }
   }
   towers() {
-    const M = this.M; for (const b of this.barracks) if (b.alive && this.time >= b.towerAt) { const l = this.query(b.x, b.z, M.barracksTowerRange).filter(u => u.team !== b.team && !u.m.invul && !this.hidden(u)); if (!l.length) { b.towerAt = this.time + 0.2; continue; } b.towerAt = this.time + M.barracksTowerInterval; const key = u => (u.kind === 'hero' ? 4 : u.siege ? -6 : 0) + Math.sqrt((u.x - b.x) * (u.x - b.x) + (u.z - b.z) * (u.z - b.z)); l.sort((x, y) => key(x) - key(y) || x.id - y.id); for (const t of l.slice(0, typeof M.barracksTowerTargets === 'object' ? M.barracksTowerTargets[this.teamSize] : M.barracksTowerTargets)) this.shoot(b, t, PROJECTILES.tower, M.barracksTowerDamage * (1 + b.tier * (this.T.towerPerTier ?? 0.1)), true); }
+    const M = this.M; for (const b of this.barracks) if (b.alive && this.time >= b.towerAt) { const l = this.query(b.x, b.z, M.barracksTowerRange).filter(u => u.team !== b.team && !u.m.invul && !this.hidden(u, b.team)); if (!l.length) { b.towerAt = this.time + 0.2; continue; } b.towerAt = this.time + M.barracksTowerInterval; const key = u => (u.kind === 'hero' ? 4 : u.siege ? -6 : 0) + Math.sqrt((u.x - b.x) * (u.x - b.x) + (u.z - b.z) * (u.z - b.z)); l.sort((x, y) => key(x) - key(y) || x.id - y.id); for (const t of l.slice(0, typeof M.barracksTowerTargets === 'object' ? M.barracksTowerTargets[this.teamSize] : M.barracksTowerTargets)) this.shoot(b, t, PROJECTILES.tower, M.barracksTowerDamage * (1 + b.tier * (this.T.towerPerTier ?? 0.1)), true); }
   }
   hash() {
     const F = HB, I = HI; let h = 2166136261; const n = v => { F[0] = v; h = Math.imul(h ^ I[0], 16777619); h = Math.imul(h ^ I[1], 16777619); };

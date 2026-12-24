@@ -52,7 +52,7 @@ export function createBild(R, { sun, U, NOISE, TON, lite = false }) {
   // Der einzige Durchgang in voller innerer Auflösung
   const KREIS = i => { const a = i * .3927 + .2, r = i & 1 ? 2.3 : 1.1; return `ivec2(floor(gl_FragCoord.xy+vec2(${(Math.cos(a) * r).toFixed(5)},${(Math.sin(a) * r).toFixed(5)})))`; }, GEGEN = i => KREIS(i).replace('xy+vec2(', 'xy-vec2(');
   const linie = l => l.map(i => `d=(roh(${KREIS(i)})+roh(${GEGEN(i)})-2.*m)*zz; a+=max(-d,0.); b+=max(d,0.);`).join(' ');
-  const mOut = pass(`uniform sampler2D t,a,b,c; uniform highp sampler2D ti,ra; uniform ivec2 g,gra; uniform vec4 la,lb,lc; ${LIES} uniform float uKo,uTo,fx; uniform vec2 nf; uniform vec4 an,wx,wy,wz; uniform float uDk; uniform vec4 uDa; uniform float uBe,uHi; ${ORT} ${TON} ${HOL('hol', 'ra', 'vec3', 'b')}
+  const mOut = pass(`uniform sampler2D t,a,b,c; uniform highp sampler2D ti,ra; uniform ivec2 g,gra; uniform vec4 la,lb,lc; ${LIES} uniform float uKo,uTo,fx; uniform vec2 nf; uniform vec4 an,wx,wy,wz; uniform float uDk; uniform vec4 uDa; uniform float uBe,uHi; uniform vec4 uNa,uMo; uniform sampler2D tSi; ${ORT} ${TON} ${HOL('hol', 'ra', 'vec3', 'b')}
     float roh(ivec2 q){ return texelFetch(ti,clamp(q,ivec2(0),g-1),0).r; }
     // Flächen ohne Kante sind nach dem äußeren Ring fertig
     vec2 kontur(float m,float z){ float zz=z*z*.5,a=0.,b=0.,d; ${linie([1, 3, 5, 7])} if(a+b>.012){ ${linie([0, 2, 4, 6])} } a*=.125; b*=.125; return vec2(smoothstep(.02,.50,a),smoothstep(.01,.12,b)*(1.-smoothstep(.15,.6,b))); }
@@ -63,9 +63,12 @@ export function createBild(R, { sun, U, NOISE, TON, lite = false }) {
       // Himmelslicht über der Arena: links kühl, rechts warm, kräftige Farben bleiben, in den Höfen schwächer
       if(uHi>0.){ vec4 P=vec4(punkt(v,z),1.); vec2 q=vec2(dot(wx,P),dot(wz,P)); float st=uHi*mix(1.,.35,smoothstep(18.,46.,max(abs(q.x),abs(q.y)))), mx=max(k.r,max(k.g,k.b)), sa=(mx-min(k.r,min(k.g,k.b)))/(mx+.01); k*=mix(vec3(1.),mix(vec3(.83,.98,1.19),vec3(1.25,1.01,.72),smoothstep(-17.,17.,q.x*.9-q.y*.42)),st*(1.-.75*smoothstep(.45,.85,sa))); }
       if(uBe!=1.){ k*=uBe; k=mix(k,.6+.5*(1.-exp(-(max(k,.6)-.6)/.5)),step(.6,k)); }
-      k=s(k); vec3 gl=lies(a,la,v)*.35+lies(b,lb,v)*.35+lies(c,lc,v)*.45; k+=gl*.55*(1.-min(k,1.)*.5); float r=length((v-.5)*vec2(1.7,1.6));
+      // Nacht der Hirschkarte: dunkel, wo das eigene Team nichts sieht, hell in den zwei Mondkreisen. uNa: Stärke, Radius, Mond an, Meter je Sichtkarte
+      float nl=1.; if(uNa.x>0.){ vec4 P=vec4(punkt(v,z),1.); vec2 q=vec2(dot(wx,P),dot(wz,P)); q.y+=clamp(y,0.,9.)*.56; float si=texture2D(tSi,q/uNa.w+.5).r, L=uNa.z*smoothstep(uNa.y+2.4,uNa.y-2.6,min(distance(q,uMo.xy),distance(q,uMo.zw))), h=smoothstep(.95,1.9,max(k.r,max(k.g,k.b))), g=dot(k,vec3(.3,.59,.11));
+        float fe=smoothstep(120.,185.,z); vec3 du=mix(vec3(g),k,.62*(1.-fe))*mix(vec3(1.),vec3(.60,.80,1.08),fe)*mix(vec3(.17,.215,.32),vec3(.42,.52,.72),si), mo=mix(vec3(g),k,.8)*vec3(.96,1.08,1.30); vec3 n=mix(du,mo,L); vec2 e=kontur(m,z); n+=vec3(.16,.21,.30)*e.y*smoothstep(75.,30.,z)*(.35+.65*si); k=mix(k,mix(n,k,h*.8),uNa.x); nl=mix(1.,mix(.35,1.,max(L,h)),uNa.x); }
+      k=s(k); vec3 gl=lies(a,la,v)*.35+lies(b,lb,v)*.35+lies(c,lc,v)*.45; k+=gl*nl*.55*(1.-min(k,1.)*.5); float r=length((v-.5)*vec2(1.7,1.6));
       if(uTo>.5) k=farbton(k,r); else { k*=1.04; k*=1.-.26*(1.-min(k,1.)); k*=1.+vec3(-.030,0.,.035)*(1.-min(dot(k,vec3(.333))*2.2,1.)); k*=vec3(1.035,1.,.955); float l=dot(k,vec3(.333)); k=l+(k-l)*1.04; k*=1.-.30*smoothstep(.55,1.15,r); } gl_FragColor=vec4(k,1.); }`,
-    { g: main.g, gra: raum.g, la: bl[0].a.l, lb: bl[1].a.l, lc: bl[2].a.l, t: w(main.texture), ti: w(main.depthTexture), ra: w(raum.texture), a: w(bl[0].a.texture), b: w(bl[1].a.texture), c: w(bl[2].a.texture), uKo: U.kontur, uTo: U.ton, fx: U.fx, an: U.an, nf, vf, wx: w(new THREE.Vector4()), wy: w(new THREE.Vector4()), wz: w(new THREE.Vector4()), uBe: U.belichtung || w(1), uDa: uDampf, uDk: uDampfK, uHi: U.himmel || w(0) });
+    { g: main.g, gra: raum.g, la: bl[0].a.l, lb: bl[1].a.l, lc: bl[2].a.l, t: w(main.texture), ti: w(main.depthTexture), ra: w(raum.texture), a: w(bl[0].a.texture), b: w(bl[1].a.texture), c: w(bl[2].a.texture), uKo: U.kontur, uTo: U.ton, fx: U.fx, an: U.an, nf, vf, wx: w(new THREE.Vector4()), wy: w(new THREE.Vector4()), wz: w(new THREE.Vector4()), uBe: U.belichtung || w(1), uDa: uDampf, uDk: uDampfK, uHi: U.himmel || w(0), uNa: w(new THREE.Vector4()), uMo: w(new THREE.Vector4()), tSi: w(null) });
 
   const qs = new THREE.Scene(), qc = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); quad.frustumCulled = false; qs.add(quad);
   const draw = (m, t) => { quad.material = m; R.setRenderTarget(t); R.render(qs, qc); };

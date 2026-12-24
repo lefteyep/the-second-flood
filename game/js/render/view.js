@@ -56,6 +56,7 @@ export async function createView(canvas, { quality = 'high', standins = false } 
     const pitch = p * D2R, flat = Math.cos(pitch) * d; camera.position.set(x + Math.sin(w) * flat, up + Math.sin(pitch) * d, z + Math.cos(w) * flat); camera.rotation.set(-pitch, w, 0);
     if (dt && (cam.kx || cam.kz || cam.kvx || cam.kvz)) { for (let t = Math.min(dt, .1); t > 0; t -= .008) { const h = Math.min(t, .008), q = Math.exp(-15 * h); cam.kvx = (cam.kvx - cam.kx * 260 * h) * q; cam.kvz = (cam.kvz - cam.kz * 260 * h) * q; cam.kx += cam.kvx * h; cam.kz += cam.kvz * h; } if (Math.abs(cam.kx) + Math.abs(cam.kz) + Math.abs(cam.kvx) + Math.abs(cam.kvz) < .004) cam.kx = cam.kz = cam.kvx = cam.kvz = 0; camera.position.x += cam.kx; camera.position.z += cam.kz; }
     if (cam.trauma > 0) { cam.trauma = Math.max(0, cam.trauma - dt * 1.5); const s = cam.trauma * cam.trauma, t = time * 34; camera.position.x += Math.sin(t * 1.13) * s * .55; camera.position.y += Math.sin(t * 1.71 + 1) * s * .4; camera.rotation.z = Math.sin(t * .97 + 2) * s * .012; }
+    arena?.ochse?.kippe(camera, x, up, z);
     camera.updateMatrixWorld(); camera.updateMatrixWorld(true);
     VP.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
   }
@@ -74,7 +75,7 @@ export async function createView(canvas, { quality = 'high', standins = false } 
     stats: { fps: 60, cpu: 0, calls: 0, tris: 0, scale: 1, units: 0, drawn: 0 },
     get depthTexture() { return post.target?.depthTexture; }, get world() { return world; }, get light() { return light; }, get arena() { return arena; }, get buildings() { return buildings; }, get vfx() { return vfx; }, get umwelt() { return umwelt; }, get wucht() { return wucht; }, get flut() { return flut; },
     /** races/heroes aus den CSV; ohne Angabe alles. */
-    async load({ races = null, heroes = null, corners = null, warmlauf = true, mitFlut = false, onProgress = () => {} } = {}) {
+    async load({ races = null, heroes = null, corners = null, karte = '', warmlauf = true, mitFlut = false, onProgress = () => {} } = {}) {
       const [u, h, a] = await Promise.all([text('data/units.csv'), text('data/heroes.csv'), text('data/abilities.csv')]);
       abilities ||= csv(a); abilitySpec ||= (await optional('../sim/abilities.js', () => import('../sim/abilities.js')))?.abilitySpec;
       const names = [...csv(u).filter(r => !races || races.includes(r.Race)).map(r => r.Name), ...csv(h).filter(r => heroes ? heroes.includes(r.Name) : !races || races.includes(r.Race)).map(r => r.Name)];
@@ -82,9 +83,9 @@ export async function createView(canvas, { quality = 'high', standins = false } 
       const spaeter = csv(u).filter(r => +r.Tier >= 2).sort((a, b) => a.Tier - b.Tier).flatMap(r => [r.Name, ...(DAZU[r.Name] || [])]);      // ab Kasernenstufe 2, frühestens nach zwei Minuten
       const part = [0, 0, 0], tell = l => onProgress(Math.min(1, part[0] * .45 + part[1] * .2 + part[2] * .35), l);
       if (!menu) crowd.behalte(names); const jobs = [];
-      const want = corners || ['Human', 'Human', 'Human', 'Human'], key = want.join() + '|' + [...new Set([...want, ...(races || [])])].sort().join(); let boden = null;
+      const want = corners || ['Human', 'Human', 'Human', 'Human'], key = want.join() + '|' + [...new Set([...want, ...(races || [])])].sort().join() + (karte ? '|' + karte : ''); let boden = null;
       if (!standins && (arena ? arena.key !== key : !world)) jobs.push(boden = (async () => {
-        try { const m = await import('./arena/index.js'); buildings?.setArena?.(null); arena?.dispose(); arena = null; arena = await m.createArena({ renderer, scene, quality: q, corners: want, races: races || [], teamColors: TEAM_COLORS, onProgress: f => { part[0] = f; tell(T('Arena')); } }); crowd.setEnv(arena.env, .5); ground.gain = .5; W = 0; }
+        try { const m = await import('./arena/index.js'); buildings?.setArena?.(null); arena?.dispose(); arena = null; arena = await m.createArena({ renderer, scene, quality: q, corners: want, races: races || [], karte, teamColors: TEAM_COLORS, onProgress: f => { part[0] = f; tell(T('Arena')); } }); crowd.setEnv(arena.env, arena.hafen ? .85 : .5); ground.gain = .5; W = 0; }
         catch (e) { console.error('Arena: ', e); arena = null; await oldWorld(); } part[0] = 1; tell(T('Arena'));
       })()); else if (!arena && !world) jobs.push(oldWorld()); else part[0] = 1;
       async function oldWorld() {
@@ -105,7 +106,7 @@ export async function createView(canvas, { quality = 'high', standins = false } 
       if (arena) { if (buildings?.group) arena.light(buildings.group, 1); vfx?.setGain?.(.45); await umgebung(want); }
       if (wucht && umwelt && !umwelt.extern) { umwelt.extern = true; wucht.on(s => umwelt.stoss(s)); }
       if (arena && !flut && mitFlut) try { flut = (await import('./flut/index.js')).createFlutbild({ renderer, scene, quality: q, stil: arena.flutstil }); } catch (e) { console.error('Flut: ', e); flut = null; }
-      if (arena) ruhen(arena.raw); if (warmlauf || !arena) { await gepackt(); if (warmlauf) warm(); } onProgress(1, T('Bereit'));
+      if (arena) { ruhen(arena.raw); for (const k of ['ochse', 'amboss', 'hafen', 'hirsch', 'glocke', 'kiefer', 'falke', 'falke-dreh']) { arena[k]?.gruppe?.traverse(o => { o.matrixAutoUpdate = true; }); arena[k]?.ferne?.traverse(o => { o.matrixAutoUpdate = true; }); }; } if (warmlauf || !arena) { await gepackt(); if (warmlauf) warm(); } onProgress(1, T('Bereit'));
     },
     /** nach load, noch hinter dem Ladebildschirm: baut die Partie auf und zeichnet jedes Netz einmal, damit im Spiel nichts zum ersten Mal übersetzt oder hochgeladen wird. false = abgebrochen */
     async vorwaermen(s, slot, { onProgress = () => {}, weiter = () => true } = {}) {
@@ -121,7 +122,7 @@ export async function createView(canvas, { quality = 'high', standins = false } 
       if (s && s === aufgebaut) { aufgebaut = null; return; } aufgebaut = null;   // steht schon seit dem Vorwärmen
       sim = s; localSlot = slot ?? 0; mode = 'match'; film = null; sizes(); crowd.clear(); selected.clear(); hoverId = null; aim = null; lastTick = -1; vfx?.reset?.(); flut?.reset(); arena?.flut?.(0, 0, 0, false); crowd.flut = null; ganz = 0; wucht?.reset(); wucht?.setLocal(slot ?? 0); umwelt?.reset(); vfx?.setLocalTeam?.((slot ?? 0) / 3 | 0); buildings?.setMatch?.(s, localSlot); if (buildings?.group) umwelt?.stoffe(buildings.group, 'bau'); world?.setMatch?.(s, localSlot); arena?.setMatch();
       const pl = s?.players?.[localSlot], t = pl ? pl.team : localSlot / 3 | 0, b = barracksPos(t, localSlot % 3); cam.focus(b.x * .88, b.z * .88 + 3, true);
-      const sicht = pl && !pl.ai ? pl.team : -1; crowd.verborgen = sicht < 0 ? null : u => hiddenFrom(u, sicht); // Zuschauer sehen alles
+      const sicht = pl && !pl.ai ? pl.team : -1; crowd.verborgen = sicht < 0 ? null : u => hiddenFrom(u, sicht); if (arena?.hirsch) arena.hirsch.team = sicht; // Zuschauer sehen alles
     },
     frame(alpha = 1, dt = 1 / 60, events = []) {
       const t0 = performance.now(); const rdt = lastFrame ? t0 - lastFrame : 16; lastFrame = t0;
@@ -161,7 +162,7 @@ export async function createView(canvas, { quality = 'high', standins = false } 
     /** Kamerafahrten. kind: 'intro' (Held, dann Spielkamera) oder 'end' (umkreist den Punkt); null bricht ab */
     film(kind, at, done) {
       const end = { x: cam.tx, z: cam.tz, d: cam.th, p: pitchAt(cam.th) }, from = film ? { ...shot } : { x: cam.x, z: cam.z, d: cam.height, p: pitchAt(cam.height) };
-      film = !kind ? null : kind === 'flut' ? { t: 0, done, flut: 1, path: flutWelle() } : { t: 0, done, path: kind === 'intro' ? introPath(at, end) : endPath(at, from) }; if (!film) weit(false); place(0);
+      film = !kind ? null : kind === 'flut' ? { t: 0, done, flut: 1, path: flutWelle() } : { t: 0, done, path: kind === 'intro' ? auftakt(introPath(at, end)) : endPath(at, from) }; if (!film) weit(false); place(0);
     },
     get filming() { return !!film; },
     get flutfilm() { return !!film?.flut; },
@@ -194,7 +195,8 @@ export async function createView(canvas, { quality = 'high', standins = false } 
   let aufgebaut = null; const warmes = new WeakSet();
   // ---------- Die zweite Flut ----------
   let ganz = 0;                                             // Sekunden, seit die Welle die Kamera genommen hat; 0 = noch nicht
-  function weit(an) { const f = an ? 950 : 260; if (camera.far !== f) { camera.far = f; camera.updateProjectionMatrix(); } }
+  function auftakt(weg) { const A = (arena?.hirsch || arena?.ochse || arena?.glocke || arena?.kiefer || arena?.falke)?.auftakt?.(); if (!A) return weg; weit(true); return [...A.weg, ...weg.slice(A.ab).map(q => ({ ...q, t: q.t + A.plus }))]; }
+  function weit(an) { const f = an || arena?.ochse ? 950 : 260; if (camera.far !== f) { camera.far = f; camera.updateProjectionMatrix(); } }
   function flutbild(alpha, dt) {
     if (!flut) return; const F = sim?.flut, s = F && F.t0 >= 0 ? sim.time - .05 * (1 - alpha) - F.t0 : -1; if (s < 0 || s > 100) { if (crowd.flut) { crowd.flut = null; arena.flut(0, 0, 0, false); flut.update(-1, 0); } return; }
     if (film?.flut && !film.gestellt) { film.gestellt = 1; film.t = Math.max(film.t, s - flut.ZEIT.stille); weit(true); place(0); }
@@ -222,7 +224,7 @@ export async function createView(canvas, { quality = 'high', standins = false } 
     if (e.type === 'gold') { if (e.slot === localSlot && e.x !== undefined && e.amount >= 5 && e.reason !== 'income') hud.float(hud.FLOAT.GOLD, e.amount, e.x, heightAt(e.x, e.z) + 2, e.z); }
     else if (e.type === 'hit' && e.crit && r && !(r.weg >= 1)) hud.float(hud.FLOAT.CRIT, e.dmg, r.x, r.y + r.t.height + .3, r.z);
     else if (e.type === 'heal' && r && r.kind === 'hero' && !(r.weg >= 1) && e.amount >= 15) hud.float(hud.FLOAT.HEAL, e.amount, r.x, r.y + r.t.height + .3, r.z);
-    else if (e.type === 'effect' && e.key === 'R') cam.shake(.42 * near(e.x, e.z)); else if (e.type === 'barracksDown') cam.shake(.35 + .6 * near(e.x, e.z));
+    else if (e.type === 'effect' && e.key === 'R') cam.shake(.42 * near(e.x, e.z)); else if (e.type === 'barracksDown') cam.shake(.35 + .6 * near(e.x, e.z)); else if (e.type === 'strom' && e.state === 'bruch') cam.shake(.45); else if (e.type === 'glocke' && e.state === 'blick') cam.shake(.25 + .3 * near(0, 0)); else if (e.type === 'kiefer' && e.state !== 'auf') cam.shake(e.state === 'zu' ? .35 + .6 * near(0, 0) : .2); else if (e.type === 'schwinge' && e.state !== 'rasseln') cam.shake(e.state === 'ruf' ? .18 : .3 + .35 * Math.max(near(28, 0), near(-28, 0))); else if (e.type === 'ochse' && e.state !== 'steht') cam.shake(e.state === 'kippt' ? .55 : .3); else if (e.type === 'hammer' && e.state === 'schlag') cam.shake(.3 + .7 * near(0, 0));
     if (e.type === 'teamOut') arena?.teamOut(e.team); crowd.handle(e); vfx?.handle?.(e, sim); umwelt?.ereignis(e, sim, vfx); buildings?.handle?.(e, sim); world?.handle?.(e, sim);
   }
 
@@ -239,7 +241,8 @@ export async function createView(canvas, { quality = 'high', standins = false } 
     if (aim && sim) aimPreview();
     hud.floats(dt, proj, vis); ground.end();
   }
-  function blob(r) { if (r.vis && r.weg < .6) ground.add(SHAPE.BLOB, r.x, r.z, Math.max(r.u.radius * 1.75, r.t.height * .40), TEAM_GLOW[r.team], .9, 1, 0, .03); }
+  function blob(r) { if (r.vis && r.weg < .6) ground.add(SHAPE.BLOB, r.x, r.z, Math.max(r.u.radius * 1.75, r.t.height * .40), TEAM_GLOW[r.team], .9, 1, 0, .03);
+    if (arena?.hafen && r.vis && !(r.weg >= .6)) ground.add(SHAPE.BLOB, r.x, r.z, Math.max(r.u.radius * 2.5, r.t.height * .6), BLACK, .46, 0, 0, .03); } // breiter weicher Schatten: Truppen stehen fest auf dem hellen Boden
   function rings(r) { if (!r.vis || r.weg > .6) return; const sel = selected.has(r.id), R = r.u.radius * 1.28 + .18;
     if (r.kind === 'hero') ground.add(SHAPE.HERO, r.x, r.z, Math.max(R * .96, .98), TEAM_GLOW[r.team], sel ? .8 : .5, 0, 0, .07);
     else if (sel) ground.add(SHAPE.SELECT, r.x, r.z, R, TEAM_GLOW[r.team], 1, 0, 0, .07);

@@ -1,6 +1,13 @@
 // Kleine Karte der neuen Oberfläche: ruhiger, dunkler Untergrund, die Brücke dreht sich im Bild mit.
 import { MAP, TEAM_COLORS, CORNERS } from '../shared/map.js';
 import { hiddenFrom } from '../ui/sicht.js';
+import { istAmboss, schlacke, amboss } from '../ui/karte-amboss.js';
+import { istHafen, hafen } from '../ui/karte-hafen.js';
+import { istOchse, ochse } from '../ui/karte-ochse.js';
+import { istHirsch, hirsch } from '../ui/karte-hirsch.js';
+import { istGlocke, grab, glocke } from '../ui/karte-glocke.js';
+import { istKiefer, wueste, kiefer } from '../ui/karte-kiefer.js';
+import { istFalke, falke } from '../ui/karte-falke.js';
 import { ALT } from './teile.js';
 const S = 512, half = MAP.half, K = S / (2 * half), P = v => (v + half) * K, C = S / 2;
 export function createMap(canvas, { onMove, onOrder, onPing, mode }) {
@@ -31,12 +38,13 @@ export function createMap(canvas, { onMove, onOrder, onPing, mode }) {
     ping(x, z, color = '#f0cf8a') { pings.push({ x, z, color, t: performance.now() }); },
     draw(sim, me, view) {
       const W = Math.round(canvas.clientWidth * Math.min(2, devicePixelRatio || 1)); if (!W) return; if (canvas.width !== W) canvas.width = canvas.height = W; const now = performance.now(), team = Math.floor(me / 3), b = sim.bridge;
-      grund(sim); g.setTransform(W / S, 0, 0, W / S, 0, 0); g.globalAlpha = 1; g.drawImage(base, 0, 0);
-      g.save(); g.translate(C, C); g.rotate(b?.angle || 0); g.save(); cross(0); g.clip(); g.rotate(-Math.PI / 4); g.fillStyle = '#857b6e'; g.fillRect(-S, -S, 2 * S, 2 * S); if (art) g.drawImage(art, -C, -C, S, S); g.restore(); // das Kartenbild zeigt die Brücke bei 45 Grad
+      grund(sim); g.setTransform(W / S, 0, 0, W / S, 0, 0); g.globalAlpha = 1; g.drawImage(base, 0, 0); const eisen = istAmboss(sim); if (eisen) schlacke(g, C, K); else if (istGlocke(sim)) grab(g, C, K); else if (istKiefer(sim)) wueste(g, C, K); else if (istFalke(sim)) falke(g, sim, C, K);
+      g.save(); g.translate(C, C); g.rotate(b?.angle || 0); g.save(); cross(0); g.clip(); g.rotate(-Math.PI / 4); g.fillStyle = '#857b6e'; g.fillRect(-S, -S, 2 * S, 2 * S); if (art && !eisen) g.drawImage(art, -C, -C, S, S); g.restore(); // das Kartenbild zeigt die Brücke bei 45 Grad
       if (b?.state !== 'idle' && b?.enabled !== false) { g.fillStyle = `rgba(159,220,255,${b.state === 'warn' ? .12 + .22 * (1 + Math.sin(now / 160)) / 2 : .22})`; cross(0); g.fill(); } g.restore();
+      if (istOchse(sim)) ochse(g, sim, C, K); else if (istHafen(sim)) hafen(g, sim, C, K); else if (istHirsch(sim)) hirsch(g, sim, C, K); else if (istGlocke(sim)) glocke(g, sim, C, K); else if (istKiefer(sim)) kiefer(g, sim, C, K);
       g.fillStyle = 'rgba(8,9,11,.34)'; g.fillRect(0, 0, S, S);
       if (sim.flut?.laeuft && sim.flut.front > -82) { const F = sim.flut, s = sim.time - F.t0, y = Math.min(S, P(F.front)); g.globalAlpha = s > 72 ? Math.max(0, 1 - (s - 72) / 6) : 1; g.fillStyle = 'rgba(70,86,84,.93)'; g.fillRect(0, 0, S, y); g.fillStyle = '#dfe4de'; if (y < S) g.fillRect(0, y - 9, S, 9); g.globalAlpha = 1; }
-      const ct = sim.center?.team; if (ct >= 0) { g.strokeStyle = TEAM_COLORS[ct]; g.lineWidth = 3; g.globalAlpha = .9; g.beginPath(); g.arc(C, C, MAP.discRadius * K, 0, 7); g.stroke(); g.globalAlpha = 1; }
+      const ct = sim.center?.team; if (eisen) amboss(g, sim, C, K); else if (ct >= 0 && !istOchse(sim) && !istHafen(sim) && !istHirsch(sim) && !istGlocke(sim) && !istKiefer(sim)) { g.strokeStyle = TEAM_COLORS[ct]; g.lineWidth = 3; g.globalAlpha = .9; g.beginPath(); g.arc(C, C, MAP.discRadius * K, 0, 7); g.stroke(); g.globalAlpha = 1; }
       const heroes = []; for (const u of sim.units.values()) { if (hiddenFrom(u, team)) continue; if (u.kind === 'hero') { heroes.push(u); continue; } g.beginPath(); g.arc(P(u.x), P(u.z), u.slot === me ? 5 : 4.2, 0, 7); g.fillStyle = TEAM_COLORS[u.team]; g.fill(); if (u.slot === me) { g.strokeStyle = '#fff'; g.lineWidth = 1.6; g.stroke(); } }
       for (const q of sim.barracks) { diamond(P(q.x), P(q.z), 14); g.fillStyle = q.alive ? TEAM_COLORS[q.team] : '#2a2c2f'; g.strokeStyle = '#0b0d10'; g.lineWidth = 5; g.stroke(); g.fill(); if (q.slot === me) { g.strokeStyle = '#efe8d8'; g.lineWidth = 2; g.stroke(); } }
       heroes.sort((x, y) => (x.slot === me) - (y.slot === me)); for (const u of heroes) { const mine = u.slot === me; g.beginPath(); g.arc(P(u.x), P(u.z), mine ? 10 : 8, 0, 7); g.fillStyle = mine ? '#fff' : TEAM_COLORS[u.team]; g.strokeStyle = '#0b0d10'; g.lineWidth = 6; g.stroke(); g.fill(); g.strokeStyle = mine ? TEAM_COLORS[u.team] : '#efe8d8'; g.lineWidth = mine ? 4.5 : 2; g.stroke(); }

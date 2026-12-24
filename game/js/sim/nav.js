@@ -1,19 +1,19 @@
 // Wegfindung: 1-m-Raster, zwei Ruhestellungen der Brücke, ein Flussfeld je Ziel (gecacht), Sichtlinien und Kollision mit der Karte.
-import { MAP, OBSTACLES, walkable, onArm, ausBecken } from '../shared/map.js';
+import { MAP, OBSTACLES, BODEN, FLUEGEL, walkable, onArm, ausBecken, aufFluegel } from '../shared/map.js';
 export const N = 160, H = 80, INF = 65535, FELDER = 240;
 const S2 = Math.sqrt(0.5);
 export const REST = [[S2, S2], [1, 0]]; // cfg 0: Arme in die Ecken, cfg 1: Arme in die Himmelsrichtungen
 const DX = [1, -1, 0, 0, 1, 1, -1, -1], DZ = [0, 0, 1, -1, 1, -1, 1, -1];
 const OFF = DX.map((x, i) => x + DZ[i] * N);
 const cellOf = (x, z) => { let i = Math.floor(x + H), j = Math.floor(z + H); i = i < 0 ? 0 : i >= N ? N - 1 : i; j = j < 0 ? 0 : j >= N ? N - 1 : j; return j * N + i; };
-export const inCanyon = (x, z) => { const r = x * x + z * z; return r > MAP.discRadius * MAP.discRadius && r < MAP.canyonOuter * MAP.canyonOuter; };
+export const inCanyon = (x, z) => { if (BODEN.offen || BODEN.fluegel && aufFluegel(x, z)) return false; const r = x * x + z * z; return r > MAP.discRadius * MAP.discRadius && r < MAP.canyonOuter * MAP.canyonOuter; };
 
 const snap = v => { const a = v < 0 ? -v : v, r = Math.floor(a / 4 + 0.5) * 4; return (v < 0 ? -(r > 76 ? 76 : r) : r > 76 ? 76 : r) + H; }; // Ziel auf Rasterecken im Abstand 4 m, spiegelgleich für alle vier Ecken
 
 export class Nav {
   constructor(buildings) {
     this.buildings = buildings; this.cache = new Map(); this.built = 0;
-    this.grids = REST.map(([c, s]) => {
+    this.grids = (BODEN.schwingen ? [...REST, ...REST] : REST).map(([c, s], lage) => { const vorher = BODEN.fluegel; BODEN.fluegel = lage > 1; // Lage 2 und 3: Brücke wie 0 und 1, dazu die offenen Schwingen
       const g = new Uint8Array(N * N); // 0 frei, 1 am Rand (teurer), 2 gesperrt
       for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
         const x = i - H + 0.5, z = j - H + 0.5; let b = !walkable(x, z, c, s, 0.75);
@@ -21,15 +21,15 @@ export class Nav {
         if (b) g[j * N + i] = 2;
       }
       for (let j = 1; j < N - 1; j++) for (let i = 1; i < N - 1; i++) { const k = j * N + i; if (!g[k] && (g[k - 1] === 2 || g[k + 1] === 2 || g[k - N] === 2 || g[k + N] === 2)) g[k] = 1; }
-      return g;
+      BODEN.fluegel = vorher; return g;
     });
-    this.netze = [this.netz(0), this.netz(1)]; for (const q of buildings) this.bis(this.feld(0, q.x, q.z), -1);   // die ersten Ziele der Soldaten, noch hinter dem Ladebildschirm
+    this.netze = this.grids.map((_, i) => this.netz(i)); for (const q of buildings) this.bis(this.feld(0, q.x, q.z), -1);   // die ersten Ziele der Soldaten, noch hinter dem Ladebildschirm
   }
   free(cfg, x, z) { return this.grids[cfg][cellOf(x, z)] !== 2; }
   /** ganzes Feld als Liste der Entfernungen (Prüfungen, Werkzeuge) */
   field(cfg, gx, gz) { const f = this.feld(cfg, gx, gz); this.bis(f, -1); return f.d; }
   feld(cfg, gx, gz) {
-    const goal = snap(gz) * (N + 1) + snap(gx), key = goal * 2 + cfg; let f = this.cache.get(key);
+    const goal = snap(gz) * (N + 1) + snap(gx), key = goal * 4 + cfg; let f = this.cache.get(key);
     if (f) { if (f !== this.last) { this.cache.delete(key); this.cache.set(key, f); this.last = f; } return f; }
     let d; if (this.cache.size >= FELDER) { const alt = this.cache.keys().next().value; d = this.cache.get(alt).d.fill(INF); this.cache.delete(alt); } else d = new Uint16Array(N * N).fill(INF);
     f = this.last = this.start(cfg, goal, d); this.cache.set(key, f); this.built++; return f;
@@ -71,7 +71,7 @@ export class Nav {
   /** Kurz bevor die Brücke dreht, je Aufruf ein Feld für die neue Stellung bauen, zuletzt gebrauchte Ziele zuerst. Ändert nur, wann gerechnet wird, nie das Ergebnis */
   vorbauen(cfg) {
     const l = [...this.cache.keys()]; for (let i = l.length - 1, n = 0; i >= 0 && n < 60; i--) {
-      const key = l[i]; if ((key & 1) !== cfg) continue; n++; if (this.cache.has(key ^ 1)) continue; const alt = this.cache.get(key), goal = key >> 1;
+      const key = l[i]; if ((key & 3) !== cfg) continue; n++; if (this.cache.has(key ^ 1)) continue; const alt = this.cache.get(key), goal = key >> 2;
       if (this.cache.size >= FELDER) this.cache.delete(this.cache.keys().next().value); const f = this.start(cfg ^ 1, goal, new Uint16Array(N * N).fill(INF)); this.cache.set(key ^ 1, f); this.built++; this.bis(f, -1, alt.v); return;
     }
   }
@@ -102,14 +102,15 @@ export class Nav {
   resolve(p, m, c, s, mo = m) {
     let x = p.x, z = p.z; const W = MAP.walkHalf; x = x < -W ? -W : x > W ? W : x; z = z < -W ? -W : z > W ? W : z;
     let r2 = x * x + z * z; const f = MAP.fountainRadius + m;
-    if (r2 < f * f) { const r = Math.sqrt(r2) || 1; if (r2 < 1e-9) x = f; else { x *= f / r; z *= f / r; } }
+    if (BODEN.offen) { if (BODEN.steine && r2 > 900) for (const o of BODEN.steine) { const dx = x - o.x, dz = z - o.z, R = o.r + mo, q = dx * dx + dz * dz; if (q < R * R) { const l = Math.sqrt(q) || 1; x = o.x + (q ? dx / l : 1) * R; z = o.z + dz / l * R; } } if (r2 > 1600) for (const o of this.buildings) { const dx = x - o.x, dz = z - o.z, R = MAP.barracksRadius + m * 0.6, q = dx * dx + dz * dz; if (q < R * R) { const l = Math.sqrt(q) || 1; x = o.x + (q ? dx / l : 1) * R; z = o.z + dz / l * R; } } }
+    else if (r2 < f * f) { const r = Math.sqrt(r2) || 1; if (r2 < 1e-9) x = f; else { x *= f / r; z *= f / r; } }
     else {
       const inn = MAP.discRadius - m, out = MAP.canyonOuter + m;
       if (r2 > inn * inn && r2 < out * out) {
-        if (!onArm(x, z, c, s, m)) {
+        const F = BODEN.fluegel, fx = x < 0 ? -x : x, FA = FLUEGEL.ab + m; if (!onArm(x, z, c, s, m) && !(F && fx >= FA)) {
           const r = Math.sqrt(r2), w = MAP.armHalfWidth - m, u = x * c + z * s, v = -x * s + z * c, au = u < 0 ? -u : u, av = v < 0 ? -v : v;
           const di = r - inn, dou = out - r, dv = av - w, du = au - w, b = Math.min(di, dou, dv, du);
-          if (b === di) { x *= inn / r; z *= inn / r; } else if (b === dou) { x *= out / r; z *= out / r; }
+          if (F && FA - fx < b) x = x < 0 ? -FA : FA; else if (b === di) { x *= inn / r; z *= inn / r; } else if (b === dou) { x *= out / r; z *= out / r; }
           else { let U = u, V = v; if (b === dv) V = v < 0 ? -w : w; else U = u < 0 ? -w : w; x = U * c - V * s; z = U * s + V * c; }
         }
       } else if (r2 > 1600) {
@@ -118,6 +119,6 @@ export class Nav {
       }
     }
     p.x = x; p.z = z;
-    r2 = x * x + z * z; const inn = MAP.discRadius - m; if (r2 > 121 && r2 < inn * inn + 1e-6) ausBecken(p, c, s, m, inn);
+    r2 = x * x + z * z; const inn = MAP.discRadius - m; if (!BODEN.offen && r2 > 121 && r2 < inn * inn + 1e-6) ausBecken(p, c, s, m, inn);
   }
 }

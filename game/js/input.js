@@ -20,7 +20,7 @@ export function createInput(app, { canvas, view, sim, session, hud, me, data }) 
   const mine = id => { const u = sim.units.get(id); return u && u.slot === me && !u.fixed; };
   const pick = (x, y) => { try { return view.pick(x, y); } catch { return null; } };
   // Knapp daneben zählt: nächster sichtbarer Gegner im Umkreis von r Bildpunkten um den Mauszeiger
-  function near(x, y, r) { let best = null, bd = r; for (const u of sim.units.values()) { if (u.team === team || u.dead || u.m?.invul || sim.hidden?.(u)) continue; const g = heightAt(u.x, u.z), a = view.project(u.x, g, u.z), b = view.project(u.x, g + 1.8, u.z); if (a.x < x - 120 || a.x > x + 120) continue; const d = Math.hypot(x - a.x, y - Math.max(Math.min(y, a.y), b.y)) - Math.abs(a.y - b.y) * .3; if (d < bd) { bd = d; best = u; } } return best; }
+  function near(x, y, r) { let best = null, bd = r; for (const u of sim.units.values()) { if (u.team === team || u.dead || u.m?.invul || sim.hidden?.(u, team)) continue; const g = heightAt(u.x, u.z), a = view.project(u.x, g, u.z), b = view.project(u.x, g + 1.8, u.z); if (a.x < x - 120 || a.x > x + 120) continue; const d = Math.hypot(x - a.x, y - Math.max(Math.min(y, a.y), b.y)) - Math.abs(a.y - b.y) * .3; if (d < bd) { bd = d; best = u; } } return best; }
   const reach = m => m === 'attack' ? 26 : m === 'beute' ? 40 : 14, foe = (p, x, y, m) => { const u = p?.unitId != null ? sim.units.get(p.unitId) : null; return u && u.team !== team ? u : p?.barracksId != null ? u : near(x, y, reach(m)) ?? u; };
   const onScreen = u => { const q = view.project(u.x, heightAt(u.x, u.z) + 1, u.z); return q.x > 40 && q.x < innerWidth - 40 && q.y > 40 && q.y < innerHeight - 190; };
   const look = (x, z) => { camT = performance.now(); view.cam.focus(x, z); };

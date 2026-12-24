@@ -4,6 +4,7 @@ import { MAP, CORNERS, barracksPos } from '../shared/map.js';
 import { abilitySpec } from './abilities.js';
 import { merge } from './data.js';
 import { sin, cos } from './detmath.js';
+import { imDunkeln } from './nacht.js';
 
 export const AI_DEFAULTS = {
   levels: {
@@ -35,13 +36,17 @@ export function createBrain(sim) {
   for (const p of sim.players) if (p) { const own = lvl(p).personas ?? names; p.persona = D.personas[p.persona] ? p.persona : own[Math.floor(sim.rng.next() * own.length)]; p.brain = { think: sim.rng.next(), retreat: false, buyAt: 3 + sim.rng.next() * 3, queue: null };
     const L = lvl(p); if (p.opening || L.openings) p.brain.queue = [...(D.openings[p.opening ?? L.openings[Math.floor(sim.rng.next() * L.openings.length)]] || [])];
     const S = teams[p.team]; if (p.plan) S.plan = p.plan; else if (L.plans && !S.drawn) { S.drawn = true; S.plan = L.plans[Math.floor(sim.rng.next() * L.plans.length)]; } p.planName = S.plan; }
+  // Nacht der Hirschkarte: Was ein Team nicht sieht, weiß es nicht. Die Heere der anderen schätzt es wie zuletzt am Abend.
+  const nachts = () => sim.nacht.phase === 'nacht', dunkel = (u, t) => imDunkeln(sim.nacht, u, t), abend = { pw: null, heim: new Map() };
+  function merken() { abend.pw = [0, 0, 0, 0]; for (const u of sim.list) if (!u.dead && u.kind !== 'summon') abend.pw[u.team] += worth(u) * (1 + 0.1 * sim.players[u.slot].weapon); abend.heim.clear(); for (const b of sim.barracks) if (b.alive) abend.heim.set(b.id, homeStrength(b.team, b)); }
   const home = t => ({ x: CORNERS[t][0] * 56, z: CORNERS[t][1] * 56 });
 
   function teamThink(S) {
     const t = S.t, now = sim.time; S.think = now + 1.4 + sim.rng.next() * 0.8; if (sim.teamOut[t]) return;
     const pw = [0, 0, 0, 0]; let near = []; for (const u of sim.list) if (!u.dead && u.kind !== 'summon') { const w = worth(u) * (1 + 0.1 * sim.players[u.slot].weapon); pw[u.team] += w; }
+    if (nachts() && abend.pw) for (let j = 0; j < 4; j++) if (j !== t) pw[j] = abend.pw[j];
     S.power = pw[t]; const bs = sim.barracks.filter(b => b.alive && b.team === t); let threat = null, tw = 0;
-    for (const b of bs) { let w = 0; for (const u of sim.query(b.x, b.z, T.homeRadius)) if (u.team !== t) w += worth(u); if (w > tw) { tw = w; threat = b; } }
+    for (const b of bs) { let w = 0; for (const u of sim.query(b.x, b.z, T.homeRadius)) if (u.team !== t && !dunkel(u, t)) w += worth(u); if (w > tw) { tw = w; threat = b; } }
     let L = 0, nL = 0; for (const p of sim.players) if (p && p.team === t) { L += lvl(p).army; nL++; } const army = L / nL, spare = Math.min(...sim.players.filter(p => p && p.team === t).map(p => p.ai ? lvl(p).spareHumans || 0 : 0)), smart = sim.players.some(p => p && p.team === t && lvl(p).smart), def = Math.max(...sim.players.filter(p => p && p.team === t).map(p => lvl(p).defend));
     S.threat = threat && tw > 2.5 / def && !(now < M.barracksInvulnerableUntil - 40 && tw < 6) ? threat : null;
     const A0 = sim.players.find(p => p && p.team === t && p.ai) && lvl(sim.players.find(p => p && p.team === t && p.ai)); S.tw = tw; S.guards = null; S.hunt = null;
@@ -95,8 +100,8 @@ export function createBrain(sim) {
     else for (const u of sim.list) if (!u.dead && u.team === t && u.kind === 'soldier' && now - u.spawnT > 1) u.group = S.group;
     frontOf(S);
   }
-  function homeStrength(j, b) { let w = 0; for (const u of sim.query(b.x, b.z, 38)) if (u.team === j) w += worth(u); return w; }
-  function strength(t, x, z, r) { let w = 0; for (const u of sim.query(x, z, r)) if (u.team !== t) w += worth(u); return w; }
+  function homeStrength(j, b) { if (nachts() && abend.heim.has(b.id)) return abend.heim.get(b.id); let w = 0; for (const u of sim.query(b.x, b.z, 38)) if (u.team === j) w += worth(u); return w; }
+  function strength(t, x, z, r) { let w = 0; for (const u of sim.query(x, z, r)) if (u.team !== t && !dunkel(u, t)) w += worth(u); return w; }
   function pick(S, foe) { let b = null, bd = 1e9; for (const q of sim.barracks) if (q.alive && q.team === foe) { const d = Math.abs(q.x - S.front.x) + Math.abs(q.z - S.front.z) + q.hp * 0.004; if (d < bd) { bd = d; b = q; } } S.tb = b; if (!b) S.mode = 'center'; }
   function goalOf(S) { if (S.mode === 'attack' && S.tb) return S.tb; if (S.plan === 'jagd' && S.muster) return S.muster; return { x: CORNERS[S.t][0] * 4, z: CORNERS[S.t][1] * 4 }; }
 
@@ -177,7 +182,7 @@ export function createBrain(sim) {
   }
   function hero(p, R = p) {
     const A = lvl(p), h = sim.units.get(R.heroId), B = R.brain, S = teams[p.team]; B.think = sim.time + A.react * (0.7 + 0.6 * sim.rng.next()); if (!h || h.casting || h.dash) return; h.ai = true;
-    const Q = sim.query(h.x, h.z, 14), E = [], F = []; let ePow = 0, aPow = 0; for (const u of Q) if (u.team === p.team) { F.push(u); aPow += worth(u); } else if (!u.m.invul && !sim.hidden(u)) { E.push(u); ePow += worth(u); }
+    const Q = sim.query(h.x, h.z, 14), E = [], F = []; let ePow = 0, aPow = 0; for (const u of Q) if (u.team === p.team) { F.push(u); aPow += worth(u); } else if (!u.m.invul && !sim.hidden(u, p.team)) { E.push(u); ePow += worth(u); }
     const hp = h.hp / h.maxHp, own = sim.bById.get(p.barracksId), base = own.alive ? own : sim.barracks.find(b => b.team === p.team && b.alive); let tower = null; for (const b of sim.barracks) if (b.alive && b.team !== p.team && (b.x - h.x) * (b.x - h.x) + (b.z - h.z) * (b.z - h.z) < 16.5 * 16.5) tower = b;
     if (!base) return; const c = CORNERS[p.team], hx = base.x - c[0] * 7, hz = base.z - c[1] * 7;
     if (A.dodge && sim.time >= (B.dodgeT || 0) && sidestep(h, p, A, B)) return;
@@ -208,7 +213,7 @@ export function createBrain(sim) {
     if ((x - h.x) * (x - h.x) + (z - h.z) * (z - h.z) > 9) setOrder(h, solo && ePow > 5 ? 'move' : 'amove', x, z);
   }
   return {
-    teams, push, focus, D,
+    teams, push, focus, D, merken,
     /** Nach der Flut: alle Pläne vergessen, jedes Team sammelt sich neu */
     neu() { for (const S of teams) { S.mode = 'center'; S.foe = -1; S.tb = S.threat = S.guards = S.flank = S.muster = null; S.group = 0; S.since = sim.time; S.think = sim.time + S.t * 0.1; S.flankAt = sim.time + D.flankPause; } for (const p of sim.players) if (p) { p.brain.retreat = false; p.brain.think = sim.time; } },
     update() {
