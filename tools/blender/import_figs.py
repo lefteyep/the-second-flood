@@ -24,7 +24,7 @@ MAXRATE = 2.3                               # die Quelle hat nur ein Gehen (1,0 
 # scale = Größe der Kaserne, nodes = ihre Knoten (Name, Ort, Drehung in Grad, Größe). Unter dem Volksnamen: ruin = Stufe, deren Einsturz die Ruine liefert (Standard 1: ohne Türme, die auf die Wege fallen)
 OPT = {
     # neue Figuren nach Modellblatt: drei Stufen (nah, Spiel, fern und Schatten), kampfbereite Haltung als Ruhe
-    'Footman': dict(idle='ready', attack2=True, lods=(30000, 8000), tex=2048, q=dict(base=90, normal=86, orm=80), sec=dict(attack=.95), speed=1.27, maxRate=2.6),
+    'Footman': dict(idle='ready', attack2=True, lods=(30000, 8000), tex=2048, q=dict(base=90, normal=86, orm=80), sec=dict(attack=.95), speed=1.27, maxRate=2.6, metal=2.1, ruhe=.5, glanz=.42),     # gemalte Figur: Quelle hat Metall .45, unser Material dämpft selbst; ruhe = Tuchkontrast, glanz = ab hier werden helle Stellen im Stahl gedämpft
     'AntlerBow': dict(muzzle=[-.10, 1.60, .90]), 'Huntress': dict(muzzle=[-.10, 2.15, 1.10]),
     'BarracksElf1': dict(scale=.86), 'BarracksElf3': dict(scale=1.08),      # Quelle: 8,4 / 8,8 / 8,5 m, der Ausbau soll aber wachsen
     'Warden': dict(cast='attack2', ult='cast'), 'MothSeer': dict(cast='attack2', ult='cast', height=2.6),
@@ -72,10 +72,11 @@ class Src:
 
 # ------------------------------------------------------------------ Bilder
 LIN = lambda c: np.where(c <= .04045, c / 12.92, ((c + .055) / 1.055) ** 2.4); SRGB = lambda c: np.where(c <= .0031308, c * 12.92, 1.055 * np.maximum(c, 1e-9) ** (1 / 2.4) - .055)
-def neutral(base, mask, mean=.70):
+def neutral(base, mask, mean=.70, ruhe=1):
     """Teamflächen: entfärbt und auf mittlere Helligkeit 0,7 gehoben, Falten und Muster bleiben. Die Quelle rechnet Grau * Team * 2,6, unser Material Grau * Team * 1,3 bis 1,6."""
     if mask.max() < .5: return base, 1.
     l = LIN(base); g = l @ np.array([.2126, .7152, .0722]); w = mask > .6; lo, hi = .3, 8.
+    if ruhe < 1: q = np.median(g[w]); g = q * (np.maximum(g, 1e-4) / q) ** ruhe
     f = lambda k: k * g / (1 + np.maximum(k * g - .55, 0) * .9)                            # helle Muster laufen weich gegen Weiß
     for _ in range(24): k = (lo * hi) ** .5; lo, hi = (k, hi) if SRGB(np.clip(f(k[None] if np.ndim(k) else k), 0, 1))[w].mean() < mean else (lo, k)
     t = np.clip(f(k), 0, 1)[..., None]; m = np.clip(mask, 0, 1)[..., None]; c = .35; return SRGB((l * (1 - m) + t * m * c) / (1 - m + m * c)), float(k)     # c = mittlere Teamfarbe: halb abgeblätterte Farbe bleibt so dunkel wie in der Quelle
@@ -120,7 +121,8 @@ def glow(s, em, P, gap=.5):
 Z = lambda v: np.stack([v[..., 0], -v[..., 2], v[..., 1]], -1)            # glTF -> Achsen des Baukastens (z oben)
 def unit(s, name, hero, speed, out, tex, pngs, rng=0):
     from kit import glb; from kit.anim import Clip
-    o = OPT.get(s.name, {}); big = len(s.F); nb = len(s.H); T = s.maps(tex, pngs); base, k = neutral(T.base, T.mask); up = np.flipud
+    o = OPT.get(s.name, {}); big = len(s.F); nb = len(s.H); T = s.maps(tex, pngs); base, k = neutral(T.base, T.mask, ruhe=o.get('ruhe', 1)); up = np.flipud; T.orm[..., 2] = np.clip(T.orm[..., 2] * o.get('metal', 1), 0, 1)
+    if 'glanz' in o: e = o['glanz']; w = T.orm[..., 2:3] * (T.mask[..., None] < .3); base = base + (np.where(base > e, e + (base - e) * .4, base) - base) * w
     rig = NS(names=[f'b{i}' for i in range(nb)], parent={f'b{i}': None for i in range(nb)}, pos={f'b{i}': Z(h) for i, h in enumerate(s.H)}); clips = {}
     want = dict(idle=o.get('idle', 'idle'), walk='walk', attack='attack', death='death', **(dict(attack2='attack2') if o.get('attack2') else {}), **(dict(cast=o.get('cast', 'cast'), ult=o.get('ult', 'attack2')) if hero else {}))
     for c, q in want.items():

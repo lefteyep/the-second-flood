@@ -143,7 +143,7 @@ export function createCrowd({ scene, heightAt, base = new URL('../../assets/unit
     clear() { recs.clear(); corpses.length = 0; for (const t of types.values()) for (const l of t.layers) { l.n = 0; l.flush(); } },
     get: id => recs.get(id),
     /** Trefferreaktion von außen: name = hit1, hit2, hithard, block1, block2. Läuft nur, wenn die Figur gerade nicht schlägt und nicht geht; liefert true, wenn sie spielt */
-    react(id, name, rate = 1) { const r = recs.get(id), c = r?.t.clips[name]; if (!c || r.act || r.speed > .7) return false; r.play(c, .05); r.act = 3; r.rate = rate; r.war = WAR; return true; },
+    react(id, name, rate = 1) { const r = recs.get(id), c = r?.t.clips[name]; if (!c || r.act || r.speed > .7) return false; r.play(c, .02); r.act = 3; r.rate = rate; r.war = WAR; return true; },
     /** Startpunkt eines Geschosses in der Welt */
     muzzle(id, out) { const r = recs.get(id); if (!r) return null; const m = r.t.muzzle, s = Math.sin(r.yaw), c = Math.cos(r.yaw); return out.set(r.x + (m[0] * c + m[2] * s) * r.scale, r.y + m[1] * r.scale, r.z + (m[2] * c - m[0] * s) * r.scale); },
     handle(e) {
