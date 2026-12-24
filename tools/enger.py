@@ -7,7 +7,8 @@ from multiprocessing import Pool
 from PIL import Image
 Q, Z = map(os.path.abspath, sys.argv[1:3])
 NEU = r'HE_(AnchorBearer|AxeChief|HammerWolf|Harpooner|Outrider|SkullHyena|Anchor|Hekka|Iva|Nara|Rauk|Tarek)|(?i:bronzehorn|dunefang|tideshell)'
-WEG = re.compile(r'^assets/(audio/.*(' + NEU + r')|ui/(icons|art)/.*(' + NEU + r')|arena/(duenefang|tideshell)_|arena/form/|amboss/|ui/karte-(hafen|hirsch|ochse)\.|units/OR_Warrior_alt\.)')
+ALLE = bool(os.environ.get('FW_ALLE'))      # Bau mit allen sieben Völkern (danach teilt tools/lager.mjs ihn auf): nur die Heimatkarten bleiben weg
+WEG = re.compile(r'^assets/(arena/form/|amboss/|ui/karte-(hafen|hirsch|ochse)\.|units/OR_Warrior_alt\.)' if ALLE else r'^assets/(audio/.*(' + NEU + r')|ui/(icons|art)/.*(' + NEU + r')|arena/(duenefang|tideshell)_|arena/form/|amboss/|ui/karte-(hafen|hirsch|ochse)\.|units/OR_Warrior_alt\.)')
 def guete(pfad, art):                      # Helden zuletzt: ihre Farbe (Gesicht, Hände) bleibt am dichtesten am Vorbild
     held = '/HE_' in pfad
     if 'units/' in pfad: return {'farbe': 89 if held else 81, 'normal': 83 if held else 76, 'orm': 78 if held else 72}[art]
@@ -51,7 +52,7 @@ if __name__ == '__main__':
     for k, v in list(m['pack'].items()):
         if len(v) > 2:
             if WEG.match('assets/audio/' + v[2]): del m['pack'][k]
-        elif re.search(NEU, k): del m['pack'][k]
+        elif re.search(NEU, k) and not ALLE: del m['pack'][k]
         else: m['pack'][k] = [len(aus), v[1]]; aus += S[v[0]:v[0] + v[1]]
     open(Z + '/assets/audio/sfx.bin', 'wb').write(aus); json.dump(m, open(M, 'w'), separators=(',', ':'))
     n = sum(os.path.getsize(Z + '/' + a) for a in bleibt); print(len(bleibt), 'Dateien', n, 'Bytes;', len(alle) - len(bleibt), 'weggelassen')

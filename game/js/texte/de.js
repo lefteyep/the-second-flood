@@ -12,6 +12,8 @@ export default {
   "Die Grafikkarte wurde zurückgesetzt": "Die Grafikkarte wurde zurückgesetzt",
   "Die Schlacht ist leider verloren gegangen. Starte im Hauptmenü eine neue.": "Die Schlacht ist leider verloren gegangen. Starte im Hauptmenü eine neue.",
   "Schlachtfeld wird vorbereitet": "Schlachtfeld wird vorbereitet",
+  "Die Völker sammeln sich": "Die Völker sammeln sich",
+  "Dieses Volk ist gerade nicht zu erreichen. Wähle ein anderes.": "Dieses Volk ist gerade nicht zu erreichen. Wähle ein anderes.",
   "Zauber und Truppen werden vorbereitet": "Zauber und Truppen werden vorbereitet",
   "Bereit": "Bereit",
   "Die Grafik startet nicht": "Die Grafik startet nicht",

@@ -35,6 +35,8 @@ export default {
   "Die Grafikkarte wurde zurückgesetzt": "The graphics card was reset",
   "Die Schlacht ist leider verloren gegangen. Starte im Hauptmenü eine neue.": "Sorry, this battle was lost. Start a new one from the main menu.",
   "Schlachtfeld wird vorbereitet": "Preparing the battlefield",
+  "Die Völker sammeln sich": "The races are gathering",
+  "Dieses Volk ist gerade nicht zu erreichen. Wähle ein anderes.": "This race can't be reached right now. Please choose another one.",
   "Zauber und Truppen werden vorbereitet": "Readying spells and troops",
   "Bereit": "Ready",
   "Die Grafik startet nicht": "Graphics failed to start",
