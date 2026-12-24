@@ -15,7 +15,7 @@ const BAD = { stun: 1, slow: 1, root: 1, weaken: 1, poison: 1, silence: 1, taunt
 const DEFAULTS = {
   heroAutoBuy: true, buybackBase: 150, buybackPerLevel: 30, openingUnits: 3, firstWave: 0.5, damagePerLevel: 0.08, heroArmor: 0, heroArmorPerLevel: 0, upgradeWeapon: 0.10, upgradeArmor: 0.08, weaponCurve: 0, itemAura: 0, itemSetBonus: { 1: 0, 2: 0, 3: 0 }, armorCurve: 0, heroItem: 0.14,
   xpShare: 0.45, xpRadius: 25, heroXp: 60, heroXpPerLevel: 10, assistGold: 0.3, streakGold: 45, streakGoldMax: 8, underdog: 0, heroRegen: 4, heroRegenBase: 0.05, manaRegen: 2, manaRegenPct: 0.012, manaRegenBase: 0.05, homeRadiusHero: 16, barracksArmor: 5, pushStart: -15,
-  aggro: 9.5, splash: 2.6, splashShare: 0.5, siegeMelee: 3, idleReturn: 6, towerHero: 1, barracksRevenge: 0, attackBase: 1.12, leaderHate: 0, homeRadius: 32, pinned: 0.35, assaultAggro: 4.5, marchAggro: 7.5, abort: 0.8,
+  aggro: 9.5, splash: 2.6, splashShare: 0.5, siegeMelee: 3, idleReturn: 6, towerHero: 1, barracksRevenge: 0, attackBase: 1.12, leaderHate: 0, homeRadius: 32, pinned: 0.35, gegnerAbstand: 1.2, standfest: 0.25, assaultAggro: 4.5, marchAggro: 7.5, abort: 0.8,
   hero2: true, hero2At: 300, hero2Cost: 2500, hero2Level: 0.6, // zweiter Held: ab wann, Preis, Startstufe als Anteil der Stufe des ersten
   windupShare: 0.4, windupMin: 0, windupMax: 9, flightMin: 0.1, flightMax: 9, // Ausholzeit und Flugzeit in s (Belagerer ausgenommen)
 };
@@ -39,13 +39,13 @@ class Sim {
   }
 
   // ---------- Aufbau ----------
-  karteVolk(race) { const K = this.data.tuning.raceByMap || {}; let f = 1; for (const k in K) if (this.M[k]?.an) f *= K[k][race] ?? 1; return f; } // Ausgleich je Heimatkarte: k ist der Schalter der Karte in match (hafen, nacht, hammer)
+  karteVolk(race, ai) { const K = this.data.tuning.raceByMap || {}; let f = this.data.tuning.raceByAi?.[ai]?.[race] ?? 1; for (const k in K) if (this.M[k]?.an) f *= K[k][race] ?? 1; return f; } // Ausgleich je Heimatkarte: k ist der Schalter der Karte in match (hafen, nacht, hammer, glocke). raceByAi: Ausgleich je Schwierigkeit, nur für Computergegner
   addPlayer(d) {
     const team = Math.floor(d.slot / 3), index = d.slot % 3, race = this.data.race[d.race] ? d.race : this.data.races[0], hero = d.hero === null ? null : this.data.heroes[d.hero]?.Race === race ? d.hero : this.data.race[race].heroes[0], M = this.M;
     const hpf = M.barracksHealthBySize?.[this.teamSize] ?? 1; this.baseHp = M.barracksHealthByTier.map(v => Math.round(v * hpf)); const pos = barracksPos(team, index), b = { id: this.nextId++, kind: 'barracks', slot: d.slot, team, race, x: pos.x, z: pos.z, hp: this.baseHp[0], maxHp: this.baseHp[0], tier: 0, alive: true, dead: false, invulnerable: true, radius: MAP.barracksRadius, towerAt: 0, att: 0, lastHit: -99 };
     this.barracks.push(b); this.teamOut[team] = false;
     this.players[d.slot] = { slot: d.slot, team, index, race, hero, name: d.name ?? '', ai: d.ai ?? null, persona: d.persona ?? null, plan: d.plan ?? null, sonder: d.sonder !== undefined ? d.sonder : SONDER_VOLK[race] ?? null, opening: d.opening ?? null, gold: hero ? M.startGold : Math.max(0, M.startGold - M.heroCost), tier: 0, weapon: 0, armor: 0, racial: 0, items: 0, kills: 0, deaths: 0, heroKills: 0, goldEarned: 0, streak: 0, lost: 0, spent: { Tier: 0, Weapon: 0, Armor: 0, Racial: 0, HeroItem: 0 },
-      unitCount: 0, unitCap: this.cap, heroId: 0, heroAlive: false, heroRespawnAt: 0, heroBought: false, heroLevel: 1, heroXp: 0, heroIds: [], h2: null, barracksId: b.id, alive: true, costs: {}, nextTierUnit: null, rally: null, spec: racialSpec(this.data, race), scale: Math.sqrt((this.data.tuning.raceBySize?.[this.teamSize]?.[race] ?? 1) * this.karteVolk(race)),
+      unitCount: 0, unitCap: this.cap, heroId: 0, heroAlive: false, heroRespawnAt: 0, heroBought: false, heroLevel: 1, heroXp: 0, heroIds: [], h2: null, barracksId: b.id, alive: true, costs: {}, nextTierUnit: null, rally: null, spec: racialSpec(this.data, race), scale: Math.sqrt((this.data.tuning.raceBySize?.[this.teamSize]?.[race] ?? 1) * this.karteVolk(race, d.ai)),
       stats: { damage: 0, hero: 0, heroDamage: 0, barracksDamage: 0, heal: 0 } };
     this.refreshCosts(this.players[d.slot]);
   }
@@ -59,7 +59,7 @@ class Sim {
   base(kind, type, p, x, z, def) {
     const [sx, sz] = CORNERS[p.team], l = Math.sqrt(0.5);
     return { id: this.nextId++, kind, type, race: p.race, slot: p.slot, team: p.team, x, z, px: x, pz: z, vx: 0, vz: 0, dx: -sx * l, dz: -sz * l, radius: def.Radius ?? 0.5, hp: 1, maxHp: 1, mana: 0, maxMana: 0, state: 'idle', attackSeq: 0, attackInterval: 1.5, attackHit: 0.6, castKey: null, castSeq: 0, order: null, buffs: [], def,
-      dead: false, target: 0, slotDir: -1, att: 0, attPrev: 0, occ: 0, occPrev: 0, acd: 0.2, swing: -1, swingT: 0, lane: this.rng.next() * 2 - 1, wpx: x, wpz: z, wpT: 0, side: 0, sideT: 0, stuck: 0, idleT: 99, moving: false, ax: x, az: z, hitBy: 0, hitT: -99, fightT: -99, dirty: true, m: { spd: 1, dmg: 1, as: 1, take: 1, arm: 0, regen: 0, ls: 0, evade: 0, crit: 0, undying: 0, mreg: 1, dot: 0 }, f: 0, melee: def.Range < 4.5, siege: def.DamageType === 'Siege', spawnT: this.time,
+      dead: false, target: 0, slotDir: -1, pause: 0, att: 0, attPrev: 0, occ: 0, occPrev: 0, acd: 0.2, swing: -1, swingT: 0, lane: this.rng.next() * 2 - 1, wpx: x, wpz: z, wpT: 0, side: 0, sideT: 0, stuck: 0, idleT: 99, moving: false, ax: x, az: z, hitBy: 0, hitT: -99, fightT: -99, dirty: true, m: { spd: 1, dmg: 1, as: 1, take: 1, arm: 0, regen: 0, ls: 0, evade: 0, crit: 0, undying: 0, mreg: 1, dot: 0 }, f: 0, melee: def.Range < 4.5, siege: def.DamageType === 'Siege', spawnT: this.time,
       // alle Felder von Anfang an, damit die Engine eine einzige Objektform sieht
       wx: 0, wz: 1, want: false, near: 0, direct: false, wgx: 1e9, wgz: 1e9, sideK: 0, gate: false, hurry: 0, losT: 0, los: true, slotOf: 0, rides: false, rest: false, group: 0, level: 0, xp: 0, xpNext: null, cd: null, cdMax: null, manaCost: null, abilityLevel: null, dmgBase: 0, range: 0, speed: 0, armor: 0, armorType: 'Medium', dtype: 'Normal', interval: 1, rage: 0, guard: 0,
       until: 0, owner: 0, clone: false, raised: false, fixed: false, splash: 0, casting: null, queue: null, back: null, dash: null, sharp: false, passive: null, passiveLv: -1, usedUndying: false, returned: false, charge: 0, killer: 0, killerSlot: -1, ai: false, brainMove: false };
@@ -116,7 +116,7 @@ class Sim {
     L.push({ x: g.x, z: g.z }); return L;
   }
   curCfg() { return this.angle45 % 2 ? 0 : 1; }
-  resolveUnit(u) { if (this.sonder?.hasP && this.nav) this.sonder.collide(u); this.nav?.resolve(u, u.fixed ? 0.3 : Math.min(u.radius, u.radius > GROSS ? 1.6 : 0.9) + 0.1, this.bridge.c, this.bridge.s, u.fixed ? 0.3 : Math.min(u.radius, 0.9) + 0.1); }
+  resolveUnit(u) { if (this.sonder?.hasP && this.nav) this.sonder.collide(u); this.nav?.resolve(u, u.fixed ? 0.3 : u.radius > GROSS ? Math.min(u.radius, 1.6) + 0.1 : Math.min(u.radius, 0.7) + 0.1, this.bridge.c, this.bridge.s, u.fixed ? 0.3 : Math.min(u.radius, u.radius > GROSS ? 0.9 : 0.7) + 0.1); }
   face(u, x, z) { const a = x - u.x, b = z - u.z, l = Math.sqrt(a * a + b * b); if (l > 1e-4) { u.dx = a / l; u.dz = b / l; } }
   turnTo(u, dx, dz, rate) { const l = Math.sqrt(dx * dx + dz * dz); if (l < 1e-4) return; dx /= l; dz /= l; let x = u.dx + (dx - u.dx) * rate, z = u.dz + (dz - u.dz) * rate, q = Math.sqrt(x * x + z * z); if (q < 0.15) { x = u.dx * 0.7 - u.dz * 0.7; z = u.dz * 0.7 + u.dx * 0.7; q = Math.sqrt(x * x + z * z); } u.dx = x / q; u.dz = z / q; }
   shove(u, x, z) { if (u.fixed || u.dash || u.m.invul) return; const n = Math.ceil(Math.sqrt(x * x + z * z) / 0.8); for (let i = 0; i < n; i++) { u.x += x / n; u.z += z / n; this.resolveUnit(u); } }
@@ -331,7 +331,7 @@ class Sim {
   moveUnit(u) {
     const m = u.m, b = this.bridge;
     if (u.dash) { const d = u.dash, n = 2; for (let i = 0; i < n; i++) { u.x += d.vx * TICK / n; u.z += d.vz * TICK / n; if (d.fly) { u.x = clamp(u.x, -78, 78); u.z = clamp(u.z, -78, 78); } else this.resolveUnit(u); if (d.p) dashHit(this, u); if (this.over) return; } d.left -= TICK; if (d.c) { u.dx = d.c.dx; u.dz = d.c.dz; } if (d.left <= 0) u.dash = null; return; }
-    if (!u.want || m.root || m.stun || u.fixed) { u.vx *= 0.4; u.vz *= 0.4; if (u.vx * u.vx + u.vz * u.vz < 0.01) u.vx = u.vz = 0; u.want = false; if (!u.vx && !u.vz) return; }
+    if (!u.want || m.root || m.stun || u.fixed || u.pause > this.time) { u.vx *= 0.4; u.vz *= 0.4; if (u.vx * u.vx + u.vz * u.vz < 0.01) u.vx = u.vz = 0; u.want = false; if (!u.vx && !u.vz) return; }
     else {
       const sp = u.speed * m.spd * (u.hurry || 1); this.steer(u); let wx = this.stx, wz = this.stz; const lim = u.near < 1 && u.direct ? 0.35 + 0.65 * u.near : 1;
       // Absperrung: Soldaten betreten Arme nicht, während die Brücke warnt oder dreht
@@ -347,7 +347,7 @@ class Sim {
   separate() { // weiche Überlappungsauflösung; Kämpfende stehen fest, Helden schieben eigene Soldaten zur Seite
     const L = this.list;
     const pair = (u, o) => {
-      const dx = o.x - u.x, dz = o.z - u.z, R = (u.radius + o.radius) * 0.96, q = dx * dx + dz * dz; if (q >= R * R) return;
+      const dx = o.x - u.x, dz = o.z - u.z, R = (u.radius + o.radius) * (u.team === o.team ? 0.98 : this.T.gegnerAbstand), q = dx * dx + dz * dz; if (q >= R * R) return;
       let d = Math.sqrt(q), nx, nz; if (d < 0.01) { nx = u.id & 1 ? 1 : 0; nz = 1 - nx; d = 0.01; } else { nx = dx / d; nz = dz / d; }
       let wa = this.weight(u, o), wb = this.weight(o, u); const s = wa + wb; if (s <= 0) return; const k = (R - d) * 0.55 / s; u.x -= nx * k * wa; u.z -= nz * k * wa; o.x += nx * k * wb; o.z += nz * k * wb;
     };
@@ -357,7 +357,7 @@ class Sim {
     }
     for (const u of this.big) if (!u.dead && !u.dash) for (const o of L) if (o !== u && !o.dead && !o.dash && (o.radius <= GROSS || o.id > u.id)) pair(u, o);
   }
-  weight(u, o) { if (u.fixed) return 0; let w = u.want ? 1 : u.state === 'attack' ? 0.22 : u.order?.k === 'hold' ? 0.1 : 0.7; if (u.kind === 'hero' && o.team === u.team) w *= 0.12; return w * 0.25 / (u.radius * u.radius); }
+  weight(u, o) { if (u.fixed) return 0; let w = u.want ? 1 : u.state === 'attack' ? 0.22 : u.order?.k === 'hold' ? 0.1 : 0.7; if (u.kind === 'hero' && o.team === u.team) w *= 0.12; else if (!u.want && u.state === 'attack' && o.want && o.team === u.team) w *= this.T.standfest; return w * 0.25 / (u.radius * u.radius); }
 
   // ---------- Kämpfen ----------
   reach(u, t) { return (u.m.fog && !u.melee ? Math.min(u.range, 3) : u.range) + t.radius + (t.kind === 'barracks' && u.melee ? 0.4 : 0); }
@@ -376,12 +376,19 @@ class Sim {
     if (!best || bs > 7) for (const b of this.barracks) if (b.alive && !b.invulnerable && b.team !== team) { const dx = b.x - x, dz = b.z - z, d = Math.sqrt(dx * dx + dz * dz); if (d < this.reach(u, b) + (ord === 'hold' ? 0 : hero ? 2 : 9)) { best = b; break; } }
     return best;
   }
-  approach(u, t) { // Nahkämpfer verteilen sich auf acht Plätze rund ums Ziel
+  approach(u, t) { // Nahkämpfer verteilen sich im Ring ums Ziel, jeder so breit wie sein Körper
     if (!u.melee || t.kind === 'barracks') { if (t.kind === 'barracks') { let ax = u.x - t.x, az = u.z - t.z; const l = Math.sqrt(ax * ax + az * az) || 1, s = u.lane * 0.5; ax /= l; az /= l; const R = t.radius + Math.max(0.6, u.range * 0.8); this.go(u, t.x + (ax - az * s) * R, t.z + (az + ax * s) * R, 0.2); } else this.go(u, t.x, t.z, 0.2); return; }
-    const R = t.radius + Math.max(u.radius + 0.1, u.range * 0.75), D = 0.7071067811865476; if (u.slotDir < 0 || u.slotOf !== t.id || (this.tickCount + u.id) % 16 === 0) {
-      let b = -1, bs = 1e9; for (let i = 0; i < 8; i++) { const c = SLOT[i], x = t.x + c[0] * R, z = t.z + c[1] * R; let s = Math.sqrt((x - u.x) * (x - u.x) + (z - u.z) * (z - u.z)); if (t.occPrev & (1 << i) && !(u.slotOf === t.id && u.slotDir === i)) s += 2.6; if (t.occ & (1 << i) && !(u.slotOf === t.id && u.slotDir === i)) s += 2.6; if (u.slotOf === t.id && u.slotDir === i) s -= 0.7; if (s < bs) { bs = s; b = i; } } u.slotDir = b; u.slotOf = t.id;
+    const R = t.radius + Math.max(u.radius * 1.2 + 0.05, u.range * 0.8);
+    if (u.slotOf !== t.id || (this.tickCount + u.id) % 8 === 0) {
+      const own = u.slotOf === t.id ? u.slotDir : -1, voll = (t.occPrev | t.occ) & (own >= 0 ? ~bogen(own, u.radius, R) : -1); let b = -1, bs = 1e9;
+      for (let i = 0; i < PLATZ.length; i++) { if (voll & bogen(i, u.radius, R)) continue; const c = PLATZ[i], x = t.x + c[0] * R - u.x, z = t.z + c[1] * R - u.z; let q = Math.sqrt(x * x + z * z); if (i === own) q -= 0.7; if (q < bs) { bs = q; b = i; } }
+      u.slotDir = b; u.slotOf = t.id;
     }
-    t.occ |= 1 << u.slotDir; const c = SLOT[u.slotDir]; this.go(u, t.x + c[0] * R, t.z + c[1] * R, 0.05); if (!u.want) { this.go(u, t.x, t.z, 0.05); }
+    if (u.slotDir < 0) { // Ring voll: Soldaten warten mit Abstand dahinter, Helden drängen sich durch
+      if (u.kind === 'hero') { this.go(u, t.x, t.z, 0.05); return; }
+      const x = u.x - t.x, z = u.z - t.z, l = Math.sqrt(x * x + z * z) || 1, W = R + u.radius * 2 + 0.3; if (l <= W + 0.4) { u.want = false; u.state = 'idle'; this.turnTo(u, -x, -z, 0.3); } else this.go(u, t.x + x / l * W, t.z + z / l * W, 0.3); return;
+    }
+    t.occ |= bogen(u.slotDir, u.radius, R); const c = PLATZ[u.slotDir]; this.go(u, t.x + c[0] * R, t.z + c[1] * R, 0.05); if (!u.want) this.go(u, t.x, t.z, 0.05);
   }
   strike(u, t) {
     const p = u.melee ? null : PROJECTILES[u.type] ?? PROJECTILES['*' + u.dtype] ?? PROJECTILES['*Normal'];
@@ -401,7 +408,7 @@ class Sim {
   fight(u, t) { // true = beschäftigt
     const dx = t.x - u.x, dz = t.z - u.z, d = Math.sqrt(dx * dx + dz * dz), R = this.reach(u, t);
     if (u.swing >= 0) { u.want = false; u.state = 'attack'; this.turnTo(u, dx, dz, u.kind === 'hero' ? 0.8 : 0.4); return true; }
-    if (d <= R) { u.want = false; u.state = 'attack'; this.turnTo(u, dx, dz, u.kind === 'hero' ? 0.9 : 0.35); if (u.melee && t.kind !== 'barracks') { const k = Math.abs(dx) > Math.abs(dz) * 2.414 ? (dx > 0 ? 0 : 4) : Math.abs(dz) > Math.abs(dx) * 2.414 ? (dz > 0 ? 2 : 6) : dx > 0 ? (dz > 0 ? 1 : 7) : (dz > 0 ? 3 : 5); u.slotDir = k; u.slotOf = t.id; t.occ |= 1 << k; }
+    if (d <= R) { u.want = false; u.state = 'attack'; this.turnTo(u, dx, dz, u.kind === 'hero' ? 0.9 : 0.35); if (u.melee && t.kind !== 'barracks') { let k = 0, bd = -1e9; for (let i = 0; i < PLATZ.length; i++) { const q = -dx * PLATZ[i][0] - dz * PLATZ[i][1]; if (q > bd) { bd = q; k = i; } } u.slotDir = k; u.slotOf = t.id; t.occ |= bogen(k, u.radius, d); }
       if (u.acd <= 0 && (u.dx * dx + u.dz * dz) > d * 0.5) { const as = u.m.as * (u.rage && u.hp < u.maxHp * 0.5 ? 1 + u.rage : 1); u.attackInterval = u.interval / as; u.attackHit = this.windup(u, u.attackInterval); u.acd = u.attackInterval; u.swing = t.id; u.swingT = this.time; u.attackSeq++; u.fightT = this.time; if (u.m.invis) this.reveal(u); this.ev({ type: 'swing', id: u.id, target: t.id }); }
       return true; }
     return false;
@@ -439,6 +446,7 @@ class Sim {
   settled(u, o) { const dx = o.sx - u.x, dz = o.sz - u.z, d = dx * dx + dz * dz; return u.stuck > 0.4 && d < 9 || u.stuck > 2.5 && d < 40; }
   progress(u) { // Stau erkennen und kurz seitlich ausweichen
     if (!u.want || u.state === 'attack') { u.stuck = Math.max(0, u.stuck - TICK); return; } const dx = u.x - u.px, dz = u.z - u.pz, f = dx * u.wx + dz * u.wz; if (f < u.speed * u.m.spd * TICK * 0.2) { u.stuck += TICK; if (u.stuck > 0.7 && u.sideT < this.time) { u.sideT = this.time + 0.5; u.side = this.rng.next() < 0.5 ? 1 : -1; u.wpT = 0; } } else u.stuck = Math.max(0, u.stuck - TICK * 2);
+    if (u.stuck > 1.3 && u.kind !== 'hero' && !u.order && this.bridge.state === 'idle') { u.pause = this.time + 0.6 + (u.id & 7) * 0.1; u.stuck = 0.4; u.idleT = Math.max(u.idleT, 0); } // kein Durchkommen: kurz warten statt in die Vorderleute zu drücken
     if (u.stuck > 0.35 && u.state === 'move') u.state = 'idle'; // steht in der zweiten Reihe: nicht auf der Stelle laufen
   }
 
@@ -525,5 +533,7 @@ function mergeBuffs(B, add) {
   for (const g in G) add({ [G[g].k]: G[g].v });
 }
 const same = (a, b) => { for (const k in b) if (a[k] !== b[k]) return false; return true; };
-const D7 = Math.sqrt(0.5), SLOT = [[-1, 0], [-D7, -D7], [0, -1], [D7, -D7], [1, 0], [D7, D7], [0, 1], [-D7, D7]].map(([x, z]) => [x, z]);
+// 24 Richtungen um ein Ziel (je 15 Grad); bogen = die Richtungen, die ein Körper mit Radius r im Abstand R belegt, als Bits
+const C15 = (Math.sqrt(6) + Math.sqrt(2)) / 4, S15 = (Math.sqrt(6) - Math.sqrt(2)) / 4, PLATZ = [[1, 0]]; for (let i = 1; i < 24; i++) { const [x, z] = PLATZ[i - 1]; PLATZ.push(i % 6 ? [x * C15 - z * S15, z * C15 + x * S15] : [[0, 1], [-1, 0], [0, -1]][i / 6 - 1]); }
+const bogen = (i, r, R) => { const n = Math.max(1, Math.min(12, Math.round(r * 7.66 / R))); let m = 0; for (let k = 0; k < n; k++) m |= 1 << (i - (n >> 1) + k + 24) % 24; return m; };
 const HB = new Float64Array(1), HI = new Int32Array(HB.buffer);
