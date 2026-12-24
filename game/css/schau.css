@@ -1,0 +1,16 @@
+/* Ansicht der drei neuen Völker (js/schau.js). Farben und Schrift kommen aus ui.css und stein.css */
+body.schau .eng { display: none !important; }
+.schau-ui { position: fixed; inset: 0; z-index: 40; color: #f0e7d0; font: 500 17px/1.45 var(--text, 'Alegreya Sans', system-ui, sans-serif); }
+.schau-bild { position: absolute; inset: 0; cursor: grab; touch-action: none; } .schau-bild:active { cursor: grabbing; }
+.schau-ui button { font: inherit; color: inherit; min-height: 44px; padding: 6px 16px; border: 0; background: rgba(9,17,18,.72); cursor: pointer; white-space: nowrap; }
+.schau-ui button:hover { background: #22383a; } .schau-ui button:focus-visible { outline: 2px solid #f0d79a; outline-offset: -2px; } .schau-ui button.an { background: #1f4d4a; color: #fff; }
+.schau-leiste { position: absolute; top: 0; left: 0; right: 0; display: flex; justify-content: center; pointer-events: none; padding-top: 14px; }
+.schau-leiste nav { display: flex; gap: 2px; pointer-events: auto; max-width: 100%; overflow-x: auto; } .schau-leiste button { display: flex; align-items: center; gap: 10px; font: 700 24px/1 var(--title); padding: 8px 22px 8px 14px; } .schau-leiste img { width: 34px; height: 34px; }
+.schau-fuss { position: absolute; left: 0; right: 0; bottom: 0; padding: 70px 28px 20px; background: linear-gradient(180deg, transparent, rgba(4,10,11,.86) 62%); pointer-events: none; } .schau-fuss button, .schau-reihe { pointer-events: auto; }
+.schau-text { max-width: 720px; } .schau-ui h1 { margin: 0; font: 700 44px/1.05 var(--title); text-shadow: 0 2px 10px #000; } .schau-ui p { margin: 6px 0 0; max-width: 62ch; text-shadow: 0 1px 4px #000; }
+.schau-tun { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 12px 0 14px; min-height: 44px; } .schau-tun span { color: #d6d3c5; text-shadow: 0 1px 4px #000; }
+.schau-reihe { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: thin; scrollbar-color: #5d5a44 transparent; } .schau-reihe button { flex: none; display: flex; align-items: center; gap: 10px; height: 56px; } .schau-reihe img { width: 44px; height: 56px; margin: -6px 0 -6px -16px; object-fit: cover; object-position: 50% 15%; }
+.schau-warte { position: absolute; left: 50%; top: 86px; transform: translateX(-50%); padding: 8px 18px; background: rgba(9,17,18,.82); } .schau-warte[hidden] { display: none; }
+.schau-ui.film-an { pointer-events: none; opacity: 0; } .schau-ui.film-an * { pointer-events: none !important; }
+@media (max-width: 720px) { .schau-leiste button { font-size: 18px; padding: 8px 12px 8px 8px; } .schau-ui h1 { font-size: 32px; } .schau-fuss { padding: 50px 14px 12px; } }
+@media (prefers-reduced-motion: no-preference) { .schau-ui { transition: opacity .25s; } }

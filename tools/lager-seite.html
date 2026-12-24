@@ -1,20 +1,27 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>The Second Flood: figure store</title>
-<meta name="claude:search" content="Stores figure, sound and picture files of the browser game The Second Flood. The game page loads them by itself; there is nothing to do here.">
-<meta name="viewport" content="width=device-width"><style>:root{color-scheme:light dark}body{font:16px/1.5 system-ui;margin:24px}</style></head>
-<body><h1>Figure store</h1><p>This page holds files for the game The Second Flood. The game loads them by itself.</p>
+<html lang="en"><head><meta charset="utf-8"><title>The Second Flood: New Races</title>
+<meta name="claude:search" content="Shows the figures and heroes of three races of the browser game The Second Flood: Tideshell, Bronzehorn and Dunefang. Each one can be turned, brought closer and seen walking, attacking and in its entrance. The game page also loads the files of these races from here.">
+<meta name="viewport" content="width=device-width"><style>:root{color-scheme:dark}html,body{margin:0;height:100%;background:#0a0d14}#lade{position:fixed;inset:0;display:grid;place-content:center;font:18px/1.5 Georgia,serif;color:#cfc8b8;text-align:center;padding:24px}</style></head>
+<body><p id="lade" hidden>The figures of the three new races are loading.</p>
 <script type="module">
 // Gegenstück zu game/js/lager.js: schickt die gewünschten Dateien in Stücken an die Spielseite
-{ const embed = await window.claude?.use?.('embed').catch(() => null), da = new Set(), N = 196608;
+{ const embed = await Promise.race([window.claude?.use?.('embed').catch(() => null), new Promise(r => setTimeout(r, 4000, null))]), da = new Set(), N = 196608;
   const text = b => { if (b.toBase64) return b.toBase64(); let s = ''; for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode(...b.subarray(i, i + 32768)); return btoa(s); };
   // Schon während des Ladens in Stücken weiterreichen: Auf langsamen Leitungen merkt das Spiel so, dass etwas kommt
   const eine = async ([nr, name, size]) => { try {
-      if (!/^[0-9a-f]{24}\.bin$/.test(name)) throw new Error('bad name'); const r = await fetch('f/' + name); if (!r.ok) throw new Error('status ' + r.status);
+      if (!/^[0-9a-f]{10,24}\.(bin|webp)$/.test(name)) throw new Error('bad name'); const r = await fetch('f/' + name); if (!r.ok) throw new Error('status ' + r.status);
       const parts = Math.max(1, Math.ceil(size / N)), l = r.body.getReader(); let i = 0, voll = 0, b = new Uint8Array(Math.min(N, size));
       const raus = async () => { embed.emit({ nr, i, parts, size, d: text(b) }); i++; voll = 0; b = new Uint8Array(Math.min(N, Math.max(0, size - i * N))); await new Promise(r => setTimeout(r)); };
       for (;;) { const { done, value } = await l.read(); if (done) break; for (let p = 0; p < value.length;) { if (!b.length) throw new Error('too long'); const n = Math.min(b.length - voll, value.length - p); b.set(value.subarray(p, p + n), voll); voll += n; p += n; if (voll === b.length) await raus(); } }
       if (i < parts) throw new Error('too short');
     } catch (e) { embed.emit({ nr, error: String(e) }); } };
   const los = v => { for (const w of v?.want ?? []) if (!da.has(w[0])) { da.add(w[0]); eine(w); } };
-  if (embed) { los(embed.input?.()); embed.onInput?.(los); embed.emit({ ready: true }); } }
+  if (embed) { los(embed.input?.()); embed.onInput?.(los); embed.emit({ ready: true }); }
+  // Direkt geöffnet statt vom Spiel eingebettet (das Spiel macht das Fenster nur 2 Bildpunkte groß): die drei Völker zeigen, siehe game/js/schau.js
+  const allein = () => !embed?.input?.() && !da.size && innerWidth > 200 && innerHeight > 200; if (allein()) {
+    const text = document.getElementById('lade'); text.hidden = false; try {
+      const r = await fetch('liste.json'); if (!r.ok) throw new Error('list ' + r.status); globalThis.FW_LAGER = { slug: 'hier', lokal: true, liste: await r.json() }; globalThis.FW_SCHAU = {};
+      await Promise.all(['ui', 'stein', 'schau'].map(n => new Promise((ja, nein) => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = `css/${n}.css`; l.onload = ja; l.onerror = () => nein(new Error(n)); document.head.append(l); })));
+      const c = document.createElement('canvas'), m = document.createElement('main'); c.id = 'spiel'; c.tabIndex = -1; m.id = 'ui'; document.body.className = 'zeiger'; document.body.prepend(c, m); await import('./game.js'); text.remove();
+    } catch (e) { console.warn(e); text.textContent = 'The figures could not be loaded. Please reload the page.'; } } }
 </script></body></html>

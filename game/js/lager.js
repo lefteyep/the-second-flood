@@ -10,7 +10,7 @@ function setze(ziel, ab, text) {      // Base64 an seinen Platz schreiben
 }
 const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
 
-function erstelle({ slug, liste }) {
+function erstelle({ slug, liste, lokal }) {
   const da = new Map(), offen = new Map(), laeuft = new Map(), schlange = [], bilder = new Map(); let nr = 0, sicht = null, steht = false, tot = null, gehoert = 0, zugleich = 2, aktiv = 0;
   const ruf = () => ({ server: 'Artifacts', tool: 'render_artifact', editable: false, input: { slug, input: { want: [...offen].map(([n, o]) => [n, o.datei, o.b.length]) } } });
   const ende = grund => { if (tot) return; tot = new Error('Lager: ' + grund); console.warn(tot.message); for (const o of [...offen.values()]) o.nein(tot); for (const a of schlange.splice(0)) a.nein(tot); melde(false); };
@@ -22,7 +22,9 @@ function erstelle({ slug, liste }) {
     try { const soll = Math.min(o.je, o.b.length - v.i * o.je); if (setze(o.b, v.i * o.je, v.d) !== soll) throw new Error('Stück zu kurz'); } catch (e) { return o.nein(e); }
     o.hat.add(v.i); o.zuletzt = gehoert = performance.now(); o.stand?.(o.hat.size / o.teile); if (o.hat.size === o.teile) o.ja(o.b);
   }
-  const einmal = (pfad, stand) => new Promise((ja, nein) => {
+  // Auf der Lagerseite selbst (Ansicht der drei Völker, schau.js) liegen die Dateien gleich nebenan
+  const nebenan = async (pfad, stand) => { const r = await netz('f/' + liste[pfad][0]); if (!r.ok) throw new Error(liste[pfad][0] + ': ' + r.status); gehoert = performance.now(); const b = new Uint8Array(await r.arrayBuffer()); stand?.(1); return b; };
+  const einmal = (pfad, stand) => lokal ? nebenan(pfad, stand) : new Promise((ja, nein) => {
     const [datei, size] = liste[pfad], je = 196608, n = ++nr, o = { datei, je, teile: Math.max(1, Math.ceil(size / je)), b: new Uint8Array(size), hat: new Set(), zuletzt: performance.now(), stand }; let uhr = 0;
     const zu = f => w => { clearInterval(uhr); offen.delete(n); f(w); }; o.ja = zu(ja); o.nein = zu(nein);
     uhr = setInterval(() => { if (document.hidden) o.zuletzt = performance.now(); else if (performance.now() - o.zuletzt > STUMM) o.nein(new Error(datei + ': keine Antwort')); }, 1000); offen.set(n, o); sicht.update(ruf());
@@ -49,6 +51,7 @@ function erstelle({ slug, liste }) {
   const netz = globalThis.fetch.bind(globalThis);
   globalThis.fetch = (was, opt) => { const u = typeof was === 'string' || was instanceof URL ? new URL(was, wurzel).href.split(/[?#]/)[0] : '', p = u.startsWith(wurzel) ? decodeURIComponent(u.slice(wurzel.length)) : ''; return p && Object.hasOwn(liste, p) ? hole(p).then(b => new Response(b, { status: 200, headers: { 'content-type': b.type } }), e => { throw new TypeError(e.message); }) : netz(was, opt); };
   const wahl = (async () => {
+    if (lokal) { steht = true; await gruppe('wahl', { eilig: true }); return true; }
     const embed = await globalThis.claude?.use?.('embed').catch(() => null); if (!embed) { ende('Einbetten geht hier nicht'); throw tot; }
     const el = document.createElement('div'); el.className = 'lager'; el.setAttribute('aria-hidden', 'true'); el.inert = true; el.style.cssText = 'position:fixed;right:0;bottom:0;width:2px;height:2px;overflow:hidden;opacity:.01;pointer-events:none;z-index:-1'; document.body.append(el);
     sicht = await embed.render(el, ruf()); if (!sicht?.update) { ende('keine Einbettung'); throw tot; } sicht.onMessage?.(botschaft); sicht.onStatus?.(s => { const w = s?.status || s; if (/blocked|error|denied/.test(w)) ende(w + ' ' + (s?.reason || '')); });

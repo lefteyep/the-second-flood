@@ -990,4 +990,9 @@ export default {
   "Springt bis zu {w} m hinter einen Gegner und stößt zu. {a} Schaden, Gegner daneben nehmen 75 % davon.": "Leaps up to {w} m to land behind an enemy and thrusts. Deals {a} damage, enemies next to it take 75% of that.",
   "Läuft {a} % schneller auf Helden zu, die unter halbem Leben sind.": "Runs {a}% faster toward heroes below half health.",
   "Fünf Stöße auf einen Helden, jeder macht {a} Schaden. Fällt er dabei, ist die Fähigkeit sofort wieder bereit.": "Five thrusts at one hero, each dealing {a} damage. If the hero falls, the ability is ready again at once.",
+  "Völker": "Races",
+  "Auftritt ansehen": "Play entrance",
+  "Gehen": "Walk",
+  "Wähle eine Figur. Ziehen dreht sie, das Mausrad holt sie näher.": "Choose a figure. Drag to turn it, use the mouse wheel to come closer.",
+  "{0} tritt an: {1} %": "{0} is lining up: {1}%"
 };
