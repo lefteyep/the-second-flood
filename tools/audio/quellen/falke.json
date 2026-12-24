@@ -1,0 +1,168 @@
+{
+"auftakt_falke": {
+"s": 4.4,
+"quelle": [
+"27-metal-audio-samples-sfx/dull_metal_collision_01_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_02_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_03_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_04_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_06_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_07_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_08_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_09_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_10_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_11_44k_32bit_stereo.wav",
+"large-wings-flap/wings_flap_large.flac",
+"scrapes/scrape-1.ogg",
+"scrapes/scrape-5.ogg",
+"scrapes/scrape-7.ogg",
+"solo-seagull-sound-effects/Seagull Big Ambient 2.wav",
+"solo-seagull-sound-effects/Seagull Death 1.wav",
+"eigene Klangerzeugung"
+]
+},
+"loop_hoehe": {
+"s": 16.0,
+"quelle": [
+"27-metal-audio-samples-sfx/dull_metal_collision_01_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_02_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_05_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_07_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_08_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_09_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_11_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_12_44k_32bit_stereo.wav",
+"eigene Klangerzeugung"
+]
+},
+"loop_schwinge": {
+"s": 10.0,
+"quelle": [
+"27-metal-audio-samples-sfx/dull_metal_collision_01_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_02_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_03_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_04_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_05_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_06_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_07_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_09_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_10_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_11_44k_32bit_stereo.wav",
+"eigene Klangerzeugung"
+]
+},
+"schwinge_auf": {
+"s": 4.0,
+"quelle": [
+"27-metal-audio-samples-sfx/dull_metal_collision_01_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_02_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_04_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_05_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_06_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_07_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_08_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_09_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_10_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_11_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_12_44k_32bit_stereo.wav",
+"battle-at-sea/cannon_hit_wall_no_splash.ogg",
+"large-wings-flap/wings_flap_large.flac",
+"scrapes/scrape-3.ogg",
+"scrapes/scrape-4.ogg",
+"scrapes/scrape-5.ogg",
+"scrapes/scrape-6.ogg",
+"scrapes/scrape-7.ogg",
+"eigene Klangerzeugung"
+]
+},
+"schwinge_rasseln": {
+"s": 7.0,
+"quelle": [
+"27-metal-audio-samples-sfx/dull_metal_collision_01_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_02_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_03_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_04_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_05_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_06_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_07_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_08_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_09_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_10_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_11_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_12_44k_32bit_stereo.wav",
+"scrapes/scrape-1.ogg",
+"scrapes/scrape-2.ogg",
+"scrapes/scrape-3.ogg",
+"scrapes/scrape-4.ogg",
+"scrapes/scrape-5.ogg",
+"scrapes/scrape-6.ogg",
+"scrapes/scrape-7.ogg",
+"scrapes/scrape-8.ogg",
+"eigene Klangerzeugung"
+]
+},
+"schwinge_ruf": {
+"s": 5.4,
+"quelle": [
+"27-metal-audio-samples-sfx/dull_metal_collision_01_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_03_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_04_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_05_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_06_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_07_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_08_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_09_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_10_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_11_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_12_44k_32bit_stereo.wav",
+"scrapes/scrape-1.ogg",
+"scrapes/scrape-2.ogg",
+"scrapes/scrape-4.ogg",
+"scrapes/scrape-5.ogg",
+"scrapes/scrape-7.ogg",
+"scrapes/scrape-8.ogg",
+"solo-seagull-sound-effects/Seagull Big Ambient 2.wav",
+"solo-seagull-sound-effects/Seagull Death 1.wav",
+"eigene Klangerzeugung"
+]
+},
+"schwinge_schlag": {
+"s": 3.8,
+"quelle": [
+"27-metal-audio-samples-sfx/dull_metal_collision_01_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_02_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_03_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_04_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_05_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_07_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_08_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_09_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_10_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_11_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_12_44k_32bit_stereo.wav",
+"large-wings-flap/wings_flap_large.flac",
+"eigene Klangerzeugung"
+]
+},
+"schwinge_wurf_1": {
+"s": 1.1,
+"quelle": [
+"large-wings-flap/wings_flap_large.flac",
+"eigene Klangerzeugung"
+]
+},
+"schwinge_wurf_2": {
+"s": 1.1,
+"quelle": [
+"large-wings-flap/wings_flap_large.flac",
+"eigene Klangerzeugung"
+]
+},
+"schwinge_wurf_3": {
+"s": 1.1,
+"quelle": [
+"large-wings-flap/wings_flap_large.flac",
+"eigene Klangerzeugung"
+]
+}
+}

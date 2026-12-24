@@ -61,7 +61,7 @@ export function createAudio({ settings } = {}) {
   function prefer() { // Helden dieser Schlacht zuerst, der eigene ganz vorn; dazu die Rufe der beteiligten Völker
     const own = sim?.players?.[me], P = (sim?.players || []).filter(p => p && p !== own), rolle = q => ROLLE[q] || q, h = [...new Set(P.map(p => p.hero).filter(Boolean).map(rolle))], v = [...new Set([own, ...P].filter(Boolean).map(p => volkId(p.race)))], all = Object.keys(man.sfx).filter(n => de ? !man.sfx[n + '_de'] : !/_de$/.test(n));
     want(all.filter(n => h.some(x => n.startsWith(x + '_'))), true); want(all.filter(n => v.some(x => n.endsWith('_' + x) || n.endsWith(`_${x}_de`))), true); if (own?.hero) want(all.filter(n => n.startsWith(rolle(own.hero) + '_')), true);
-    if (sim.glocke?.R?.an) want(['glocke_schlag', 'glocke_blick', 'auferstehung', 'auftakt_glocke'], true); if (sim.nacht?.R?.an) want(['auftakt_nacht'], true); if (sim.kiefer?.R?.an) want(['kiefer_heulen', 'kiefer_zu', 'kiefer_auf', 'kiefer_jagd', 'loop_dune', 'auftakt_kiefer'], true);
+    if (sim.glocke?.R?.an) want(['glocke_schlag', 'glocke_blick', 'auferstehung', 'auftakt_glocke'], true); if (sim.nacht?.R?.an) want(['auftakt_nacht'], true); if (sim.kiefer?.R?.an) want(['kiefer_heulen', 'kiefer_zu', 'kiefer_auf', 'kiefer_jagd', 'loop_dune', 'auftakt_kiefer'], true); if (sim.schwinge?.R?.an) want(['schwinge_ruf', 'schwinge_auf', 'schwinge_rasseln', 'schwinge_schlag', 'schwinge_wurf', 'loop_hoehe', 'auftakt_falke'], true);
   }
 
   // ---------- eine Stimme abspielen
@@ -117,7 +117,7 @@ export function createAudio({ settings } = {}) {
   function intro(on) {
     if (!ctx || !man || !sim) return; const n = ctx.currentTime, race = volkId(sim.players?.[me]?.race), hero = sim.players?.[me]?.hero, m = man.music[race + '_intro'];
     if (!on) { if (!filmEnd) return; const early = n < filmEnd - 2; filmEnd = 0; if (early) for (const v of [...voices]) if (/^auftakt_/.test(v.name)) stopVoice(v, .4); if (sting?.g && early) { sting.g.gain.setTargetAtTime(0, n, .15); try { sting.s.stop(n + 1); } catch { /* aus */ } } if (early) { volk.now(); if (!sting?.said) talk.line(hero, 'start', { prio: 9 }); } clearTimeout(sting?.t); sting = null; return; }
-    if (!m) return; const karte = sim.nacht?.R?.an ? 'auftakt_nacht' : sim.glocke?.R?.an ? 'auftakt_glocke' : sim.kiefer?.R?.an ? 'auftakt_kiefer' : '', vor = karte ? 2.4 : 0; if (karte) play(karte); filmEnd = n + 8.2 + vor;   // auf diesen Karten beginnt der Flug 2,4 s früher, bei Hirsch, König oder Wolfsschädel
+    if (!m) return; const karte = sim.nacht?.R?.an ? 'auftakt_nacht' : sim.glocke?.R?.an ? 'auftakt_glocke' : sim.kiefer?.R?.an ? 'auftakt_kiefer' : sim.schwinge?.R?.an ? 'auftakt_falke' : '', vor = karte ? 2.4 : 0; if (karte) play(karte); filmEnd = n + 8.2 + vor;   // auf diesen Karten beginnt der Flug 2,4 s früher, bei Hirsch, König, Wolfsschädel oder Falke
     const me_ = sting = { t: 0 }; file(m.f).then(b => { if (sting !== me_) return; const late = ctx.currentTime - n - vor; if (late > 2.5) return; const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = b; s.connect(g).connect(bus.duck); s.start(late < 0 ? n + vor : 0, Math.max(0, late)); Object.assign(me_, { s, g }); s.onended = () => buf.delete(m.f); }).catch(() => {});
     me_.t = setTimeout(() => { if (sting === me_) { me_.said = true; talk.line(hero, 'start', { prio: 9 }); } }, 4700 + vor * 1000);
   }
@@ -127,7 +127,7 @@ export function createAudio({ settings } = {}) {
   const talk = createStimmen({ play, de: () => de, man: () => man, now: () => ctx.currentTime, dur: n => buf.get(man.sfx[n]?.f[0])?.duration || 1.8, heard: (x, z) => Math.hypot(x - L.x, z - L.z) < L.h * 1.3 });
   /** Sprache der Rufe: 'de' nimmt die deutschen Fassungen (…_de), wo es sie gibt. Sonst Englisch */
   let de = settings?.voice === 'de'; function setVoice(l) { de = l === 'de'; if (sim && man) prefer(); }
-  const flug = new Map(); const folge = new Map(); let nacht = 0, strom = false, schlagNr = 0, ackAt = 0, alarmAt = 0, hitTok = 6, dieTok = 4;
+  const flug = new Map(); const folge = new Map(); let nacht = 0, strom = false, schlagNr = 0, entfaltet = false, ackAt = 0, alarmAt = 0, hitTok = 6, dieTok = 4;
   function alarm(x, z) { if (!ctx || ctx.currentTime < alarmAt) return; alarmAt = ctx.currentTime + 9; play('alarm'); }
   let vorFlut = null, schlug = false, donner = 0;
   function handle(events, s = sim, slot = me) {
@@ -164,6 +164,8 @@ export function createAudio({ settings } = {}) {
       case 'tide': { const n = e.flood ? 'gezeit_flut' : 'gezeit_ebbe'; if (e.team === my) play(n); else for (const u of sim.units.values()) if (u.team === e.team && u.kind === 'hero' && !u.dead) { play(n, { x: u.x, z: u.z, vol: -3, prio: 2 }); break; } break; }
       case 'prey': { const u = U(e.target); if (u) play('beute', { x: u.x, z: u.z, vol: e.team === my || mine(u) ? 2 : 0 }); break; }
       case 'kiefer': if (e.state === 'heulen') play('kiefer_heulen'); else if (e.state === 'zu') { stop('kiefer_heulen', .25); play('kiefer_zu'); } else if (e.state === 'auf') { stop('kiefer_heulen', .6); if (!sim.flut?.laeuft) play('kiefer_auf'); if (e.team >= 0) play('kiefer_jagd', { at: 1.1, vol: e.team === my ? 4 : 0 }); } break;   // Karte Kiefer; das Heulen dauert genau bis zum Biss
+      case 'schwinge': if (e.state === 'ruf') { entfaltet = false; play('schwinge_ruf'); } else if (e.state === 'auf') { if (!entfaltet) play('schwinge_auf'); entfaltet = false; } else if (e.state === 'rasseln') play('schwinge_rasseln'); else if (e.state === 'schlag') { stop('schwinge_rasseln', .2); play('schwinge_schlag'); } break;   // Karte Falke; das Ausbreiten beginnt vor 'auf', siehe scan()
+      case 'schwingeWurf': { const u = U(e.id); if (u) { const o = { x: u.x, z: u.z, vol: u.id === hero ? 4 : 0, prio: u.id === hero ? 8 : undefined }; play('schwinge_wurf', o); say(u, 'hurt', u.id === hero ? 3 : -1); } break; }
       case 'rise': { const u = U(e.id); if (u) play('auferstehung', { x: u.x, z: u.z, vol: -7, prio: 1 }); break; }
       case 'glocke': if (e.state === 'blick') { if (schlagNr < 12) play('glocke_schlag'); play('glocke_blick', { at: .3 }); (e.ids || []).slice(0, 4).forEach((id, i) => { const u = U(id); if (u) play('auferstehung', { x: u.x, z: u.z, at: 1.3 + i * .32 }); }); }
         else if (e.state === 'zu') { if (schlagNr < 12) play('glocke_schlag'); play('glocke_zu', { at: 1.5 }); } else if (e.state === 'ende' && !sim.flut?.laeuft) play('glocke_ende'); if (e.state !== 'ende') schlagNr = 0; break;   // Karte Glocke; die zwölf Schläge zählt scan() mit
@@ -205,7 +207,9 @@ export function createAudio({ settings } = {}) {
     const F = sim.flut, fs = F?.laeuft ? sim.time - F.t0 : -1; let wand = 0; while (fs >= 0 && donner < BLITZE.length && fs > BLITZE[donner][0] + .08) { const [t, , x, n] = BLITZE[donner++]; if (fs < t + 1) play('flut_donner_' + n, { x: L.x + x, z: L.z - 40 }); } if (fs < 0) donner = 0; if (fs > 44) { const d = L.z + 8 - F.front; wand = d > 0 ? 1 / (1 + (Math.max(0, d) / 70) ** 1.6) : .30 * clamp((74 - fs) / 5, 0, 1); if (d < 24 && !schlug) { schlug = true; play('flut_schlag'); } } else schlug = false; loop('loop_flut', wand);
     loop('loop_march', lv('march', 60) * zoom, pn('march')); loop('loop_hooves', lv('hooves', 26) * zoom, pn('hooves')); loop('loop_boars', lv('boars', 26) * zoom, pn('boars'));
     const c = (v, a, b) => clamp((v - a) / (b - a), 0, 1); loop('loop_crowd1', c(f, .8, 5) * (1 - .6 * c(f, 18, 36)), pn('fight')); loop('loop_crowd2', c(f, 5, 28) * (1 - .5 * c(f, 40, 75)), pn('fight')); loop('loop_crowd3', c(f, 26, 80), pn('fight') * .6);
-    const wueste = !!sim.kiefer?.R?.an; loop('loop_wind', (wueste ? .4 : 1) * (.6 + .4 * c(L.h, 24, 46))); loop('loop_canyon', wueste ? 0 : Math.exp(-(((dc - 31) / 17) ** 2)));   // die Wüste hat keine Schlucht
+    const wueste = !!sim.kiefer?.R?.an, Fl = sim.schwinge, hoch = !!Fl?.R?.an; loop('loop_wind', (wueste || hoch ? .4 : 1) * (.6 + .4 * c(L.h, 24, 46))); loop('loop_canyon', wueste ? 0 : Math.exp(-(((dc - 31) / 17) ** 2)));   // die Wüste hat keine Schlucht
+    if (Fl?.phase === 'warnung' && !entfaltet && Fl.auf - sim.time <= 1.4) { entfaltet = true; play('schwinge_auf'); }   // 1,35 s Ausbreiten, der schwere Schlag fällt auf 'auf'
+    loop('loop_hoehe', hoch ? .7 + .3 * c(L.h, 24, 46) : 0); loop('loop_schwinge', Fl?.phase === 'offen' || Fl?.phase === 'schluss' ? clamp(1.3 - Math.hypot(Math.abs(L.x) - 28, L.z) / 30, 0, 1) : 0);   // auf den offenen Schwingen
     loop('loop_dune', wueste ? .75 + .25 * c(L.h, 24, 46) : 0); loop('loop_sand', wueste ? clamp(1.25 - Math.hypot(L.x, L.z + 60) / 42, 0, 1) : 0, -L.x / 40);   // aus den Nüstern des Schädels rinnt Sand
     loop('loop_water', c(24 - dc, 0, 18)); let fire = 0, fp = 0; const flame = (x, z, g, rr) => { const d = Math.hypot(x - L.x, z - L.z), w = g / (1 + (d / rr) ** 2.5); if (w > fire) { fire = w; fp = (x - L.x) / rr; } };
     for (const b of sim.barracks || []) flame(b.x, b.z, !b.alive ? 1 : b.hp < b.maxHp * .5 ? .85 : .3, 16); for (const z of sim.zones || []) if (/Shaman|fire|feuer|ash|brand|pyro|flam/i.test(z.kind)) flame(z.x, z.z, 2.2, 20); loop('loop_fire', fire, fp);

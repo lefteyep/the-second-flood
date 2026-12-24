@@ -81,7 +81,7 @@ def lauf(S, datei, args):
         if k.startswith('loop'): i = n_(.2); x = np.concatenate([x[-i:], x, x[:i]])
         else: x = fade(x, .0005, min(.3, L * .3))
         if k.startswith('aufersteh'): x = fade(x[:n_(2.5)], .0005, .8)
-        if not k.startswith(('loop', 'glocke', 'auftakt', 'gezeit', 'kiefer')): x = x.mean(1)
+        if not k.startswith(('loop', 'glocke', 'auftakt', 'gezeit', 'kiefer', 'schwinge_ruf', 'schwinge_auf', 'schwinge_ras', 'schwinge_sch')): x = x.mean(1)
         write_mp3(os.path.join(waffen.OUT, k + '.mp3'), x, q=4); d[k] = {'s': round(L, 2), 'quelle': sorted(set(used) | set(vk.used)) + ['eigene Klangerzeugung']}; print(k, round(L, 2), round(lufs(x if x.ndim == 2 else np.stack([x, x], 1)), 1), flush=True)
     json.dump(dict(sorted(d.items())), open(p, 'w'), indent=0, ensure_ascii=False)
 if __name__ == '__main__': lauf(S, 'koenig', sys.argv[1:])
