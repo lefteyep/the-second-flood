@@ -73,16 +73,16 @@ export function createRegie({ view, ton = () => null, an = () => 'an' }) {
   // Kommt die Sonne von hinten, hebt das Führungslicht das Gesicht heraus; scheint sie ins Gesicht, wird sie gedämpft, sonst brennt die Haut aus.
   let still = null;
   function dimme(auf) {
-    const R = view.arena?.raw; if (!R) return; const luft = view.scene?.getObjectByName?.('umwelt:luft');
-    if (auf && !still) still = { sonne: R.sun.intensity, kontur: R.U.kontur?.value, luft: luft?.visible };
-    else if (!auf && still) { R.sun.intensity = still.sonne; if (R.U.kontur) R.U.kontur.value = still.kontur; if (luft) luft.visible = still.luft; BUEHNE.uBa.value = 0; still = null; }
-    if (still) { if (R.U.kontur) R.U.kontur.value = 0; if (luft) luft.visible = false; }   // Umrisslinien und schwebende Flocken sind für die Sicht von oben gemacht
+    const R = view.arena?.raw; if (!R) return; const luft = ['luft', 'nebel'].map(n => view.scene?.getObjectByName?.('umwelt:' + n)).filter(Boolean);
+    if (auf && !still) still = { sonne: R.sun.intensity, kontur: R.U.kontur?.value, luft: luft.map(o => o.visible) };
+    else if (!auf && still) { R.sun.intensity = still.sonne; if (R.U.kontur) R.U.kontur.value = still.kontur; luft.forEach((o, i) => { o.visible = still.luft[i]; }); BUEHNE.uBa.value = 0; still = null; }
+    if (still) { if (R.U.kontur) R.U.kontur.value = 0; for (const o of luft) o.visible = false; }   // Umrisslinien, schwebende Flocken und Nebelbänke sind für die Sicht von oben gemacht: aus der Nähe schneiden die Nebelflächen gerade Kanten in Gebäude
   }
   function licht() {
     const sz = szene, f = sz && (sz.licht || sz.sieger && sz.t > sz.buch.sieger.bis && sz.sieger || sz.held); if (!f || !still) return;
     const R = view.arena.raw, c = view.camera.position, S = R.SUN, q = Math.hypot(c.x - f.x, c.z - f.z) || 1, dx = (c.x - f.x) / q, dz = (c.z - f.z) / q, sl = Math.hypot(S.x, S.z) || 1, vorn = (dx * S.x + dz * S.z) / sl, g = f.hoehe / 2.33;
     const heim = sz.buch.heim && sz.heim ? 1 - clamp((sz.t - sz.buch.heim[0]) / (sz.buch.heim[1] - sz.buch.heim[0]), 0, 1) : 1, da = heim * clamp((sz.t - (sz.buch.lichtAb || 0)) / .25, 0, 1);
-    f.ton = misch(HELD[f.art]?.ton ?? (/^OR_/.test(f.art) ? .98 : .74), 1, clamp((q - 3.2) / 5, 0, 1));
+    const nah = HELD[f.art]?.ton ?? (/^OR_/.test(f.art) ? .98 : .74); f.ton = misch(nah, HELD[f.art]?.fern ?? 1, clamp((q - 3.2) / 5, 0, 1));
     R.sun.intensity = still.sonne * (1 - .38 * Math.max(0, vorn) * da);
     const seite = dx * S.z - dz * S.x > 0 ? 1 : -1, K = view.camera; K.updateMatrixWorld(); BUEHNE.uBa.value = BUEHNENWAHL.an ? da : 0; BUEHNE.uBh.value.set(0, 1, 0).transformDirection(K.matrixWorldInverse);
     const lege = (l, w, weit, hoch, r, gr, b, I) => { const co = Math.cos(w), si = Math.sin(w); const P = BUEHNE.uBp.value[l]; P.set(f.x + (dx * co - dz * si) * weit * g, f.y + hoch * g, f.z + (dx * si + dz * co) * weit * g, 1).applyMatrix4(K.matrixWorldInverse); P.w = 9 * g; BUEHNE.uBf.value[l].set(r, gr, b).multiplyScalar(I * Math.pow(g, 1.6)); };
@@ -108,8 +108,9 @@ export function createRegie({ view, ton = () => null, an = () => 'an' }) {
 
   /** Einstellungen mit kopf: Blickpunkt und Winkel vom Gesicht der Figur aus. Einmal je Szene, damit die Fahrt ruhig bleibt */
   function ausrichten(sz) {
-    const m = sz.ort.mass || 1; for (const k of sz.buch.kamera) { if (k.folgt && sz.held) k.spur = spur(sz, k, m); const e = k.kopf; if (!e) continue; const f = e.wer === 'sieger' ? sz.sieger : sz.held; if (!f) { k.a.blick = [0, 1.3, -1.6]; k.b.blick = [0, 1.35, -1.6]; continue; } let v = e.von || 0, b = e.bis; if (e.treffer !== undefined) { const c = f.typ.clips[e.was.find(q => f.hat(q))] || f.typ.idle, h = c.dur * c.hit; v = Math.max(0, h + e.treffer); b = h + e.bis; }
-      const q = f.kopf(e.was, v, b), pl = e.wer === 'sieger' ? sz.buch.sieger.platz : [0, 0]; for (const n of ['a', 'b']) { const r = k[n]; r.blick = [q.ort[0] / m + r.blick[0] + pl[0] / m, q.ort[1] / m + r.blick[1], q.ort[2] / m + r.blick[2] + pl[1] / m]; r.w += q.w; const y = r.blick[1] * m, d = r.d * m; r.p = Math.max(r.p - clamp(q.p, -14, 34) * .62, -Math.asin(clamp((y - .3) / d, 0, 1)) / D2R); } }   // gesenkter Kopf: Kamera tiefer, aber nie im Boden
+    const m = sz.ort.mass || 1; for (const k of sz.buch.kamera) { if (k.folgt && sz.held) k.spur = spur(sz, k, m); const e = k.kopf; if (!e) continue; const f = e.wer === 'sieger' ? sz.sieger : sz.held; if (!f) { k.a.blick = [0, 1.3, -1.6]; k.b.blick = [0, 1.35, -1.6]; continue; } let v = e.von || 0, b = e.bis; if (e.treffer !== undefined) { const c = f.typ.clips[e.was.find(q => f.hat(q))] || f.typ.idle, h = e.schlag ?? c.dur * c.hit; v = Math.max(0, h + e.treffer); b = h + e.bis; }
+      const q = f.kopf(e.was, v, b), wo = e.mit ? { a: f.kopf(e.was, v, v + .3), b: f.kopf(e.was, b - .3, b) } : { a: q, b: q }, gg = sz.buch.gang, pl = e.wer === 'sieger' ? sz.buch.sieger.platz : [0, gg?.hoch && k.bis <= gg.bis ? -gg.weit : 0];   // vor dem Sprung steht der Held noch hinter seinem Platz
+      for (const n of ['a', 'b']) { const r = k[n], O = wo[n].ort; r.blick = [O[0] / m + r.blick[0] + pl[0] / m, O[1] / m + r.blick[1], O[2] / m + r.blick[2] + pl[1] / m]; r.w += q.w; const y = r.blick[1] * m, d = r.d * m; r.p = Math.max(r.p - clamp(q.p, -14, 34) * .62, -Math.asin(clamp((y - .3) / d, 0, 1)) / D2R); } }   // gesenkter Kopf: Kamera tiefer, aber nie im Boden
   }
 
   /** Wie hoch muss der Blickpunkt im Sprung mindestens liegen, damit Kopf, Mähne und Hörner im Bild sind? Vorab für die ganze Einstellung, weit geglättet: die Kamera hebt sich vor dem Sprung und ruckt nicht */
@@ -122,7 +123,7 @@ export function createRegie({ view, ton = () => null, an = () => 'an' }) {
     const R = 4, hoch = roh.map((_, i) => Math.max(...roh.slice(Math.max(0, i - R), i + R + 1))); return hoch.map((_, i) => { let s = 0; for (let j = -R; j <= R; j++) s += hoch[clamp(i + j, 0, n - 1)]; return s / (2 * R + 1); });
   }
   const TUT = {
-    spiele(sz, e) { const f = sz.held, c = e.treffer !== undefined; let ab = e.ab || 0; if (c) { const n = e.was.find(q => f.hat(q)), cl = f.typ.clips[n] || f.typ.idle, vor = e.treffer - e.t; ab = Math.max(0, cl.dur * cl.hit - vor); } let tempo = 1; if (!c && f.bewegung === e.was.find(q => f.hat(q))) return; if (e.gehen) { const g = sz.buch.gang, cl = f.typ.clips.walk; tempo = cl ? clamp(g.weit / (g.bis - g.von) / (cl.speed * f.groesse), .6, 1.7) : 1; } f.spiele(e.was, { ab, blende: e.blende, dann: e.dann, tempo }); },
+    spiele(sz, e) { const f = sz.held, c = e.treffer !== undefined; let ab = e.ab || 0; if (c) { const n = e.was.find(q => f.hat(q)), cl = f.typ.clips[n] || f.typ.idle, vor = e.treffer - e.t; ab = Math.max(0, (e.schlag ?? cl.dur * cl.hit) - vor); } let tempo = 1; if (!c && f.bewegung === e.was.find(q => f.hat(q))) return; if (e.gehen) { const g = sz.buch.gang, cl = f.typ.clips.walk; tempo = cl ? clamp(g.weit / (g.bis - g.von) / (cl.speed * f.groesse), .6, 1.7) : 1; } f.spiele(e.was, { ab, blende: e.blende, dann: e.dann, tempo }); },
     ton(sz, e) { if (sz.stumm) return; klang(e.was, e.o); },
     schritt(sz) { const f = sz.held; staub(f.x, f.z, 3, .15, .7, .5, .34); klang('stomp', { vol: -13, rate: 1.5, prio: 2 }); },
     /** das Schwert ist oben: kurzer Glanz an der Spitze, Funken fallen */
@@ -216,8 +217,8 @@ export function createRegie({ view, ton = () => null, an = () => 'an' }) {
     function verlorenBild() {
       const b = mittlere(sim, sim.barracks.find(q => q.slot === me) || b1), ort = platzVor(sim, b, 12), seite = ort.x < 0 ? 1 : -1, wa = siegerArt(sim, w0, me), leute = heer(sim, w0, 8).map((q, i) => { const s = i & 1 ? 1 : -1, r = i >> 1; return statist(sim, q, w0, ort, s * (2.4 + r * 1.5), -4.2 - r * .8 + rnd(-.4, .4), rnd(-.3, .3)); });
       buehne(sim, leute); const sz = beginne({ art: 'niederlage', buch: niederlage(seite, HELD[wa]), ort, frei: 1.0, abAb: .3, bleibt: true, fertig }), art = sim.players[me]?.hero;
-      sz.held = art && figur(sz, art, mein); if (sz.held) { const f = sz.held, l = f.liegt(HELD[art]?.tot || ['death3', 'death2', 'death']), r = clamp(f.hoehe / 2.33, 1, 1.4), W = 2.2, c = Math.cos(W), n = Math.sin(W); setze(f, ort, 0, .1, W); f.dunkel = .86; f.spiele([l?.name || 'death'], { blende: 0, ab: 9 });
-        if (l) { f.y -= Math.min(.3, l.ueber); const m = [l.mitte[0] * c + l.mitte[1] * n, l.mitte[1] * c - l.mitte[0] * n]; for (const k of [sz.buch.kamera[0].a, sz.buch.kamera[0].b]) { k.blick[0] += m[0] * .7; k.blick[2] += m[1] * .7; k.d *= r; } } }
+      sz.held = art && figur(sz, art, mein); if (sz.held) { const f = sz.held, l = f.liegt(HELD[art]?.tot || ['death3', 'death2', 'death']), r = clamp(f.hoehe / 2.33, 1, 1.4), W = HELD[art]?.lage === undefined ? 2.2 : (seite * 40 + HELD[art].lage) * D2R, c = Math.cos(W), n = Math.sin(W); setze(f, ort, 0, .1, W); f.dunkel = .86; f.spiele([l?.name || 'death'], { blende: 0, ab: 9 });
+        if (l) { f.y -= Math.min(.3 * r, l.ueber); const m = [l.mitte[0] * c + l.mitte[1] * n, l.mitte[1] * c - l.mitte[0] * n]; for (const k of [sz.buch.kamera[0].a, sz.buch.kamera[0].b]) { k.blick[0] += m[0] * .7; k.blick[2] += m[1] * .7; k.d *= r; } } }
       sz.sieger = wa && figur(sz, wa, w0); if (sz.sieger) { sz.sieger.spiele(['walk'], { blende: 0, tempo: .9 }); setze(sz.sieger, ort, 0, -4); ort.mass = clamp(sz.sieger.hoehe / 2.33, 1, 1.18); }
       ausrichten(sz); freihalten(ort);
       sz.zu = vorhang?.(sz.buch.titel); rauch(sz, b);

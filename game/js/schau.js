@@ -79,7 +79,9 @@ export async function schau({ app, ui, lager }) {
   function schlag() { if (!wahl) return; geht = false; wahl.u.attackSeq = (wahl.u.attackSeq || 0) + 1; zeige(); }
   function auftritt() {
     const e = wahl; if (!e?.held || regie.laeuft) return; geht = false; steh(e); regie.neu(); dunkel(); view.crowd.ausblenden = null; if (kontur) kontur.value = konturWert; const alt = settings.szenen; settings.szenen = 'an'; view.cam.focus(e.u.x, e.u.z, true);
-    const ok = regie.auftritt({ sim: s, u: e.u, art: 'kauf', fertig: () => setTimeout(() => { alles.classList.remove('film-an'); kameraAn(); }) }); settings.szenen = alt; if (ok) alles.classList.add('film-an'); else kameraAn();
+    // Nachbarn aus dem Bild: Sonst ragen Stoßzähne und Banner der Aufstellung hinter dem Helden hervor
+    const weg = ort.liste.filter(q => q !== e && Math.hypot(q.u.x - e.u.x, q.u.z - e.u.z) < 14).map(q => [q.u, q.u.x, q.u.z]), stell = fort => { for (const [u, x, z] of weg) { u.x = u.px = fort ? x + 900 : x; u.z = u.pz = z; } }; stell(true);
+    const ok = regie.auftritt({ sim: s, u: e.u, art: 'kauf', fertig: () => setTimeout(() => { stell(false); alles.classList.remove('film-an'); kameraAn(); }) }); settings.szenen = alt; if (ok) alles.classList.add('film-an'); else { stell(false); kameraAn(); }
   }
   // ziehen dreht die Figur, hoch und runter neigt die Kamera; zwei Finger oder das Mausrad holen näher
   const finger = new Map(); let weite = 0;
