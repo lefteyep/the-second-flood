@@ -17,12 +17,16 @@ function draw() {
   const { el, fn, side } = cur; if (!el.isConnected) return hideTip();
   const c = fn(); if (!c) return hideTip(); box?.remove(); box = h('div.tipp', { role: 'tooltip' }, c); document.body.append(box);
   const r = el.getBoundingClientRect(), b = box.getBoundingClientRect(), W = innerWidth, H = innerHeight, g = 10; let x, y;
-  if (side === 'links') { x = (el.closest('.laden-tafel') || el).getBoundingClientRect().left - b.width - g; y = r.top + r.height / 2 - b.height / 2; if (x < 4) { x = r.left + r.width / 2 - b.width / 2; y = r.top - b.height - g; } }
+  const laden = side === 'links' && el.closest('.laden-tafel');   // über dem Laden, damit Held und Gegenstände frei bleiben
+  if (laden) { const l = laden.getBoundingClientRect(); x = innerWidth - b.width - 6; y = l.top - b.height - 6; }
+  else if (side === 'links') { x = r.left - b.width - g; y = r.top + r.height / 2 - b.height / 2; if (x < 4) { x = r.left + r.width / 2 - b.width / 2; y = r.top - b.height - g; } }
   else if (side === 'unten') { x = r.left + r.width / 2 - b.width / 2; y = r.bottom + g; } else { x = r.left + r.width / 2 - b.width / 2; y = r.top - b.height - g; if (y < 4) y = r.bottom + g; }
   box.style.left = Math.max(6, Math.min(W - b.width - 6, x)) + 'px'; box.style.top = Math.max(6, Math.min(H - b.height - 6, y)) + 'px';
 }
 export const refreshTip = () => { if (box && cur) draw(); };
 export const button = (text, onclick, c = '', p = {}) => h('button.knopf' + (c ? '.' + c : ''), { type: 'button', onclick, ...p }, text);
+/** Zwei Wasserstreifen am unteren Bildrand: einer hinter den Steinplatten, einer davor */
+export const wasser = () => ['hinten', 'vorn'].map(w => h('div.wasser.' + w, { 'aria-hidden': 'true' }, h('i')));
 export function choice(opts, value, onpick, disabled) {
   const el = h('div.wahl', { role: 'radiogroup' }), bs = opts.map(([v, t]) => h('button', { type: 'button', role: 'radio', disabled, onclick() { el.value = v; mark(); onpick(v); } }, t));
   const mark = () => bs.forEach((b, i) => { const on = opts[i][0] === el.value; b.classList.toggle('an', on); b.setAttribute('aria-checked', on); });

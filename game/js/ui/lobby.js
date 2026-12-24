@@ -2,12 +2,12 @@
 import { T } from '../texte/index.js';
 import { versionOf } from '../net/util.js';
 import { h, clear, store, set } from './dom.js';
-import { button, choice, modal } from './widgets.js';
+import { button, choice, modal, wasser } from './widgets.js';
 import { raceInfo, heroName, LEVELS } from './texts.js';
 import { TEAM_COLORS, TEAM_NAMES } from '../shared/map.js';
 export function lobbyScreen(app) {
   const el = h('div.bild.vor'), head = h('div.kopfzeile', h('span.an', T('Online spielen'))), body = h('div'), foot = h('div'), data = app.data; let lobby = null, off = [], dead = false, sig = '', started = false;
-  const back = button(T('Hauptmenü'), () => leave()); el.append(h('div.helden', { style: { backgroundImage: `url(${new URL('../../assets/ui/art/titel.webp', import.meta.url)})` } }), body, head, h('div.fusszeile', back, foot));
+  const back = button(T('Hauptmenü'), () => leave()); el.append(h('div.helden', { style: { backgroundImage: `url(${new URL('../../assets/ui/art/titel.webp', import.meta.url)})` } }), body, ...wasser(), head, h('div.fusszeile', back, foot));
   body.append(h('div.lobby', { style: { display: 'grid', gridTemplateColumns: '1fr', placeItems: 'center' } }, h('p.leer', T('Verbindung wird aufgebaut …'))));
   const none = text => { clear(foot); clear(body).append(h('div.lobby', { style: { gridTemplateColumns: 'minmax(0,80rem)', justifyContent: 'center', alignContent: 'center' } }, h('div.tafel', { style: { padding: '5rem', textAlign: 'center', display: 'block' } }, h('h3', T('Online geht es hier gerade nicht')), h('p', text), h('p', { style: { marginTop: '3rem' } }, button(T('Gegen den Computer spielen'), () => app.show('setup'), 'haupt'))))); };
   (async () => {

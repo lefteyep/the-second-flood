@@ -1,7 +1,7 @@
 // Titel, Volkswahl, Heldenwahl, Karte, Laden, Spielende
 import { T } from '../texte/index.js';
 import { h, set, css, img, clear, ASSET, SVG, svg, clock, num, store } from './dom.js';
-import { button, choice, settingsBox, keysBox, fullButton, tip } from './widgets.js';
+import { button, choice, settingsBox, keysBox, fullButton, tip, wasser } from './widgets.js';
 import { GAME, raceInfo, heroInfo, heroName, ability, TIPS, TIPS_ANFANG, LEVELS } from './texts.js';
 import { TEAM_COLORS, TEAM_NAMES } from '../shared/map.js';
 export const ICON = n => ASSET + 'icons/' + n + '.webp';
@@ -28,7 +28,7 @@ function embers(cv) {                                        // Funken vor dem T
   requestAnimationFrame(f); return () => { run = false; };
 }
 export function titleScreen(app) {
-  const cv = h('canvas'), note = h('small', ''), el = h('div.bild.titel', h('div.kunst'), h('div.schatten'), cv,
+  const cv = h('canvas'), note = h('small', ''), el = h('div.bild.titel', h('div.kunst'), h('div.schatten'), cv, wasser(),
     h('div.marke', h('h1', h('img', { src: ASSET + '../ui2/marke/logo-gross.webp', alt: GAME.name }))),
     h('div.titelmenue', button(T('Schnelles Spiel'), () => app.quick(), 'haupt'), note,
       h('div.reihe', button(T('Spiel gegen Computer'), () => app.show('setup')), button(T('Online spielen'), () => app.show('lobby')), button(T('Einführung'), () => app.tutorial()), button(T('Einstellungen'), () => settingsBox()))),
@@ -66,7 +66,7 @@ export function setupScreen(app) {
   const o = app.lastOpts(), data = app.data; let step = 0; if (!data.races.includes(o.race)) o.race = data.races[0]; if (!data.race[o.race].heroes.includes(o.hero)) o.hero = data.race[o.race].heroes[0];
   const el = h('div.bild.vor'), body = h('div'), NAMES = [T('Volk'), T('Held'), T('Schlacht')], head = h('div.kopfzeile', NAMES.map((n, i) => h('button', { type: 'button', onclick: () => go(i) }, n)));
   const next = button(T('Weiter'), () => step < 2 ? go(step + 1) : app.start(o), 'haupt'), back = button(T('Zurück'), () => step ? go(step - 1) : app.show('title')), fast = button(T('Sofort starten'), () => app.start(o));
-  el.append(body, head, h('div.fusszeile', back, h('div', { style: { display: 'flex', gap: '2rem' } }, fast, next)));
+  el.append(body, ...wasser(), head, h('div.fusszeile', back, h('div', { style: { display: 'flex', gap: '2rem' } }, fast, next)));
   function go(i) {
     step = i; [...head.children].forEach((b, j) => b.classList.toggle('an', j === i)); clear(body); next.textContent = i === 2 ? T('In die Schlacht') : T('Weiter'); fast.style.display = i === 2 ? 'none' : ''; back.textContent = i ? T('Zurück') : T('Hauptmenü');
     if (i === 0) body.append(raceColumns(data, o.race, (r, dbl) => { if (r !== o.race) { o.race = r; o.hero = data.race[r].heroes[0]; } if (dbl) go(1); }));
@@ -91,9 +91,9 @@ function optionsPanel(data, o) {
 }
 export function loadingScreen(app, o) {
   const f = h('i'), was = h('div.was'), tp = h('span'), mit = h('div.mitlader'), tipps = [...(store.get('gelernt', false) ? [] : TIPS_ANFANG), ...[...TIPS].sort(() => Math.random() - .5)]; let n = 0; tp.textContent = tipps[0];
-  const el = h('div.bild.laden', h('div.kunst', { style: { backgroundImage: `${o?.race ? `url(${ASSET}art/laden_${o.race}.webp), url(${ASSET}art/volk_${o.race}.webp), ` : ''}url(${ASSET}art/titel.webp)` } }), h('div.schatten'), h('div.ladetext', h('img.ladelogo', { src: ASSET + '../ui2/marke/logo-laden.webp', alt: GAME.name }), h('h2', T('Die Heere sammeln sich')), h('div.balken', { role: 'progressbar' }, f), was, mit, h('p.rat', h('b', T('Tipp: ')), tp)));
+  const el = h('div.bild.laden', h('div.kunst', { style: { backgroundImage: `${o?.race ? `url(${ASSET}art/laden_${o.race}.webp), url(${ASSET}art/volk_${o.race}.webp), ` : ''}url(${ASSET}art/titel.webp)` } }), h('div.schatten'), wasser(), h('div.ladetext', h('img.ladelogo', { src: ASSET + '../ui2/marke/logo-laden.webp', alt: GAME.name }), h('h2', T('Die Heere sammeln sich')), h('div.balken', { role: 'progressbar' }, f), was, mit, h('p.rat', h('b', T('Tipp: ')), tp)));
   const iv = setInterval(() => { tp.textContent = tipps[++n % tipps.length]; }, 6500);
-  return { el, progress(v, label) { css(f, '--f', Math.max(0, Math.min(1, v)).toFixed(3)); if (label != null) set(was, label); }, others(list) { set(mit, (list || []).map(p => `${p.name} ${p.ready ? T('ist bereit') : Math.round((p.progress || 0) * 100) + ' %'}`).join('     ')); }, dispose: () => clearInterval(iv) };
+  return { el, progress(v, label) { const x = Math.max(0, Math.min(1, v)); css(f, '--f', x.toFixed(3)); css(el, '--pegel', x.toFixed(2)); if (label != null) set(was, label); }, others(list) { set(mit, (list || []).map(p => `${p.name} ${p.ready ? T('ist bereit') : Math.round((p.progress || 0) * 100) + ' %'}`).join('     ')); }, dispose: () => clearInterval(iv) };
 }
 /** Tabelle aller Spieler, für Tab-Übersicht und Spielende */
 export function statTable(sim, data, me) {
@@ -113,7 +113,7 @@ export function historyChart(cv, hist) {
   for (let k = 0; k < 4; k++) { c.strokeStyle = TEAM_COLORS[k]; c.lineWidth = 2.6 * d; c.beginPath(); hist.forEach((s, i) => { const x = L + s.t / T * (W - L), y = (H - fs * 1.4) * (1 - s.v[k] / m) + 2 * d; i ? c.lineTo(x, y) : c.moveTo(x, y); }); c.stroke(); }
 }
 export function endScreen(app, { sim, data, me, hist, title, text, won, again, watch }) {
-  const cv = h('canvas.verlauf'), el = h('div.bild.ende' + (won ? '' : '.verloren'), h('div.endbild'), h('h1', title), h('p', text), h('div.stand.tafel', statTable(sim, data, me), h('p.leise', { style: { marginTop: '1.6rem', fontSize: '1.8rem' } }, T`Verdientes Gold der Teams im Verlauf. Dauer: ${clock(sim.time)}`), cv),
+  const cv = h('canvas.verlauf'), el = h('div.bild.ende' + (won ? '' : '.verloren'), h('div.endbild'), wasser(), h('h1', title), h('p', text), h('div.stand.tafel', statTable(sim, data, me), h('p.leise', { style: { marginTop: '1.6rem', fontSize: '1.8rem' } }, T`Verdientes Gold der Teams im Verlauf. Dauer: ${clock(sim.time)}`), cv),
     h('div.knoepfe', button(T('Hauptmenü'), () => app.leave()), watch && button(T('Weiter zuschauen'), watch), again && button(T('Noch einmal'), again, 'haupt')));
   requestAnimationFrame(() => historyChart(cv, hist)); return { el };
 }
