@@ -103,7 +103,7 @@ export const ZONE = {
     run(a, c, k, dt) { const { t, x, z, R, pal } = c; for (let i = a.count(20, dt); i--;) { const an = Math.random() * TAU, r = R * rnd(.94, 1.0), px = x + Math.cos(an) * r, pz = z + Math.sin(an) * r; a.p.burst(FX.mote, px, H(px, pz) + .2, pz, 1, pal, .8, 0, 0, 0, 1, 0, t); } },
   },
   frost: {
-    start(a, c, life) { const { t, x, z, R, pal } = c; a.d.ice(t, x, z, R, life, pal, 1); a.d.rune(t, x, z, R, life, pal, .8, .15, .25, .5, .2); a.d.shock(t, x, z, R, .5, pal, 1.2, R * .3); spikes(a, t, x, z, R * .95, Math.round(R * 2.5), .9, pal, life, .6, .3); a.light(t, x, z, R * 1.2, pal.mid, .9, life, 1); },
+    start(a, c, life) { const { t, x, z, R, pal } = c; a.d.ice(t, x, z, R, life, pal, 1); a.eislicht(t, x, z, R, life, pal); a.d.rune(t, x, z, R, life, pal, .8, .15, .25, .5, .2); a.d.shock(t, x, z, R, .5, pal, 1.2, R * .3); spikes(a, t, x, z, R * .95, Math.round(R * 2.5), .9, pal, life, .6, .3); a.light(t, x, z, R * 1.2, pal.mid, .9, life, 1); },
     run(a, c, k, dt) { const { t, x, z, R, pal } = c; for (let i = a.count(18, dt); i--;) a.p.orbit(FX.mote, x, H(x, z) + rnd(.2, 1.6), z, pal, R * rnd(.4, 1), Math.random() * TAU, rnd(.7, 1.3), rnd(-.2, .5), 0, rnd(.06, .12), rnd(.9, 1.5), t); },
   },
   magic: {
@@ -118,7 +118,7 @@ export const TABLE = {
   HE_Captain_W: { pal: P.holy, tele: TELE.gather, cell: 55, hit(a, c) { RUF(a, c); } },
   HE_Captain_E: { pal: P.holy, aura: 6 },
   HE_Captain_R: { pal: P.holy, tele: TELE.line, hit: FALKE },
-  HE_StormMage_Q: { pal: P.frostH, tele: TELE.circle, hit(a, c) { const { t, tx: x, tz: z, R, pal } = c, y = H(x, z); pop(a, t, x, y + .6, z, 1.8, pal, 7); a.d.ice(t, x, z, R, 3, pal, 1.1); a.d.shock(t, x, z, R, .38, pal, 1.5, R * .3); a.d.rune(t, x, z, R, .6, pal, .9, .9, .10, .4, .1); spikes(a, t, x, z, R * .86, 17, 2.5, pal, .95, .42, .07); spikes(a, t, x, z, R * .80, 12, 1.4, pal, .85, .7, .07); spikes(a, t, x, z, R * .30, 5, 1.7, pal, .55, .3, .04); a.p.burst(FX.shard, x, y + .5, z, 22, pal, 1.15, .02, 0, 0, 1, R * .5, t); a.p.burst(FX.smoke, x, y + .3, z, 5, pal, .8, .05, 0, 0, 1, R * .6, t); a.p.burst(FX.mote, x, y + .2, z, 12, pal, .8, .1, 0, 0, 1, R * .8, t); a.shake(.16, x, z); } },
+  HE_StormMage_Q: { pal: P.frostH, tele: TELE.circle, hit(a, c) { const { t, tx: x, tz: z, R, pal } = c, y = H(x, z); pop(a, t, x, y + .6, z, 1.8, pal, 7); a.d.ice(t, x, z, R, 3, pal, 1.1); a.eislicht(t, x, z, R, 3, pal); a.d.shock(t, x, z, R, .38, pal, 1.5, R * .3); a.d.rune(t, x, z, R, .6, pal, .9, .9, .10, .4, .1); spikes(a, t, x, z, R * .86, 17, 2.5, pal, .95, .42, .07); spikes(a, t, x, z, R * .80, 12, 1.4, pal, .85, .7, .07); spikes(a, t, x, z, R * .30, 5, 1.7, pal, .55, .3, .04); a.p.burst(FX.shard, x, y + .5, z, 22, pal, 1.15, .02, 0, 0, 1, R * .5, t); a.p.burst(FX.smoke, x, y + .3, z, 5, pal, .8, .05, 0, 0, 1, R * .6, t); a.p.burst(FX.mote, x, y + .2, z, 12, pal, .8, .1, 0, 0, 1, R * .8, t); a.shake(.16, x, z); } },
   HE_StormMage_W: { pal: P.storm, tele: TELE.gather, hit(a, c) { HIT.chain(a, c); } },
   HE_StormMage_E: { pal: P.storm, aura: 8 },
   HE_StormMage_R: { pal: P.storm, tele(a, c) { TELE.circle(a, c); ZORN.tele(a, c); }, hit: ZORN.hit },

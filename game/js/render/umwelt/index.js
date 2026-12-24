@@ -72,7 +72,7 @@ export function createUmwelt({ renderer: R, scene, quality = 'high' }) {
     if (an > 0) for (const f of feuer.FEUER) { f.w.copy(f.l).applyMatrix4(f.p.matrixWorld); if (Math.abs(f.w.x - at.x) > weit + 8 || Math.abs(f.w.z - mitte) > weit + 8 || f.w.y < -20) continue; const k = an * STARK[f.art] * (feuer.brennt?.(f.w.z) ?? 1) * (f.art === 2 ? 1 : .86 + .10 * Math.sin(zeit * 9 + f.s) * Math.sin(zeit * 5.3 + f.s * 2) + .05 * Math.sin(zeit * 17 + f.s * 3)); if (k > .02) { const o = f.lk ||= { f: FARBE[f.art], r: WEIT[f.art], fest: 1 }; o.x = f.w.x; o.y = f.w.y; o.z = f.w.z; o.jetzt = k; o.rang = k * o.r * .8; wahl.push(o); } }
     for (let i = 0; i < flug.n; i++) { const o = flug[i]; o.rang = o.jetzt * o.r * .7; wahl.push(o); } flug.n = 0;
     wahl.sort((a, b) => b.rang - a.rang); const n = Math.min(q.viele, wahl.length);
-    for (let i = 0; i < n; i++) { const l = wahl[i], b = heightAt(l.x, l.z), s = l.jetzt * (l.fest ? HELL : 11) * STAERKE.value; lk.lampe(l.x, l.y, l.z, l.r, l.f[0] * s, l.f[1] * s, l.f[2] * s, l.fest ? 1.3 : l.flug ? 1.4 : .5, b, i < q.sch ? figuren : null); } lk.male(at.x, mitte, weit);
+    for (let i = 0; i < n; i++) { const l = wahl[i], b = heightAt(l.x, l.z), s = l.jetzt * (l.fest ? HELL : 11) * STAERKE.value; lk.lampe(l.x, l.y, l.z, l.r, l.f[0] * s, l.f[1] * s, l.f[2] * s, l.fest ? 1.3 : l.flug ? 1.4 : l.hof, b, i < q.sch ? figuren : null); } lk.male(at.x, mitte, weit);
     // Auge: große Blitze machen das übrige Bild kurz bis zu 10 % dunkler, langsam zurück
     const soll = LK.auge ? 1 - .10 * Math.min(1, Math.max(0, summe * STAERKE.value / (weite * weite) - .25) * 1.1) : 1; auge += (soll - auge) * Math.min(1, dt * (soll < auge ? 14 : 2.5)); jetzt.auge.value = auge;
   }
@@ -88,7 +88,7 @@ export function createUmwelt({ renderer: R, scene, quality = 'high' }) {
     stoffe(o, art) { o.traverse(k => { for (const m of [k.material].flat()) if (m?.isMeshStandardMaterial) patchStoff(m, art === 'bau' && m.customProgramCacheKey().startsWith('fwFlag') ? 'fahne' : art); }); },
     stoff: patchStoff,
     stoss(s) { if (s.nach > 0) spaeter.push({ ...s, t: zeit + s.nach, nach: 0 }); else treffen(s); },
-    licht(x, z, r, f, k, dauer, nach = 0, y = 1.3) { if (!nah(x, z, r)) return; let b = lichter[0]; for (const l of lichter) { if (l.bis < zeit) { b = l; break; } if (l.k < b.k) b = l; } b.t0 = zeit + nach; b.bis = b.t0 + dauer; b.dauer = dauer; b.x = x; b.z = z; b.y = heightAt(x, z) + y; b.r = r; b.k = k; /* etwas Weiß, damit der Stein seine Zeichnung behält */ const w = Math.max(f[0], f[1], f[2]) * .10; b.f[0] = f[0] * .9 + w; b.f[1] = f[1] * .9 + w + f[0] * (lk ? -.08 : .10); b.f[2] = f[2] * .9 + w; },
+    licht(x, z, r, f, k, dauer, nach = 0, y = 1.3, hof = .5) { if (!nah(x, z, r)) return; let b = lichter[0]; for (const l of lichter) { if (l.bis < zeit) { b = l; break; } if (l.k < b.k) b = l; } b.t0 = zeit + nach; b.bis = b.t0 + dauer; b.dauer = dauer; b.x = x; b.z = z; b.y = heightAt(x, z) + y; b.r = r; b.k = k; b.hof = hof; /* etwas Weiß, damit der Stein seine Zeichnung behält */ const w = Math.max(f[0], f[1], f[2]) * .10; b.f[0] = f[0] * .9 + w; b.f[1] = f[1] * .9 + w + f[0] * (lk ? -.08 : .10); b.f[2] = f[2] * .9 + w; },
     ereignis(e, sim, vfx) {
       if (U.extern && (e.type === 'impact' || e.type === 'barracksDown' || e.type === 'death' && e.kind !== 'hero')) return; const x = e.x, z = e.z;
       if (e.type === 'effect') {

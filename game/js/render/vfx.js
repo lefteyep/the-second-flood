@@ -4,6 +4,7 @@
 //   addFire(x,y,z,size,seconds) -> id, removeFire(id)   Flammen an Fackeln, Ruinen, brennenden Kasernen
 //   play(kind, x, z, {race, team, radius, tx, tz})      eine Wirkung von Hand auslösen (Menü, Heldenvorschau)
 //   reset(), setQuality('low'|'medium'|'high'), stats, dispose()
+import { LK } from './lichtkraft/schalter.js';
 import { hiddenFrom } from '../ui/sicht.js';
 import * as THREE from 'three';
 import { kompaktIn } from './kompakt.js';
@@ -24,6 +25,8 @@ const ASSETS = new URL('../../assets/fx/', import.meta.url).href, CAP = { low: 1
 const mixPal = (base, c) => { const m = (k, w) => new Float32Array([base[0] * k + c[0] * w, base[1] * k + c[1] * w, base[2] * k + c[2] * w]); return { core: m(.65, .5), hot: m(.10, 1.1), mid: m(0, 1), deep: m(0, .18), dust: PALETTES.steel.dust, circle: 0, rune: 72, runes: 3, mote: 51, emblem: 49 }; };
 
 const FLAMME = [1, .40, .11];
+/** Blaues und blasses Zauberlicht kommt auf dem warmen Stein der Arena kaum an: reines Blau etwas ins Eisblau, dunkle Farben bis 1,6-mal heller. Feuer bleibt, wie es ist */
+const kalt = l => { const b = l[2]; if (b > l[0]) l[1] += .18 * b * Math.max(0, 1 - l[0] / b * 6); const h = .30 * l[0] + .55 * l[1] + .15 * b, k = Math.min(1.6, Math.max(1, Math.sqrt(.36 / Math.max(h, .01)))); if (b > l[0] * .6) for (let i = 0; i < 3; i++) l[i] *= k; };
 export function createVfx({ scene, camera, quality = 'high', renderer = null, shake = null, muzzle = null, crowd = null }) {
   const root = new THREE.Group(); root.name = 'effekte'; root.matrixAutoUpdate = false; scene.add(root);
   const tex = n => { const t = new THREE.Texture(); t.colorSpace = THREE.NoColorSpace; t.name = n; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 4; t.premultiplyAlpha = false; return t; };
@@ -48,9 +51,11 @@ export function createVfx({ scene, camera, quality = 'high', renderer = null, sh
     spend(n, vip) { if (budget < n && !(vip && budget > -4)) return false; budget -= n; return true; },
     count(rate, dt) { const n = rate * dt * p.density; let k = Math.floor(n); if (Math.random() < n - k) k++; return k > 12 ? 12 : k; },
     // Umwelt beleuchtet Boden und Figuren schon, eine zweite Lichtscheibe wäre doppelt
-    light(t, x, z, R, col, I, life, steady = 0) { lamp[0] = col[0]; lamp[1] = col[1] + .13 * col[0]; lamp[2] = col[2]; if (api.onLight) { if (steady) api.onLight(x, z, R * 1.1, lamp, Math.min(.6, I * .4), life, t - clock.value); else api.onLight(x, z, R * 1.5, lamp, Math.min(2.6, I * .42), life * 1.5, t - clock.value); return; } if (steady) { for (let i = dauer.length; i--;) if (dauer[i] < t) dauer.splice(i, 1); if (dauer.length > 1) return; dauer.push(t + life); R = Math.min(R, 9); } lights.flash(t, x, z, R, lamp, Math.min(1.25, I * .24), life, steady); if (steady || !lamps.length || I < 3) return; let b = lamps[0]; for (let i = 1; i < lamps.length; i++) if (lamps[i].t0 + lamps[i].life < b.t0 + b.life) b = lamps[i]; b.t0 = t; b.life = life; b.I = I * R * 1.1; b.l.color.setRGB(col[0], col[1], col[2]); b.l.position.set(x, heightAt(x, z) + 2.6, z); b.l.distance = R * 1.7; },
+    light(t, x, z, R, col, I, life, steady = 0) { lamp[0] = col[0]; lamp[1] = col[1] + .13 * col[0]; lamp[2] = col[2]; if (api.onLight && LK.karte) kalt(lamp); if (api.onLight) { if (steady) api.onLight(x, z, R * 1.1, lamp, Math.min(.6, I * .4), life, t - clock.value); else api.onLight(x, z, R * 1.5, lamp, Math.min(2.6, I * .42), life * 1.5, t - clock.value); return; } if (steady) { for (let i = dauer.length; i--;) if (dauer[i] < t) dauer.splice(i, 1); if (dauer.length > 1) return; dauer.push(t + life); R = Math.min(R, 9); } lights.flash(t, x, z, R, lamp, Math.min(1.25, I * .24), life, steady); if (steady || !lamps.length || I < 3) return; let b = lamps[0]; for (let i = 1; i < lamps.length; i++) if (lamps[i].t0 + lamps[i].life < b.t0 + b.life) b = lamps[i]; b.t0 = t; b.life = life; b.I = I * R * 1.1; b.l.color.setRGB(col[0], col[1], col[2]); b.l.position.set(x, heightAt(x, z) + 2.6, z); b.l.distance = R * 1.7; },
     /** Licht, das nur in diesem Bild brennt und mitfliegt */
     fluglicht(x, y, z, r, f, k) { api.onFluglicht?.(x, y, z, r, f, k); },
+    /** Stehendes Eis leuchtet, solange es steht: drei Lichter im Kranz der Kristalle */
+    eislicht(t, x, z, R, life, pal) { if (!LK.karte || !api.onLight) return; const f = [0, 1, 2].map(i => (pal.hot[i] + pal.mid[i]) * .5); for (let i = 0; i < 3; i++) { const w = i * 2.094 + .5; api.onLight(x + Math.cos(w) * R * .9, z + Math.sin(w) * R * .9, R * 1.2 + 2, f, 2.2, life, t - clock.value, 1.3, .12); } },
     shake(k, x, z) { if (shake && a.visible(x, z)) shake(k); }, shakeAt(delay, k, x, z) { for (let i = 0; i < quakes.length; i++) if (quakes[i].t > 1e8) { const o = quakes[i]; o.t = clock.value + delay; o.k = k; o.x = x; o.z = z; return; } },
     icon(x, y, z, size, col, alpha, cell, rot) { const D = icons.d, o = icons.alloc(0); D[o] = x; D[o + 1] = y; D[o + 2] = z; D[o + 3] = size; D[o + 4] = col[0]; D[o + 5] = col[1]; D[o + 6] = col[2]; D[o + 7] = alpha; D[o + 8] = cell; D[o + 9] = rot; },
     raceP: r => paletteForRace(r), heroPal(u) { return TABLE[u.type + '_Q'] ? (u.race === 'Human' ? PALETTES.steel : PALETTES.blood) : paletteForRace(u.race); },

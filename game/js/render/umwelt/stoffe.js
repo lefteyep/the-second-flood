@@ -16,6 +16,8 @@ const BODEN = `
  if(uFlut.w>.003&&uP.y>4.2&&uP.y<6.4){ float n=uF(vec2(uP.x+uP.z,uP.y*3.)*1.3), h=5.45+.35*(n-.5); float s=smoothstep(.34,.0,abs(uP.y-h))*(.45+.8*n)*smoothstep(.85,.4,abs(uN0.y)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.62,.61,.56),clamp(s*uFlut.w*.75,0.,.8)); }`;
 
 // Wie stark ein Punkt nachgibt: Halm nach Höhe, Banner der Arena und Fahnen der Kasernen nach Abstand von der Befestigung
+// Blasse Flächen (weiße Rüstung, Stahl, heller Stein) laufen über .80 weich gegen 1.15: sie behalten ihre Zeichnung und bleiben unter der Schwelle des Leuchtens. Sattes und Selbstleuchtendes bleibt, wie es ist
+const DECKEL = ` { vec3 dk=max(outgoingLight-totalEmissiveRadiance,vec3(0.)); float dm=max(dk.r,max(dk.g,dk.b)); if(dm>.80) outgoingLight-=dk*(1.-(.80+.35*(1.-exp((.80-dm)/.35)))/dm)*(1.-smoothstep(.58,.78,1.-min(dk.r,min(dk.g,dk.b))/dm)); }\n`;
 const BIEGT = { halm: 'min(max(position.y,0.),1.3)*1.5', tuch: '(1.-uv.y)*2.4', fahne: '(iCol.w>.5?uv.x:uv.y)*2.' };
 
 /** art: 'bau' (Boden, Bauten), 'figur' (nur Licht), 'halm' | 'tuch' | 'fahne' (biegt sich zusätzlich) */
@@ -35,7 +37,7 @@ export function patchStoff(m, art) {
       .replace('#include <opaque_fragment>', `
  if(uFlut.y>.003){ float uW=(vec4(vViewPosition,0.)*viewMatrix).z; uW=cameraPosition.z-uW-uFlut.x; outgoingLight*=1.-uFlut.y*.62*smoothstep(62.,8.,uW); }
 ${LK.karte ? ` if(uLO.w>.5){ vec3 uP_=cameraPosition-(vec4(vViewPosition,0.)*viewMatrix).xyz, uN_=(vec4(normal,0.)*viewMatrix).xyz, uD_, uS_; uKraft(uP_,uN_,normalize(cameraPosition-uP_),${art === 'figur' ? '.35' : spur ? '.12' : '.8'},roughnessFactor,uD_,uS_); outgoingLight+=diffuseColor.rgb*uD_*(1.-.6*metalness)${BIEGT[art] ? '' : '+uS_*mix(vec3(.05+.32*smoothstep(.45,.15,roughnessFactor)),diffuseColor.rgb,metalness)'}; }` : ` if(uUN>0){ vec3 uP_=cameraPosition-(vec4(vViewPosition,0.)*viewMatrix).xyz, uN_=(vec4(normal,0.)*viewMatrix).xyz, uV_=normalize(cameraPosition-uP_); outgoingLight+=diffuseColor.rgb*uLicht(uP_,uN_,${art === 'figur' ? '.35' : spur ? '.12' : '.8'})*(1.-.6*metalness)${BIEGT[art] ? '' : '+uGlanz(uP_,uN_,uV_,roughnessFactor)*mix(vec3(.05),diffuseColor.rgb,metalness)'}; }`}
-${spur ? ' outgoingLight+=uGlut;' : ''}\n#include <opaque_fragment>`);
+${LK.glanz ? DECKEL : ''}${spur ? ' outgoingLight+=uGlut;' : ''}\n#include <opaque_fragment>`);
     if (spur) f = f.replace('#include <color_fragment>', `#include <color_fragment>\n vec3 uP=cameraPosition-(vec4(vViewPosition,0.)*viewMatrix).xyz, uN0=(vec4(normalize(vNormal),0.)*viewMatrix).xyz;${BODEN}`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor=mix(roughnessFactor,.13,uNass);');
     s.fragmentShader = f;
