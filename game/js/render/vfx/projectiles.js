@@ -50,7 +50,7 @@ export class Projectiles {
     const kind = q.kind, pal = api.palOf(q.type, q.team, kind), t = api.t; let pool, spin = 0, s = 1, glow = 0, mode = 0;
     if (kind === 'axe') { pool = this.axe; spin = t * 21 + q.id; mode = 1; s = 1.15; api.s.rib.streak(x - fx * 1.0, y - fy * 1.0, z - fz * 1.0, x, y, z, .16, pal.hot, WHITE, .42); }
     else if (kind === 'cannonball') { pool = this.ball; spin = t * 6; s = 1.15; glow = .12; api.s.rib.streak(x - fx * 2.2, y - fy * 2.2, z - fz * 2.2, x, y, z, .24, pal.hot, pal.core, .9); if (Math.random() < this.dt * 34) api.p.burst(FX.smoke, x, y, z, 1, pal, .45, 0, 0, 0, 1, 0, t); if (Math.random() < this.dt * 26) api.p.burst(FX.ember, x, y, z, 1, pal, 1, 0, 0, 0, 1, 0, t); }
-    else if (kind === 'bolt' || kind === 'arrow') { pool = this.bolt; spin = q.id; s = 1.15; api.s.rib.streak(x - fx * 1.7, y - fy * 1.7, z - fz * 1.7, x, y, z, .07, WHITE, WHITE, .5); }
+    else if (kind === 'bolt' || kind === 'arrow') { pool = this.bolt; spin = q.id; s = .74; api.s.rib.streak(x - fx * 1.5, y - fy * 1.5, z - fz * 1.5, x, y, z, .055, WHITE, WHITE, .5); }
     else if (kind === 'towerbolt') { pool = this.bolt; spin = q.id; s = 1.6; const T = api.teamPal[q.team] || pal; glow = .25; api.s.rib.streak(x - fx * 2.6, y - fy * 2.6, z - fz * 2.6, x, y, z, .15, T.hot, T.core, 1.2); }
     else { pool = this.orb; spin = t * 9; s = kind === 'fire' ? 1.25 : 1; glow = 1; api.s.rib.streak(x - fx * 1.8, y - fy * 1.8, z - fz * 1.8, x, y, z, .22 * s, pal.mid, pal.core, 1.5); api.icon(x, y, z, .55 * s, pal.mid, .55, 48, 0);
       if (kind === 'fire' && Math.random() < this.dt * 22) api.p.one(FX.flame, x, y - .3, z, pal, .34, .15, .3, t); if (Math.random() < this.dt * 26) api.p.burst(FX.ember, x, y, z, 1, pal, .8, 0, 0, 0, 1, .05, t); }
