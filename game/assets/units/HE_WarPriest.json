@@ -5,6 +5,7 @@
   1.4,
   0.5
  ],
+ "doppelseitig": true,
  "walkSpeed": 1.35,
  "maxRate": 1.8,
  "hitFrac": 0.41,

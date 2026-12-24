@@ -339,9 +339,9 @@
    "Orc": 1.041,
    "Elf": 0.957,
    "Undead": 1.077,
-   "Bronzehorn": 1.052,
+   "Bronzehorn": 1.1046,
    "Tideshell": 0.988,
-   "Dunefang": 0.948
+   "Dunefang": 0.9196
   },
   "2": {
    "Human": 0.923,
@@ -349,8 +349,8 @@
    "Elf": 0.904,
    "Undead": 1.045,
    "Bronzehorn": 1.033,
-   "Tideshell": 0.908,
-   "Dunefang": 0.998
+   "Tideshell": 0.9262,
+   "Dunefang": 0.973
   },
   "3": {
    "Human": 0.9279,
@@ -359,7 +359,7 @@
    "Undead": 1.0384,
    "Bronzehorn": 1.027,
    "Tideshell": 0.893,
-   "Dunefang": 0.9594
+   "Dunefang": 0.9498
   }
  },
  "raceByMap": {
@@ -373,18 +373,18 @@
    "Dunefang": 0.949
   },
   "nacht": {
-   "Human": 1.0,
+   "Human": 0.97,
    "Orc": 0.919,
-   "Elf": 0.975,
+   "Elf": 1.029,
    "Undead": 1.006,
    "Bronzehorn": 1.032,
    "Tideshell": 1.11,
    "Dunefang": 0.955
   },
   "hammer": {
-   "Human": 1.013,
-   "Orc": 0.984,
-   "Elf": 0.972,
+   "Human": 0.993,
+   "Orc": 0.996,
+   "Elf": 0.988,
    "Undead": 0.97,
    "Bronzehorn": 1.003,
    "Tideshell": 1.065,
@@ -392,8 +392,8 @@
   },
   "glocke": {
    "Human": 0.967,
-   "Orc": 0.99,
-   "Elf": 0.973,
+   "Orc": 0.97,
+   "Elf": 0.992,
    "Undead": 0.978,
    "Bronzehorn": 0.979,
    "Tideshell": 1.045,
@@ -401,18 +401,18 @@
   },
   "kiefer": {
    "Human": 0.983,
-   "Orc": 0.95,
-   "Elf": 1.0,
-   "Undead": 1.0,
+   "Orc": 0.917,
+   "Elf": 1.03,
+   "Undead": 1.01,
    "Bronzehorn": 1.013,
    "Tideshell": 1.092,
    "Dunefang": 0.958
   },
   "schwinge": {
    "Human": 0.966,
-   "Orc": 0.994,
-   "Elf": 1.01,
-   "Undead": 0.974,
+   "Orc": 0.979,
+   "Elf": 1.005,
+   "Undead": 0.989,
    "Bronzehorn": 1.018,
    "Tideshell": 1.106,
    "Dunefang": 0.974
@@ -438,10 +438,10 @@
    "Dunefang": 0.995
   },
   "hard": {
-   "Human": 0.958,
-   "Orc": 0.982,
-   "Elf": 0.995,
-   "Undead": 0.983,
+   "Human": 0.982,
+   "Orc": 0.995,
+   "Elf": 0.972,
+   "Undead": 0.973,
    "Bronzehorn": 0.995,
    "Tideshell": 1.072,
    "Dunefang": 1.017

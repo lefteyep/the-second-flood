@@ -7,7 +7,7 @@ import { createUnitMaterial, createUnitDepthMaterial, createUnitOutlineMaterial,
 import { onTurntable } from '../shared/map.js';
 import { dummyModel } from './dummy.js';
 import { schattenNetz, schattenNetzTeile, kurz } from './schattennetz.js';
-import { amStueck, inStuecken, istSanft, naechstesBild } from './luft.js';
+import { amStueck, entpackt, inStuecken, istSanft, naechstesBild } from './luft.js';
 import { ERSATZ, WECHSEL, createMarken } from './ersatz.js';
 import { rest, clipTime, spring, fall, slide } from './wucht/koerper.js';
 
@@ -146,23 +146,25 @@ class Rec {
   play(clip, fade) { if (this.a === clip && clip.loop) return; this.b = this.a; this.tb = this.ta; this.blend = 1; this.fade = 1 / fade; this.a = clip; this.ta = 0; }
 }
 
-// Wie lange dauert der Rest über die Leitung? Geschätzt aus den Figuren, die schon da sind. Über 4 Sekunden gilt als langsam. ?nachladen=ja|nein legt es fest
+// ?nachladen=nein lädt alle Figuren vor dem Spiel
 const WAHL = /[?&]nachladen=(ja|nein)/.exec(globalThis.location?.search || '')?.[1];
-performance.setResourceTimingBufferSize?.(2000);
-function LANGSAM(n) {
-  if (WAHL) return WAHL === 'ja'; const l = (performance.getEntriesByType?.('resource') || []).filter(e => /\/units\/.*\.glb/.test(e.name) && e.responseEnd > 0).sort((a, b) => a.startTime - b.startTime); if (l.length < 2) return false;
-  let zeit = 0, bis = 0; for (const e of l) { zeit += Math.max(0, e.responseEnd - Math.max(bis, e.startTime)); bis = Math.max(bis, e.responseEnd); }      // Zeit, in der wirklich etwas lief
-  return zeit / l.length * n > 4000;
-}
 export function createCrowd({ scene, renderer = null, camera = null, heightAt, base = new URL('../../assets/units/', import.meta.url).href, quality = 'high' }) {
   const types = new Map(), loading = new Map(), recs = new Map(), corpses = [], pool = [];
   const group = new THREE.Group(); group.name = 'einheiten'; group.matrixAutoUpdate = false; scene.add(group);
   const loader = gltfLoader(), dateien = new Map();      // Figuren, die mehrere Einheiten zeigen, liegen nur einmal im Speicher
+  const vorrat = new Map(), ausVorrat = f => { const b = vorrat.get(f); vorrat.delete(f); return b && entpackt(new Response(b)).then(d => loader.parseAsync(d, base)).catch(() => loader.loadAsync(base + f + '.glb')); };      // vorgeholte, noch gepackte Dateien
   const marken = /[?&]marken\b/.test(location.search) ? createMarken(scene) : null;   // Warndreieck über geliehenen Figuren, nur zum Prüfen
   let stamp = 0, lodPx = 125;
   const PL = new Float32Array(20), M = new THREE.Matrix4(), LI = new Float32Array(5), sicht = [], nah = (a, b) => a.fern - b.fern; let sonne = null;
   const dress = t => { t.material.envMap = crowd.env; t.material.envMapIntensity = crowd.env ? crowd.envK : 1.15; t.material.needsUpdate = true; };
   const register = (name, gltf, meta) => { const t = new UnitType(name, gltf, meta); t.layers.forEach(l => group.add(l.mesh)); types.set(name, t); if (crowd?.env) dress(t); return t; };
+  // Scheitert ein Laden (Leitung weg, Datei hängt), darf die Figur nicht für den Rest der Partie fehlen: nach 4, 8, 16 ... höchstens 60 Sekunden noch einmal, bis sie da ist.
+  // Nach acht Versuchen fragt nur noch jede neue Einheit nach. Eine neue Partie beginnt von vorn.
+  const FRIST = 90000, fehl = new Map(); let runde = 0;
+  // Zum Messen: welche Figur lädt gerade, seit wann und wie weit (crowd.laedt), und wie viele Sekunden eine geliehene Figur höchstens stand (crowd.stats.leihe je Einheit)
+  const laedt = new Map(), stand = (n, w) => { const a = laedt.get(n); if (a) a.wo = w; };
+  const frist = p => { let uhr; return Promise.race([p, new Promise((_, no) => { uhr = setTimeout(() => no(new Error('Zeit um beim Laden')), FRIST); })]).finally(() => clearTimeout(uhr)); };
+  function nochmal(name) { const n = (fehl.get(name)?.n || 0) + 1, w = Math.min(60000, 2000 * 2 ** n), da = runde; loading.delete(name); fehl.set(name, { n, ab: performance.now() + w - 50 }); if (n < 9) setTimeout(() => da === runde && istSanft() && crowd.loadType(name), w); }
   const dummy = name => { const d = dummyModel(name, HEIGHTS[name] || (name.startsWith('HE_') ? 2.45 : 1.9)); return register(name, d, d.meta); };
   // Netze, Bewegungstafel und kleine Bilder einer Figur auf die Karte legen, ein Teil je Bild. Sonst geschieht das beim ersten Auftritt, alles auf einmal
   let boden = null;
@@ -198,39 +200,40 @@ export function createCrowd({ scene, renderer = null, camera = null, heightAt, b
     for (const l of t.layers.filter(da)) { await naechstesBild(); if (weg()) return; anlegen(l); }
   }
   const crowd = {
-    group, types, recs, corpses, buffTints: BUFF_TINTS, missing: [], useDummies: false, env: null, autoReact: true,      // false, sobald ein anderes Modul die Trefferreaktionen auslöst (crowd.react)
+    group, types, recs, corpses, laedt, buffTints: BUFF_TINTS, missing: [], useDummies: false, env: null, autoReact: true,      // false, sobald ein anderes Modul die Trefferreaktionen auslöst (crowd.react)
     /** Spiegelungen aus der Arena für alle Figuren, auch für später geladene */
     setEnv(tex, k = 1) { crowd.env = tex; crowd.envK = k; for (const t of types.values()) dress(t); },
     /** Feine Figuren: fehlerPx = erlaubte Abweichung in Bildpunkten, budget = Dreiecke je Bild für alle Figuren, budgetSchatten = je Schattenbild, tol = zurzeit benutzte Abweichung */
     fein: { fehlerPx: .5, budget: 5e6, budgetSchatten: 1.5e6, schattenMax: 8800, tol: .5, bild: 0, schatten: 0, fest: -1, festSchatten: -1 },
-    stats: { units: 0, drawn0: 0, drawn1: 0, shadow: 0, tris: 0 },
+    stats: { leihe: {}, units: 0, drawn0: 0, drawn1: 0, shadow: 0, tris: 0 },
     /** lädt eine Einheitenart; fehlt die Datei, steht sofort eine Ersatzfigur bereit */
     loadType(name) {
       if (types.has(name) && !types.get(name).dummy) return Promise.resolve(types.get(name));
-      if (loading.has(name)) return loading.get(name);
+      if (loading.has(name)) return loading.get(name); if (fehl.get(name)?.ab > performance.now()) return Promise.resolve(types.get(name) || dummy(name));
+      laedt.set(name, { seit: performance.now(), wo: 'Datei' });
       const p = (async () => {
         let meta = {}, g = null;
         if (!crowd.useDummies) try {
-          const f = ERSATZ[name]?.datei || FILES[name] || name; if (!dateien.has(f)) dateien.set(f, Promise.all([loader.loadAsync(base + f + '.glb'), fetch(base + f + '.json').then(r => r.ok ? r.json() : {}).catch(() => ({}))]));
-          const [gl, r] = await dateien.get(f); g = gl; meta = r[name] || r;
+          const f = ERSATZ[name]?.datei || FILES[name] || name; if (!dateien.has(f)) dateien.set(f, Promise.all([ausVorrat(f) || loader.loadAsync(base + f + '.glb'), fetch(base + f + '.json').then(r => r.ok ? r.json() : {}).catch(() => ({}))]));
+          const [gl, r] = await frist(dateien.get(f)); g = gl; meta = r[name] || r;
         } catch (e) { dateien.delete(ERSATZ[name]?.datei || FILES[name] || name); if (!/404|fetch|load/i.test(e.message)) console.warn(name + ': ' + e.message); }
         let old = types.get(name);
-        if (g) { try { await (g.fwVor ||= inStuecken(vorbereiten(g, meta))); const t = new UnitType(name, g, meta); crowd.stoff?.(t.material); sparsam(t, istSanft()); if (istSanft()) { if (crowd.env) dress(t); await gepackt(); await hochladen(t).catch(e => console.warn('Hochladen ' + name + ': ' + e.message)); old = types.get(name); } t.layers.forEach(l => group.add(l.mesh)); types.set(name, t); if (crowd.env) dress(t); if (istSanft()) t.neu = 6; zurueck(name, t); if (old) { swapType(old, t); old.dispose(); } return t; } catch (e) { console.warn('Modell ' + name + ' unbrauchbar: ' + e.message); } }
-        crowd.missing.push(name); return old || dummy(name);
+        if (g) { try { stand(name, 'Netze'); await (g.fwVor ||= inStuecken(vorbereiten(g, meta))); const t = new UnitType(name, g, meta); crowd.stoff?.(t.material); sparsam(t, istSanft()); if (istSanft()) { if (crowd.env) dress(t); stand(name, 'Bilder'); await gepackt(); stand(name, 'Hochladen'); await hochladen(t).catch(e => console.warn('Hochladen ' + name + ': ' + e.message)); old = types.get(name); } t.layers.forEach(l => group.add(l.mesh)); types.set(name, t); if (crowd.env) dress(t); if (istSanft()) t.neu = 6; zurueck(name, t); fehl.delete(name); if (old) { swapType(old, t); old.dispose(); } return t; } catch (e) { dateien.delete(ERSATZ[name]?.datei || FILES[name] || name); console.warn('Modell ' + name + ' unbrauchbar: ' + e.message); } }
+        if (!crowd.useDummies) nochmal(name); if (!crowd.missing.includes(name)) crowd.missing.push(name); return old || dummy(name);
       })();
-      loading.set(name, p); return p;
+      loading.set(name, p); p.finally(() => laedt.delete(name)).catch(() => {}); return p;
     },
-    /** Lädt alle Einheiten. spaeter = Namen, die frühestens nach zwei Minuten auf dem Feld stehen: Ist die Leitung langsam, wartet der Start nicht auf sie.
-     *  Sie kommen dann in crowd.rest und laden während der Partie nach (restLaden in main.js). Bei schneller Leitung oder aus dem Zwischenspeicher lädt alles wie bisher vor dem Spiel. */
+    /** Lädt alle Einheiten. spaeter = Namen, die frühestens nach zwei Minuten auf dem Feld stehen: Sie belegen je Stück 20 bis 30 MB auf der Grafikkarte, und viele treten nie auf.
+     *  Der Start wartet nicht auf sie; sie kommen in crowd.rest, und nachladen() in main.js baut sie, sobald der Ausbau absehbar ist. ?nachladen=nein lädt alles vor dem Spiel (für Bildvergleiche). */
     async load(names, onProgress, spaeter = []) {
       const alle = [...new Set(names)], da = n => types.has(n) && !types.get(n).dummy, spaet = spaeter.filter(n => alle.includes(n) && !da(n)), frueh = alle.filter(n => !spaet.includes(n)); let done = 0; crowd.rest = [];
       const hole = async list => { const next = async () => { while (list.length) { const n = list.shift(); await crowd.loadType(n); done++; onProgress?.(done / alle.length, n); await new Promise(r => setTimeout(r)); } }; await Promise.all([next(), next(), next()]); };
       await hole(frueh); if (!spaet.length) return;
-      if (LANGSAM(spaet.length)) { crowd.rest = spaet; onProgress?.(1, ''); } else await hole(spaet);
+      if (WAHL !== 'nein') { crowd.rest = spaet; onProgress?.(1, ''); } else await hole(spaet);
     },
     rest: [],
-    /** holt die Dateien einer Figur in den Zwischenspeicher des Browsers, ohne sie auf die Karte zu legen: später geht das Laden dann schnell */
-    async vorholen(name) { if (types.has(name) || loading.has(name)) return; for (const e of ['.json', '.glb']) try { await (await fetch(base + (FILES[name] || name) + e, { priority: 'low' })).arrayBuffer(); } catch { return; } },
+    /** holt die Dateien einer Figur schon in den Arbeitsspeicher, ohne sie auszupacken oder auf die Karte zu legen: später geht das Laden dann schnell */
+    async vorholen(name) { const f = ERSATZ[name]?.datei || FILES[name] || name; if (loading.has(name) || dateien.has(f) || vorrat.has(f)) return; try { const r = await fetch(base + f + '.glb', { priority: 'low' }); if (r.ok) vorrat.set(f, await r.arrayBuffer()); } catch { /* lädt später wie immer */ } },
     /** noch hinter dem Ladebild: der kleine Shader zum Hochladen soll nicht erst mitten in der Partie entstehen */
     vorab() { const t = types.values().next().value; if (t && renderer) anlegen(t.layers.find(da)); },
     /** kleidet den Werkstoff jeder neuen Figur ein (Zauberlicht der Umwelt), gesetzt von view.js */
@@ -238,7 +241,7 @@ export function createCrowd({ scene, renderer = null, camera = null, heightAt, b
     setQuality(q) { const F = crowd.fein, u = q === 'ultra'; F.ohneBild = u; F.budget = u ? 8e6 : q === 'high' ? 5e6 : q === 'medium' ? 3e6 : 1.5e6; F.schattenMax = u ? 17000 : 8800; F.budgetSchatten = u || q === 'high' ? 1.5e6 : .8e6; if (u) q = 'high'; lodPx = q === 'high' ? 125 : q === 'medium' ? 155 : 220; },
     /** Figuren, die in der nächsten Partie fehlen, ganz freigeben (Netze, Bilder, Knochen). Erst nach dem Ende der alten Partie rufen */
     behalte(names) {
-      const soll = new Set(names), da = new Set(names.map(n => ERSATZ[n]?.datei || FILES[n] || n)); crowd.clear();
+      runde++; fehl.clear(); const soll = new Set(names), da = new Set(names.map(n => ERSATZ[n]?.datei || FILES[n] || n)); crowd.clear(); for (const f of vorrat.keys()) if (!da.has(f)) vorrat.delete(f);
       for (const t of types.values()) if (t.nutzer) da.add(t.datei);
       for (const [n, t] of types) if (!soll.has(n) && !da.has(t.datei)) { types.delete(n); loading.delete(n); dateien.delete(FILES[n] || t.datei); t.dispose(); }
     },
@@ -349,9 +352,9 @@ export function createCrowd({ scene, renderer = null, camera = null, heightAt, b
     let r = recs.get(u.id); const dt = A.dt, al = A.alpha; crowd.stats.units++; const sim = A.sim;
     if (!r) {
       let t = types.get(WECHSEL[u.type] && u.id % 3 === 0 && types.has(WECHSEL[u.type]) ? WECHSEL[u.type] : u.type), leih = null; if (!t || t.dummy) { crowd.loadType(u.type); leih = leihe(u, sim); t = leih || t || dummy(u.type); }
-      r = (pool.pop() || new Rec()).reset(u.id, t, u); r.leih = leih ? u.type : null; recs.set(u.id, r);
+      r = (pool.pop() || new Rec()).reset(u.id, t, u); r.leih = leih ? u.type : null; r.leihS = 0; recs.set(u.id, r);
     }
-    r.stamp = stamp; r.u = u; r.age += dt;
+    r.stamp = stamp; r.u = u; r.age += dt; if (r.leih) { r.leihS += dt; if (!(crowd.stats.leihe[r.leih] > r.leihS)) crowd.stats.leihe[r.leih] = r.leihS; }
     const nx = u.px + (u.x - u.px) * al, nz = u.pz + (u.z - u.pz) * al; r.x = nx + r.dx; r.z = nz + r.dz; r.y = heightAt(nx, nz) + sprung(r, u, dt);
     const mx = u.x - u.px, mz = u.z - u.pz, sp = Math.sqrt(mx * mx + mz * mz) / TICK; r.speed += ((sp > 14 ? 0 : sp) - r.speed) * Math.min(1, dt * 14);
     // weich drehen

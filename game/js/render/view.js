@@ -83,7 +83,7 @@ export async function createView(canvas, { quality = 'high', standins = false } 
       for (const n of [...names]) names.push(...(DAZU[n] || []));
       const spaeter = csv(u).filter(r => +r.Tier >= 2).sort((a, b) => a.Tier - b.Tier).flatMap(r => [r.Name, ...(DAZU[r.Name] || [])]);      // ab Kasernenstufe 2, frühestens nach zwei Minuten
       const part = [0, 0, 0], tell = l => onProgress(Math.min(1, part[0] * .45 + part[1] * .2 + part[2] * .35), l);
-      if (!menu) crowd.behalte(names); const jobs = [];
+      if (!menu) crowd.behalte(names.filter(n => !spaeter.includes(n))); const jobs = [];
       const want = corners || ['Human', 'Human', 'Human', 'Human'], key = want.join() + '|' + [...new Set([...want, ...(races || [])])].sort().join() + (karte ? '|' + karte : ''); let boden = null;
       if (!standins && (arena ? arena.key !== key : !world)) jobs.push(boden = (async () => {
         try { const m = await import('./arena/index.js'); buildings?.setArena?.(null); arena?.dispose(); arena = null; arena = await m.createArena({ renderer, scene, quality: q, corners: want, races: races || [], karte, teamColors: TEAM_COLORS, onProgress: f => { part[0] = f; tell(T('Arena')); } }); crowd.setEnv(arena.env, arena.hafen ? .85 : .5); ground.gain = .5; W = 0; }

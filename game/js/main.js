@@ -7,6 +7,7 @@ import { titleScreen, setupScreen, loadingScreen, endScreen, errorScreen, paintP
 import { lobbyScreen } from './ui/lobby.js';
 import { createStufe, STUFEN } from './stufe.js';
 import { createVorausschau } from './vorausschau.js';
+import { DAZU } from './render/ersatz.js';
 import { sanft } from './render/luft.js';
 import { createHud } from './ui/hud.js';
 import { createInput } from './input.js';
@@ -84,7 +85,7 @@ function vorladen(wahl = app.lastOpts()) {
     ich.fertig = (async () => {
       await davor?.fertig; if (!weiter()) return; try {
         const { createSim } = await import('./sim/sim.js'); await baueSicht(); if (!weiter()) return; await view.load({ ...ladung(l), mitFlut: mitFlut({}), warmlauf: false, onProgress: f => sag(f * .7) }); if (!weiter()) return;
-        await view.vorwaermen?.(createSim({ data: app.data, seed: 1, teamSize: o.teamSize, bridge: true, players: l }), r.me, { weiter, onProgress: f => sag(.7 + f * .3) }); view.setMatch(null); ich.bereit = true; restLaden(weiter);
+        await view.vorwaermen?.(createSim({ data: app.data, seed: 1, teamSize: o.teamSize, bridge: true, players: l }), r.me, { weiter, onProgress: f => sag(.7 + f * .3) }); view.setMatch(null); ich.bereit = true;
       } catch (e) { warnOnce('Vorladen', e); }
     })();
   }, 350);
@@ -130,7 +131,8 @@ async function bedienungZeigen(laden) {
   const g = game; if (!g || g.o.manual) return nextFrame(); const el = g.hud.el, zu = el.classList.contains('zu'); g.vor = !g.session.online;
   try {
     laden.style.opacity = '.99'; el.classList.remove('zu'); g.hud.update(performance.now(), []);
-    await Promise.race([Promise.all([...el.querySelectorAll('img')].map(i => i.src ? i.decode().catch(() => {}) : 0)), sleep(600)]); await Promise.race([sleep(2500), (async () => { for (let i = 0; i < 8 && game === g; i++) { await new Promise(r => requestAnimationFrame(r)); if (g.vor) view.frame(g.session.alpha, 0, []); } await sleep(60); })()]);   // echte Bilder abwarten, höchstens 2,5 s
+    await Promise.race([Promise.all([g.hud.kartenbild?.(), ...[...el.querySelectorAll('img')].map(i => i.src ? i.decode().catch(() => {}) : 0)]), sleep(600)]); if (game === g) g.hud.update(performance.now(), []);   // kleine Karte einmal mit ihrem Bild zeichnen
+    await Promise.race([sleep(2500), (async () => { for (let i = 0; i < 8 && game === g; i++) { await new Promise(r => requestAnimationFrame(r)); if (g.vor) view.frame(g.session.alpha, 0, []); } await sleep(60); })()]);   // echte Bilder abwarten, höchstens 2,5 s
   } catch (e) { warnOnce('Anzeige', e); } finally { if (zu && game === g && g.imFilm) el.classList.add('zu'); laden.style.opacity = ''; g.vor = false; g.last = performance.now(); }
 }
 function begin(o, sim, session) {
@@ -146,23 +148,19 @@ function begin(o, sim, session) {
   if (!o.manual) nachladen(g);
   canvas.focus({ preventScroll: true }); cancelAnimationFrame(raf); g.last = performance.now(); if (!o.manual) raf = requestAnimationFrame(loop); else step(16);
 }
-// Zweite Helden gibt es ab Minute 5. Ihre Figuren kommen erst, wenn ein Kauf absehbar ist
+// Figuren, die erst im Lauf der Partie auftreten: Einheiten ab Kasernenstufe 2 und zweite Helden (ab Minute 5). Jede braucht 20 bis 40 MB auf der Grafikkarte, und viele kauft nie jemand.
+// Darum kommen vorab nur die Dateien in den Arbeitsspeicher, und die Figur entsteht in kleinen Stücken, sobald ihr Kauf absehbar ist (vorausschau.js)
 const VORLAUF = 20;
-async function restLaden(weiter) { for (const l = view.crowd?.rest || []; l.length;) { if (!weiter()) return; const n = l.shift(); try { await view.crowd.loadType(n); } catch (e) { warnOnce('Einheit', e); } await sleep(1000); } }
 async function nachladen(g) {
-  const von = performance.now();
-  // Einheiten höherer Kasernenstufen, auf die der Start bei langsamer Leitung nicht gewartet hat: eine nach der anderen, die nächste Stufe zuerst
-  await restLaden(() => game === g); if (game !== g) return;
-  const T2 = g.sim.T; if (!T2?.hero2 || !view.crowd?.loadType) return; await sleep(Math.max(0, 40000 - (performance.now() - von))); if (game !== g) return;
-  for (const n of app.data.race[g.sim.players[g.me].race].heroes) new Image().src = `assets/ui/art/held_${n}.webp`;   // Bilder der Heldenwahl
-  // Jeder Held braucht rund 30 MB auf der Grafikkarte, und die meisten kauft nie jemand. Darum kommen vorab nur die Dateien in den Zwischenspeicher, und die Figur wird erst gebaut, wenn ihr Kauf absehbar ist
-  const helden = r => app.data.race[r]?.heroes, alle = new Set(g.o.players.map(p => p.hero)), absehbar = createVorausschau(g.sim, helden, VORLAUF), holen = [...new Set(g.sim.players.flatMap(p => p && helden(p.race) || []))].filter(n => !alle.has(n)); let i = 0;
+  const C = view.crowd, von = performance.now(); if (!C?.loadType) return; const helden = r => app.data.race[r]?.heroes, alle = new Set(g.o.players.map(p => p.hero)), absehbar = createVorausschau(g.sim, helden, VORLAUF);
+  const holen = [...C.rest || []]; if (g.sim.T?.hero2) holen.push(...[...new Set(g.sim.players.flatMap(p => p && helden(p.race) || []))].filter(n => !alle.has(n))); let i = 0, bilder = false;
+  const vor = (async () => { for (; i < holen.length && game === g; i++) { await C.vorholen?.(holen[i]); await sleep(300); } })();
   while (game === g && !g.over) {
-    const soll = absehbar();
-    for (const n of soll) if (!alle.has(n)) { alle.add(n); try { await view.crowd.loadType(n); } catch (e) { warnOnce('Held', e); } if (game !== g) return; }
-    if (i < holen.length) { const n = holen[i++]; if (!alle.has(n)) await view.crowd.vorholen?.(n); }
-    await sleep(2000);
+    for (const n of absehbar()) if (!alle.has(n)) { alle.add(n); for (const x of [n, ...(DAZU[n] || [])]) try { await C.loadType(x); } catch (e) { warnOnce('Figur', e); } if (game !== g) return; }
+    if (!bilder && performance.now() - von > 40000) { bilder = true; if (g.sim.T?.hero2) for (const n of helden(g.sim.players[g.me].race)) new Image().src = `assets/ui/art/held_${n}.webp`; }   // Bilder der Heldenwahl
+    await sleep(1000);
   }
+  await vor;
 }
 // Kamerafahrten: schwarze Balken und eine Zeile Text, die Bedienoberfläche ist solange ausgeblendet
 function curtain(g, title, sub, cls = '', ab) { const n = h('div.film' + cls, ab === undefined ? null : { style: { '--ab': ab + 's' } }, h('div.schrift', h('h2', title), h('p', sub))); ui.append(n); g.hud.el.classList.add('zu'); return () => { n.classList.add('weg'); setTimeout(() => n.remove(), 500); }; }
@@ -184,12 +182,18 @@ function finale(g, won) {
   const w = g.sim.winner, list = [...g.sim.units.values()].filter(u => u.team === w), hero = list.find(u => u.kind === 'hero' && u.slot === g.me) || list.find(u => u.kind === 'hero') || list[0], at = hero ? { x: hero.x, z: hero.z } : { x: 0, z: 6 };
   view.film?.('end', at); view.triumph?.(w); g.off.push(curtain(g, won ? T('Sieg') : T('Niederlage'), won ? T('Alle gegnerischen Kasernen sind gefallen') : T('Die Kasernen deines Teams sind gefallen'), won ? '.sieg' : '.verloren'));
 }
+const figurDa = u => { const t = view.crowd?.types.get(u.type); return !!t && !t.dummy; };
+function kaufszene(g, u) {
+  const an = regie.auftritt({ sim: g.sim, u, art: 'kauf', vorhang: ab => curtain(g, heroName(app.data, u.type), raceInfo(app.data, u.race).name, '', ab), fertig: () => { if (game !== g) return; g.kauf = false; if (!g.menue) g.session.pause(false); g.hud.el.classList.remove('zu'); } }); if (an) { g.kauf = true; g.session.pause(true); }
+}
 // Szenen (szenen/regie.js): Kauf eines weiteren Helden, Fall der eigenen Kasernen, Sieg und Niederlage
 function szenen(g, ev) {
   regie.ereignisse(ev, g.sim); if (g.o.manual || g.over) return;
+  const w = g.wartet; if (w) { if (w.u.dead || g.sim.over || g.sim.time > w.bis) g.wartet = null; else if (figurDa(w.u) && !regie.laeuft && !view.filming && !g.menue && !g.session.paused) { g.wartet = null; kaufszene(g, w.u); } }
   for (const e of ev) if (e.type === 'upgrade' && (e.what === 'Hero' || e.what === 'Hero2') && e.slot === g.me && g.sim.time > 5) {
     const p = g.sim.players[g.me], u = g.sim.units.get(e.what === 'Hero2' ? p.h2?.heroId : p.heroId); if (!u) continue; if (g.session.online || regie.laeuft) { regie.welle(u); continue; }
-    const an = regie.auftritt({ sim: g.sim, u, art: 'kauf', vorhang: ab => curtain(g, heroName(app.data, u.type), raceInfo(app.data, u.race).name, '', ab), fertig: () => { if (game !== g) return; g.kauf = false; if (!g.menue) g.session.pause(false); g.hud.el.classList.remove('zu'); } }); if (an) { g.kauf = true; g.session.pause(true); }
+    // Wer den Helden im ersten Moment kauft, hat seine Figur noch nicht: die Partie läuft weiter, und der Auftritt kommt nach, sobald sie da ist, höchstens 5 s später
+    if (figurDa(u)) kaufszene(g, u); else { regie.welle(u); g.wartet = { u, bis: g.sim.time + 5 }; }
   } else if (e.type === 'teamOut' && e.team === g.team && !g.sim.over) regie.untergang({ sim: g.sim, team: g.team, vorhang: () => { g.hud.el.classList.add('zu'); const n = h('div.film'); ui.append(n); return () => { n.classList.add('weg'); setTimeout(() => n.remove(), 500); if (game === g) g.hud.el.classList.remove('zu'); }; } });
 }
 function endszene(g, won, fertig) {

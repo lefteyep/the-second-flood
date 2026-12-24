@@ -22,11 +22,15 @@ function painted() {                                         // Ersatz, bis die 
   return c;
 }
 export function createMinimap(canvas, { onMove, onOrder, onPing, mode }) {
-  let bg = painted(), fertig = '';   // je Ecke ein Viertel aus dem Bild ihres Volks, von oben aus der echten Arena gezeichnet
-  const bilder = {}, bild = n => bilder[n] ||= Object.assign(new Image(), { src: ASSET + `karte-${n}.webp`, onerror() { if (n !== 'human') bilder[n] = bild('human'); } }); // tools/karte.mjs; lädt nur die Völker der Partie
+  let bg = painted(), fertig = '', bereit = null;   // je Ecke ein Viertel aus dem Bild ihres Volks, von oben aus der echten Arena gezeichnet
+  // tools/karte.mjs; lädt nur die Völker der Partie. Als ImageBitmap, weil ein <img> erst beim ersten Zeichnen entpackt wird: vier davon hielten das erste Bild der Partie 80 ms an
+  const bilder = {}, hole = n => fetch(ASSET + `karte-${n}.webp`).then(r => { if (!r.ok) throw new Error('fehlt'); return r.blob(); }).then(b => createImageBitmap(b)), bild = n => bilder[n] ||= hole(n).catch(() => n === 'human' ? null : bild('human'));
   const grund = sim => {
-    const v = CORNERS.map((_, t) => bild((sim.players[t * 3]?.race || 'Human').toLowerCase())), k = v.map(i => i.src).join(); if (k === fertig || v.some(i => !i.complete || !i.naturalWidth)) return;
-    const c = document.createElement('canvas'), h = S / 2; c.width = c.height = S; const q = c.getContext('2d'); CORNERS.forEach(([x, z], t) => { const i = v[t], n = i.naturalWidth / 2, a = x > 0 ? 1 : 0, b = z > 0 ? 1 : 0; q.drawImage(i, a * n, b * n, n, n, a * h, b * h, h, h); }); bg = c; fertig = k;
+    const v = CORNERS.map((_, t) => (sim.players[t * 3]?.race || 'Human').toLowerCase()), k = v.join(); if (k === fertig) return bereit; fertig = k;
+    return bereit = Promise.all(v.map(bild)).then(v => {
+      if (k !== fertig || v.some(i => !i)) return; const c = document.createElement('canvas'), h = S / 2; c.width = c.height = S; const q = c.getContext('2d');
+      CORNERS.forEach(([x, z], t) => { const i = v[t], n = i.width / 2, a = x > 0 ? 1 : 0, b = z > 0 ? 1 : 0; q.drawImage(i, a * n, b * n, n, n, a * h, b * h, h, h); }); bg = c; for (const i of new Set(v)) i.close(); for (const n in bilder) delete bilder[n];
+    });
   };
   const g = canvas.getContext('2d'), pings = []; let drag = false, weg = [], wegT = -9;
   const at = e => { const r = canvas.getBoundingClientRect(); return { x: Math.max(-half, Math.min(half, (e.clientX - r.left) / r.width * 2 * half - half)), z: Math.max(-half, Math.min(half, (e.clientY - r.top) / r.height * 2 * half - half)) }; };
@@ -38,6 +42,8 @@ export function createMinimap(canvas, { onMove, onOrder, onPing, mode }) {
   canvas.addEventListener('pointermove', e => { if (drag) { const p = at(e); onMove(p.x, p.z); } });
   for (const n of ['pointerup', 'pointercancel']) canvas.addEventListener(n, () => { drag = false; });
   return {
+    /** fertig, sobald der Untergrund steht; hinter dem Ladebild abwarten */
+    vorbereiten: sim => grund(sim),
     ping(x, z, color = '#ffe08a') { pings.push({ x, z, color, t: performance.now(), dur: 2600 }); },
     /** Ziel eines Befehls: ein ruhiger Ring, der sich in 1,6 s zusammenzieht */
     order(x, z, attack) { for (let i = pings.length; i--;) if (pings[i].order) pings.splice(i, 1); pings.push({ x, z, color: attack ? '#ff6a4a' : '#8fe07a', t: performance.now(), dur: 1600, order: true }); },
