@@ -1,0 +1,60 @@
+// Vorwärmen: übersetzt alle Shader und lädt alle Bilder und Netze hoch, solange der Ladebildschirm steht.
+// Warum so: Eine Grafikkarte baut einen Shader erst beim ersten echten Zeichnen fertig, nicht schon beim Anlegen. Unsichtbares,
+// leere Instanznetze und alles außerhalb des Bildes lässt three.js aus. Darum wird hier jedes Netz einmal wirklich gezeichnet,
+// in kleinen Gruppen und winziger Auflösung, durch dieselben Durchgänge wie im Spiel (Schatten, Bild, Nachbearbeitung).
+import * as THREE from 'three';
+
+const kurz = () => new Promise(r => { let da = false; const ja = () => { if (!da) { da = true; r(); } }; requestAnimationFrame(ja); setTimeout(ja, 40); }); // setTimeout: läuft auch in verdeckten Fenstern weiter
+/** wartet, bis die Grafikkarte alles Bisherige erledigt hat, ohne die Seite anzuhalten */
+async function fertig(R, hoechstens = 8000) {
+  const gl = R.getContext(), s = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); if (!s) return kurz(); const t = performance.now();
+  do await kurz(); while (gl.clientWaitSync(s, 0, 0) === gl.TIMEOUT_EXPIRED && !gl.isContextLost() && performance.now() - t < hoechstens); gl.deleteSync(s);
+}
+const zeichenbar = o => (o.isMesh || o.isPoints || o.isLine || o.isSprite) && o.geometry && o.material;
+const sammle = (scene, schon) => { const l = []; scene.traverse(o => { if (zeichenbar(o) && !schon?.has(o)) l.push(o); }); return l; };
+
+// three.js nimmt für alle Schatten denselben Stoff und wechselt je Netz seine Fassung (Instanzen, Farbe, Bild). Welche Fassungen es gibt, hängt
+// dann von der Reihenfolge ab, und eine neue taucht erst mitten im Spiel auf. Eigene Stoffe je Art machen das fest; das Schattenbild bleibt gleich.
+const TIEFE = new Map();
+function schattenstoff(o) {
+  const m = o.material; if (!o.isMesh || !o.castShadow || o.customDepthMaterial || Array.isArray(m) || m.alphaTest > 0 || m.alphaToCoverage || m.displacementMap || o.isSkinnedMesh || o.morphTargetInfluences) return;
+  const k = (o.isInstancedMesh ? 1 : 0) + (o.instanceColor ? 2 : 0) + (m.map ? 4 : 0); if (!TIEFE.has(k)) TIEFE.set(k, new THREE.MeshDepthMaterial()); o.customDepthMaterial = TIEFE.get(k);
+}
+
+/** Zeichnet die Netze `gruppe` allein, egal ob sie gerade sichtbar, leer oder außerhalb des Bildes sind; danach ist alles wie zuvor */
+function einmal(alle, gruppe, zeichne) {
+  const masken = new Map(alle.map(o => [o, o.layers.mask])), stand = [], an = new Map();
+  for (const o of alle) o.layers.mask = 0;
+  try {
+    for (const o of gruppe) {
+      const g = o.geometry; o.layers.mask = masken.get(o) || 1;
+      stand.push([o, 'frustumCulled', o.frustumCulled]); o.frustumCulled = false;
+      if (o.isInstancedMesh && !o.count) { stand.push([o, 'count', o.count]); o.count = 1; }
+      if (g.isInstancedBufferGeometry && !g.instanceCount) { stand.push([g, 'instanceCount', 0]); g.instanceCount = 1; }
+      if (!g.drawRange.count) { stand.push([g.drawRange, 'count', 0]); g.drawRange.count = 3; }
+      for (let p = o; p; p = p.parent) if (!p.visible) { an.set(p, 1); p.visible = true; }
+    }
+    zeichne();
+  } finally { for (let i = stand.length - 1; i >= 0; i--) stand[i][0][stand[i][1]] = stand[i][2]; for (const p of an.keys()) p.visible = false; for (const [o, m] of masken) o.layers.mask = m; }
+}
+
+/**
+ * scene, camera; zeichne() = ein ganzes Bild in kleiner Auflösung; schon = WeakSet der bereits gewärmten Netze (wird ergänzt)
+ * weiter() liefert false, wenn das Laden abgebrochen wurde. fortschritt(0..1)
+ */
+export async function waerme({ renderer: R, scene, camera, zeichne, schon = new WeakSet(), je = 24, weiter = () => true, fortschritt = () => {} }) {
+  const alle = sammle(scene), neu = alle.filter(o => !schon.has(o)); if (!neu.length) return 0; neu.forEach(schattenstoff);
+  // 1. Alle Shader auf einmal anstoßen: der Treiber übersetzt sie nebeneinander statt nacheinander. Das Ziel zählt mit (ein Bildpuffer, nicht der Schirm)
+  const rt = new THREE.WebGLRenderTarget(4, 4), alt = R.getRenderTarget();
+  try {
+    R.setRenderTarget(rt); const m = R.compile(scene, camera); R.setRenderTarget(alt); const t = performance.now(), offen = new Set(m);
+    while (offen.size && performance.now() - t < 20000 && weiter()) { for (const x of offen) { const p = R.properties.get(x).currentProgram; if (!p || p.isReady()) offen.delete(x); } fortschritt(.5 * (1 - offen.size / Math.max(1, m.size))); await kurz(); }
+  } catch (e) { console.warn('Vorwärmen, Übersetzen:', e); } finally { R.setRenderTarget(alt); rt.dispose(); }
+  // 2. Jedes Netz einmal wirklich zeichnen. Gleiche Stoffe nebeneinander, damit je Gruppe wenig Neues dazukommt
+  neu.sort((a, b) => ([a.material].flat()[0].id - [b.material].flat()[0].id) || a.id - b.id);
+  for (let i = 0; i < neu.length && weiter(); i += je) {
+    const g = neu.slice(i, i + je); try { einmal(alle, g, zeichne); } catch (e) { console.warn('Vorwärmen:', e); } for (const o of g) schon.add(o);
+    fortschritt(.5 + .5 * Math.min(1, (i + je) / neu.length)); await fertig(R);
+  }
+  return neu.length;
+}

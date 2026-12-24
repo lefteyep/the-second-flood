@@ -13,6 +13,7 @@ import { kompaktMit, speicher } from './kompakt.js';
 import { createCrowd } from './crowd.js';
 import { createGround, createHud, SHAPE, barColor } from './overlay.js';
 import { TEAM_GLOW, applyLight } from './materials.js';
+import { waerme } from './vorwaermen.js';
 
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, D2R = Math.PI / 180;
 const NEUTRAL = new THREE.Color(.95, .88, .70), GOOD = new THREE.Color(.16, 1, .22), BAD = new THREE.Color(1, .07, .03), CASTC = new THREE.Color(.35, .75, 1), BLACK = new THREE.Color(0, 0, 0);
@@ -70,7 +71,7 @@ export async function createView(canvas, { quality = 'high', standins = false } 
     stats: { fps: 60, cpu: 0, calls: 0, tris: 0, scale: 1, units: 0, drawn: 0 },
     get depthTexture() { return post.target?.depthTexture; }, get world() { return world; }, get light() { return light; }, get arena() { return arena; }, get buildings() { return buildings; }, get vfx() { return vfx; }, get umwelt() { return umwelt; }, get wucht() { return wucht; },
     /** races/heroes aus den CSV; ohne Angabe alles. */
-    async load({ races = null, heroes = null, corners = null, onProgress = () => {} } = {}) {
+    async load({ races = null, heroes = null, corners = null, warmlauf = true, onProgress = () => {} } = {}) {
       const [u, h, a] = await Promise.all([text('data/units.csv'), text('data/heroes.csv'), text('data/abilities.csv')]);
       abilities ||= csv(a); abilitySpec ||= (await optional('../sim/abilities.js', () => import('../sim/abilities.js')))?.abilitySpec;
       const names = [...csv(u).filter(r => !races || races.includes(r.Race)).map(r => r.Name), ...csv(h).filter(r => heroes ? heroes.includes(r.Name) : !races || races.includes(r.Race)).map(r => r.Name)];
@@ -98,9 +99,20 @@ export async function createView(canvas, { quality = 'high', standins = false } 
       jobs.push(crowd.load(names, (f, n) => { part[2] = f; tell('Truppen'); }));
       await Promise.all(jobs); if (!wucht && !standins) { const m = await optional('./wucht/wucht.js', () => import('./wucht/wucht.js')); try { if (m) { const w = m.createWucht({ scene, camera, crowd, cam, vfx, quality: q }); await w.load(); wucht = w; vfx?.setWucht?.(true); } } catch (e) { console.error('Wucht: ', e); } }
       if (arena) { if (buildings?.group) arena.light(buildings.group, 1); vfx?.setGain?.(.45); await umgebung(want); }
-      if (wucht && umwelt && !umwelt.extern) { umwelt.extern = true; wucht.on(s => umwelt.stoss(s)); } warm(); onProgress(1, 'Bereit');
+      if (wucht && umwelt && !umwelt.extern) { umwelt.extern = true; wucht.on(s => umwelt.stoss(s)); } if (warmlauf) warm(); onProgress(1, 'Bereit');
+    },
+    /** nach load, noch hinter dem Ladebildschirm: baut die Partie auf und zeichnet jedes Netz einmal, damit im Spiel nichts zum ersten Mal übersetzt oder hochgeladen wird. false = abgebrochen */
+    async vorwaermen(s, slot, { onProgress = () => {}, weiter = () => true } = {}) {
+      view.setMatch(s, slot); if (!arena) { warm(); aufgebaut = s; return true; }
+      view.resize(); place(0); arena.setSize(320, 180, camera.fov);
+      try {
+        umwelt?.vorwaermen(); hud.begin(W, H, dpr); for (const p of s.players || []) if (p) hud.hero(-999, -999, 9, { hp: 1, maxHp: 1, mana: 0, maxMana: 1, level: 1 }, 1, barColor[p.team], p.name, false); hud.draw(renderer);
+        await waerme({ renderer, scene, camera, zeichne: () => arena.render(camera, 0, cam.at()), schon: warmes, weiter, fortschritt: onProgress });
+      } catch (e) { console.warn('Vorwärmen: ', e); } finally { sizes(); }
+      if (!weiter()) return false; arena.render(camera, 0, cam.at()); aufgebaut = s; return true;
     },
     setMatch(s, slot) {
+      if (s && s === aufgebaut) { aufgebaut = null; return; } aufgebaut = null;   // steht schon seit dem Vorwärmen
       sim = s; localSlot = slot ?? 0; mode = 'match'; film = null; sizes(); crowd.clear(); selected.clear(); hoverId = null; aim = null; lastTick = -1; vfx?.reset?.(); wucht?.reset(); wucht?.setLocal(slot ?? 0); umwelt?.reset(); vfx?.setLocalTeam?.((slot ?? 0) / 3 | 0); buildings?.setMatch?.(s, localSlot); if (buildings?.group) umwelt?.stoffe(buildings.group, 'bau'); world?.setMatch?.(s, localSlot); arena?.setMatch();
       const pl = s?.players?.[localSlot], t = pl ? pl.team : localSlot / 3 | 0, b = barracksPos(t, localSlot % 3); cam.focus(b.x * .88, b.z * .88 + 3, true);
     },
@@ -171,6 +183,7 @@ export async function createView(canvas, { quality = 'high', standins = false } 
       if (buildings?.group) umwelt.stoffe(buildings.group, 'bau'); for (const t of crowd.types.values()) umwelt.stoff(t.material, 'figur'); if (vfx) vfx.onLight = umwelt.licht;
     } catch (e) { console.error('Umwelt: ', e); umwelt = null; if (vfx) vfx.onLight = null; }
   }
+  let aufgebaut = null; const warmes = new WeakSet();
   let lastFrame = 0, menuTicket = 0, portraitQueue = Promise.resolve();
 
   /** Menü und Partie brauchen nie gleichzeitig große Bildpuffer */

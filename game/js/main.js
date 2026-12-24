@@ -72,8 +72,9 @@ async function run(o) {
     if (!view) { try { view = await viewMod.createView(canvas, { quality: settings.quality }); } catch (e) { console.error(e); const n = canvas.cloneNode(); canvas.replaceWith(n); canvas = n; throw new Error('grafik'); } }
     const races = [...new Set(o.players.map(p => p.race))], heroes = [...new Set(o.players.map(p => p.hero).filter(Boolean))];
     const corners = [0, 1, 2, 3].map(t => o.players.find(p => Math.floor(p.slot / 3) === t)?.race || 'Human');
-    await view.load({ races, heroes, corners, onProgress: (f, l) => { if (!stale()) tell(.05 + f * .9, l); } }); if (stale()) return;
+    await view.load({ races, heroes, corners, warmlauf: !view.vorwaermen, onProgress: (f, l) => { if (!stale()) tell(.05 + f * .7, l); } }); if (stale()) return;
     const sim = simMod.createSim({ data: app.data, seed: o.seed, teamSize: o.teamSize, bridge: o.bridge, players: o.players });
+    await view.vorwaermen?.(sim, o.me, { weiter: () => !stale(), onProgress: f => { if (!stale()) tell(.75 + f * .24, 'Zauber und Truppen werden vorbereitet'); } }); if (stale()) return;
     const session = o.lobby ? o.lobby.createSession(sim) : new sesMod.LocalSession({ sim, localSlot: o.me });
     tell(1, 'Bereit'); session.setReady?.();
     while (o.lobby && sim.tickCount === 0 && !session.ended) { session.update(50); load.others(session.status.loading); await sleep(50); if (stale()) return session.leave(); }

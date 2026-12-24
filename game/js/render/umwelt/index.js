@@ -96,6 +96,8 @@ export function createUmwelt({ renderer: R, scene, quality = 'high' }) {
       spuren.update(dt); if (weite < 60 && Math.hypot(ox, oz) < weite * 1.2 + 4) becken.update(dt); luft?.update(at); loses.p.flush(); dunst.p.flush();
     },
     setQuality(n) { if (n && STUFE[n]) q = STUFE[n]; luft?.menge(q.luft); if (nebel) nebel.mesh.visible = q.luft > 0; },
+    /** die kleinen Rechenbilder (Spuren, Wasser) einmal laufen lassen, danach wieder leer */
+    vorwaermen() { spuren.fleck(0, 0, 1, 0, 0, 0, 0); spuren.update(.2); becken.tropfen(0, 0, .1, 0); becken.update(.02); U.reset(); },
     reset() { for (const l of lichter) l.bis = -1; for (const w of wellen) w.bis = -99; spaeter.length = 0; spuren.leeren(); loses.p.clear(); dunst.p.clear(); },
     dispose() { luft?.dispose(); nebel?.dispose(); spuren.dispose(); becken.dispose(); loses.p.dispose(); dunst.p.dispose(); wurzel.removeFromParent(); },
   };
