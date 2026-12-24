@@ -60,7 +60,7 @@ const TF = /* glsl */`uniform sampler2D uAtlas; varying vec2 vUv, vP; varying ve
 void main(){ float h = dot(vP, vD.xy); vec2 st = vP * 3.2 + vD.xy * vD.w * 3.4; float n = fbm(st + vZ), n2 = vn(vP * 9. + vD.xy * vD.w * 7. + vZ);
   vec2 zug = (vec2(n, n2) - .5) * .008 * smoothstep(.10, -.7, h) / vec2(1., .75); vec4 t = texture2D(uAtlas, vUv + zug); float L = dot(t.rgb, vec3(.35, .5, .15));
   float weg = vD.z * 1.25 + smoothstep(-.35, -1., h) * .55; float a = t.a * smoothstep(weg - .16, weg + .22, n * .8 + n2 * .28); if (a * vC.a < .01) discard;
-  vec3 c = vC.rgb * (.05 + 3.3 * pow(L, 1.7)) * (.86 + .28 * n2); a *= vC.a * mix(.84, 1., smoothstep(.3, .7, n)); gl_FragColor = vec4(c * a, a * .94); }`;
+  vec3 c = vC.rgb * (.05 + 3.3 * pow(L, 1.7)) * (.86 + .28 * n2); a *= vC.a * mix(.26, .80, smoothstep(.28, .72, n)); gl_FragColor = vec4(c * a, a * .94); }`;
 const HOCH = [.93, .73], HALB = [1.75, 1.25], TAKT = [10.6, 12.8];
 
 export class Natur {

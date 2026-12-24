@@ -135,7 +135,7 @@ export function createCrowd({ scene, heightAt, base = new URL('../../assets/unit
   const types = new Map(), loading = new Map(), recs = new Map(), corpses = [], pool = [];
   const group = new THREE.Group(); group.name = 'einheiten'; group.matrixAutoUpdate = false; scene.add(group);
   const loader = gltfLoader(), dateien = new Map();      // Figuren, die mehrere Einheiten zeigen, liegen nur einmal im Speicher
-  const marken = createMarken(scene);
+  const marken = /[?&]marken\b/.test(location.search) ? createMarken(scene) : null;   // Warndreieck über geliehenen Figuren, nur zum Prüfen
   let stamp = 0, lodPx = 125;
   const PL = new Float32Array(20), M = new THREE.Matrix4(), LI = new Float32Array(5), sicht = [], nah = (a, b) => a.fern - b.fern; let sonne = null;
   const dress = t => { t.material.envMap = crowd.env; t.material.envMapIntensity = crowd.env ? crowd.envK : 1.15; t.material.needsUpdate = true; };
