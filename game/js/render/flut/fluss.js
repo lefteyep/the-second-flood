@@ -225,7 +225,7 @@ export function createFluss(renderer, roh, { teilchen = 160 } = {}) {
   const voll = () => { if (stufe) { stufe = 0; satz(gross); } };
   const mG = pass(GRUND, { ...masse, roh: u() }), mH = pass(NAHE, { ...masse, boden: u(tB) }), mK = pass(KLEIN, { ...masse, zu: u() }), mF = pass(FORMEL, { ...masse, s: us, boden: u() });   // bleibt am Leben, sonst wird der Shader mitten im Spiel neu gebaut
   const neuerGrund = r => { voll(); offen.value = BODEN.offen ? 1 : 0;   // Karten ohne Schlucht: das Wasser versickert überall
-    const rt = renderer.getRenderTarget(), ac = renderer.autoClear; renderer.autoClear = false; mG.uniforms.roh.value = r; mal(mG, zB); mal(mH, zN); renderer.autoClear = ac; renderer.setRenderTarget(rt); }; neuerGrund(roh);
+    const rt = renderer.getRenderTarget(), ac = renderer.autoClear; renderer.autoClear = false; mG.uniforms.roh.value = r; mal(mG, zB); mal(mH, zN); renderer.autoClear = ac; renderer.setRenderTarget(rt); };
   const zuruecksetzen = () => { const c = new THREE.Color(), a = renderer.getClearAlpha(); renderer.getClearColor(c); renderer.setClearColor(0, 0); for (const t of [A, B, C, S0, S1, D0, D1, P0, P1, zeig, neige, breit]) { renderer.setRenderTarget(t); renderer.clear(true, false, false); } renderer.setClearColor(c, a); takt = 0; };
   /** Sparstufe 1 oder 2 ab jetzt bis zur nächsten Flut; der Stand des Wassers bleibt */
   function sparen(n) {
@@ -260,7 +260,7 @@ export function createFluss(renderer, roh, { teilchen = 160 } = {}) {
     uni.gewicht.value = Math.abs(((takt % n) / n) * 2 - 1);                // Gewicht von Satz B: 1 wenn A gerade neu ist
   }
   return {
-    uni, neuerGrund, blick: m5.uniforms.blick.value, get takt() { return takt; }, get stufe() { return stufe; }, sparen,
+    uni, neuerGrund, stoffe: [m1, m2, mW, mN, m3, m4, m5, mG, mH, mK, mF], blick: m5.uniforms.blick.value, get takt() { return takt; }, get stufe() { return stufe; }, sparen,
     /** bringt die Rechnung auf Sekunde s; höchstens max Takte je Aufruf. Gibt true, wenn sie dort ist. */
     bis(s, max = 1e9) {
       const soll = Math.floor((s - FELD.START) / TAKT); if (takt < 0 || soll < takt - 6) { voll(); zuruecksetzen(); }
@@ -272,6 +272,9 @@ export function createFluss(renderer, roh, { teilchen = 160 } = {}) {
       const tx = k.map(([t, x], i) => { const d = new THREE.DataTexture(a[i], t.width, t.width, THREE.RGBAFormat, x.type); d.minFilter = d.magFilter = nah; d.needsUpdate = true; return d; });
       k.forEach(([t, x, i], j) => { if (i) return; m.uniforms.t.value = tx[j]; m.uniforms.t2.value = tx[j + 1]; mal(t.textures.length > 1 ? m : m0, t); }); takt = a.at(-1); us.value = FELD.START + takt * TAKT; m2.uniforms.zu.value = A.texture; mal(m2, zeig); mal(mW, breit); mal(mN, neige); for (const d of tx) d.dispose(); m.dispose(); m0.dispose(); const n = Math.round(T / TAKT); uni.gewicht.value = Math.abs(((takt % n) / n) * 2 - 1); },
     lesen() { const a = new Float32Array(N * N * 4); renderer.readRenderTargetPixels(A, 0, 0, N, N, a); return a; },
+    /** alle Felder dieser Rechnung, solange keine Flut läuft, aus dem Grafikspeicher nehmen (etwa 28 MB). three legt sie beim nächsten Zeichnen neu an */
+    get felder() { return [...new Set([...Object.values(gross), A, B, C, S0, S1, D0, D1, P0, P1, breit])]; },
+    ruhen() { voll(); for (const t of [...this.felder, ...Object.values(K || {})]) t.dispose(); takt = -1; },
     dispose() { voll(); if (K) for (const t of Object.values(K)) t.dispose(); for (const t of [A, B, C, S0, S1, D0, D1, P0, P1, zeig, neige, breit]) t.dispose(); zB.dispose(); zN.dispose(); geo.dispose(); for (const m of [mG, mH, mK, mF, m1, m2, mW, mN, m3, m4, m5]) m.dispose(); },
   };
 }

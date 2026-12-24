@@ -28,16 +28,20 @@ p=modelMatrix*p; y=p.y; gl_Position=projectionMatrix*viewMatrix*p; }`, fragmentS
   const zwei = rt.clone(), drei = rt.clone(), fm = new THREE.ShaderMaterial({ uniforms: { t: { value: null }, tief: { value: 1 }, uBau: { value: orte } }, depthTest: false, depthWrite: false, vertexShader: 'void main(){ gl_Position=vec4(position.xy,0.,1.); }',
     fragmentShader: `uniform sampler2D t; uniform float tief; uniform vec2 uBau[12]; ${BODEN} void main(){ ivec2 i=ivec2(gl_FragCoord.xy); float a=tief>.5?1e3:-1e3; for(int y=-${schmal};y<=${schmal};y++) for(int x=-${schmal};x<=${schmal};x++){ if(x*x+y*y>${schmal * schmal + 1}) continue; float b=texelFetch(t,clamp(i+ivec2(x,y),ivec2(0),ivec2(${n - 1})),0).r; a=tief>.5?min(a,b):max(a,b); } if(tief<.5&&a>3.2){ vec2 p=(gl_FragCoord.xy/${n}.-.5)*${2 * halb}.; if(max(abs(p.x),abs(p.y))<80.){ float nah=1e3; for(int k=0;k<12;k++) nah=min(nah,distance(p,uBau[k])); a=nah<7.5&&a>${bau}?a+9.:min(a,hoehe(p)); } } gl_FragColor=vec4(a,0.,0.,1.); }` });
   const fs = new THREE.Scene(), fk = new THREE.Camera(), fo = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), fm); fo.frustumCulled = false; fs.add(fo);
+  const alle = (scene, nimm, f) => scene.traverseVisible(o => { if (!o.isMesh || o.isSkinnedMesh) return; const s = o.material; if (!s || s.transparent || Array.isArray(s) || WEG.test(o.name) || (nimm && !nimm(o))) return; f(o); });
   return {
     texture: drei.texture, target: drei, halb, n,
     /** nimm(o) = false lässt ein Netz aus */
     neu(scene, nimm = null) {
-      const L = []; scene.traverseVisible(o => { if (!o.isMesh || o.isSkinnedMesh) return; const s = o.material; if (!s || s.transparent || Array.isArray(s) || WEG.test(o.name) || (nimm && !nimm(o))) return; L.push(o); o.layers.enable(E); });
+      const L = []; alle(scene, nimm, o => { L.push(o); o.layers.enable(E); });
       const alt = [R.getRenderTarget(), scene.overrideMaterial, scene.background, R.shadowMap.autoUpdate, R.shadowMap.needsUpdate, R.autoClear], c = new THREE.Color(), a = R.getClearAlpha(); R.getClearColor(c);
       scene.overrideMaterial = m; scene.background = null; R.shadowMap.autoUpdate = R.shadowMap.needsUpdate = false; R.autoClear = true; R.setClearColor(0, 0); R.setRenderTarget(rt); R.clear(); R.render(scene, k); scene.overrideMaterial = null;
       for (const [von, ziel, tief] of [[rt, zwei, 1], [zwei, drei, 0]]) { fm.uniforms.t.value = von.texture; fm.uniforms.tief.value = tief; R.setRenderTarget(ziel); R.render(fs, fk); }
       R.setRenderTarget(alt[0]); scene.overrideMaterial = alt[1]; scene.background = alt[2]; R.shadowMap.autoUpdate = alt[3]; R.shadowMap.needsUpdate = alt[4]; R.autoClear = alt[5]; R.setClearColor(c, a); for (const o of L) o.layers.disable(E); return L.length;
     },
+    /** für jede Art Netz im Höhenbild eines, dazu der Filter; damit entstehen die Shader vorab */
+    muster(scene) { const a = new Map(); alle(scene, null, o => { const art = [o.isInstancedMesh, !!o.instanceColor, o.isBatchedMesh, !!o.geometry.morphAttributes?.position, Object.keys(o.geometry.attributes)].join(); if (!a.has(art)) a.set(art, o); }); return { netze: [...a.values()], stoff: m, kamera: k, filter: fm }; },
+    felder: [rt, zwei, drei], ruhen() { for (const t of this.felder) t.dispose(); },
     dispose() { rt.dispose(); zwei.dispose(); drei.dispose(); m.dispose(); fm.dispose(); fo.geometry.dispose(); },
   };
 }

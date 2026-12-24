@@ -9,6 +9,7 @@ export function createStrom(R, fluss, n = 110) {
   const netz = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m), S = new THREE.Scene(), K = new THREE.Camera(); netz.frustumCulled = false; S.add(netz);
   let da = new Float32Array(n * n * 4), neu = new Float32Array(n * n * 4), offen = 0, stand = 0, gilt = false; const W = { y: 0, h: 0, vx: 0, vz: 0, grund: 0 };
   const T = {
+    stoff: m,
     /** einmal je Bild nach der Rechnung */
     lesen() {
       if (offen && ++offen < 12) return; const a = [R.getRenderTarget(), R.autoClear]; R.autoClear = false; R.setRenderTarget(rt); R.render(S, K); R.setRenderTarget(a[0]); R.autoClear = a[1]; const nr = ++stand;

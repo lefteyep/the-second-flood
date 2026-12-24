@@ -16,6 +16,7 @@ import { createCrowd } from './crowd.js';
 import { createGround, createHud, SHAPE, barColor } from './overlay.js';
 import { TEAM_GLOW, applyLight } from './materials.js';
 import { waerme, fertig } from './vorwaermen.js';
+import { uebersetzt, vorgezeichnet, flaeche } from './shader.js';
 import { hiddenFrom } from '../ui/sicht.js';
 
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, D2R = Math.PI / 180;
@@ -107,7 +108,7 @@ export async function createView(canvas, { quality = 'high', standins = false } 
       await Promise.all(jobs); if (!wucht && !standins) { const m = await optional('./wucht/wucht.js', () => import('./wucht/wucht.js')); try { if (m) { const w = m.createWucht({ scene, camera, crowd, cam, vfx, quality: q }); await w.load(); wucht = w; vfx?.setWucht?.(true, w.teilchen); } } catch (e) { console.error('Wucht: ', e); } }
       if (arena) { if (buildings?.group) arena.light(buildings.group, 1); vfx?.setGain?.(.45); await umgebung(want); }
       if (wucht && umwelt && !umwelt.extern) { umwelt.extern = true; wucht.on(s => umwelt.stoss(s)); }
-      if (arena && !flut && mitFlut) try { flut = (await import('./flut/index.js')).createFlutbild({ renderer, scene, quality: q, stil: arena.flutstil, bauten: () => buildings?.alleBauen(sim, time) }); } catch (e) { console.error('Flut: ', e); flut = null; }
+      if (arena && !flut && mitFlut) try { flut = await (await import('./flut/index.js')).createFlutbild({ renderer, scene, quality: q, stil: arena.flutstil, bauten: () => buildings?.alleBauen(sim, time) }); } catch (e) { console.error('Flut: ', e); flut = null; }
       if (arena) { ruhen(arena.raw); for (const k of ['ochse', 'amboss', 'hafen', 'hirsch', 'glocke', 'kiefer', 'falke', 'falke-dreh']) { arena[k]?.gruppe?.traverse(o => { o.matrixAutoUpdate = true; }); arena[k]?.ferne?.traverse(o => { o.matrixAutoUpdate = true; }); }; } if (warmlauf || !arena) { await gepackt(); if (warmlauf) warm(); } onProgress(1, T('Bereit'));
     },
     /** nach load, noch hinter dem Ladebildschirm: baut die Partie auf und zeichnet jedes Netz einmal, damit im Spiel nichts zum ersten Mal übersetzt oder hochgeladen wird. false = abgebrochen */
@@ -115,8 +116,9 @@ export async function createView(canvas, { quality = 'high', standins = false } 
       view.setMatch(s, slot); if (!arena) { warm(); aufgebaut = s; return true; }
       view.resize(); place(0); arena.setSize(320, 180, camera.fov);
       try {
-        crowd.fassungen([...crowd.rest, ...spaetHelden]); umwelt?.vorwaermen(); flut?.vorwaermen(); hud.begin(W, H, dpr); for (const p of s.players || []) if (p) hud.hero(-999, -999, 9, { hp: 1, maxHp: 1, mana: 0, maxMana: 1, level: 1 }, 1, barColor[p.team], p.name, false); hud.draw(renderer);
-        await waerme({ renderer, scene, camera, zeichne: () => arena.render(camera, 0, cam.at()), schon: warmes, weiter, fortschritt: onProgress, vorher: () => arena.raw.werferVorab?.() }); crowd.vorab(); crowd.fassungenFertig();
+        crowd.fassungen([...crowd.rest, ...spaetHelden]); if (umwelt) await vorgezeichnet(renderer, () => umwelt.vorwaermen(), { weiter }); await flut?.vorwaermen(weiter); hud.begin(W, H, dpr); for (const p of s.players || []) if (p) hud.hero(-999, -999, 9, { hp: 1, maxHp: 1, mana: 0, maxMana: 1, level: 1 }, 1, barColor[p.team], p.name, false); await vorgezeichnet(renderer, () => hud.draw(renderer), { weiter });
+        const D = arena.raw.BILD.durchgaenge, durch = Promise.all([false, true].map(schirm => uebersetzt(renderer, D.filter(d => d[1] === schirm).map(d => flaeche(d[0])), { schirm, weiter })));      // die Nachbearbeitung liegt in keiner Szene, waerme() findet sie nicht
+        await waerme({ renderer, scene, camera, zeichne: () => arena.render(camera, 0, cam.at()), schon: warmes, weiter, fortschritt: onProgress, vorher: async () => { await durch; await arena.raw.werferVorab?.(); } }); crowd.vorab(); crowd.fassungenFertig(); flut?.ruhen();
       } catch (e) { console.warn('Vorwärmen: ', e); } finally { sizes(); }
       if (!weiter()) return false; arena.render(camera, 0, cam.at()); await fertig(renderer); aufgebaut = s; return weiter();
     },

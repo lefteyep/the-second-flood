@@ -29,12 +29,13 @@ export function createRegler(stufen) {
       // verspätet, und die Karte kann es gewesen sein: ein knapp verpasster Takt kostet einen ganzen; deutlich längere Hänger kommen von woanders
       if (gpu > 0 && ms > takt * Math.ceil(12.5 / takt) * 1.3 && ms < Math.ceil(gpu * 1.25 / takt) * takt * 1.2) knapp++;
       const fremd = knapp > n * .6 && gpu < takt * .95;                          // fast jedes Bild zu spät, obwohl die Karte in den Takt passt: der Prozessor bremst, weniger Auflösung hilft nicht
-      const voll = takt * Math.ceil(12.5 / takt), eilt = !fremd && gpu > 0 && i < unten && (probe?.hinauf ? knapp >= 2 && n >= 8 && gpu > voll * MAX : knapp >= 1 && n >= 8 && i < normal && gpu > voll * RAND);
-      if (n < 60 && !eilt && !(probe?.hinauf && knapp >= 3 && n >= 15 && !fremd)) return false;          // misslingt ein Versuch oder ist die Karte klar überlastet, endet das Fenster früher
+      const voll = takt * Math.ceil(12.5 / takt), eilt = !fremd && gpu > 0 && i < unten && (probe?.hinauf ? knapp >= 2 && n >= 8 && gpu > voll * MAX : n >= 8 && i < normal && (knapp >= 1 && gpu > voll * RAND || knapp >= 2 && gpu > voll * MAX)),
+        haeuft = !fremd && !probe && i < normal && gpu > voll * FREI && zeit > sperre && knapp >= 4 && n >= 10;      // viele verspätete Bilder dicht hintereinander: nicht erst das ganze Fenster abwarten. Die Uhr sieht nur unser Bild, nicht was der Browser danach noch zeichnet
+      if (n < 60 && !eilt && !haeuft && !(probe?.hinauf && knapp >= 3 && n >= 15 && !fremd)) return false;          // misslingt ein Versuch oder ist die Karte klar überlastet, endet das Fenster früher
       // ein Fenster aus 60 Bildern: einzelne Hänger zählen kaum, dauerndes Ruckeln schon
-      if (n === 60) { sorte.set(lauf); sorte.sort(); takt = Math.max(4, Math.min(takt, sorte[12])); } const soll = takt * Math.ceil(12.5 / takt), mittel = summe / n, dauer = summe / 1000; let spaet = 0; for (let k = 0; k < n; k++) if (lauf[k] > soll * 1.3) spaet++; spaet /= n; const k = fremd ? 0 : knapp; leer();
+      if (n === 60) { sorte.set(lauf); sorte.sort(); takt = Math.max(4, Math.min(takt, sorte[12])); } const soll = takt * Math.ceil(12.5 / takt), mittel = summe / n, dauer = summe / 1000; let spaet = 0; for (let k = 0; k < n; k++) if (lauf[k] > soll * 1.3) spaet++; spaet /= n; const k = fremd ? 0 : knapp, je60 = haeuft && !eilt && n < 60 ? 60 / n : 1; leer();
       const alt = i;
-      if (gpu > 0) mitUhr(gpu, k, dauer, fremd ? soll * 1.15 : soll); else if (!uhr) ohneUhr(spaet, mittel, dauer);
+      if (gpu > 0) mitUhr(gpu, k, dauer, fremd ? soll * 1.15 : soll, je60); else if (!uhr) ohneUhr(spaet, mittel, dauer);
       return i !== alt;
     },
   };
@@ -42,20 +43,21 @@ export function createRegler(stufen) {
   /** Stufe z hat nicht gehalten: erst nach wachsender Pause wieder versuchen. Zurück zur normalen Stufe geht es immer nach spätestens 15 Sekunden */
   const scheitert = z => { pausen[z] = z >= normal ? Math.min(15, Math.max(8, pausen[z] * 1.5)) : Math.min(90, Math.max(15, pausen[z] * 2)); last = 0; };
   // soll ist etwas größer, wenn der Prozessor bremst: dann wartet die Karte ohnehin
-  function mitUhr(gpu, knapp, dauer, soll) {
+  function mitUhr(gpu, knapp, dauer, soll, je60) {
     if (probe) { // was hat der letzte Wechsel gebracht?
       const p = probe; if (!p.n) { const k = (stufen[i] / stufen[p.von]) ** 2, a = (1 - gpu / p.gpu) / (1 - k); if (a > 0 && a < 1.3) anteil += (clamp(a, .25, .9) - anteil) * .3; }
       // Versuch nach oben, gut drei Sekunden lang: allein verspätete Bilder beenden ihn
       if (p.hinauf) { if ((p.knapp += knapp) >= 3 || knapp >= 2 && gpu > soll * MAX) { probe = null; scheitert(i); wechsel(p.von, .4); return; }
         p.n++; if ((p.dauer = (p.dauer || 0) + dauer) > 3) probe = null; else return; }
       // Senkung: Kommen genauso viele Bilder zu spät und ist die Karte nicht am Anschlag, war sie nicht der Grund. Dann zurück
-      else { probe = null; if (knapp >= 2 && knapp >= p.rate * .8 && gpu < soll * MAX) { sperre = zeit + 30; wechsel(p.von, .4); return; } }
+      else { probe = null; if (knapp >= 2 && knapp >= p.rate * .8 && gpu < soll * (i <= normal ? FREI : MAX)) {      // bis zur normalen Stufe nur, wenn die Karte klar Luft hat: der Browser zeichnet nach der Uhr noch weiter
+         sperre = zeit + 30; wechsel(p.von, .4); return; } }
     }
     // Wird die Szene nach einem Fehlschlag für 8 Sekunden deutlich leichter, gelten die alten Pausen nicht mehr
     if (last === 0) last = gpu; else if (last > 0 && !probe) { if (gpu >= last * .92) { leicht = 0; if (gpu > last) last += (gpu - last) * .3; } else if ((leicht += dauer) >= 8) { pausen.fill(4); last = -1; leicht = 0; } }
     const zwei = knapp + alt4[2], vier = zwei + alt4[0] + alt4[1]; alt4.shift(); alt4.push(knapp);
     const zuviel = i < normal ? knapp >= 1 && gpu > soll * RAND || knapp >= 2 && gpu > soll * MAX || vier >= 4 && gpu > soll * FREI && zeit > sperre : zwei >= 6 && gpu > soll * MAX || zwei >= 10 && gpu > soll * FREI && zeit > sperre;
-    if (zuviel) { ruhe = 0; if (i < unten) { scheitert(i); probe = { von: i, gpu, rate: Math.max(knapp, vier / 4), n: 0 }; wechsel(i + 1, .4); return; } }   // immer nur eine Stufe, dann neu messen
+    if (zuviel) { ruhe = 0; if (i < unten) { scheitert(i); probe = { von: i, gpu, rate: Math.max(knapp * je60, vier / 4), n: 0 }; wechsel(i + 1, .4); return; } }   // immer nur eine Stufe, dann neu messen
     ruhe += dauer; if (ruhe > 60 && pausen[i] > 4) pausen[i] = 4; if (i <= oben || zeit < frei) return;
     // Die Kartenzeit darf einen Versuch verzögern, aber nie verhindern. Beim Wechsel bekommt die Karte 0,8 Sekunden, um wieder hochzutakten
     if (ruhe > (bei(gpu, i - 1) < soll * LUFT ? (pausen[i - 1] <= 4 ? 2.5 : pausen[i - 1]) : Math.max(8, pausen[i - 1]))) { probe = { von: i, gpu, knapp: 0, hinauf: true, n: 0 }; wechsel(i - 1, .8); }

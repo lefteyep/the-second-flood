@@ -27,7 +27,7 @@ export function createHochrechnen(R) {
   const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat), s = new THREE.Scene(), c = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); q.frustumCulled = false; s.add(q);
   const klein = new THREE.WebGLRenderTarget(4, 4, { depthBuffer: false, generateMipmaps: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); let W = 4, H = 4, an = false;
   return {
-    schaerfe: .5,
+    schaerfe: .5, stoff: mat,
     /** null = volle Auflösung, dann direkt auf die Leinwand zeichnen */
     get ziel() { return an ? klein : null; },
     /** w, h = gerechnete Auflösung, W, H = Leinwand */
