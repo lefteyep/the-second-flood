@@ -464,5 +464,139 @@
    "Tideshell": 1.072,
    "Dunefang": 1.017
   }
+ },
+ "sieben": {
+  "raceBySize": {
+   "1": {
+    "Human": 0.9436,
+    "Orc": 1.0703,
+    "Elf": 0.9315,
+    "Undead": 1.0929,
+    "Bronzehorn": 1.0496,
+    "Tideshell": 0.9608,
+    "Dunefang": 0.9444
+   },
+   "2": {
+    "Human": 0.9411,
+    "Orc": 1.1379,
+    "Elf": 0.9208,
+    "Undead": 1.0264,
+    "Bronzehorn": 1.0239,
+    "Tideshell": 0.9399,
+    "Dunefang": 0.956
+   },
+   "3": {
+    "Human": 0.9238,
+    "Orc": 1.1414,
+    "Elf": 0.9185,
+    "Undead": 1.0376,
+    "Bronzehorn": 1.0097,
+    "Tideshell": 0.9297,
+    "Dunefang": 0.9619
+   }
+  },
+  "raceByMap": {
+   "hafen": {
+    "Human": 1.0027,
+    "Orc": 0.9513,
+    "Elf": 1.0297,
+    "Undead": 1.01,
+    "Bronzehorn": 1.0179,
+    "Tideshell": 1.0317,
+    "Dunefang": 0.9546
+   },
+   "nacht": {
+    "Human": 1.0162,
+    "Orc": 0.9347,
+    "Elf": 0.9927,
+    "Undead": 1.0271,
+    "Bronzehorn": 1.0271,
+    "Tideshell": 1.0631,
+    "Dunefang": 0.9552
+   },
+   "hammer": {
+    "Human": 1.0134,
+    "Orc": 1.0063,
+    "Elf": 0.9772,
+    "Undead": 0.9885,
+    "Bronzehorn": 1.0134,
+    "Tideshell": 1.0058,
+    "Dunefang": 0.9948
+   },
+   "glocke": {
+    "Human": 0.9933,
+    "Orc": 1.0044,
+    "Elf": 0.9716,
+    "Undead": 0.9917,
+    "Bronzehorn": 0.9883,
+    "Tideshell": 0.9771,
+    "Dunefang": 1.0151
+   },
+   "kiefer": {
+    "Human": 1.0058,
+    "Orc": 0.9475,
+    "Elf": 1.0018,
+    "Undead": 1.02,
+    "Bronzehorn": 1.0152,
+    "Tideshell": 1.0414,
+    "Dunefang": 0.9662
+   },
+   "schwinge": {
+    "Human": 0.9827,
+    "Orc": 1.017,
+    "Elf": 1.0136,
+    "Undead": 0.9787,
+    "Bronzehorn": 1.0199,
+    "Tideshell": 1.0392,
+    "Dunefang": 0.9826
+   },
+   "ochse": {
+    "Human": 0.9778,
+    "Orc": 0.9495,
+    "Elf": 1.039,
+    "Undead": 1.0246,
+    "Bronzehorn": 1.0068,
+    "Tideshell": 1.0487,
+    "Dunefang": 0.9502
+   }
+  },
+  "raceByAi": {
+   "easy": {
+    "Human": 0.9955,
+    "Orc": 1.0579,
+    "Elf": 0.9368,
+    "Undead": 0.9626,
+    "Bronzehorn": 1.044,
+    "Tideshell": 1.005,
+    "Dunefang": 1.0012
+   },
+   "hard": {
+    "Human": 0.9903,
+    "Orc": 0.9885,
+    "Elf": 0.9699,
+    "Undead": 0.9813,
+    "Bronzehorn": 1.0267,
+    "Tideshell": 1.0064,
+    "Dunefang": 1.0418
+   },
+   "hard2": {
+    "Human": 1.0078,
+    "Orc": 0.9776,
+    "Elf": 0.9875,
+    "Undead": 1.0038,
+    "Bronzehorn": 1.0152,
+    "Tideshell": 0.9882,
+    "Dunefang": 1.0238
+   },
+   "hard3": {
+    "Human": 0.9989,
+    "Orc": 1.0068,
+    "Elf": 0.9623,
+    "Undead": 0.9815,
+    "Bronzehorn": 1.016,
+    "Tideshell": 1.0048,
+    "Dunefang": 1.0342
+   }
+  }
  }
 }

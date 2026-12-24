@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { getData, createSim } from './lib.mjs'; import { abilitySpec } from '../../game/js/sim/abilities.js'; import { encodeCommand, decodeFrame } from '../../game/js/net/codec.js';
+import { getData, readData, createSim } from './lib.mjs'; import { loadData } from '../../game/js/sim/data.js'; import { abilitySpec } from '../../game/js/sim/abilities.js'; import { encodeCommand, decodeFrame } from '../../game/js/net/codec.js';
 const data = await getData({ neueVoelker: true }), NEU = ['Bronzehorn', 'Tideshell', 'Dunefang'];
 test('Schalter neueVoelker: aus bleibt es bei vier Völkern', async () => { assert.deepEqual((await getData()).races, ['Human', 'Orc', 'Elf', 'Undead']); assert.equal(data.races.length, 7); });
 test('Neue Völker: sechs Stufen, zwei Helden, vier feste Fähigkeiten', () => { for (const r of NEU) { const R = data.race[r]; assert.equal(R.units.length, 6); assert.ok(R.units.every(Boolean)); assert.equal(R.heroes.length, 2); assert.ok(R.racial); for (const h of R.heroes) for (const k of 'QWER') { assert.ok(data.abilities[h][k], h + k); assert.ok(abilitySpec(data, h, k)); } } });
@@ -27,4 +27,8 @@ test('raceByAi: ein Eintrag mit Spielerzahl je Ecke (hard2) geht vor, sonst gilt
   const over = { ...data, tuning: { ...data.tuning, raceByAi: { hard: { Orc: 1.21 }, hard2: { Orc: 1.44 } } } }, ohne = { ...data, tuning: { ...data.tuning, raceByAi: {} } };
   const mk = (d, teamSize, ai) => createSim({ data: d, seed: 1, teamSize, players: [0, 3, 6, 9].map(slot => ({ slot, race: 'Orc', hero: null, name: 'x', ai })) }).players[0].scale, wert = (n, ai) => mk(over, n, ai) / mk(ohne, n, ai);
   assert.ok(Math.abs(wert(1, 'hard') - 1.1) < 1e-9); assert.ok(Math.abs(wert(2, 'hard') - 1.2) < 1e-9); assert.ok(Math.abs(wert(2, null) - 1) < 1e-9); assert.ok(Math.abs(wert(2, 'normal') - 1) < 1e-9);
+});
+test('Ausgleich "sieben" gilt nur mit neueVoelker, sonst bleiben die Werte der ersten vier Völker', async () => {
+  const roh = JSON.parse(await readData('browser_tuning.json')), lade = an => loadData(async n => n === 'browser_tuning.json' ? JSON.stringify({ ...roh, neueVoelker: an }) : await readData(n)), K = ['raceBySize', 'raceByMap', 'raceByAi'];
+  const aus = await lade(false), an = await lade(true); for (const k of K) { assert.deepEqual(aus.tuning[k], roh[k]); assert.deepEqual(an.tuning[k], roh.sieben[k]); }
 });
