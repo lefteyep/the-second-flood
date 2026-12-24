@@ -100,7 +100,7 @@ export function statTable(sim, data, me) {
   const rows = []; let team = -1;
   for (const p of (Array.isArray(sim.players) ? sim.players : Object.values(sim.players)).filter(Boolean).sort((a, b) => a.slot - b.slot)) {
     const b = sim.barracks.find(x => x.slot === p.slot), u = sim.units.get(p.heroId);
-    rows.push(h('tr' + (p.slot === me ? '.ich' : '') + (p.team !== team ? '.neu' : '') + (!b?.alive ? '.weg' : ''), { style: { '--c': TEAM_COLORS[p.team] } }, h('td', p.team !== team ? T('Team ') + TEAM_NAMES[p.team] : ''), h('td', img(p.hero ? PORTRAIT(p.hero) : ICON('up_Tier'), '', ICON('up_Hero')), p.h2 && img(PORTRAIT(p.h2.hero), '', ICON('up_Hero')), p.name + (p.slot === me && p.name !== T('Du') ? T(' (du)') : '')),
+    rows.push(h('tr' + (p.slot === me ? '.ich' : '') + (p.team !== team ? '.neu' : '') + (!b?.alive ? '.weg' : ''), { style: { '--c': TEAM_COLORS[p.team] } }, h('td', p.team !== team ? T('Team ') + TEAM_NAMES[p.team] : ''), h('td', img(p.hero ? PORTRAIT(p.hero) : ICON('up_Tier' + p.race), '', ICON('up_Hero')), p.h2 && img(PORTRAIT(p.h2.hero), '', ICON('up_Hero')), p.name + (p.slot === me && p.name !== T('Du') ? T(' (du)') : '')),
       h('td', p.hero ? u?.level ?? p.heroLevel ?? '–' : T('nur Heer')), h('td', num(p.kills || 0)), h('td', num(p.heroKills || 0)), h('td', num(p.deaths || 0)), h('td', num(p.goldEarned || 0)), h('td', p.tier ?? 0), h('td', b?.alive ? Math.round(b.hp / b.maxHp * 100) + ' %' : T('gefallen')))); team = p.team;
   }
   return h('table', h('thead', h('tr', ['', '', T('Heldenstufe'), T('Besiegte Truppen'), T('Besiegte Helden'), T('Eigene Tode'), T('Gold gesamt'), T('Kasernenstufe'), T('Kaserne')].map(t => h('th', t)))), h('tbody', rows));
@@ -113,7 +113,7 @@ export function historyChart(cv, hist) {
   for (let k = 0; k < 4; k++) { c.strokeStyle = TEAM_COLORS[k]; c.lineWidth = 2.6 * d; c.beginPath(); hist.forEach((s, i) => { const x = L + s.t / T * (W - L), y = (H - fs * 1.4) * (1 - s.v[k] / m) + 2 * d; i ? c.lineTo(x, y) : c.moveTo(x, y); }); c.stroke(); }
 }
 export function endScreen(app, { sim, data, me, hist, title, text, won, again, watch }) {
-  const cv = h('canvas.verlauf'), el = h('div.bild.ende' + (won ? '' : '.verloren'), h('h1', title), h('p', text), h('div.stand.tafel', statTable(sim, data, me), h('p.leise', { style: { marginTop: '1.6rem', fontSize: '1.8rem' } }, T`Verdientes Gold der Teams im Verlauf. Dauer: ${clock(sim.time)}`), cv),
+  const cv = h('canvas.verlauf'), el = h('div.bild.ende' + (won ? '' : '.verloren'), h('div.endbild'), h('h1', title), h('p', text), h('div.stand.tafel', statTable(sim, data, me), h('p.leise', { style: { marginTop: '1.6rem', fontSize: '1.8rem' } }, T`Verdientes Gold der Teams im Verlauf. Dauer: ${clock(sim.time)}`), cv),
     h('div.knoepfe', button(T('Hauptmenü'), () => app.leave()), watch && button(T('Weiter zuschauen'), watch), again && button(T('Noch einmal'), again, 'haupt')));
   requestAnimationFrame(() => historyChart(cv, hist)); return { el };
 }
