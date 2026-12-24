@@ -12,6 +12,8 @@ const SICHT = 128, WEITE = 180; // Sichtkarte: Felder je Seite, Meter je Seite
 
 export function createHirschBild(a, { lite = false, formBytes }) {
   const [MU, NE] = muster(), U = { uM: { value: MU }, uN: { value: NE }, tK: { value: a.T.kante_c }, tKn: { value: a.T.kante_n }, tQ: { value: a.T.quader_c }, tQn: { value: a.T.quader_n }, tB: { value: a.T.balken_c }, tBn: { value: a.T.balken_n } }, welt = new THREE.Group(), eigen = [], merke = x => (eigen.push(x), x), mat = new THREE.Matrix4(); welt.name = 'hirsch'; a.welt.add(welt);
+  // Das Holzbild ist nicht kachelbar: gespiegelt wiederholen, sonst verschmiert es am Geweih hinter dem Bildrand
+  for (const t of [a.T.balken_c, a.T.balken_n]) { t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping; t.needsUpdate = true; }
   // ---------- Stoffe ----------
   const KOPF = 'uniform sampler2D uM,uN,tK,tKn,tQ,tQn,tB,tBn; uniform float uDu;\n';
   const stoff = (name, o, farbe = '', { rau = '', relief = '', licht = '', ecken = '', normale = '', kopf = '', vkopf = '' } = {}) => { const m = merke(a.nebel(new THREE.MeshStandardMaterial({ envMap: a.T.env, metalness: 0, ...o }), {})), p = m.onBeforeCompile;
