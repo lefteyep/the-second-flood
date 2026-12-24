@@ -8,9 +8,11 @@ const K = (blick, d, p, w, f = 38) => ({ blick, d, p, w, f });
 //   w = 0 schaut ihr also immer genau ins Gesicht, egal wie sie sich dreht. wer: 'sieger' nimmt das Gesicht des Siegers.
 
 /** Ausnahmen je Held. seite: von welcher Seite des Gesichts die Kamera schaut (Waffe, Schild oder Schulter verdecken die andere); ton: Helligkeit der Figur aus der Nähe;
- *  zauber, stand, bruell, jubel: andere Bewegungen als die üblichen, wenn dort eine Hand oder die Waffe das Gesicht verdeckt oder eine offene Hand ins Bild ragt; kopfNr: Knochen des Kopfes */
+ *  zauber, stand, bruell, jubel: andere Bewegungen als die üblichen, wenn dort eine Hand oder die Waffe das Gesicht verdeckt oder eine offene Hand ins Bild ragt; kopfNr: Knochen des Kopfes;
+ *  ab: Sekunde, bei der bruell und jubel einsetzen, wenn die Bewegung mit einer Verbeugung beginnt und das Gesicht erst danach zu sehen ist */
 export const HELD = {
   HE_WarPriest: { ton: .98 }, HE_StormMage: { stand: ['ready3', 'ready'] },
+  HE_BladeDancer: { ab: .7 },
   HE_Warlord: { ton: .98, bruell: ['ready3', 'ready'], jubel: ['ready3', 'ready'] }, HE_Shaman: { ton: .98, bruell: ['ready2', 'ready'], jubel: ['ready2', 'ready'] },
   HE_Huntress: { zauber: ['victory', 'cast'] }, HE_MothSeer: { zauber: ['ult', 'cast'], stand: ['victory2', 'idle'], jubel: ['ult', 'victory2'] },
   HE_GraveKing: { ton: .9, zauber: ['victory', 'castw'] }, HE_Gaoler: { ton: 1.02, zauber: ['victory', 'castw'], stand: ['ready'] }, HE_Mourner: { ton: .9, zauber: ['ult', 'cast'], jubel: ['ult', 'cast'] },
@@ -52,7 +54,7 @@ export function sprung(seite = 1, h = {}) {
     kamera: [
       { von: 0, bis: 1.0, kopf: { was: ['ready', 'idle'], von: 0, bis: .9 }, a: K([0, -.1, 0], 2.5, 4, g * 32, 30), b: K([0, -.04, 0], 2.2, 2, g * 22, 30) },
       { von: 1.0, bis: 2.45, a: K([0, .95, .3], 5.6, 4, s * -26, 38), b: K([0, .8, .3], 5.0, 3, s * -20, 38), kurve: 'aus' },
-      { von: 2.45, bis: 4.5, kopf: { was: h.bruell || BRUELL, von: .2, bis: 1.8 }, a: K([0, -.05, 0], 2.9, -3, g * 18, 32), b: K([0, -.25, 0], 4.3, 2, g * 10, 34) },
+      { von: 2.45, bis: 4.5, kopf: { was: h.bruell || BRUELL, von: .2 + (h.ab || 0), bis: 1.8 + (h.ab || 0) }, a: K([0, -.05, 0], 2.9, -3, g * 18, 32), b: K([0, -.25, 0], 4.3, 2, g * 10, 34) },
     ],
     heim: [4.5, 5.4],
     gang: { von: .95, bis: 1.75, weit: 2.6, hoch: .9 },
@@ -60,7 +62,7 @@ export function sprung(seite = 1, h = {}) {
     spiel: [
       { t: 0, tut: 'spiele', was: ['ready', 'idle'], blende: 0 },
       { t: .95, tut: 'spiele', was: ['attack6', 'ult', 'attack'], treffer: 1.75, blende: .12 },
-      { t: 2.38, tut: 'spiele', was: h.bruell || BRUELL, blende: .2, dann: ['ready', 'idle'] },
+      { t: 2.38, tut: 'spiele', was: h.bruell || BRUELL, ab: h.ab, blende: .2, dann: ['ready', 'idle'] },
       { t: .25, tut: 'ton', was: 'attack_orc', o: { vol: -4, rate: .85 } }, { t: 1.75, tut: 'einschlag' }, { t: 1.75, tut: 'ton', was: 'stomp', o: { vol: 3, prio: 9 } }, { t: 2.6, tut: 'bruellen' }, { t: 2.6, tut: 'ton', was: 'roar_beast', o: { vol: 1, prio: 9, rate: 1.15 } },
     ],
   };
@@ -77,10 +79,10 @@ export function sieg(seite = 1, h = {}) {
   const s = seite, g = h.seite || s; return {
     dauer: 6.2, titel: 1.9,
     kamera: [
-      { von: 0, bis: 1.75, kopf: { was: h.jubel || JUBEL, von: 0, bis: 1.75 }, a: K([0, -.08, 0], 2.5, -1, g * 30, 28), b: K([0, .06, 0], 3.0, -6, g * 18, 30) },
+      { von: 0, bis: 1.75, kopf: { was: h.jubel || JUBEL, von: h.ab || 0, bis: 1.75 + (h.ab || 0) }, a: K([0, -.08, 0], 2.5, -1, g * 30, 28), b: K([0, .06, 0], 3.0, -6, g * 18, 30) },
       { von: 1.75, bis: 6.2, a: K([0, 1.55, -1], 7.4, 4, s * 22, 40), b: K([0, 1.35, -1.4], 10.4, 9, s * -8, 42), kurve: 'aus' },
     ],
-    spiel: [{ t: 0, tut: 'spiele', was: h.jubel || JUBEL, blende: 0, dann: ['victory2', 'ready', 'idle'] }, { t: .55, tut: 'glanz' }],
+    spiel: [{ t: 0, tut: 'spiele', was: h.jubel || JUBEL, ab: h.ab, blende: 0, dann: ['victory2', 'ready', 'idle'] }, { t: .55, tut: 'glanz' }],
   };
 }
 
