@@ -229,7 +229,7 @@ export function createBuildings({ scene: parent, quality = 'high', renderer = nu
   function halle(r, stage) {
     if (!arena) return null; const have = (r.bau ||= {})[stage]; if (have !== undefined) return have;
     const g = arena.halle(r.race, stage, r.team); if (!g) return r.bau[stage] = null;
-    g.visible = false; group.add(g); g.position.set(0, 0, 0); g.updateMatrixWorld(true); const key = r.race + stage; let m = masse.get(key);
+    g.visible = false; group.add(g); g.position.set(0, 0, 0); g.updateMatrixWorld(true); g.traverse(o => { o.matrixAutoUpdate = false; }); const key = r.race + stage; let m = masse.get(key);
     if (!m) {                                                            // Höhe und Brandstellen einmal je Bauart: Mitten der Teile, weit auseinander
       BOX.setFromObject(g); const h = BOX.max.y, c = []; m = { h, spots: [[0, h * .5, 0]], nodes: { fire: [], flag: [], muzzle: [] } };
       for (const k of g.children) { k.geometry.computeBoundingBox(); k.geometry.boundingBox.getCenter(V); const mid = V.clone(); for (let i = 0; i < k.count; i++) { k.getMatrixAt(i, M); V.copy(mid).applyMatrix4(M); if (V.y > h * .3 && V.y < h * .8 && Math.hypot(V.x, V.z) < 5.2) c.push([V.x, V.y, V.z]); } }
@@ -240,7 +240,7 @@ export function createBuildings({ scene: parent, quality = 'high', renderer = nu
     const b = { g, m, ton: 1, farben: g.children.map(k => k.instanceColor ? k.instanceColor.array.slice() : null) }; return r.bau[stage] = b;
   }
   const zeig = (b, r, k, sy, ox, dy, ton, tilt = 0) => {
-    const g = b.g; g.visible = true; g.position.set(r.x + ox, r.y + dy, r.z); g.rotation.set(tilt, r.yaw, tilt * .6, 'YXZ'); g.scale.set(k, sy, k); ton = Math.round(ton * 20) / 20; if (ton === b.ton) return; b.ton = ton;
+    const g = b.g, x = r.x + ox, y = r.y + dy; g.visible = true; if (g.position.x !== x || g.position.y !== y || g.position.z !== r.z || g.scale.x !== k || g.scale.y !== sy || b.tilt !== tilt || b.yaw !== r.yaw) { b.tilt = tilt; b.yaw = r.yaw; g.position.set(x, y, r.z); g.rotation.set(tilt, r.yaw, tilt * .6, 'YXZ'); g.scale.set(k, sy, k); g.updateMatrix(); } ton = Math.round(ton * 20) / 20; if (ton === b.ton) return; b.ton = ton;
     const warm = 1 - Math.max(0, 1 - ton) * .12; g.children.forEach((o, i) => { const f = b.farben[i]; if (!f) return; const a = o.instanceColor.array; for (let j = 0; j < f.length; j += 3) { a[j] = f[j] * ton; a[j + 1] = f[j + 1] * ton * warm; a[j + 2] = f[j + 2] * ton * warm * warm; } o.instanceColor.needsUpdate = true; });
   };
   function abbauen() { for (const r of recs.values()) for (const b of Object.values(r.bau || {})) if (b) { b.g.removeFromParent(); for (const o of b.g.children) o.dispose(); } }

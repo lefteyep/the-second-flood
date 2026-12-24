@@ -77,9 +77,11 @@ export function createSchatten({ R, scene, sun, richtung, lite = false }) {
   // ---------- Wer wirft Schatten, und was davon steht still ----------
   const werfer = new Map(), immer = []; let gilt = false, zaehler = 0, va = 0, vb = 0, vs = 0;
   const sichtbar = m => { for (let k = m; k; k = k.parent) { if (!k.visible) return false; if (k === scene) return true; } return false; };
+  // Eigener Tiefenstoff mit eigenem Shader heißt: das Netz bewegt sich im Shader (Figuren). Ein gewöhnlicher (render/vorwaermen.js) ändert nichts
+  const biegt = m => { const c = m.customDepthMaterial; return !!c && (!c.isMeshDepthMaterial || Object.hasOwn(c, 'onBeforeCompile')); };
   function suche() {
     for (const w of werfer.values()) w.da = false; immer.length = 0;
-    scene.traverse(m => { if (!m.isMesh || !m.castShadow) return; if (m.customDepthMaterial || !(m.layers.mask & 1) && !m.userData.festerSchatten) { immer.push(m); return; } const w = werfer.get(m); if (w) w.da = true; else werfer.set(m, { m, da: true, fest: false, neu: true, ruhe: 0, sicht: false, e: new Float32Array(9), v: -1, k: new THREE.Sphere() }); });
+    scene.traverse(m => { if (!m.isMesh || !m.castShadow) return; if (biegt(m) || m.layers.mask && !(m.layers.mask & 1) && !m.userData.festerSchatten) { immer.push(m); return; } const w = werfer.get(m); if (w) w.da = true; else werfer.set(m, { m, da: true, fest: false, neu: true, ruhe: 0, sicht: false, e: new Float32Array(9), v: -1, k: new THREE.Sphere() }); });
     for (const [m, w] of werfer) if (!w.da) { if (w.fest) loesche(w); werfer.delete(m); }
   }
   const ORTE = [0, 2, 4, 5, 8, 10, 12, 13, 14];
@@ -107,7 +109,7 @@ export function createSchatten({ R, scene, sun, richtung, lite = false }) {
     s.updateMatrices(sun); const e = f.texel, ziel = R.getRenderTarget(); if (!gilt || zaehler++ % 20 === 0) suche();
     loch.x0 = loch.y0 = 1e9; loch.x1 = loch.y1 = -1e9; liste.length = neue.length = beweg.length = 0; const voll = !f.vorrat || !gilt || e !== vs;
     for (const w of werfer.values()) {
-      const da = sichtbar(w.m), anders = geaendert(w) || da !== w.sicht; w.sicht = da;
+      const da = w.m.layers.test(o.layers) && sichtbar(w.m), anders = geaendert(w) || da !== w.sicht; w.sicht = da;
       if (anders) { if (w.fest) { loesche(w); w.fest = false; } w.ruhe = w.neu && !gilt ? RUHE : 0; w.neu = false; }
       if (!da) continue;
       if (!w.fest && w.ruhe++ >= RUHE) { lege(w); neue.push(w.m); }

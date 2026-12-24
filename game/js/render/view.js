@@ -102,7 +102,7 @@ export async function createView(canvas, { quality = 'high', standins = false } 
       if (arena) { if (buildings?.group) arena.light(buildings.group, 1); vfx?.setGain?.(.45); await umgebung(want); }
       if (wucht && umwelt && !umwelt.extern) { umwelt.extern = true; wucht.on(s => umwelt.stoss(s)); }
       if (arena && !flut && mitFlut) try { flut = (await import('./flut/index.js')).createFlutbild({ renderer, scene, quality: q, stil: arena.flutstil }); } catch (e) { console.error('Flut: ', e); flut = null; }
-      if (warmlauf || !arena) { await gepackt(); if (warmlauf) warm(); } onProgress(1, T('Bereit'));
+      if (arena) ruhen(arena.raw); if (warmlauf || !arena) { await gepackt(); if (warmlauf) warm(); } onProgress(1, T('Bereit'));
     },
     /** nach load, noch hinter dem Ladebildschirm: baut die Partie auf und zeichnet jedes Netz einmal, damit im Spiel nichts zum ersten Mal übersetzt oder hochgeladen wird. false = abgebrochen */
     async vorwaermen(s, slot, { onProgress = () => {}, weiter = () => true } = {}) {
@@ -200,6 +200,9 @@ export async function createView(canvas, { quality = 'high', standins = false } 
     flut.update(s, dt, ganz, camera, cam.at()); arena.flut(flut.licht, flut.nass, dt, s > flut.ZEIT.kante + 6 && s < flut.ZEIT.ende + 1, flut.blitz); flut.sonne(arena.raw.sun); crowd.flut = flut;
   }
   let lastFrame = 0, menuTicket = 0, portraitQueue = Promise.resolve();
+
+  /** Feste Teile der Arena rechnen ihre Lage nicht mehr in jedem Bild neu. Beweglich bleiben Lichter und das Ziel der Sonne; die Drehscheibe meldet sich in arena/index.js selbst */
+  function ruhen(a) { a.welt.traverse(o => { if (o.isLight || o === a.sun.target || !o.matrixAutoUpdate) return; o.updateMatrix(); o.matrixAutoUpdate = false; }); }
 
   /** Menü und Partie brauchen nie gleichzeitig große Bildpuffer */
   function sizes() { const m = mode === 'menu' || !arena; post.setSize(m ? W : 16, m ? H : 16); arena?.setSize(m ? 16 : W, m ? 16 : H, camera.fov); }

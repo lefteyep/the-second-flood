@@ -31,7 +31,7 @@ export async function createArena({ renderer, scene, quality, corners, races = [
   const size = () => { const [w, h] = mass(step); if (w === rw && h === rh) return; rw = w; rh = h; a.groesse(w, h, fov, W, H, ...mass(vorrat = Math.min(vorrat, step < regler.oben + 2 ? regler.oben : regler.oben + 2))); hoch.schaerfe = Math.min(1, Math.max(.25, q.scharf + (.76 - q.scale * STEPS[step]) * 2));   // weniger Auflösung, mehr Schärfe: so bleibt der Eindruck beim Stufenwechsel gleich
     uhr.leer(); };
   const start = () => { const passt = p => { const i = STEPS.findIndex(s => W * H * (q.scale * s) ** 2 <= p); return i < 0 ? STEPS.length - 1 : i; }; const tief = STEPS.findLastIndex(s => q.scale * s >= (q.boden || 0)); regler.start(Math.min(passt(q.pixel), tief), Math.min(passt(q.decke), tief), tief); step = regler.stufe; vorrat = 99; };   // nicht erst in voller 4K-Auflösung ruckeln
-  const turn = angle => { const w = Math.PI / 4 - angle; if (w !== shown) { shown = w; a.winkel(w); } };  // Spiel: 45 Grad = Arme in die Ecken, Arena: 0
+  const turn = angle => { const w = Math.PI / 4 - angle; if (w !== shown) { shown = w; a.winkel(w); a.dreh.updateMatrix(); } };  // Spiel: 45 Grad = Arme in die Ecken, Arena: 0
   // Himmel: nur in Kamerafahrten zu sehen. Warmer Dunst am Horizont, nach oben kühler, hinter der Sonne heller
   const himmel = new THREE.Mesh(new THREE.SphereGeometry(230, 32, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { bl: { value: 0 }, fl: { value: 0 }, ft: { value: 0 }, s: { value: a.sun.position.clone().sub(a.sun.target.position).normalize() } },
     vertexShader: 'varying vec3 v; void main(){ v=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
