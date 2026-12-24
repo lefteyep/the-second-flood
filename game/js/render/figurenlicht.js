@@ -31,7 +31,7 @@ const SONNE = `
 /** Licht der Heldenszenen (szenen/regie.js): Führungslicht und kaltes Kantenlicht von hinten oben, dazu Himmelslicht auf Haar, Fell und Schultern. In der Partie steht uBa auf 0 und der Zweig wird übersprungen.
  *  Steht im Stoff der Figuren statt in echten Lampen: Die Lampen der Zauber gibt es nicht mehr, seit die Umgebung das Zauberlicht rechnet, und eine neue Lampe hieße neue Shader für alles.
  *  uBp = Orte vor der Kamera, w = Reichweite; uBf = Farbe mal Stärke; uBh = Himmel oben in Sichtkoordinaten; uBa = an (0 bis 1) */
-/** Vergleich auf dem PC: ?ohneauftrittlicht, im laufenden Spiel __fw.view.buehne.an = false */
+/** Vergleich auf dem PC: ?ohneauftrittlicht, im laufenden Spiel __fw.view.auftrittlicht.an = false */
 export const BUEHNENWAHL = { an: !/[?&]ohneauftrittlicht\b/.test(globalThis.location?.search || '') };
 export const BUEHNE = { uBa: { value: 0 }, uBp: { value: [new Vector4(), new Vector4()] }, uBf: { value: [new Vector3(), new Vector3()] }, uBh: { value: new Vector3() } };
 const SZENE = `

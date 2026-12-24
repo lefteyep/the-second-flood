@@ -76,7 +76,7 @@ export async function createView(canvas, { quality = 'high', standins = false } 
   const ORDER = { move: GOOD, attack: BAD, cast: CASTC };
 
   const view = {
-    renderer, scene, camera, cam, crowd, post, THREE, bars: 'damaged', kontakt: true, sanft: SANFTWAHL, buehne: BUEHNENWAHL, bridgeAngle: 0, hud, ground,
+    renderer, scene, camera, cam, crowd, post, THREE, bars: 'damaged', kontakt: true, sanft: SANFTWAHL, auftrittlicht: BUEHNENWAHL, bridgeAngle: 0, hud, ground,
     stats: { fps: 60, cpu: 0, calls: 0, tris: 0, scale: 1, units: 0, drawn: 0 },
     get depthTexture() { return post.target?.depthTexture; }, get world() { return world; }, get light() { return light; }, get arena() { return arena; }, get buildings() { return buildings; }, get vfx() { return vfx; }, get umwelt() { return umwelt; }, get wucht() { return wucht; }, get flut() { return flut; },
     /** races/heroes aus den CSV; ohne Angabe alles. */
