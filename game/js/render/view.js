@@ -13,7 +13,7 @@ import { kompaktMit, speicher } from './kompakt.js';
 import { createCrowd } from './crowd.js';
 import { createGround, createHud, SHAPE, barColor } from './overlay.js';
 import { TEAM_GLOW, applyLight } from './materials.js';
-import { waerme } from './vorwaermen.js';
+import { waerme, fertig } from './vorwaermen.js';
 
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, D2R = Math.PI / 180;
 const NEUTRAL = new THREE.Color(.95, .88, .70), GOOD = new THREE.Color(.16, 1, .22), BAD = new THREE.Color(1, .07, .03), CASTC = new THREE.Color(.35, .75, 1), BLACK = new THREE.Color(0, 0, 0);
@@ -109,7 +109,7 @@ export async function createView(canvas, { quality = 'high', standins = false } 
         umwelt?.vorwaermen(); hud.begin(W, H, dpr); for (const p of s.players || []) if (p) hud.hero(-999, -999, 9, { hp: 1, maxHp: 1, mana: 0, maxMana: 1, level: 1 }, 1, barColor[p.team], p.name, false); hud.draw(renderer);
         await waerme({ renderer, scene, camera, zeichne: () => arena.render(camera, 0, cam.at()), schon: warmes, weiter, fortschritt: onProgress });
       } catch (e) { console.warn('Vorwärmen: ', e); } finally { sizes(); }
-      if (!weiter()) return false; arena.render(camera, 0, cam.at()); aufgebaut = s; return true;
+      if (!weiter()) return false; arena.render(camera, 0, cam.at()); await fertig(renderer); aufgebaut = s; return weiter();
     },
     setMatch(s, slot) {
       if (s && s === aufgebaut) { aufgebaut = null; return; } aufgebaut = null;   // steht schon seit dem Vorwärmen

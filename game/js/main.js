@@ -80,11 +80,20 @@ async function run(o) {
     tell(1, 'Bereit'); session.setReady?.();
     while (o.lobby && sim.tickCount === 0 && !session.ended) { session.update(50); load.others(session.status.loading); await sleep(50); if (stale()) return session.leave(); }
     if (!o.lobby) session.update(51);                         // erster Schritt: Kasernen und Helden stehen
-    begin(o, sim, session); await nextFrame(); if (!stale()) setScreen(null);
+    begin(o, sim, session); await bedienungZeigen(load.el); if (!stale()) setScreen(null);
   } catch (e) {
     if (stale()) return; console.error(e); app.state = 'fehler';
     setScreen(e.message === 'grafik' ? UI.errorScreen(app, 'Die Grafik startet nicht', 'Dieses Spiel braucht WebGL 2. Schalte im Browser die Hardwarebeschleunigung ein oder nimm einen aktuellen Browser wie Chrome, Edge oder Firefox.') : UI.errorScreen(app, 'Das Spiel konnte nicht starten', 'Beim Laden ging etwas schief. Lade die Seite neu und versuche es noch einmal.'));
   }
+}
+// Die Bedienoberfläche ist während der Kamerafahrt versteckt. Der Browser malt sie sonst erst danach zum ersten Mal, mitten im Spiel, und hält das Bild an.
+// Darum steht sie hier ein paar Bilder lang fertig unter dem Ladebild. Das Ladebild ist dabei ganz leicht durchsichtig, sonst lässt der Browser alles darunter weg.
+async function bedienungZeigen(laden) {
+  const g = game; if (!g || g.o.manual) return nextFrame(); const el = g.hud.el, zu = el.classList.contains('zu'); g.vor = !g.session.online;
+  try {
+    laden.style.opacity = '.99'; el.classList.remove('zu'); g.hud.update(performance.now(), []);
+    await Promise.race([Promise.all([...el.querySelectorAll('img')].map(i => i.src ? i.decode().catch(() => {}) : 0)), sleep(600)]); await Promise.race([sleep(2500), (async () => { for (let i = 0; i < 8 && game === g; i++) { await new Promise(r => requestAnimationFrame(r)); if (g.vor) view.frame(g.session.alpha, 0, []); } await sleep(60); })()]);   // echte Bilder abwarten, höchstens 2,5 s
+  } catch (e) { warnOnce('Anzeige', e); } finally { if (zu && game === g && g.imFilm) el.classList.add('zu'); laden.style.opacity = ''; g.vor = false; g.last = performance.now(); }
 }
 function begin(o, sim, session) {
   canvas.style.visibility = ''; view.setMatch(sim, o.me); view.setSelection([]);
@@ -100,8 +109,8 @@ function begin(o, sim, session) {
 // Kamerafahrten: schwarze Balken und eine Zeile Text, die Bedienoberfläche ist solange ausgeblendet
 function curtain(g, title, sub, cls = '') { const n = h('div.film' + cls, h('div.schrift', h('h2', title), h('p', sub))); ui.append(n); g.hud.el.classList.add('zu'); return () => { n.classList.add('weg'); setTimeout(() => n.remove(), 500); }; }
 function intro(g, u) {
-  const p = g.sim.players[g.me], close = curtain(g, heroName(app.data, p.hero), raceInfo(app.data, p.race).name); let on = true;
-  const end = () => { if (!on) return; on = false; close(); film(false); for (const t of ['pointerdown', 'keydown', 'wheel']) window.removeEventListener(t, end, true); if (game !== g) return; if (view.filming) view.film(null); g.hud.el.classList.remove('zu'); if (g.o.hints && !g.over) g.tut = UI.createTutorial({ sim: g.sim, me: g.me, input: g.input, hud: g.hud, view, session: g.session }); };
+  const p = g.sim.players[g.me], close = curtain(g, heroName(app.data, p.hero), raceInfo(app.data, p.race).name); let on = true; g.imFilm = true;
+  const end = () => { if (!on) return; on = g.imFilm = false; close(); film(false); for (const t of ['pointerdown', 'keydown', 'wheel']) window.removeEventListener(t, end, true); if (game !== g) return; if (view.filming) view.film(null); g.hud.el.classList.remove('zu'); if (g.o.hints && !g.over) g.tut = UI.createTutorial({ sim: g.sim, me: g.me, input: g.input, hud: g.hud, view, session: g.session }); };
   for (const t of ['pointerdown', 'keydown', 'wheel']) window.addEventListener(t, end, true); g.off.push(end); film(true); view.film('intro', { x: u.x, z: u.z }, end);
 }
 function finale(g, won) {
@@ -109,7 +118,7 @@ function finale(g, won) {
   const w = g.sim.winner, list = [...g.sim.units.values()].filter(u => u.team === w), hero = list.find(u => u.kind === 'hero' && u.slot === g.me) || list.find(u => u.kind === 'hero') || list[0], at = hero ? { x: hero.x, z: hero.z } : { x: 0, z: 6 };
   view.film?.('end', at); view.triumph?.(w); g.off.push(curtain(g, won ? 'Sieg' : 'Niederlage', won ? 'Alle gegnerischen Kasernen sind gefallen' : 'Die Kasernen deines Teams sind gefallen', won ? '.sieg' : '.verloren'));
 }
-function loop(t) { if (!game) return; raf = requestAnimationFrame(loop); const dt = Math.min(250, Math.max(0, t - game.last)); game.last = t; step(dt); if (game) pace(game, dt); }
+function loop(t) { if (!game) return; raf = requestAnimationFrame(loop); const dt = Math.min(250, Math.max(0, t - game.last)); game.last = t; if (game.vor) return; step(dt); if (game) pace(game, dt); }
 // Läuft es dauerhaft unter 28 Bildern je Sekunde, wird die Grafik eine Stufe einfacher (nur wenn der Spieler sie nicht selbst gewählt hat)
 function pace(g, dt) {
   if (touched() || document.hidden || g.session.paused || g.sim.time < 6) return; g.pt = (g.pt || 0) + dt; g.pn = (g.pn || 0) + 1; if (g.pt < 6000) return; const fps = g.pn * 1000 / g.pt; g.pt = g.pn = 0;

@@ -6,7 +6,7 @@ import * as THREE from 'three';
 
 const kurz = () => new Promise(r => { let da = false; const ja = () => { if (!da) { da = true; r(); } }; requestAnimationFrame(ja); setTimeout(ja, 40); }); // setTimeout: läuft auch in verdeckten Fenstern weiter
 /** wartet, bis die Grafikkarte alles Bisherige erledigt hat, ohne die Seite anzuhalten */
-async function fertig(R, hoechstens = 8000) {
+export async function fertig(R, hoechstens = 8000) {
   const gl = R.getContext(), s = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); if (!s) return kurz(); const t = performance.now();
   do await kurz(); while (gl.clientWaitSync(s, 0, 0) === gl.TIMEOUT_EXPIRED && !gl.isContextLost() && performance.now() - t < hoechstens); gl.deleteSync(s);
 }
