@@ -73,9 +73,9 @@ export async function createView(canvas, { quality = 'high', standins = false } 
       if (names.includes('HE_Shaman')) names.push('SU_FireTotem');
       const part = [0, 0, 0], tell = l => onProgress(Math.min(1, part[0] * .45 + part[1] * .2 + part[2] * .35), l);
       const jobs = [];
-      const want = corners || ['Human', 'Human', 'Human', 'Human'];
-      if (!standins && (arena ? arena.key !== want.join() : !world)) jobs.push((async () => {
-        try { const m = await import('./arena/index.js'); arena?.dispose(); arena = null; arena = await m.createArena({ renderer, scene, quality: q, corners: want, teamColors: TEAM_COLORS, onProgress: f => { part[0] = f; tell('Arena'); } }); crowd.setEnv(arena.env, .5); ground.gain = .5; W = 0; }
+      const want = corners || ['Human', 'Human', 'Human', 'Human'], key = want.join() + '|' + [...new Set([...want, ...(races || [])])].sort().join(); let boden = null;
+      if (!standins && (arena ? arena.key !== key : !world)) jobs.push(boden = (async () => {
+        try { const m = await import('./arena/index.js'); buildings?.setArena?.(null); arena?.dispose(); arena = null; arena = await m.createArena({ renderer, scene, quality: q, corners: want, races: races || [], teamColors: TEAM_COLORS, onProgress: f => { part[0] = f; tell('Arena'); } }); crowd.setEnv(arena.env, .5); ground.gain = .5; W = 0; }
         catch (e) { console.error('Arena: ', e); arena = null; await oldWorld(); } part[0] = 1; tell('Arena');
       })()); else if (!arena && !world) jobs.push(oldWorld()); else part[0] = 1;
       async function oldWorld() {
@@ -86,16 +86,16 @@ export async function createView(canvas, { quality = 'high', standins = false } 
       }
       if (!buildings) jobs.push((async () => {
         const m = standins ? null : await optional('./buildings.js', () => import('./buildings.js'));
-        try { if (m) { buildings = m.createBuildings({ renderer, scene, quality: q, camera, applyLight }); if (buildings.group && !buildings.group.parent) scene.add(buildings.group); await buildings.load?.({ races, onProgress: f => { part[1] = f || 0; tell('Kasernen'); } }); } } catch (e) { console.error('Gebäude: ', e); buildings?.group?.removeFromParent(); buildings = null; }
+        try { if (m) { buildings = m.createBuildings({ renderer, scene, quality: q, camera, applyLight }); if (buildings.group && !buildings.group.parent) scene.add(buildings.group); await boden; buildings.setArena?.(arena); await buildings.load?.({ races, onProgress: f => { part[1] = f || 0; tell('Kasernen'); } }); } } catch (e) { console.error('Gebäude: ', e); buildings?.group?.removeFromParent(); buildings = null; }
         buildings ||= standinBuildings(scene); part[1] = 1; tell('Kasernen');
       })());
-      else { jobs.push(Promise.resolve(buildings.load?.({ races, onProgress() {} })).catch(e => console.error(e))); part[1] = 1; }
+      else { jobs.push((async () => { await boden; buildings.setArena?.(arena); await buildings.load?.({ races, onProgress() {} }); })().catch(e => console.error(e))); part[1] = 1; }
       if (!vfx) jobs.push((async () => { const m = standins ? null : await optional('./vfx.js', () => import('./vfx.js')); try { if (m) { vfx = m.createVfx({ renderer, scene, camera, quality: q, shake: cam.shake, muzzle: crowd.muzzle, crowd, heightAt }); await vfx.load?.(); } } catch (e) { console.error('Effekte: ', e); vfx = null; } })());
       jobs.push(crowd.load(names, (f, n) => { part[2] = f; tell('Truppen'); }));
       await Promise.all(jobs); if (arena) { if (buildings?.group) arena.light(buildings.group, 1); vfx?.setGain?.(.45); await umgebung(want); } warm(); onProgress(1, 'Bereit');
     },
     setMatch(s, slot) {
-      sim = s; localSlot = slot ?? 0; mode = 'match'; film = null; sizes(); crowd.clear(); selected.clear(); hoverId = null; aim = null; lastTick = -1; vfx?.reset?.(); umwelt?.reset(); vfx?.setLocalTeam?.((slot ?? 0) / 3 | 0); buildings?.setMatch?.(s, localSlot); world?.setMatch?.(s, localSlot); arena?.setMatch();
+      sim = s; localSlot = slot ?? 0; mode = 'match'; film = null; sizes(); crowd.clear(); selected.clear(); hoverId = null; aim = null; lastTick = -1; vfx?.reset?.(); umwelt?.reset(); vfx?.setLocalTeam?.((slot ?? 0) / 3 | 0); buildings?.setMatch?.(s, localSlot); if (buildings?.group) umwelt?.stoffe(buildings.group, 'bau'); world?.setMatch?.(s, localSlot); arena?.setMatch();
       const pl = s?.players?.[localSlot], t = pl ? pl.team : localSlot / 3 | 0, b = barracksPos(t, localSlot % 3); cam.focus(b.x * .88, b.z * .88 + 3, true);
     },
     frame(alpha = 1, dt = 1 / 60, events = []) {

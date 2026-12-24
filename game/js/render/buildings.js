@@ -2,6 +2,7 @@
 // const b = createBuildings({ scene, quality, renderer?, camera?, applyLight? })
 // await b.load(['Human','Orc'], f => {})  oder  b.load({ races, onProgress });  b.update(sim, time, dt);  b.handle(event)
 // b.pickables (unsichtbare Zylinder, userData.barracksId), b.muzzle(id, vec3, nr) -> Schusspunkt, b.top(id) -> Höhe für Lebensbalken
+// Hauptweg: Bauten des Arena-Bausteins (setArena, arena.halle). Die GLB-Modelle hier unten springen nur ein, wenn die Arena fehlt.
 // Welche Völker es gibt, steht in assets/buildings/index.json; fehlt eins, springt ein anderes ein.
 import * as THREE from 'three';
 import { gltfLoader } from './gltf.js';
@@ -165,11 +166,22 @@ function createGroundPatch(scene) {
   const mesh = new THREE.InstancedMesh(g, m, MAX); mesh.frustumCulled = false; mesh.count = 0; mesh.renderOrder = 1; scene.add(mesh); return { mesh, at };
 }
 
+// ---------- Schutz: goldener Saum am Boden, solange die Kaserne unverwundbar ist ----------
+function createShield(scene, time) {
+  const g = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), at = instAttrs(g, [['iK', 2, MAX]]);
+  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -5, blending: THREE.AdditiveBlending, uniforms: { uTime: time },
+    vertexShader: 'attribute vec2 iK; varying vec2 vU, vK; void main(){ vU = position.xz; vK = iK; gl_Position = projectionMatrix * viewMatrix * instanceMatrix * vec4(position,1.); }',
+    fragmentShader: `uniform float uTime; varying vec2 vU, vK; ${NOISE} void main(){ float r = length( vU ), a = atan( vU.y, vU.x ), n = fwN( vec3( vU * 5., uTime * .35 + vK.y ) );
+      float saum = exp( - pow( ( r - .90 ) * 70., 2. ) ), hof = smoothstep( .62, .90, r ) * smoothstep( .99, .90, r ) * .22, lauf = pow( .5 + .5 * sin( a * 3. - uTime * .7 + vK.y ), 6. );
+      gl_FragColor = vec4( vec3( 1., .66, .24 ) * ( saum * ( .20 + .38 * lauf ) + hof * .6 * ( .35 + n ) ) * vK.x, 1. ); }` });
+  const mesh = new THREE.InstancedMesh(g, m, MAX); mesh.frustumCulled = false; mesh.count = 0; mesh.renderOrder = 2; scene.add(mesh); return { mesh, at };
+}
+
 export function createBuildings({ scene: parent, quality = 'high', renderer = null, camera = null } = {}) {
   const group = new THREE.Group(); group.name = 'kasernen'; parent.add(group);
   const time = { value: 0 }, black = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); black.needsUpdate = true;
-  const parts = createParticles(group, time, 420, 360), flames = createFlames(group, time, 260), rubble = createRubble(group, 110), patch = createGroundPatch(group);
-  const kits = new Map(), recs = new Map(), pickables = [], warm = []; let index = null, q = quality, sourcesDirty = true, lastSim = null, flagsOn = true;
+  const parts = createParticles(group, time, 420, 360), flames = createFlames(group, time, 260), rubble = createRubble(group, 110), patch = createGroundPatch(group), schutz = createShield(group, time);
+  const kits = new Map(), recs = new Map(), pickables = [], warm = []; let arena = null; const masse = new Map(); let index = null, q = quality, sourcesDirty = true, lastSim = null, flagsOn = true;
   const loader = gltfLoader(), M = new THREE.Matrix4(), M2 = new THREE.Matrix4(), P = new THREE.Vector3(), Q = new THREE.Quaternion(), S3 = new THREE.Vector3(), E = new THREE.Euler(), FR = new THREE.Frustum(), SP = new THREE.Sphere(), V = new THREE.Vector3();
   const pickGeo = new THREE.CylinderGeometry(4.6, 5.4, 1, 10).translate(0, .5, 0), pickMat = new THREE.MeshBasicMaterial();
 
@@ -201,7 +213,7 @@ export function createBuildings({ scene: parent, quality = 'high', renderer = nu
     const m = new THREE.Mesh(ig, flagMaterial(tex, emblem, time, false)); m.customDepthMaterial = flagMaterial(tex, emblem, time, true); m.castShadow = q !== 'low'; m.receiveShadow = true; m.frustumCulled = false; group.add(m); return { mesh: m, at, n, count: 0 };
   }
   async function load(a, b) {
-    const o = Array.isArray(a) || a == null ? { races: a, onProgress: b } : a, tell = o.onProgress || b || (() => {});
+    const o = Array.isArray(a) || a == null ? { races: a, onProgress: b } : a, tell = o.onProgress || b || (() => {}); if (arena) return tell(1);
     index ||= await fetch(new URL('index.json', DIR)).then(r => r.ok ? r.json() : {}).catch(() => ({})); const have = Object.keys(index); if (!have.length) { console.warn('Kasernen: keine Modelle gefunden'); return; }
     const want = o.races || have, list = [...new Set(want.map(r => index[r] ? r : have[0]))].filter(r => !kits.has(r)); let done = 0; const total = list.length * 5 || 1;
     await Promise.all(list.map(async r => {
@@ -212,6 +224,43 @@ export function createBuildings({ scene: parent, quality = 'high', renderer = nu
     }));
     sourcesDirty = true; tell(1);
   }
+  // ---------- Bauten aus der Arena: je Kaserne vier Gruppen (Stufen und Ruine), Ruß und Treffer über die Tönung ----------
+  const BOX = new THREE.Box3(), FARBE = new THREE.Color();
+  function halle(r, stage) {
+    if (!arena) return null; const have = (r.bau ||= {})[stage]; if (have !== undefined) return have;
+    const g = arena.halle(r.race, stage, r.team); if (!g) return r.bau[stage] = null;
+    g.visible = false; group.add(g); g.position.set(0, 0, 0); g.updateMatrixWorld(true); const key = r.race + stage; let m = masse.get(key);
+    if (!m) {                                                            // Höhe und Brandstellen einmal je Bauart: Mitten der Teile, weit auseinander
+      BOX.setFromObject(g); const h = BOX.max.y, c = []; m = { h, spots: [[0, h * .5, 0]], nodes: { fire: [], flag: [], muzzle: [] } };
+      for (const k of g.children) { k.geometry.computeBoundingBox(); k.geometry.boundingBox.getCenter(V); const mid = V.clone(); for (let i = 0; i < k.count; i++) { k.getMatrixAt(i, M); V.copy(mid).applyMatrix4(M); if (V.y > h * .3 && V.y < h * .8 && Math.hypot(V.x, V.z) < 5.2) c.push([V.x, V.y, V.z]); } }
+      if (c.length) m.spots = [c.reduce((a, b) => b[1] > a[1] ? b : a)];
+      while (m.spots.length < 6 && c.length) { let best = null, bd = -1; for (const a of c) { let d = 1e9; for (const s of m.spots) d = Math.min(d, (a[0] - s[0]) ** 2 + (a[2] - s[2]) ** 2 + .4 * (a[1] - s[1]) ** 2); if (d > bd) { bd = d; best = a; } } m.spots.push(best); }
+      masse.set(key, m);
+    }
+    const b = { g, m, ton: 1, farben: g.children.map(k => k.instanceColor ? k.instanceColor.array.slice() : null) }; return r.bau[stage] = b;
+  }
+  const zeig = (b, r, k, sy, ox, dy, ton, tilt = 0) => {
+    const g = b.g; g.visible = true; g.position.set(r.x + ox, r.y + dy, r.z); g.rotation.set(tilt, r.yaw, tilt * .6, 'YXZ'); g.scale.set(k, sy, k); ton = Math.round(ton * 20) / 20; if (ton === b.ton) return; b.ton = ton;
+    const warm = 1 - Math.max(0, 1 - ton) * .12; g.children.forEach((o, i) => { const f = b.farben[i]; if (!f) return; const a = o.instanceColor.array; for (let j = 0; j < f.length; j += 3) { a[j] = f[j] * ton; a[j + 1] = f[j + 1] * ton * warm; a[j + 2] = f[j + 2] * ton * warm * warm; } o.instanceColor.needsUpdate = true; });
+  };
+  function abbauen() { for (const r of recs.values()) for (const b of Object.values(r.bau || {})) if (b) { b.g.removeFromParent(); for (const o of b.g.children) o.dispose(); } }
+  /** Bild einer Kaserne aus der Arena; false = es gibt dort keine */
+  function zeichne(r) {
+    const jetzt = halle(r, r.down ? 'ruin' : r.stage); if (!jetzt) return false; for (const b of Object.values(r.bau)) if (b) b.g.visible = false; if (!r.visible) return true;
+    const ton = (1 - r.char * .85) * (1 + r.flash * .7);
+    if (r.down) {
+      const T = r.fall < 0 ? 9 : r.fall;
+      if (T < FALL_T) { const alt = halle(r, r.stage), k = T / FALL_T; if (alt) zeig(alt, r, 1 + .05 * k, 1 - .12 * k, (1 - k) * .10 * Math.sin(T * 71), -k * k * alt.m.h * 1.02, 1 - .5 * k, .16 * k * k); }
+      const g = sm(.75, 1.7, T); if (g > 0) zeig(jetzt, r, .92 + .08 * g, Math.max(.02, g), 0, 0, .9);
+    } else if (r.t < BUILD_T) {
+      const u = r.t / BUILD_T, alt = r.from && halle(r, r.from); if (alt && alt !== jetzt && u < .42) { const e = u / .42; zeig(alt, r, 1 - .06 * e * e, 1, .04 * Math.sin(r.t * 80), -e * e * alt.m.h * .8, ton); }
+      const v = sm(.12, .82, u), o = clamp((u - .25) / .75, 0, 1), pop = Math.sin(o * Math.PI * 1.5) * (1 - o); if (v > .01) zeig(jetzt, r, 1 + .04 * pop, 1 + .07 * pop, 0, (v - 1) * jetzt.m.h, ton * (1 + .5 * (1 - v)));
+    } else zeig(jetzt, r, 1, 1, 0, 0, ton);
+    return true;
+  }
+  /** Maße (Höhe, Brandstellen, Mündung) der Kaserne, egal woher sie kommt */
+  const form = (r, stage) => halle(r, stage)?.m || model(r.race, stage);
+
   /** Modell für Volk und Stufe; Ersatz: niedrigere Stufe, dann anderes Volk. */
   function model(race, stage) {
     const k = kits.get(race); if (k?.[stage]) return k[stage]; if (stage !== 'ruin') for (let s = +stage; s >= 1; s--) if (k?.[s]) return k[s];
@@ -227,8 +276,8 @@ export function createBuildings({ scene: parent, quality = 'high', renderer = nu
     for (let i = 0; i < 34; i++) { const a = rnd(0, 6.283), d = rnd(2, 5); parts.burst([r.x + Math.cos(a) * d, r.y + rnd(0, 3), r.z + Math.sin(a) * d], [0, rnd(2, 5.5), 0], rnd(.8, 1.7), .16, .03, 3, [2.6, 1.5, .5], 1, rnd(.1, .8)); }
   }
   function startFall(r) {
-    if (r.down) return; r.down = true; r.fall = 0; r.from = null; r.t = 9; sourcesDirty = true; const m = model(r.race, r.stage), h = m?.h || 8, col = index?.[r.race]?.rubble || [.42, .37, .30];
-    rubble.add(r.x, r.y, r.z, h, col, 46); dustRing(r, 30, .3, 8.5, 3.6, DUST, .8, .25); dustRing(r, 22, 1.5, 4, 4.2, DUST, .7, .7);
+    if (r.down) return; r.down = true; r.fall = 0; r.from = null; r.t = 9; sourcesDirty = true; const m = form(r, r.stage), h = m?.h || 8, col = index?.[r.race]?.rubble || [.42, .37, .30];
+    rubble.add(r.x, r.y, r.z, h, arena ? col.map(c => c * .42) : col, 46); dustRing(r, 30, .3, 8.5, 3.6, DUST, .8, .25); dustRing(r, 22, 1.5, 4, 4.2, DUST, .7, .7);
     for (let i = 0; i < 16; i++) parts.burst([r.x + rnd(-3, 3), r.y + rnd(1, h * .7), r.z + rnd(-3, 3)], [rnd(-1, 1), rnd(1, 4), rnd(-1, 1)], rnd(1.6, 3), 1.5, rnd(3.4, 5), 1, i % 3 ? DUST : SOOT, .75, rnd(.1, 1.1));
     for (let i = 0; i < 46; i++) { const a = rnd(0, 6.283); parts.burst([r.x + rnd(-2.5, 2.5), r.y + rnd(1, h * .6), r.z + rnd(-2.5, 2.5)], [Math.cos(a) * rnd(1, 6), rnd(3, 9), Math.sin(a) * rnd(1, 6)], rnd(.8, 1.8), .13, .04, 2, [3.2, 1.2, .25], 1, rnd(.0, .8)); }
   }
@@ -238,7 +287,7 @@ export function createBuildings({ scene: parent, quality = 'high', renderer = nu
   function rebuildSources() {
     sourcesDirty = false; parts.reset(); flames.reset(); const keep = seed; seed = 4711;
     for (const r of recs.values()) {
-      const m = model(r.race, r.down ? 'ruin' : r.stage); if (!m) continue; if (r.down && r.fall >= 0 && r.fall < 1.0) continue; if (r.t < .75) continue;
+      const m = form(r, r.down ? 'ruin' : r.stage); if (!m) continue; if (r.down && r.fall >= 0 && r.fall < 1.0) continue; if (r.t < .75) continue;
       for (const f of m.nodes.fire) { const p = world(r, [f.x, f.y, f.z]); flames.fire(p, f.s); if (f.s > .6) { smoke([p[0], p[1] + f.s * 1.1, p[2]], 5, 3.2, .25 * f.s, 1.05 * f.s, SOOT, r.down ? .5 : .28, 1.9); sparks(p, 4, f.s); } }
       if (r.down) { smoke(world(r, [0, 1.2, 0]), 12, 6, .9, 3.4, [.06, .056, .055], .55, 1.9); continue; }
       const lv = r.dmg, sp = m.spots.map(s => world(r, s)); if (!lv) continue;
@@ -253,8 +302,8 @@ export function createBuildings({ scene: parent, quality = 'high', renderer = nu
     r = { id: b.id, team: b.team, race: b.race, x: b.x, y, z: b.z, yaw, stage: stageOf(b.tier), from: null, t: 9, fall: -1, down: !b.alive, dmg: 0, flash: 0, shield: b.invulnerable ? 1 : 0, char: 0, seed: (b.id * 7.31) % 19, visible: true }; recs.set(b.id, r);
     const p = new THREE.Mesh(pickGeo, pickMat); p.position.set(b.x, y, b.z); p.scale.y = 6; p.visible = false; p.userData.barracksId = b.id; p.updateMatrixWorld(); group.add(p); pickables.push(p); r.pick = p; sourcesDirty = true; return r;
   }
-  function clear() { for (const p of pickables) p.removeFromParent(); pickables.length = 0; recs.clear(); rubble.clear(); parts.clear(); sourcesDirty = true; }
-  function setMatch(sim) { clear(); lastSim = sim; }
+  function clear() { abbauen(); for (const p of pickables) p.removeFromParent(); pickables.length = 0; recs.clear(); rubble.clear(); parts.clear(); sourcesDirty = true; }
+  function setMatch(sim) { clear(); lastSim = sim; if (arena && sim) for (const b of sim.barracks) { const r = rec(b); for (const s of STAGES) halle(r, s); } }
 
   function push(m, r, sx, sy, ox, dy, clip, char, tilt = 0) {
     if (!m || m.mesh.count >= MAX) return; const i = m.mesh.count++; E.set(tilt, r.yaw, tilt * .6, 'YXZ'); M.compose(P.set(r.x + ox, r.y + dy, r.z), Q.setFromEuler(E), S3.set(sx, sy, sx)); m.mesh.setMatrixAt(i, M);
@@ -268,15 +317,17 @@ export function createBuildings({ scene: parent, quality = 'high', renderer = nu
   function update(sim, t, dt) {
     if (!sim) return; if (sim !== lastSim) setMatch(sim); dt = Math.min(dt || 0, .1); time.value = t;
     for (const k of kits.values()) { for (const s of STAGES) if (k[s]) k[s].mesh.count = 0; if (k.flags) k.flags.count = 0; }
-    if (camera) FR.setFromProjectionMatrix(M2.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); let np = 0;
+    if (camera) FR.setFromProjectionMatrix(M2.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); let np = 0, ns = 0;
     for (const b of sim.barracks) {
       const r = rec(b), st = stageOf(b.tier); if (!b.alive && !r.down) startFall(r); else if (b.alive && st !== r.stage && r.t >= BUILD_T) startUpgrade(r, st);
       const f = b.hp / b.maxHp, lv = b.alive ? f < .15 ? 3 : f < .30 ? 2 : f < .60 ? 1 : 0 : 0; if (lv !== r.dmg) { r.dmg = lv; sourcesDirty = true; }
       const ch = b.alive ? clamp((.75 - f) * .95, 0, .62) : .5; r.char += (ch - r.char) * Math.min(1, dt * 1.5); r.shield += ((b.invulnerable && b.alive ? 1 : 0) - r.shield) * Math.min(1, dt * 1.2); r.flash = Math.max(0, r.flash - dt * 4.5);
       const t0 = r.t; if (r.t < 9) r.t = Math.min(9, r.t + dt); if (t0 < .75 && r.t >= .75) sourcesDirty = true; if (r.fall >= 0 && r.fall < 9) { const a = r.fall; r.fall = Math.min(9, r.fall + dt); if (a < 1 && r.fall >= 1) sourcesDirty = true; }
-      r.visible = true; if (camera) { SP.center.set(r.x, r.y + 5, r.z); SP.radius = 15; r.visible = FR.intersectsSphere(SP); } if (!r.visible) continue;
+      r.visible = true; if (camera) { SP.center.set(r.x, r.y + 5, r.z); SP.radius = 15; r.visible = FR.intersectsSphere(SP); } const fertig = zeichne(r); if (!r.visible) continue;
+      if (r.shield > .01 && !r.down) { schutz.mesh.setMatrixAt(ns, M.compose(P.set(r.x, r.y + .08, r.z), Q.identity(), S3.set(7.4, 1, 7.4))); schutz.at.iK.setXY(ns++, r.shield, r.seed); }
       if (np < MAX) { patch.mesh.setMatrixAt(np, M.compose(P.set(r.x, r.y + .05, r.z), Q.setFromEuler(E.set(0, r.yaw, 0)), S3.set(8.6, 1, 8.6))); patch.at.iK.setXY(np++, 1, r.seed); }
-      if (r.down) {
+      if (fertig) r.pick.scale.y = r.down ? 2.5 : Math.min(form(r, r.stage).h, 9);
+      else if (r.down) {
         const ruin = model(r.race, 'ruin'), T = r.fall < 0 ? 9 : r.fall;
         if (T < FALL_T) {                                                 // sackt ein, kippt leicht, bebt
           const m = model(r.race, r.stage), k = T / FALL_T, d = k * k * (m ? m.h * 1.02 : 8), j = (1 - k) * .10 * Math.sin(T * 71); push(m, r, 1 + .05 * k, 1 - .12 * k, j, -d, 99, Math.max(r.char, .45 * k), .16 * k * k); if (k < .5) pushFlags(m, r, 1, -d);
@@ -289,6 +340,7 @@ export function createBuildings({ scene: parent, quality = 'high', renderer = nu
         push(m, r, k, sy, 0, 0, clip, r.char); if (r.t > .8) pushFlags(m, r, k, 0); r.pick.scale.y = Math.min(m?.h || 6, 9);
       }
     }
+    schutz.mesh.count = ns; schutz.mesh.visible = ns > 0; schutz.mesh.instanceMatrix.needsUpdate = schutz.at.iK.needsUpdate = true;
     patch.mesh.count = np; patch.mesh.visible = np > 0; patch.mesh.instanceMatrix.needsUpdate = patch.at.iK.needsUpdate = true;
     for (const k of kits.values()) { for (const s of STAGES) { const m = k[s]; if (!m) continue; m.mesh.visible = m.mesh.count > 0; if (m.mesh.count) m.mesh.instanceMatrix.needsUpdate = m.at.iTeam.needsUpdate = m.at.iFx.needsUpdate = true; }
       if (k.flags) { k.flags.mesh.geometry.instanceCount = k.flags.count; k.flags.mesh.visible = k.flags.count > 0; for (const a of ['iPos', 'iDir', 'iCol']) k.flags.at[a].needsUpdate = true; } }
@@ -301,9 +353,12 @@ export function createBuildings({ scene: parent, quality = 'high', renderer = nu
     else if (e.type === 'barracksDown') { const r = recs.get(e.id); if (r) startFall(r); }
     // Ausbau und Schildende liest update() direkt aus sim.barracks
   }
-  const api = { group, pickables, load, update, handle, setMatch, clear,
-    muzzle(id, out = new THREE.Vector3(), nr = 0) { const r = recs.get(id); if (!r) return null; const m = model(r.race, r.stage), n = m?.nodes.muzzle; const p = n?.length ? n[nr % n.length] : { x: 0, y: (m?.h || 6) * .72, z: 1.2 }; const w = world(r, [p.x, p.y, p.z]); return out.set(w[0], w[1], w[2]); },
-    top(id) { const r = recs.get(id); if (!r) return 0; return r.y + (r.down ? 2.5 : (model(r.race, r.stage)?.h || 6)); },
+  const api = { group, pickables, load,
+    /** Bauten aus der Arena nehmen; vor dem Entladen der Arena mit null rufen */
+    setArena(a) { if (a === arena) return; clear(); masse.clear(); lastSim = null; arena = a; },
+    update, handle, setMatch, clear,
+    muzzle(id, out = new THREE.Vector3(), nr = 0) { const r = recs.get(id); if (!r) return null; const m = form(r, r.stage), n = m?.nodes.muzzle; const p = n?.length ? n[nr % n.length] : { x: 0, y: (m?.h || 6) * .72, z: 1.2 }; const w = world(r, [p.x, p.y, p.z]); return out.set(w[0], w[1], w[2]); },
+    top(id) { const r = recs.get(id); if (!r) return 0; return r.y + (r.down ? 2.5 : (form(r, r.stage)?.h || 6)); },
     setQuality(n) { q = n; for (const k of kits.values()) if (k.flags) k.flags.mesh.castShadow = n !== 'low'; sourcesDirty = true; },
     get races() { return [...kits.keys()]; }, recs };
   return api;

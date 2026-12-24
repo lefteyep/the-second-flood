@@ -5,13 +5,15 @@ import { ladeArena } from './arena-modul.js';
 import { QUALITY } from '../post.js';
 
 const BASIS = new URL('../../../assets/arena/', import.meta.url).href;
-const ECKE = { Human: 'menschen', Orc: 'orcs', Undead: 'untote' };          // Völker ohne eigene Ecke bekommen die der Menschen
+const ECKE = { Human: 'menschen', Orc: 'orcs', Undead: 'untote', Elf: 'elfen' };
 const STUNDE = { Human: '#ffe3b0', Orc: '#ffd27a', Elf: '#ff9a5c', Undead: '#8fb4ff' };
+export const arenaKey = (corners, races = []) => corners.join() + '|' + [...new Set([...corners, ...races])].sort().join();
 const STEPS = [1, .88, .76, .66, .56];
 
-/** corners = Volk je Team (Blau, Rot, Grün, Gelb) */
-export async function createArena({ renderer, scene, quality, corners, teamColors, onProgress = () => {} }) {
-  const before = new Set(scene.children), ecken = corners.map(r => ECKE[r] || 'menschen');
+/** corners = Volk je Team (Blau, Rot, Grün, Gelb), races = alle Völker der Partie (für ihre Kasernen) */
+export async function createArena({ renderer, scene, quality, corners, races = [], teamColors, onProgress = () => {} }) {
+  const before = new Set(scene.children), ecken = corners.map(r => ECKE[r] || 'menschen'), voelker = [...new Set([...corners, ...races])].filter(r => ECKE[r]);
+  for (const r of voelker) if (!ecken.includes(ECKE[r])) ecken.push(ECKE[r]);
   const a = await ladeArena({ R: renderer, scene, lite: quality === 'low', ecken, basis: BASIS, fortschritt: onProgress });
   const added = scene.children.filter(c => !before.has(c));
   a.sun.shadow.camera.layers.enable(1);                    // Ebene 1 = nur Schatten (Einheiten)
@@ -27,7 +29,7 @@ export async function createArena({ renderer, scene, quality, corners, teamColor
   himmel.renderOrder = -10; himmel.frustumCulled = false; a.root.add(himmel);
   const tag = a.sun.color.clone(), ziel = new THREE.Color(); let sieg = 0;   // Licht zum Sieg
   const arena = {
-    raw: a, key: corners.join(), env: a.T.env, dynamic: true, group: a.root,
+    raw: a, key: arenaKey(corners, races), env: a.T.env, dynamic: true, group: a.root,
     get scale() { return q.scale * STEPS[step]; }, get height() { return rh; }, get width() { return rw; },
     setSize(w, h, f = 38) { W = w; H = h; fov = f; rw = 0; size(); },
     setQuality(n) { q = QUALITY[n] || QUALITY.high; step = 0; a.U.fx.value = n === 'low' ? 0 : 1; a.AN.funken = n === 'low' ? 0 : 1; a.AN.feuer = n === 'low' ? 0 : 1; if (W) { rw = 0; size(); } },
@@ -49,6 +51,8 @@ export async function createArena({ renderer, scene, quality, corners, teamColor
       if (avg > 18.6 && cpu < 12 && step < STEPS.length - 1) { step++; size(); hold = 0; avg = 16.6; ok = 0; need = Math.min(60, need * 1.8); return; }
       ok = avg < 17.4 ? ok + ms / 1000 : 0; if (ok > need && step > 0) { step--; size(); hold = 0; ok = 0; avg = 16.6; }
     },
+    /** Kaserne als Gruppe; stage '1' | '2' | '3' | 'ruin' */
+    halle: (race, stage, team) => ECKE[race] ? a.baue(ECKE[race] + (stage === 'ruin' ? '_ruine' : '_halle' + stage), teamColors[team]) : null,
     light(root, k = 1) { root.traverse(o => { for (const m of [o.material].flat()) if (m?.isMeshStandardMaterial) { m.envMap = a.T.env; m.envMapIntensity = k; m.needsUpdate = true; } }); },
     dispose() { if (a.weg) return a.weg(); for (const o of added) { o.removeFromParent(); o.traverse(m => { m.geometry?.dispose(); m.shadow?.dispose?.(); for (const x of [m.material].flat()) if (x) { for (const t of Object.values(x)) t?.isTexture && t.dispose(); x.dispose(); } }); } },
   };
