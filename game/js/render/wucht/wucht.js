@@ -50,7 +50,7 @@ export function createWucht({ scene, camera, crowd, cam, vfx = null, quality = '
     if (!spend(schwer ? 1.5 : 1, schwer || mine)) return; stat.gezeigt++;
     const rv = u.radius * .8, x = v.x - dx * rv, z = v.z - dz * rv, y = v.y + v.t.height * v.scale * (shield ? .56 : rnd(.55, .72)), metal = klinge && (shield || stoff === 'stahl'), wx = shield ? -dx : dx, wz = shield ? -dz : dz, g = clamp((k - .25) / .6, 0, 1) * (mine ? 1.15 : 1);
     if (metal) { // Metall auf Metall: Fächer in Schlagrichtung, vom Schild springt er zurück. Schwere Schläge deutlich größer
-      p.kern(t, x, y, z, .125 + .25 * g, screenAngle(wx, wz)); p.sparks(t, x, y, z, 12 + 24 * g, wx, wz, 4.2 + 5 * g, .019 + .006 * g, .7 + .3 * g, .06 + .12 * g);
+      p.kern(t, x, y, z, .12 + .20 * g, screenAngle(wx, wz)); p.sparks(t, x, y, z, 12 + 24 * g, wx, wz, 4.2 + 5 * g, .019 + .006 * g, .7 + .3 * g, .06 + .12 * g); p.fetzen(t, x, y, z, 1.6 + 4 * g, wx, wz, 2.6 + 2.4 * g, .024 + .018 * g, 3); p.wolke(t, x, y, z, wx * .6, wz * .6, .26 + .26 * g);
       if (!schwer && blitz <= t && p.density > .7) { blitz = t + .09; vfx?.api?.light?.(t, x, z, 1.25, elf ? KALT : WARM, 2.4, .07); } // Schildrand und Arm der Nachbarn leuchten kurz auf; nie mehr als ein, zwei zugleich
     } else if (HOLZ.test(u.type)) { p.fetzen(t, x, y, z, 4 + 8 * g, -dx, -dz, 2.6 + 2 * g, .10 + .05 * g, 1); p.wolke(t, x, y, z, dx, dz, .4 + .3 * g); }
     else { const knochen = u.race === 'Undead' && !FLEISCH.test(u.type); p.wolke(t, x, y, z, dx, dz, .34 + .3 * g); if (klinge) p.cut(t, x, y, z, .42 + .2 * g, screenAngle(-dz, dx) + rnd(-.7, .7), .12);

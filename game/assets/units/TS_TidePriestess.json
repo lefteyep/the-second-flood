@@ -1,0 +1,33 @@
+{
+ "walkSpeed": 1.24,
+ "maxRate": 1.6,
+ "height": 1.8,
+ "hitFrac": 0.46,
+ "speed": {
+  "panic": 3.04
+ },
+ "hit": {
+  "attack": 0.46,
+  "attack2": 0.5,
+  "cast": 0.5
+ },
+ "deathLand": {
+  "death": 0.8
+ },
+ "clips": {
+  "idle": 2.1,
+  "walk": 0.8333,
+  "ready": 1.5667,
+  "attack": 0.9667,
+  "attack2": 1.1,
+  "cast": 1.3,
+  "hit1": 0.4333,
+  "death": 1.4333,
+  "awe": 2.9667,
+  "panic": 0.7,
+  "brace": 1.9667,
+  "swept": 1.9667,
+  "swept2": 2.3,
+  "cheer": 1.9667
+ }
+}

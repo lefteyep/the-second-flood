@@ -1,1 +1,54 @@
-{"walkSpeed": 1.15, "maxRate": 1.8, "hitFrac": 0.41, "hit": {"attack": 0.4, "attack2": 0.4054, "attack3": 0.4054, "attack4": 0.4, "cast": 0.42}, "clips": {"walk": 1.2, "trot": 0.6667, "run": 0.5667, "run2": 0.5667, "idle": 4, "idle2": 5, "idle3": 4, "ready": 2, "ready2": 3, "ready3": 3.2, "attack": 1.1667, "attack2": 1.2333, "attack3": 1.2333, "attack4": 1.5, "cast": 1.6333, "victory": 4, "victory2": 4, "hit1": 0.4, "hit2": 0.4, "hithard": 0.9, "block1": 0.4667, "block2": 0.4667, "death": 1.9, "death2": 1.7667, "awe": 3, "panic": 2, "brace": 2, "swept": 2, "swept2": 2.3333}, "deathLand": {"death": 0.8, "death2": 0.5333}, "doppelseitig": true}
+{
+ "walkSpeed": 1.15,
+ "maxRate": 1.8,
+ "hitFrac": 0.41,
+ "speed": {
+  "walk": 1.15,
+  "trot": 2.6,
+  "run": 5,
+  "run2": 5.2,
+  "panic": 5.2
+ },
+ "hit": {
+  "attack": 0.4,
+  "attack2": 0.4054,
+  "attack3": 0.4054,
+  "attack4": 0.4,
+  "cast": 0.42
+ },
+ "deathLand": {
+  "death": 0.8,
+  "death2": 0.5333
+ },
+ "clips": {
+  "walk": 1.2,
+  "trot": 0.6667,
+  "run": 0.5667,
+  "run2": 0.5667,
+  "idle": 4,
+  "idle2": 5,
+  "idle3": 4,
+  "ready": 2,
+  "ready2": 3,
+  "ready3": 3.2,
+  "attack": 1.1667,
+  "attack2": 1.2333,
+  "attack3": 1.2333,
+  "attack4": 1.5,
+  "cast": 1.6333,
+  "victory": 4,
+  "victory2": 4,
+  "hit1": 0.4,
+  "hit2": 0.4,
+  "hithard": 0.9,
+  "block1": 0.4667,
+  "block2": 0.4667,
+  "death": 1.9,
+  "death2": 1.7667,
+  "awe": 3,
+  "panic": 2,
+  "brace": 2,
+  "swept": 2,
+  "swept2": 2.3333
+ }
+}

@@ -15,6 +15,7 @@ const FPS = 30, STRIDE = 20, CAP = 448, TICK = 1 / 20;
 const LOOP = /^(idle|ready|walk|run|victory|awe|panic|brace|swept)\d*$/;
 // ?orc=alt holt den bisherigen Orc-Krieger zurück (Datei OR_Warrior_alt)
 const FILES = new URLSearchParams(globalThis.location?.search ?? '').get('orc') === 'alt' ? { OR_Warrior: 'OR_Warrior_alt' } : {};
+const LANG = /^(BH_(Ox|TentOx|OxRider)|SU_Zeltochse|DF_(GoldWolf|JawHyena|WarMastodon)|TS_(HarpoonCrab|CrabRider))$/; // Vierbeiner und Krabben: der Treffer-Ruck dreht alles über der Hüfte, bei ihnen wäre das der ganze Leib
 const HEIGHTS = { HU_Knight: 2.7, HU_Cannon: 1.9, OR_BoarRider: 2.5, OR_Ogre: 3.0, OR_WarBeast: 4.2, OR_Warrior: 2.0, SU_FireTotem: 1.9, BH_OxRider: 2.7, BH_TentOx: 2.7, SU_Zeltochse: 2.7, TS_CrabRider: 2.4, TS_HarpoonCrab: 4.4, DF_JawHyena: 1.4, DF_GoldWolf: 1.4, DF_WarMastodon: 3.0 };
 const LIE = 26, SINK = 2.2;      // Körper bleiben liegen; vorher sinken nur die ältesten, wenn es zu viele werden (crowd.maxBodies)
 // Farbe und Stärke der Tönung je Buff (überschreibbar über crowd.buffTints)
@@ -91,7 +92,7 @@ class UnitType {
     this.react = { hit: all('hit', []), hithard: all('hithard', []), block: all('block', []) }; for (const k in meta.deathLand) if (c[k]) c[k].land = meta.deathLand[k];
     this.cast = pick('cast', 'attack', 'idle'); this.ult = pick('ult', 'cast', 'attack', 'idle');
     const box = new THREE.Box3().setFromObject(root); this.height = meta.height || Math.max(.5, box.max.y); this.radius = Math.max(this.height * .75, .9, -box.min.x, box.max.x, -box.min.z, box.max.z);      // lange Körper (Reiter, Vierbeiner) verschwinden sonst am Bildrand
-    this.walkSpeed = meta.walkSpeed || c.walk?.clip?.userData?.speed || 2; this.maxRate = meta.maxRate || 9; this.hitFrac = meta.hitFrac || .4; this.muzzle = meta.muzzle || [0, this.height * .7, .5];
+    this.lang = LANG.test(name); this.walkSpeed = meta.walkSpeed || c.walk?.clip?.userData?.speed || 2; this.maxRate = meta.maxRate || 9; this.hitFrac = meta.hitFrac || .4; this.muzzle = meta.muzzle || [0, this.height * .7, .5];
     const src = Array.isArray(l0.material) ? l0.material[0] : l0.material;
     if (!src.userData.fwKompakt) { src.userData.fwKompakt = true; const neu = new Map(); for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap']) { const t = src[k]; if (!t) continue; t.anisotropy = 4; if (!neu.has(t)) neu.set(t, kompakt(null, t, 512, k === 'normalMap' ? 'normal' : 'farbe')); src[k] = neu.get(t); } }
     this.uniforms = { uBones: { value: b.texture }, uBonesInv: { value: b.inv }, uUnitH: { value: this.height } };
@@ -326,7 +327,7 @@ export function createCrowd({ scene, heightAt, base = new URL('../../assets/unit
     for (let pass = r.vis ? 0 : 1; pass < (r.vis && t.umriss && r.dead < 0 && !crowd.film ? 3 : 2); pass++) {
       const l = pass === 2 ? t.umriss : pass ? sh : lod; if (l.n >= l.cap) continue; if (!pass && !l.n) l.mesh.renderOrder = VORN + Math.min(r.fern, 300) * .003; const o = l.n++ * STRIDE, D = l.data;
       D[o] = wx; D[o + 1] = y; D[o + 2] = wz; D[o + 3] = yaw; D[o + 4] = ra; D[o + 5] = rb; D[o + 6] = bl; D[o + 7] = sc;
-      D[o + 8] = col.r; D[o + 9] = col.g; D[o + 10] = col.b; D[o + 11] = r.flash; D[o + 12] = r.tint; D[o + 13] = r.tintS; D[o + 14] = r.tone; D[o + 15] = dark; D[o + 16] = r.bx; D[o + 17] = r.bz; D[o + 18] = r.tw; D[o + 19] = r.taumel;
+      D[o + 8] = col.r; D[o + 9] = col.g; D[o + 10] = col.b; D[o + 11] = r.flash; D[o + 12] = r.tint; D[o + 13] = r.tintS; D[o + 14] = r.tone; D[o + 15] = dark; const w = r.t.lang ? 0 : 1; D[o + 16] = r.bx * w; D[o + 17] = r.bz * w; D[o + 18] = r.tw * w; D[o + 19] = r.taumel;
     }
   }
   crowd.setQuality(quality);

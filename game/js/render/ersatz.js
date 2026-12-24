@@ -3,8 +3,8 @@
 // datei = Figur, groesse = Maßstab dazu. ?ohnemarken blendet die gelben Platzhalter-Zeichen aus.
 import * as THREE from 'three';
 export const ERSATZ = {
-  BH_HornArcher: { datei: 'BH_MaskWarrior', groesse: .96 }, BH_Axeman: { datei: 'BH_MaskWarrior', groesse: 1.07 }, BH_AmberCaller: { datei: 'BH_MaskWarrior', groesse: .93 }, BH_TentOx: { datei: 'BH_Ox', groesse: 1.65 }, SU_Zeltochse: { datei: 'BH_Ox', groesse: 1.65 }, HE_Nara: { datei: 'BH_OxRider', groesse: .86 },
-  TS_Harpooner: { datei: 'TS_ShieldSoldier', groesse: .96 }, TS_ShearFighter: { datei: 'TS_ShieldSoldier', groesse: 1.03 }, TS_TidePriestess: { datei: 'TS_ShieldSoldier', groesse: .93 }, HE_Anchor: { datei: 'TS_ShieldSoldier', groesse: 1.1 },
+  BH_HornArcher: { datei: 'BH_MaskWarrior', groesse: .96 }, BH_Axeman: { datei: 'BH_MaskWarrior', groesse: 1.07 }, BH_AmberCaller: { datei: 'BH_MaskWarrior', groesse: .93 }, SU_Zeltochse: { datei: 'BH_Ox', groesse: 1.65 }, HE_Nara: { datei: 'BH_OxRider', groesse: .86 },
+  HE_Anchor: { datei: 'TS_ShieldSoldier', groesse: 1.1 },
 };
 /** Einheiten mit zwei Figuren: jede dritte bekommt die andere */
 export const WECHSEL = { DF_JawHyena: 'DF_GoldWolf' };

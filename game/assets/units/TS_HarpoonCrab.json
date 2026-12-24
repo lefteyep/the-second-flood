@@ -3,6 +3,9 @@
  "maxRate": 1.6,
  "height": 4.49,
  "hitFrac": 0.33,
+ "speed": {
+  "panic": 5.11
+ },
  "hit": {
   "attack": 0.33,
   "attack2": 0.47
@@ -22,6 +25,11 @@
   "attack": 1.4667,
   "attack2": 1.3667,
   "hit1": 0.5,
-  "death": 1.5667
+  "death": 1.5667,
+  "awe": 2.9667,
+  "panic": 1.6,
+  "brace": 1.9667,
+  "swept": 1.9667,
+  "swept2": 2.3
  }
 }
