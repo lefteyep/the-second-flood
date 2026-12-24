@@ -1,5 +1,6 @@
 // Menge: jede Einheitenart = eine Bewegungstextur + je ein Zeichenaufruf für LOD0, LOD1 und Schatten.
 // Pro Bild entsteht kein Speichermüll: alle Datensätze sind wiederverwendet.
+import { KONTAKT, fuesse } from './standfuss.js';
 import { gepackt, kompakt } from './kompakt.js';
 import * as THREE from 'three';
 import { gltfLoader } from './gltf.js';
@@ -22,6 +23,8 @@ const HEIGHTS = { HU_Knight: 2.7, HU_Cannon: 1.9, OR_BoarRider: 2.5, OR_Ogre: 3.
 const LIE = 26, SINK = 2.2;      // Körper bleiben liegen; vorher sinken nur die ältesten, wenn es zu viele werden (crowd.maxBodies)
 // Farbe und Stärke der Tönung je Buff (überschreibbar über crowd.buffTints)
 const pack = (r, g, b) => r * 65536 + g * 256 + b;
+// Scheitelhöhe für Name und Lebensbalken (m, vor der Heldengröße), wo die Gesamthöhe nicht passt: Banner, Waffe oder Geweih ragen darüber (dann tiefer), oder ein langer Rücken und eine Rückenlast liegen im Bild höher als der Kopf (dann höher). Gemessen an den Punkten der Figur in Ruhehaltung; wer hier fehlt, nimmt seine Gesamthöhe
+const SCHILD = { HE_Batur: 2.45, HE_Gaoler: 3.0, HE_GraveKing: 3.0, HE_Warlord: 2.3, HE_Huntress: 1.9, HU_Knight: 2.56, EL_StagRider: 2.8, OR_Ogre: 2.75, OR_WarBeast: 3.7, UN_CoffinThrower: 3.5, UN_CryptColossus: 3.75, BH_Ox: 2.6, DF_WarMastodon: 3.9, DF_JawHyena: 1.65 };
 export const BUFF_TINTS = {
   stampede: [pack(255, 170, 60), .24], shieldwall: [pack(110, 220, 215), .34], rudel: [pack(255, 130, 60), .12], tau: [pack(110, 220, 215), .16],
   sanctuary: [pack(255, 214, 120), .62], frozen: [pack(110, 190, 255), .6], slow: [pack(90, 165, 255), .42], stun: [pack(255, 226, 130), .28], bloodlust: [pack(255, 60, 26), .46],
@@ -53,8 +56,9 @@ function* bakeTeile(root, skeleton, bind, animations, stab) {
     if (/^death/.test(k)) { bones[top].getWorldPosition(tip); c.fall = Math.atan2(tip.x - at0.x, tip.z - at0.z); c.fallLen = Math.hypot(tip.x - at0.x, tip.z - at0.z); }
     if (act) { act.stop(); mixer.uncacheClip(c.clip); }
   }
+  const fuss = KONTAKT ? yield* fuesse(root, skeleton, data, clips, n, rows) : null;
   const t = new THREE.DataTexture(data, n * 3, rows, THREE.RGBAFormat, THREE.HalfFloatType); t.minFilter = t.magFilter = THREE.LinearFilter; t.generateMipmaps = false; t.needsUpdate = true;
-  return { texture: t, clips, spur, inv: new THREE.Vector2(1 / (n * 3), 1 / rows) };
+  return { texture: t, clips, spur, fuss, inv: new THREE.Vector2(1 / (n * 3), 1 / rows) };
 }
 
 const VORN = -2;      // Figuren vor der Arena (0 und höher) zeichnen: Boden hinter ihnen wird verworfen, bevor er berechnet ist. Je Bild zwischen -2 und -1, nahe Netze zuerst
@@ -98,7 +102,7 @@ class UnitType {
     if (!l0) throw new Error(name + ': kein Mesh LOD0 mit Knochen'); l1 ||= l0; l2 ||= l1;
     // Sicherheitsnetz: Gewichte normieren
     for (const m of new Set([l0, l1, l2])) { const w = m.geometry.attributes.skinWeight; if (w && !m.geometry.userData.fwGewogen && w.array instanceof Float32Array && !w.isInterleavedBufferAttribute) m.normalizeSkinWeights(); if (!m.geometry.attributes.normal) m.geometry.computeVertexNormals(); }
-    const b = gltf.fwBewegung ||= bake(root, l0.skeleton, l0.bindMatrix, gltf.animations, meta.stab); this.spur = b.spur; this.clips = b.clips; this.bones = b.texture;
+    const b = gltf.fwBewegung ||= bake(root, l0.skeleton, l0.bindMatrix, gltf.animations, meta.stab); this.spur = b.spur; this.fuss = b.fuss; this.clips = b.clips; this.bones = b.texture;
     const c = b.clips, pick = (...k) => { for (const x of k) if (c[x]) return c[x]; return Object.values(c)[0]; };
     this.idle = pick('idle'); this.walk = pick('walk', 'idle'); this.attack = pick('attack', 'idle'); 
     // Spielarten: attack, attack2, attack3 ... Fehlt eine Gruppe, gilt die nächstliegende; alte Figuren laufen also unverändert
@@ -108,7 +112,7 @@ class UnitType {
     this.runFrom = this.runs ? (this.walks[0].speed + this.runs[0].speed) * .5 : 1e9;
     this.react = { hit: all('hit', []), hithard: all('hithard', []), block: all('block', []) }; for (const k in meta.deathLand) if (c[k]) c[k].land = meta.deathLand[k];
     this.cast = pick('cast', 'attack', 'idle'); this.ult = pick('ult', 'cast', 'attack', 'idle');
-    const box = new THREE.Box3().setFromObject(root); this.height = meta.height || Math.max(.5, box.max.y); this.radius = Math.max(this.height * .75, .9, -box.min.x, box.max.x, -box.min.z, box.max.z);      // lange Körper (Reiter, Vierbeiner) verschwinden sonst am Bildrand
+    const box = new THREE.Box3().setFromObject(root); this.height = meta.height || Math.max(.5, box.max.y); this.schild = SCHILD[this.datei] || this.height; this.radius = Math.max(this.height * .75, .9, -box.min.x, box.max.x, -box.min.z, box.max.z);      // lange Körper (Reiter, Vierbeiner) verschwinden sonst am Bildrand
     this.lang = LANG.test(name); this.walkSpeed = meta.walkSpeed || c.walk?.clip?.userData?.speed || 2; this.maxRate = meta.maxRate || 9; this.hitFrac = meta.hitFrac || .4; this.muzzle = meta.muzzle || [0, this.height * .7, .5];
     const src = Array.isArray(l0.material) ? l0.material[0] : l0.material;
     if (!src.userData.fwKompakt) { src.userData.fwKompakt = true; const neu = new Map(); for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap']) { const t = src[k]; if (!t) continue; t.anisotropy = 4; if (!neu.has(t)) neu.set(t, kompakt(null, t, 512, k === 'normalMap' ? 'normal' : 'farbe')); src[k] = neu.get(t); } }
@@ -140,6 +144,7 @@ const kennung = (name, l, d) => (name.startsWith('HE_') ? 'h' : '') + (l ? 'l' :
 const ERSTE = { HU_: 'HU_Footman', OR_: 'OR_Warrior', EL_: 'EL_BarkGuard', UN_: 'UN_GraveGuard', BH_: 'BH_MaskWarrior', TS_: 'TS_ShieldSoldier', DF_: 'DF_HyenaWarrior' };      // der Fußsoldat jedes Volks, springt ein, solange eine Figur noch lädt
 const WAR = 4;      // so lange bleibt nach dem letzten Schlag die Kampfhaltung (s)
 const row = (c, t) => { let u = t / c.dur; u = c.loop ? u - Math.floor(u) : u < 0 ? 0 : u > 1 ? 1 : u; return c.start + u * c.frames; };
+const wuchs = r => { if (r.age >= .3 || r.dead >= 0) return 1; const k = r.age / .3; return .4 + .6 * k * (2 - k); };      // neu Erschienene wachsen in 0,3 s auf
 const hash = i => { const x = Math.imul(i ^ 0x9e3779b9, 0x85ebca6b); return ((x ^ (x >>> 13)) >>> 0) / 4294967296; };
 
 class Rec {
@@ -307,6 +312,13 @@ export function createCrowd({ scene, renderer = null, camera = null, heightAt, b
       const r = recs.get(id), S = r?.t.spur; if (!S) return null; const lies = (c, t, k) => { const u = row(c, t), i = Math.min(Math.floor(u), c.start + c.frames - 1), f = u - i; return S[i * 3 + k] + (S[i * 3 + 3 + k] - S[i * 3 + k]) * f; }, b = r.b ? r.blend : 0;
       const p = [0, 1, 2].map(k => { const a = lies(r.a, r.ta, k); return b > 0 ? a + (lies(r.b, r.tb, k) - a) * b : a; }), s = Math.sin(r.yaw), c = Math.cos(r.yaw); return out.set(r.x + (p[0] * c + p[2] * s) * r.scale, r.y + p[1] * r.scale, r.z + (p[2] * c - p[0] * s) * r.scale);
     },
+    /** Stelle i, an der die Figur den Boden berührt, in der jetzigen Bewegung: x, z in der Welt, y Höhe über dem Stand (standfuss.js) */
+    fuss(r, i, out) {
+      const S = r.t.fuss, p = S.p, K = S.n, m = r.b && r.blend > 0 ? r.blend * r.blend * (3 - 2 * r.blend) : 0; let u = row(r.a, r.ta), z = Math.min(Math.floor(u), r.a.start + r.a.frames - 1), f = u - z, o = (z * K + i) * 3, q = o + K * 3;
+      let x = p[o] + (p[q] - p[o]) * f, y = p[o + 1] + (p[q + 1] - p[o + 1]) * f, t = p[o + 2] + (p[q + 2] - p[o + 2]) * f;
+      if (m > 0) { u = row(r.b, r.tb); z = Math.min(Math.floor(u), r.b.start + r.b.frames - 1); f = u - z; o = (z * K + i) * 3; q = o + K * 3; x += (p[o] + (p[q] - p[o]) * f - x) * m; y += (p[o + 1] + (p[q + 1] - p[o + 1]) * f - y) * m; t += (p[o + 2] + (p[q + 2] - p[o + 2]) * f - t) * m; }
+      const w = r.yaw + r.look, s = Math.sin(w), c = Math.cos(w), g = out.g = r.scale * wuchs(r); out.x = r.x + r.ox + (x * c + t * s) * g; out.y = y * g; out.z = r.z + r.oz + (t * c - x * s) * g; return out;
+    },
     /** Startpunkt eines Geschosses in der Welt */
     muzzle(id, out) { const r = recs.get(id); if (!r) return null; if (r.t.spur) return crowd.stab(id, out); const m = r.t.muzzle, s = Math.sin(r.yaw), c = Math.cos(r.yaw); return out.set(r.x + (m[0] * c + m[2] * s) * r.scale, r.y + m[1] * r.scale, r.z + (m[2] * c - m[0] * s) * r.scale); },
     /** Höhe und Abstand zur Front, auf der die Flut eine Figur trägt; setzt view.js, solange Wasser da ist: { front, pegel } */
@@ -455,7 +467,7 @@ export function createCrowd({ scene, renderer = null, camera = null, heightAt, b
   /** schreibt die Datensätze, nahe Figuren zuerst: was sie verdecken, muss die Grafikkarte nicht berechnen */
   function fill(r) {
     const t = r.t, x = r.x, z = r.z, y = r.wy, dark = r.dark, L = t.layers;
-    let sc = r.scale; if (r.age < .3 && r.dead < 0) { const k = r.age / .3; sc *= .4 + .6 * k * (2 - k); }
+    const sc = r.scale * wuchs(r);
     if (marken && t.ersatz && r.vis && r.dead < 0) marken.setze(x, y + t.height * sc + (t.hero ? 1.15 : .55), z, .26);
     let px = A.px * t.height / r.fern;
     const col = TEAM_CLOTH[r.team], ra = row(r.a, r.ta), rb = r.b && r.blend > 0 ? row(r.b, r.tb) : 0, bl = r.blend * r.blend * (3 - 2 * r.blend);

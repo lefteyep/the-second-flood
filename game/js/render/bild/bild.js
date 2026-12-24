@@ -3,6 +3,7 @@
 //   1/2: Tiefe, Eckenschatten   1/4: Sonnenstrahlen und Wolkenschatten   1/4 bis 1/16: Leuchten   volle innere Auflösung: ein einziger Durchgang
 import * as THREE from 'three';
 import { createHochrechnen } from './hochrechnen.js';
+import { sanftMerken, sanftAus, BODEN, SANFTWAHL } from './sanft.js';
 import { uDampf, uDampfK } from '../arena/schnell.js';
 import { LK, STAERKE } from '../lichtkraft/schalter.js';
 import { jetzt } from '../lichtkraft/karte.js';
@@ -25,7 +26,7 @@ export function createBild(R, { sun, U, NOISE, TON, lite = false }) {
   const mass = t => { t.g = w(new THREE.Vector2(4, 4)); t.l = w(new THREE.Vector4(1, 1, 1, 1)); return t; }, ziel = (o = {}) => mass(new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false, ...o })), hart = { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }, rgb = { format: THREE.RGBFormat, type: THREE.UnsignedInt101111Type };
   // 11 Bit je Farbe statt 16: halbe Datenmenge bei der Kantenglättung
   const main = mass(new THREE.WebGLRenderTarget(4, 4, { ...rgb, samples: lite ? 2 : 4, depthTexture: new THREE.DepthTexture(4, 4, THREE.UnsignedIntType) }));
-  const tief = ziel({ ...hart, format: THREE.RedFormat, type: THREE.FloatType }), ecke = [0, 1].map(() => ziel({ ...hart, format: THREE.RGFormat })), dunst = [0, 1].map(() => ziel(hart)), raum = ziel(hart);
+  const tief = ziel({ ...hart, format: THREE.RedFormat, type: THREE.FloatType }), ecke = [0, 1].map(() => ziel({ ...hart, format: THREE.RGFormat })), dunst = [0, 1].map(() => ziel(hart)), raum = ziel(hart), sicht = [0, 1].map(() => ziel({ format: THREE.RedFormat, type: THREE.UnsignedByteType }));
   const bl = (LK.glanz ? [4, 8, 16, 32, 64] : [4, 8, 16]).map(d => ({ d, a: ziel(rgb), b: ziel(rgb) })), hoch = createHochrechnen(R), rueck = LK.nass && !lite ? createRueckblick(ziel, pass) : null;
   const nf = w(new THREE.Vector2()), vf = w(new THREE.Vector2()), iv = w(new THREE.Matrix4()), p2 = () => w(new THREE.Vector2());
 
@@ -50,6 +51,11 @@ export function createBild(R, { sun, U, NOISE, TON, lite = false }) {
   // zweite Wischrichtung der Eckenschatten holt den Dunst gleich mit: r Ecken, g Strahlen, b Abstand, a Wolken
   const HOL = (n, t, aus, tz) => `${aus} ${n}(vec2 u,float z){ ivec2 g=g${t}; vec2 q=u*vec2(g)-.5, f=fract(q); ivec2 i=ivec2(floor(q)); vec4 s=vec4(0.); for(int j=0;j<4;j++){ ivec2 o=ivec2(j&1,j>>1); vec4 k=texelFetch(${t},clamp(i+o,ivec2(0),g-1),0); float w=(o.x==0?1.-f.x:f.x)*(o.y==0?1.-f.y:f.y)*(.02+exp(-abs(k.${tz}-z)*5.)); s+=vec4(${tz === 'b' ? 'k.rga' : 'k.rbb'},1.)*w; } return s.xyz/s.w; }`;
   const mRaum = pass(`uniform highp sampler2D t,du; uniform ivec2 g,gdu; ${HOL('hol', 'du', 'vec3', 'g')} void main(){ ivec2 i=ivec2(gl_FragCoord.xy), r=ivec2(0,1); ${wisch} vec3 d=hol(v,m.g); gl_FragColor=vec4(s.r/s.g,d.x,m.g,d.y); }`, { t: w(ecke[1].texture), g: ecke[1].g, du: w(dunst[0].texture), gdu: dunst[0].g });
+  // Verdeckter Boden für weiche Ringe (sanft.js): liegt die Tiefe deutlich vor dem Boden, steht dort etwas; danach in zwei Schritten verwischt
+  const mSicht = pass(`uniform highp sampler2D t; uniform mat4 iv; uniform ivec2 g; ${ORT} ${BODEN}
+    void main(){ vec3 E=iv[3].xyz, D=(iv*vec4(punkt(v,1.),0.)).xyz; float b=-E.y/D.y; b=(boden((E+D*b).xz)-E.y)/D.y; b=(boden((E+D*b).xz)-E.y)/D.y; ivec2 i=ivec2(gl_FragCoord.xy)*4; float s=0.;
+      for(int j=0;j<4;j++){ float d=b-texelFetch(t,min(i+ivec2(j&1,j>>1)*2,g-1),0).r; s+=smoothstep(.12,.4,d)*smoothstep(6.,3.5,d); } gl_FragColor=vec4(D.y<-.05?s*.25:0.); }`, { t: w(tief.texture), g: tief.g, iv, vf });
+  const mSichtW = pass(`${LIES} uniform sampler2D t; uniform vec4 l; uniform vec2 p; void main(){ float s=0.,k=0.; for(int j=-4;j<5;j++){ float f=float(j)*.25, w=exp(-2.6*f*f); s+=lies(t,l,v+p*f).r*w; k+=w; } gl_FragColor=vec4(s/k); }`, { t: w(null), l: w(null), p: p2() });
   // Leuchten
   // Lichtkraft: Feuer, Zauber, Gold sind satt und leuchten ab .55; Weiß in der Sonne ist genauso hell, soll es aber nicht: Blasses erst ab 1.15, so hell werden Stoffe nicht (DECKEL in umwelt/stoffe.js).
   // Heller Teil mit weichem Knie, einzelne flackernde Punkte zählen weniger; die Stufen werden von grob nach fein aufaddiert, das große Bild liest nur noch eine
@@ -84,13 +90,13 @@ export function createBild(R, { sun, U, NOISE, TON, lite = false }) {
   const AUF = [1.0, .95, .85, .75]; // Anteil der jeweils gröberen Stufe
   const qs = new THREE.Scene(), qc = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); quad.frustumCulled = false; qs.add(quad);
   const draw = (m, t) => { quad.material = m; R.setRenderTarget(t); R.render(qs, qc); };
-  const ziele = [main, tief, raum, ...ecke, ...dunst, ...bl.flatMap(q => [q.a, q.b]), ...(rueck ? [rueck.ziel] : [])];
+  const ziele = [main, tief, raum, ...sicht, ...ecke, ...dunst, ...bl.flatMap(q => [q.a, q.b]), ...(rueck ? [rueck.ziel] : [])];
   return {
-    main, hoch, /** alle Durchgänge nach der Szene: [Stoff, geht auf die Leinwand] */ get durchgaenge() { return [...this.stoffe.map(m => [m, false]), [mOut, true], [hoch.stoff, true]]; }, stoffe: [mTief, mEcke, mEckeS, mDunst, mDunstS, mWisch, mRaum, mHell, mWeich, mKlein, mOut, ...(mAuf ? [mAuf] : []), ...(rueck ? [rueck.stoff] : [])],
+    main, hoch, /** alle Durchgänge nach der Szene: [Stoff, geht auf die Leinwand] */ get durchgaenge() { return [...this.stoffe.map(m => [m, false]), [mOut, true], [hoch.stoff, true]]; }, stoffe: [mTief, mEcke, mEckeS, mDunst, mDunstS, mWisch, mRaum, mSicht, mSichtW, mHell, mWeich, mKlein, mOut, ...(mAuf ? [mAuf] : []), ...(rueck ? [rueck.stoff] : [])],
     /** b, h = innere Auflösung, B, H = Leinwand, mb, mh = größte innere Auflösung: nur wenn sie sich ändert, entstehen neue Bildpuffer */
     groesse(b, h, B = b, H = h, mb = b, mh = h) {
       const z = (t, d) => { t.setSize(Math.max(1, Math.ceil(mb / d)), Math.max(1, Math.ceil(mh / d))); nutze(t, Math.max(1, Math.ceil(b / d)), Math.max(1, Math.ceil(h / d))); };
-      z(main, 1); z(tief, 2); z(raum, 2); ecke.forEach(t => z(t, 2)); dunst.forEach(t => z(t, 4)); bl.forEach(q => { z(q.a, q.d); z(q.b, q.d); }); if (rueck) z(rueck.ziel, 4); hoch.groesse(b, h, B, H, mb, mh);
+      z(main, 1); z(tief, 2); z(raum, 2); ecke.forEach(t => z(t, 2)); sicht.forEach(t => z(t, 8)); dunst.forEach(t => z(t, 4)); bl.forEach(q => { z(q.a, q.d); z(q.b, q.d); }); if (rueck) z(rueck.ziel, 4); hoch.groesse(b, h, B, H, mb, mh);
     },
     /** nach dem Zeichnen der Szene in main; aus = Ziel, null = Leinwand */
     zeichne(cam, aus = null) {
@@ -102,9 +108,10 @@ export function createBild(R, { sun, U, NOISE, TON, lite = false }) {
       if (U.fx.value) {
         draw(mTief, tief); const mE = SPAR.ecken ? mEckeS : mEcke, mD = SPAR.dunst ? mDunstS : mDunst; mE.uniforms.ph.value = .5 / t; wyE.value.set(e[1], e[5], e[9], e[13]); draw(mE, ecke[0]); const x = mWisch.uniforms; x.g.value = ecke[0].g.value; x.t.value = ecke[0].texture; x.r.value.set(1, 0); draw(mWisch, ecke[1]);
         mD.uniforms.sch.value = sun.shadow.map.depthTexture; draw(mD, dunst[0]); x.g.value = dunst[0].g.value; x.t.value = dunst[0].texture; draw(mWisch, dunst[1]); x.t.value = dunst[1].texture; x.r.value.set(0, 1); draw(mWisch, dunst[0]); draw(mRaum, raum);
-      }
+        if (SANFTWAHL.an) { const u = mSichtW.uniforms, k = Math.min(.12, 1.05 * .5 / t * Math.max(.05, e[9]) / Math.max(4, e[13])); draw(mSicht, sicht[0]); u.t.value = sicht[0].texture; u.l.value = sicht[0].l.value; u.p.value.set(k / cam.aspect, 0); draw(mSichtW, sicht[1]); u.t.value = sicht[1].texture; u.p.value.set(0, k); draw(mSichtW, sicht[0]); sanftMerken(sicht[0], cam); } else sanftAus();      // k: 1 m am Boden in der Bildmitte
+      } else sanftAus();
       mOut.uniforms.wx.value.set(e[0], e[4], e[8], e[12]); mOut.uniforms.wy.value.set(e[1], e[5], e[9], e[13]); mOut.uniforms.wz.value.set(e[2], e[6], e[10], e[14]); draw(mOut, hoch.ziel || aus); hoch.zeige(aus);
     },
-    dispose() { main.depthTexture.dispose(); for (const t of ziele) t.dispose(); for (const m of [mTief, mEcke, mEckeS, mDunst, mDunstS, mWisch, mRaum, mHell, mWeich, mKlein, mOut]) m.dispose(); mAuf?.dispose(); rueck?.stoff.dispose(); quad.geometry.dispose(); hoch.dispose(); },
+    dispose() { sanftAus(); main.depthTexture.dispose(); for (const t of ziele) t.dispose(); for (const m of [mTief, mEcke, mEckeS, mDunst, mDunstS, mWisch, mRaum, mSicht, mSichtW, mHell, mWeich, mKlein, mOut]) m.dispose(); mAuf?.dispose(); rueck?.stoff.dispose(); quad.geometry.dispose(); hoch.dispose(); },
   };
 }

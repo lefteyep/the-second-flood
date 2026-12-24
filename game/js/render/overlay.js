@@ -3,29 +3,30 @@
 import { FLECK } from './figurenlicht.js';
 import * as THREE from 'three';
 import { MAP } from '../shared/map.js';
-import { TEAM_GLOW } from './materials.js'; import { AN } from './arena/schnell.js';
+import { SANFT, SANFT_GLSL } from './bild/sanft.js'; import { TEAM_GLOW } from './materials.js'; import { AN } from './arena/schnell.js';
 
-export const SHAPE = { SELECT: 0, HERO: 1, BLOB: 2, AREA: 3, RANGE: 4, LINE: 5, CONE: 6, ORDER: 7, HOVER: 8 };
+export const SHAPE = { SELECT: 0, HERO: 1, BLOB: 2, AREA: 3, RANGE: 4, LINE: 5, CONE: 6, ORDER: 7, HOVER: 8, FUSS: 9 };
 const P = MAP.plateau, fl = n => Number(n).toFixed(4);
 
 // ---------- Boden ----------
 export function createGround({ scene }) {
-  const CAP = 1400, N = 16, data = new Float32Array(CAP * N), buf = new THREE.InstancedInterleavedBuffer(data, N, 1); buf.setUsage(THREE.DynamicDrawUsage);
+  const CAP = 2600, N = 16, data = new Float32Array(CAP * N), buf = new THREE.InstancedInterleavedBuffer(data, N, 1); buf.setUsage(THREE.DynamicDrawUsage);
   const plane = new THREE.PlaneGeometry(2, 2, 10, 10), g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', plane.attributes.position); g.setIndex(plane.index);
   ['gA', 'gB', 'gC', 'gD'].forEach((k, i) => g.setAttribute(k, new THREE.InterleavedBufferAttribute(buf, 4, i * 4))); g.instanceCount = 0;
-  const mat = new THREE.ShaderMaterial({ transparent: true, side: THREE.DoubleSide, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -8, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: { time: { value: 0 }, gain: { value: 1 } },
-    vertexShader: `attribute vec4 gA, gB, gC, gD; varying vec2 p; varying vec4 col, par; varying vec2 ext;
+  const mat = new THREE.ShaderMaterial({ transparent: true, side: THREE.DoubleSide, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -8, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: { time: { value: 0 }, gain: { value: 1 }, ...SANFT },
+    vertexShader: `attribute vec4 gA, gB, gC, gD; varying vec2 p; varying vec4 col, par; varying vec2 ext; varying vec3 ort;
       float H(vec2 w){ vec2 d = abs(w) - ${fl(P.c)}; float l = (d.x > 0. && d.y > 0.) ? 0. : length(d); float t = clamp(1. - (l - ${fl(P.r)}) / ${fl(P.ramp)}, 0., 1.); return ${fl(P.h)} * t*t*(3.-2.*t); }
-      void main(){ vec2 e = position.xy; if (gB.z == 2.) e *= sqrt(1. - .5 * e.yx * e.yx) * ${AN.flecken ? '.97' : '1.'};      // Fleck unter Figuren: Kreis statt Viereck, die leeren Ecken kosten sonst ein Fünftel
+      void main(){ vec2 e = position.xy; if (gB.z == 2. || gB.z == 9.) e *= sqrt(1. - .5 * e.yx * e.yx) * ${AN.flecken ? '.97' : '1.'};      // Fleck unter Figuren: Kreis statt Viereck, die leeren Ecken kosten sonst ein Fünftel
         p = e * gB.xy + vec2(0., gD.w); ext = gB.xy; col = gC; par = vec4(gB.z, gB.w, gD.x, gD.y);
         float s = sin(gA.w), c = cos(gA.w); vec2 w = gA.xz + vec2(p.x*c + p.y*s, p.y*c - p.x*s);
-        gl_Position = projectionMatrix * viewMatrix * vec4(w.x, H(w) + gA.y, w.y, 1.); }`,
+        ort = vec3(w.x, H(w) + gA.y, w.y); gl_Position = projectionMatrix * viewMatrix * vec4(ort, 1.); }`,
     // par: x Form, y Radius/Länge, z Fortschritt oder Breite, w Zusatz
-    fragmentShader: `varying vec2 p; varying vec4 col, par; varying vec2 ext; uniform float time, gain;
+    fragmentShader: `varying vec2 p; varying vec4 col, par; varying vec2 ext; varying vec3 ort; uniform float time, gain; ${SANFT_GLSL}
       float fleck(float q){ return ${FLECK}; }
       float schein(float q){ return smoothstep(1., .72, q) * smoothstep(.25, .72, q) * .13 * max(0., gain * 2. - 1.); }
       float band(float d, float w){ float a = fwidth(d)*1.1; return smoothstep(w + a, w - a*.3, abs(d)); }
-      void main(){ int k = int(par.x + .5);${AN.flecken ? ` if (k == 2) { float q = length(p/ext), g = schein(q) * col.a * gain; gl_FragColor = vec4(col.rgb * g * mix(1., gain, .8), max(g * .22, fleck(q) * col.a)); return; }   // Flecken sind fast die ganze Fläche: ohne Winkel und Ringe` : ''}
+      void main(){ int k = int(par.x + .5); if (k == 9) { vec2 e = p/ext; float q = max(0., 1. - dot(e, e)); gl_FragColor = vec4(0., 0., 0., .88 * q * q * col.a); return; }   // Kontaktschatten unter Fuß, Pfote, Huf (standfuss.js)
+       ${AN.flecken ? ` if (k == 2) { float q = length(p/ext), g = schein(q) * col.a * gain; gl_FragColor = vec4(col.rgb * g * mix(1., gain, .8), max(g * .22, fleck(q) * col.a)); return; }   // Flecken sind fast die ganze Fläche: ohne Winkel und Ringe` : ''}
         float R = par.y, l = length(p), a = 0., glow = 0., dark = 0.; vec3 c = col.rgb; float I = 1.0;
         float ang = atan(p.x, p.y);
         // Ringe unter Figuren: weicher Strich statt harter Kante, und auf der abgewandten Seite blasser, dort liegen Säume und Mäntel davor
@@ -43,6 +44,7 @@ export function createGround({ scene }) {
         else if (k == 7) { float t = par.z; float r = mix(R, R*.35, 1.-pow(1.-t,3.)); float d = l - r; a = band(d, .045*(1.-t)+.01);
           float s = 1.5708; float q = mod(ang + s*.5, s) - s*.5; vec2 m = vec2(sin(q), cos(q))*l; float y = m.y - r - .12; float tri = max(abs(m.x) - y*.55, max(-y, y - .42)); a = max(a, smoothstep(.02, -.03, tri)); glow = exp(-abs(d)*6.)*.3 + (d<0.?.10:0.); a *= 1.-t*t; glow *= 1.-t; I = .95; }
         else { a = band(l - R, .026)*.8; glow = exp(-abs(l-R)*10.)*.14; }
+        if (k != 2 && a + glow > .004) { float f = sanft(ort); a *= f; glow *= f; }      // an Beinen und Mauern weich auslaufen
         a *= col.a; glow *= col.a * gain; I *= mix(1., gain, .8); dark *= col.a;
         // heller Kern, farbiger Schein; ein Hauch Deckung, damit der Ring auf hellem Stein lesbar bleibt
         gl_FragColor = vec4((mix(c, vec3(1.), .08)*a*I*1.35 + c*glow*I), max(a*.75 + glow*.22, dark)); if (gl_FragColor.a + gl_FragColor.r + gl_FragColor.g + gl_FragColor.b < .004) discard; }` });
@@ -53,10 +55,11 @@ export function createGround({ scene }) {
     /** Form auflegen. R Radius oder Länge, z Breite/halber Winkel/Fortschritt, pad Rand für den Schein */
     add(shape, x, z, R, color, alpha, extra = 0, yaw = 0, lift = .06) {
       if (n >= CAP) return; const o = n++ * N, line = shape === 5; let hx, hz, off = 0;
-      if (line) { hx = extra + .5; hz = R / 2 + .5; off = R / 2; } else if (shape === 2) { hx = R; hz = R * (extra || 1); } else hx = hz = R + (shape === 7 ? .8 : shape === 0 || shape === 8 ? .35 : .8);
+      if (line) { hx = extra + .5; hz = R / 2 + .5; off = R / 2; } else if (shape === 2 || shape === 9) { hx = R; hz = R * (extra || 1); } else hx = hz = R + (shape === 7 ? .8 : shape === 0 || shape === 8 ? .35 : .8);
       data[o] = x; data[o + 1] = lift; data[o + 2] = z; data[o + 3] = yaw; data[o + 4] = hx; data[o + 5] = hz; data[o + 6] = shape; data[o + 7] = R;
       data[o + 8] = color.r; data[o + 9] = color.g; data[o + 10] = color.b; data[o + 11] = alpha; data[o + 12] = extra; data[o + 13] = 0; data[o + 14] = 0; data[o + 15] = off;
     },
+    get count() { return n; },
     end() { g.instanceCount = n; mesh.visible = n > 0; range.start = 0; range.count = n * N; buf.updateRanges.length = 0; if (n) { buf.updateRanges.push(range); buf.version++; } } };
 }
 

@@ -1,4 +1,5 @@
 // Bodenzeichen: ein Draw Call. Kanten werden im Shader gerechnet und sind in jeder Zoomstufe scharf.
+import { SANFT, SANFT_GLSL } from '../bild/sanft.js';
 import { Pool, Konto, clock, grid, reif, FRIEND, ENEMY, WHITE } from './core.js';
 export const K = { CIRCLE: 0, CONE: 1, LINE: 2, RUNE: 3, CRACK: 4, SCORCH: 5, SHOCK: 6, FLOOR: 7, FROST: 8, AURA: 9, SPLASH: 10, GOLDPATH: 11, SPIRAL: 12 };
 const LAYOUT = [['dA', 4], ['dB', 4], ['dC', 4], ['dD', 4], ['dE', 4], ['dF', 4]];
@@ -109,11 +110,12 @@ export class Decals {
 
 // Kurz gehaltene Marken unter Einheiten (jedes Bild neu): Helden-Aura, Verstärkungen, Schwächungen
 const MV = /* glsl */`
-varying vec2 vW, vP; varying vec4 vC, vQ;
-void main(){ vP = (position.xy * 2. - 1.); vC = mB; vQ = mC; float R = mA.w; vec2 w = mA.xz + vP * R; vec4 mv = viewMatrix * vec4(w.x, heightAt(w) + mA.y, w.y, 1.); mv.z += .06; gl_Position = projectionMatrix * mv; vW = w; }`;
+varying vec2 vW, vP; varying vec4 vC, vQ; varying float vH;
+void main(){ vP = (position.xy * 2. - 1.); vC = mB; vQ = mC; vH = mA.y; float R = mA.w; vec2 w = mA.xz + vP * R; vec4 mv = viewMatrix * vec4(w.x, heightAt(w) + mA.y, w.y, 1.); mv.z += .06; gl_Position = projectionMatrix * mv; vW = w; }`;
 // vQ.x Form: 0 Aurasaum, 1 Klammern (Verstärkung), 2 Dornen nach innen (Schwächung), 3 Eis, 4 Schild-Achteck, 5 Wurzel
 const MF = /* glsl */`
-varying vec2 vW, vP; varying vec4 vC, vQ;
+varying vec2 vW, vP; varying vec4 vC, vQ; varying float vH;
+${SANFT_GLSL}
 void main(){ float l = length(vP), an = atan(vP.x, vP.y), a = 0., g = 0.; int k = int(vQ.x + .5); float fw = fwidth(l) * 1.2, sp = vQ.y; if (l > 1.) discard;
   // Regel im ganzen Spiel: keine Räder, Speichen, Strahlen, Zacken im Kreis. Darum gemalte Pinselringe, still, mit unregelmäßigem Rand statt gezählter Teile
   float na = vn(vP * 2.7 + 3.1), nb = vn(vP * 8.3 + 1.7);
@@ -123,12 +125,12 @@ void main(){ float l = length(vP), an = atan(vP.x, vP.y), a = 0., g = 0.; int k 
   else if (k == 3) { a = smoothstep(.10, -.02, l - .95 + na * .35 + nb * .25) * smoothstep(.2, .7, l) * .5 * (.4 + nb); g = .18 * (1. - l); }
   else if (k == 4) { float d = l - .88; a = smoothstep(fw + .035, .02, abs(d)) * (.55 + .45 * nb); g = exp(-abs(d) * 7.) * .4 * step(d, .04); }
   else { float q = vn(vec2(an * 5., l * 4.)); a = smoothstep(.55, .7, q) * smoothstep(1., .7, l) * smoothstep(.3, .5, l); }
-  { float gd = ground(vW); a *= gd; g *= gd; } float I = a + g; if (I < .004) discard; gl_FragColor = vec4(vC.rgb * (a * 1.5 + g) * vC.a, (a * .55 + g * .25) * min(1., vC.a));
+  { float gd = ground(vW); a *= gd; g *= gd; } if (a + g < .004) discard; if (k == 0 || k == 4) { float f = sanft(vec3(vW.x, heightAt(vW) + vH, vW.y)); a *= f; g *= f; } float I = a + g; if (I < .004) discard; gl_FragColor = vec4(vC.rgb * (a * 1.5 + g) * vC.a, (a * .55 + g * .25) * min(1., vC.a));
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
 export class Marks {
-  constructor(scene, cap) { this.p = new Pool(scene, { name: 'marken', geometry: grid(4, 4), layout: [['mA', 4], ['mB', 4], ['mC', 4]], capacity: cap, vert: MV, frag: MF, order: 14, live: true }); }
+  constructor(scene, cap) { this.p = new Pool(scene, { name: 'marken', geometry: grid(4, 4), layout: [['mA', 4], ['mB', 4], ['mC', 4]], capacity: cap, vert: MV, frag: MF, uniforms: SANFT, order: 14, live: true }); }
   add(form, x, z, R, col, alpha, spin = 0, n = 0, w = .01, y = .05) { const d = this.p.d, o = this.p.alloc(0); d[o] = x; d[o + 1] = y; d[o + 2] = z; d[o + 3] = R; d[o + 4] = col[0]; d[o + 5] = col[1]; d[o + 6] = col[2]; d[o + 7] = alpha; d[o + 8] = form; d[o + 9] = spin; d[o + 10] = n; d[o + 11] = w; }
 }
 

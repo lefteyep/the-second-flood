@@ -8,7 +8,7 @@ import { lager } from '../lager.js';
 import * as THREE from 'three';
 import { gltfLoader } from './gltf.js';
 import { heightAt } from '../shared/map.js';
-import { TEAM_CLOTH } from './materials.js'; import * as SCHNELL from './arena/schnell.js';
+import { TEAM_CLOTH } from './materials.js'; import * as SCHNELL from './arena/schnell.js'; import { SANFT, SANFT_GLSL } from './bild/sanft.js';
 
 const MAX = 12, STAGES = ['1', '2', '3', 'ruin'], BUILD_T = 1.2, FALL_T = 2.0, DIR = new URL('../../assets/buildings/', import.meta.url);
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, sm = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -172,11 +172,11 @@ function createGroundPatch(scene) {
 // ---------- Schutz: goldener Saum am Boden, solange die Kaserne unverwundbar ist ----------
 function createShield(scene, time) {
   const g = SCHNELL.AN.schichten ? SCHNELL.ring(.62, .985) : new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), at = instAttrs(g, [['iK', 2, MAX]]);
-  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -5, blending: THREE.AdditiveBlending, uniforms: { uTime: time, uBauRausch: SCHNELL.uBauRausch },
-    vertexShader: 'attribute vec2 iK; varying vec2 vU, vK; void main(){ vU = position.xz; vK = iK; gl_Position = projectionMatrix * viewMatrix * instanceMatrix * vec4(position,1.); }',
-    fragmentShader: `uniform float uTime; varying vec2 vU, vK; ${NOISE} void main(){ float r = length( vU ), a = atan( vU.y, vU.x ), n = fwN( vec3( vU * 5., uTime * .35 + vK.y ) );
+  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -5, blending: THREE.AdditiveBlending, uniforms: { uTime: time, uBauRausch: SCHNELL.uBauRausch, ...SANFT },
+    vertexShader: 'attribute vec2 iK; varying vec2 vU, vK; varying vec3 vO; void main(){ vU = position.xz; vK = iK; vec4 o = instanceMatrix * vec4(position,1.); vO = o.xyz; gl_Position = projectionMatrix * viewMatrix * o; }',
+    fragmentShader: `uniform float uTime; varying vec2 vU, vK; varying vec3 vO; ${NOISE} ${SANFT_GLSL} void main(){ float r = length( vU ), a = atan( vU.y, vU.x ), n = fwN( vec3( vU * 5., uTime * .35 + vK.y ) );
       float sr = ( r - .90 ) * 70., saum = exp( - sr * sr ), hof = smoothstep( .62, .90, r ) * smoothstep( .99, .90, r ) * .22, lauf = pow( .5 + .5 * sin( a * 3. - uTime * .7 + vK.y ), 6. );
-      gl_FragColor = vec4( vec3( 1., .66, .24 ) * ( saum * ( .20 + .38 * lauf ) + hof * .6 * ( .35 + n ) ) * vK.x, 1. ); }` });
+      gl_FragColor = vec4( vec3( 1., .66, .24 ) * ( saum * ( .20 + .38 * lauf ) + hof * .6 * ( .35 + n ) ) * vK.x * sanft( vO ), 1. ); }` });
   const mesh = new THREE.InstancedMesh(g, m, MAX); mesh.frustumCulled = false; mesh.count = 0; mesh.renderOrder = 2; scene.add(mesh); return { mesh, at };
 }
 

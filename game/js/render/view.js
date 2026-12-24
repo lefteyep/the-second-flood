@@ -18,6 +18,7 @@ import { TEAM_GLOW, applyLight } from './materials.js';
 import { waerme, fertig } from './vorwaermen.js';
 import { uebersetzt, vorgezeichnet, flaeche } from './shader.js';
 import { hiddenFrom } from '../ui/sicht.js';
+import { imStrom } from '../sim/hafen.js';
 
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, D2R = Math.PI / 180;
 const NEUTRAL = new THREE.Color(.95, .88, .70), GOOD = new THREE.Color(.16, 1, .22), BAD = new THREE.Color(1, .07, .03), CASTC = new THREE.Color(.35, .75, 1), BLACK = new THREE.Color(0, 0, 0);
@@ -73,7 +74,7 @@ export async function createView(canvas, { quality = 'high', standins = false } 
   const ORDER = { move: GOOD, attack: BAD, cast: CASTC };
 
   const view = {
-    renderer, scene, camera, cam, crowd, post, THREE, bars: 'damaged', bridgeAngle: 0, hud, ground,
+    renderer, scene, camera, cam, crowd, post, THREE, bars: 'damaged', kontakt: true, bridgeAngle: 0, hud, ground,
     stats: { fps: 60, cpu: 0, calls: 0, tris: 0, scale: 1, units: 0, drawn: 0 },
     get depthTexture() { return post.target?.depthTexture; }, get world() { return world; }, get light() { return light; }, get arena() { return arena; }, get buildings() { return buildings; }, get vfx() { return vfx; }, get umwelt() { return umwelt; }, get wucht() { return wucht; }, get flut() { return flut; },
     /** races/heroes aus den CSV; ohne Angabe alles. */
@@ -240,7 +241,7 @@ export async function createView(canvas, { quality = 'high', standins = false } 
   let ppm = 30, dtNow = 0, plates = 0; const plate = new Float32Array(48);
   function decorate(alpha, dt) {
     dtNow = dt; plates = 0; ground.begin(time); hud.begin(W, H, dpr); ppm = H / (2 * cam.height * Math.tan(19 * D2R));
-    crowd.recs.forEach(blob); for (const c of crowd.corpses) if (c.vis && c.dead < .8) ground.add(SHAPE.BLOB, c.x, c.z, c.t.height * .42, BLACK, 1 - c.dead / .8);
+    crowd.recs.forEach(blob); for (const c of crowd.corpses) if (c.vis && c.dead < .8 && !c.drop) ground.add(SHAPE.BLOB, c.x, c.z, c.t.height * .42, BLACK, 1 - c.dead / .8), tritt(c, 1 - c.dead / .8, 0);
     if (!film) crowd.recs.forEach(rings); crowd.recs.forEach(bar); crowd.recs.forEach(heroBar);
     if (sim) for (const b of sim.barracks) { if (!b.alive || b.hp >= b.maxHp && hoverId !== b.id && !selected.has(b.id)) continue; const top = buildings?.top?.(b.id) || (b.tier >= 4 ? 12.5 : b.tier >= 2 ? 9.5 : 6.5);
       proj(b.x, top > heightAt(b.x, b.z) + 3 ? top : top + 2.5, b.z, vis); if (vis.visible) hud.barracks(vis.x, Math.max(vis.y, 60 * dpr), Math.max(130 * dpr, Math.min(ppm * 7, 230 * dpr)), b.hp / b.maxHp, barColor[b.team]); }
@@ -248,7 +249,13 @@ export async function createView(canvas, { quality = 'high', standins = false } 
     if (aim && sim) aimPreview();
     hud.floats(dt, proj, vis); ground.end();
   }
-  function blob(r) { if (r.vis && r.weg < .6) ground.add(SHAPE.BLOB, r.x, r.z, Math.max(r.u.radius * 1.75, r.t.height * .40), TEAM_GLOW[r.team], .9, 1, 0, .03);
+  // Kontaktschatten: ein kleiner dunkler Fleck unter jedem Fuß (standfuss.js). Verblasst, wenn der Fuß sich hebt, die Figur springt oder stürzt; im Wasser keiner
+  const trittAuf = { x: 0, y: 0, z: 0, g: 1 };
+  function tritt(r, a, hoch) { const S = r.t.fuss; if (!S || !view.kontakt || !r.vis || a <= 0 || hoch > .5 || ground.count > 2000) return;
+    for (let i = 0; i < S.n; i++) { const p = crowd.fuss(r, i, trittAuf), h = Math.max(0, p.y + hoch), k = 1 - h / .45; if (k <= 0) continue;
+      if (crowd.flut && flut.nass > .05 && p.z < flut.front + 1 || sim?.hafen && imStrom(sim.hafen, p.x, p.z)) continue;
+      const w = 1 + h * .8, hx = (S.hx[i] * p.g + .27) * w; ground.add(SHAPE.FUSS, p.x, p.z, hx, BLACK, a * k * k, (S.hz[i] * p.g + .27) * w / hx, r.yaw + r.look, .035); } }
+  function blob(r) { const hoch = r.sp || 0, luft = Math.max(0, 1 - hoch / 2.2); if (r.vis && r.weg < .6 && luft > 0) ground.add(SHAPE.BLOB, r.x, r.z, Math.max(r.u.radius * 1.75, r.t.height * .40), TEAM_GLOW[r.team], .9 * luft, 1, 0, .03); tritt(r, Math.max(0, 1 - r.weg * 1.7), hoch);
     if (arena?.hafen && r.vis && !(r.weg >= .6)) ground.add(SHAPE.BLOB, r.x, r.z, Math.max(r.u.radius * 2.5, r.t.height * .6), BLACK, .46, 0, 0, .03); } // breiter weicher Schatten: Truppen stehen fest auf dem hellen Boden
   function rings(r) { if (!r.vis || r.weg > .6) return; const sel = selected.has(r.id), R = r.u.radius * 1.28 + .18;
     if (r.kind === 'hero') ground.add(SHAPE.HERO, r.x, r.z, Math.max(R * .96, .98), TEAM_GLOW[r.team], sel ? .8 : .5, 0, 0, .07);
@@ -256,8 +263,8 @@ export async function createView(canvas, { quality = 'high', standins = false } 
     if (hoverId === r.id && !sel) ground.add(SHAPE.HOVER, r.x, r.z, R + (r.kind === 'hero' ? .55 : .05), r.slot === localSlot ? NEUTRAL : TEAM_GLOW[r.team], 1, 0, 0, .07); }
   function lag(r, u) { const h = Math.max(0, u.hp / u.maxHp); if (h > r.hpShow) r.hpShow = h; else r.hpShow += (h - r.hpShow) * Math.min(1, dtNow * 4.5); return h; }
   function bar(r) { if (r.kind === 'hero' || !r.vis || r.weg > .4) return; const u = r.u, h = lag(r, u); if (view.bars === 'off') return; if (view.bars === 'damaged' && h >= .999 && !selected.has(r.id) && hoverId !== r.id) return;
-    proj(r.x, r.y + r.t.height * r.scale + .16, r.z, vis); if (vis.visible) hud.soldier(vis.x, vis.y, Math.max(22 * dpr, Math.min(64 * dpr, ppm * (r.t.height > 2.4 ? 1.1 : .66))), h, r.hpShow, barColor[r.team], 1, r.t.height > 2.4); }
-  function heroBar(r) { if (r.kind !== 'hero') return; const u = r.u, h = lag(r, u); if (!r.vis || r.weg > .4 || h < 0) return; proj(r.x, r.y + r.t.height * r.scale + .42, r.z, vis); if (!vis.visible) return;
+    proj(r.x, r.y + r.t.schild * r.scale + .10, r.z, vis); if (vis.visible) hud.soldier(vis.x, vis.y, Math.max(22 * dpr, Math.min(64 * dpr, ppm * (r.t.height > 2.4 ? 1.1 : .66))), h, r.hpShow, barColor[r.team], 1, r.t.height > 2.4); }
+  function heroBar(r) { if (r.kind !== 'hero') return; const u = r.u, h = lag(r, u); if (!r.vis || r.weg > .4 || h < 0) return; proj(r.x, r.y + r.t.schild * r.scale + .14, r.z, vis); if (!vis.visible) return;
     // Schilder weichen nach oben aus, statt sich zu überdecken
     const w = Math.max(84 * dpr, Math.min(ppm * 3.1, 132 * dpr)), hh = 36 * dpr; for (let k = 0; k < 4; k++) { let moved = false; for (let i = 0; i < plates; i++) if (Math.abs(plate[i * 2] - vis.x) < w * 1.2 && Math.abs(plate[i * 2 + 1] - vis.y) < hh) { vis.y = plate[i * 2 + 1] - hh; moved = true; } if (!moved) break; }
     if (plates < 24) { plate[plates * 2] = vis.x; plate[plates * 2 + 1] = vis.y; plates++; }
