@@ -1,9 +1,9 @@
 // Kleine Karte: Untergrund, Brücke, Einheiten, Kameraausschnitt, Zeichen.
-import { MAP, TEAM_COLORS, OBSTACLES } from '../shared/map.js';
+import { MAP, TEAM_COLORS, OBSTACLES, CORNERS } from '../shared/map.js';
 import { ASSET } from './dom.js';
 import { hiddenFrom } from './sicht.js';
 const S = 512, half = MAP.half, K = S / (2 * half), P = v => (v + half) * K;
-function painted() {                                         // Ersatz, bis minimap.webp da ist
+function painted() {                                         // Ersatz, bis die Bilder da sind
   const c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d');
   g.fillStyle = '#3c4433'; g.fillRect(0, 0, S, S); const r = (x, z, a, b, f) => { g.fillStyle = f; g.fillRect(P(x) - a * K / 2, P(z) - b * K / 2, a * K, b * K); };
   for (let i = 0; i < 900; i++) { g.fillStyle = `rgba(${40 + Math.random() * 40},${48 + Math.random() * 30},36,.35)`; const s = 4 + Math.random() * 16; g.fillRect(Math.random() * S, Math.random() * S, s, s); }
@@ -14,7 +14,12 @@ function painted() {                                         // Ersatz, bis mini
   return c;
 }
 export function createMinimap(canvas, { onMove, onOrder, onPing, mode }) {
-  let bg = painted(), done = false; const im = new Image(); im.onload = () => { bg = im; done = true; }; im.src = ASSET + 'minimap.webp';
+  let bg = painted(), fertig = '';   // je Ecke ein Viertel aus dem Bild ihres Volks, von oben aus der echten Arena gezeichnet
+  const bilder = Object.fromEntries(['human', 'orc'].map(n => { const im = new Image(); im.src = ASSET + `karte-${n}.webp`; return [n, im]; }));
+  const grund = sim => {
+    const v = CORNERS.map((_, t) => bilder[sim.players[t * 3]?.race?.toLowerCase()] || bilder.human), k = v.map(i => i.src).join(); if (k === fertig || v.some(i => !i.complete || !i.naturalWidth)) return;
+    const c = document.createElement('canvas'), h = S / 2; c.width = c.height = S; const q = c.getContext('2d'); CORNERS.forEach(([x, z], t) => { const i = v[t], n = i.naturalWidth / 2, a = x > 0 ? 1 : 0, b = z > 0 ? 1 : 0; q.drawImage(i, a * n, b * n, n, n, a * h, b * h, h, h); }); bg = c; fertig = k;
+  };
   const g = canvas.getContext('2d'), pings = []; let drag = false;
   const at = e => { const r = canvas.getBoundingClientRect(); return { x: Math.max(-half, Math.min(half, (e.clientX - r.left) / r.width * 2 * half - half)), z: Math.max(-half, Math.min(half, (e.clientY - r.top) / r.height * 2 * half - half)) }; };
   canvas.addEventListener('contextmenu', e => e.preventDefault());
@@ -30,7 +35,7 @@ export function createMinimap(canvas, { onMove, onOrder, onPing, mode }) {
     order(x, z, attack) { for (let i = pings.length; i--;) if (pings[i].order) pings.splice(i, 1); pings.push({ x, z, color: attack ? '#ff6a4a' : '#8fe07a', t: performance.now(), dur: 1600, order: true }); },
     draw(sim, me, view, w, h) {
       const d = Math.min(2, devicePixelRatio || 1), W = Math.round(canvas.clientWidth * d); if (!W) return; if (canvas.width !== W) canvas.width = canvas.height = W; const s = W / S;
-      g.setTransform(s, 0, 0, s, 0, 0); g.globalAlpha = 1; g.drawImage(bg, 0, 0, S, S); g.fillStyle = 'rgba(8,10,16,.16)'; g.fillRect(0, 0, S, S);
+      g.setTransform(s, 0, 0, s, 0, 0); g.globalAlpha = 1; grund(sim); g.drawImage(bg, 0, 0, S, S); g.fillStyle = 'rgba(8,10,16,.16)'; g.fillRect(0, 0, S, S);
       const b = sim.bridge; g.save(); g.translate(S / 2, S / 2); g.rotate(b?.angle || 0); const L = MAP.armOuter * K, A = MAP.armHalfWidth * K; g.fillStyle = b?.state === 'warn' ? (performance.now() % 600 < 300 ? '#e9c06a' : '#9d907a') : b?.state === 'turn' ? '#c9b070' : '#9b9184'; g.strokeStyle = 'rgba(20,16,12,.75)'; g.lineWidth = 2.5; g.beginPath();
       g.moveTo(-A, -L); g.lineTo(A, -L); g.lineTo(A, -A); g.lineTo(L, -A); g.lineTo(L, A); g.lineTo(A, A); g.lineTo(A, L); g.lineTo(-A, L); g.lineTo(-A, A); g.lineTo(-L, A); g.lineTo(-L, -A); g.lineTo(-A, -A); g.closePath(); g.fill(); g.stroke(); g.restore();
       const ct = sim.center?.team; g.fillStyle = '#857b6e'; g.beginPath(); g.arc(S / 2, S / 2, MAP.discRadius * K, 0, 7); g.fill(); g.strokeStyle = ct >= 0 ? TEAM_COLORS[ct] : 'rgba(20,16,12,.75)'; g.lineWidth = ct >= 0 ? 5 : 2.5; g.stroke(); g.fillStyle = '#7cc8ff'; g.beginPath(); g.arc(S / 2, S / 2, 9, 0, 7); g.fill();

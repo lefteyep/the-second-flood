@@ -5,7 +5,7 @@ import { ALT } from './teile.js';
 const S = 512, half = MAP.half, K = S / (2 * half), P = v => (v + half) * K, C = S / 2;
 export function createMap(canvas, { onMove, onOrder, onPing, mode }) {
   const g = canvas.getContext('2d'), pings = []; let drag = false, art = null;
-  const base = document.createElement('canvas'); base.width = base.height = S; const im = new Image(); im.onload = () => { art = im; paint(); }; im.src = ALT + 'minimap.webp';
+  const base = document.createElement('canvas'); base.width = base.height = S; const im = new Image(); im.onload = () => { art = im; paint(); }; im.src = ALT + 'karte-human.webp';
   function paint() {                                          // Untergrund ohne Brücke
     const c = base.getContext('2d'); c.fillStyle = '#23271f'; c.fillRect(0, 0, S, S); if (art) { c.filter = 'saturate(.72) contrast(1.05)'; c.drawImage(art, 0, 0, S, S); c.filter = 'none'; }
     const w = c.createRadialGradient(C, C, 16 * K, C, C, 46 * K); w.addColorStop(0, '#15394a'); w.addColorStop(.8, '#0f2a38'); w.addColorStop(1, '#0a161d'); c.fillStyle = w; c.beginPath(); c.arc(C, C, MAP.canyonOuter * K, 0, 7); c.fill();
