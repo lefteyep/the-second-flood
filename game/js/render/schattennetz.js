@@ -1,0 +1,23 @@
+// Netz nur für die Schattenkarte: gleiche Dreiecke, aber Punkte, die sich nur in Normale oder Bildkoordinate unterscheiden, zusammengelegt.
+// Der Schatten bleibt genau gleich, die Grafikkarte bewegt etwa ein Drittel bis die Hälfte weniger Punkte.
+import * as THREE from 'three';
+
+const raw = a => a.isInterleavedBufferAttribute ? { v: a.data.array, s: a.data.stride, o: a.offset, n: a.itemSize, a } : { v: a.array, s: a.itemSize, o: 0, n: a.itemSize, a };
+
+export function schattenNetz(geo) {
+  const src = ['position', 'skinIndex', 'skinWeight'].map(k => geo.attributes[k] && raw(geo.attributes[k])); if (!geo.index || src.includes(undefined)) return geo;
+  const ix = geo.index.array, count = geo.attributes.position.count, neu = new Int32Array(count).fill(-1), first = [], out = new Uint32Array(ix.length);
+  let size = 1024; while (size < ix.length) size *= 2; const table = new Int32Array(size).fill(-1), f = new Float32Array(1), bits = new Int32Array(f.buffer);
+  const same = (a, b) => { for (const q of src) for (let c = 0; c < q.n; c++) if (q.v[a * q.s + q.o + c] !== q.v[b * q.s + q.o + c]) return false; return true; };
+  for (let i = 0; i < ix.length; i++) { const p = ix[i];
+    if (neu[p] < 0) { let h = 0; for (const q of src) for (let c = 0; c < q.n; c++) { f[0] = q.v[p * q.s + q.o + c]; h = Math.imul(h ^ bits[0], 0x9e3779b1); h ^= h >>> 15; }
+      let k = h & (size - 1); while (table[k] >= 0 && !same(first[table[k]], p)) k = (k + 1) & (size - 1);
+      if (table[k] < 0) { table[k] = first.length; first.push(p); } neu[p] = table[k]; }
+    out[i] = neu[p]; }
+  const g = new THREE.BufferGeometry(), n = first.length;
+  ['position', 'skinIndex', 'skinWeight'].forEach((name, j) => { const q = src[j], d = new q.v.constructor(n * 4 * (q.v.BYTES_PER_ELEMENT < 4) || n * q.n), w = d.length / n; for (let i = 0; i < n; i++) for (let c = 0; c < q.n; c++) d[i * w + c] = q.v[first[i] * q.s + q.o + c];
+    if (w === q.n) g.setAttribute(name, new THREE.BufferAttribute(d, q.n, q.a.normalized)); else g.setAttribute(name, new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(d, w), q.n, 0, q.a.normalized)); });
+  g.setIndex(new THREE.BufferAttribute(n < 65535 ? Uint16Array.from(out) : out, 1)); return g;
+}
+/** 16-Bit-Nummern, wo sie reichen: halber Speicher für alle Stufen, die nur die ersten 65.534 Punkte benutzen */
+export function kurz(geo) { const a = geo.index?.array; if (!(a instanceof Uint32Array)) return; let m = 0; for (let i = 0; i < a.length; i++) if (a[i] > m) m = a[i]; if (m < 65535) geo.setIndex(new THREE.BufferAttribute(Uint16Array.from(a), 1)); }

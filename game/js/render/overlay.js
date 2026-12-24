@@ -15,7 +15,8 @@ export function createGround({ scene }) {
   const mat = new THREE.ShaderMaterial({ transparent: true, side: THREE.DoubleSide, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -8, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: { time: { value: 0 }, gain: { value: 1 } },
     vertexShader: `attribute vec4 gA, gB, gC, gD; varying vec2 p; varying vec4 col, par; varying vec2 ext;
       float H(vec2 w){ vec2 d = abs(w) - ${fl(P.c)}; float l = (d.x > 0. && d.y > 0.) ? 0. : length(d); float t = clamp(1. - (l - ${fl(P.r)}) / ${fl(P.ramp)}, 0., 1.); return ${fl(P.h)} * t*t*(3.-2.*t); }
-      void main(){ p = position.xy * gB.xy + vec2(0., gD.w); ext = gB.xy; col = gC; par = vec4(gB.z, gB.w, gD.x, gD.y);
+      void main(){ vec2 e = position.xy; if (gB.z == 2.) e *= sqrt(1. - .5 * e.yx * e.yx);      // Fleck unter Figuren: Kreis statt Viereck, die leeren Ecken kosten sonst ein Fünftel
+        p = e * gB.xy + vec2(0., gD.w); ext = gB.xy; col = gC; par = vec4(gB.z, gB.w, gD.x, gD.y);
         float s = sin(gA.w), c = cos(gA.w); vec2 w = gA.xz + vec2(p.x*c + p.y*s, p.y*c - p.x*s);
         gl_Position = projectionMatrix * viewMatrix * vec4(w.x, H(w) + gA.y, w.y, 1.); }`,
     // par: x Form, y Radius/Länge, z Fortschritt oder Breite, w Zusatz

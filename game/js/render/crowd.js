@@ -6,10 +6,13 @@ import { gltfLoader } from './gltf.js';
 import { createUnitMaterial, createUnitDepthMaterial, TEAM_CLOTH } from './materials.js';
 import { onTurntable } from '../shared/map.js';
 import { dummyModel } from './dummy.js';
+import { schattenNetz, kurz } from './schattennetz.js';
 import { rest, clipTime, spring, fall, slide } from './wucht/koerper.js';
 
 const FPS = 30, STRIDE = 20, CAP = 448, TICK = 1 / 20;
 const LOOP = /^(idle|ready|walk|run|victory)\d*$/;
+// ?orc=alt holt den bisherigen Orc-Krieger zurück (Datei OR_Warrior_alt)
+const FILES = new URLSearchParams(globalThis.location?.search ?? '').get('orc') === 'alt' ? { OR_Warrior: 'OR_Warrior_alt' } : {};
 const HEIGHTS = { HU_Knight: 2.7, HU_Cannon: 1.9, OR_BoarRider: 2.5, OR_Ogre: 3.0, OR_WarBeast: 4.2, OR_Warrior: 2.0, SU_FireTotem: 1.9 };
 const LIE = 26, SINK = 2.2;      // Körper bleiben liegen; vorher sinken nur die ältesten, wenn es zu viele werden (crowd.maxBodies)
 // Farbe und Stärke der Tönung je Buff (überschreibbar über crowd.buffTints)
@@ -41,6 +44,7 @@ function bake(root, skeleton, bind, animations) {
   return { texture: t, clips, inv: new THREE.Vector2(1 / (n * 3), 1 / rows) };
 }
 
+const VORN = -2;      // Figuren vor der Arena (0 und höher) zeichnen: Boden hinter ihnen wird verworfen, bevor er berechnet ist. Je Bild zwischen -2 und -1, nahe Netze zuerst
 const KEEP = ['position', 'normal', 'uv', 'skinIndex', 'skinWeight'];
 class Layer { // ein Zeichenaufruf
   constructor(geo, material, cap, shadow, depth) {
@@ -48,7 +52,7 @@ class Layer { // ein Zeichenaufruf
     this.data = new Float32Array(cap * STRIDE); this.buf = new THREE.InstancedInterleavedBuffer(this.data, STRIDE, 1); this.buf.setUsage(THREE.DynamicDrawUsage);
     ['iA', 'iB', 'iC', 'iD', 'iE'].forEach((k, i) => g.setAttribute(k, new THREE.InterleavedBufferAttribute(this.buf, 4, i * 4)));
     g.instanceCount = 0; this.range = { start: 0, count: 0 }; this.cap = cap; this.n = 0;
-    const mesh = this.mesh = new THREE.Mesh(g, material); mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.visible = false;
+    const mesh = this.mesh = new THREE.Mesh(g, material); mesh.renderOrder = VORN; mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.visible = false;
     if (shadow) { mesh.layers.set(1); mesh.castShadow = true; mesh.customDepthMaterial = depth; } else { mesh.receiveShadow = true; }
   }
   flush() {
@@ -77,7 +81,7 @@ class UnitType {
     this.runFrom = this.runs ? (this.walks[0].speed + this.runs[0].speed) * .5 : 1e9;
     this.react = { hit: all('hit', []), hithard: all('hithard', []), block: all('block', []) }; for (const k in meta.deathLand) if (c[k]) c[k].land = meta.deathLand[k];
     this.cast = pick('cast', 'attack', 'idle'); this.ult = pick('ult', 'cast', 'attack', 'idle');
-    const box = new THREE.Box3().setFromObject(root); this.height = meta.height || Math.max(.5, box.max.y); this.radius = Math.max(this.height * .75, .9);
+    const box = new THREE.Box3().setFromObject(root); this.height = meta.height || Math.max(.5, box.max.y); this.radius = Math.max(this.height * .75, .9, -box.min.x, box.max.x, -box.min.z, box.max.z);      // lange Körper (Reiter, Vierbeiner) verschwinden sonst am Bildrand
     this.walkSpeed = meta.walkSpeed || c.walk?.clip?.userData?.speed || 2; this.maxRate = meta.maxRate || 9; this.hitFrac = meta.hitFrac || .4; this.muzzle = meta.muzzle || [0, this.height * .7, .5];
     const src = Array.isArray(l0.material) ? l0.material[0] : l0.material;
     { const neu = new Map(); for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap']) { const t = src[k]; if (!t) continue; t.anisotropy = 4; if (!neu.has(t)) neu.set(t, kompakt(null, t)); src[k] = neu.get(t); } }
@@ -87,8 +91,11 @@ class UnitType {
     this.depth = createUnitDepthMaterial(this.uniforms);
     this.geo = [l0.geometry, l1.geometry, l2.geometry]; this.fine = l2 !== l1;      // fine = neue Figur mit drei Stufen
     this.tris = this.geo.map(g => (g.index ? g.index.count : g.attributes.position.count) / 3);
-    const cap = this.hero ? 24 : CAP;
-    this.layers = [new Layer(l0.geometry, this.material, cap), new Layer(l1.geometry, this.material, cap), new Layer(l2.geometry, shadowBase, cap, true, this.depth), ...(this.fine ? [new Layer(l2.geometry, this.material, cap)] : [])];
+    const cap = this.hero ? 24 : CAP, netze = new Map(), dunkel = g => { if (!netze.has(g)) netze.set(g, schattenNetz(g)); return netze.get(g); }; for (const g of new Set(this.geo)) kurz(g);
+    this.layers = [new Layer(l0.geometry, this.material, cap), new Layer(l1.geometry, this.material, cap), new Layer(dunkel(l2.geometry), shadowBase, cap, true, this.depth), ...(this.fine ? [new Layer(l2.geometry, this.material, cap)] : [])];
+    // Feine Figur: beliebig viele Stufen mit bekannter Abweichung (extras.fehlerMm, in mm). Gewählt wird nach Bildpunkten, nicht nach fester Entfernung
+    const f = []; root.traverse(o => { const e = o.isSkinnedMesh ? o.userData.fehlerMm ?? o.geometry.userData.fehlerMm : undefined; if (e !== undefined && e < 100) f.push({ geo: o.geometry, err: e / 1000, tri: o.geometry.index.count / 3 }); });
+    this.lod = null; if (f.length > 1) { f.sort((a, b) => b.tri - a.tri); for (const x of f) { kurz(x.geo); x.bild = new Layer(x.geo, this.material, cap); x.schatten = new Layer(x.tri < 2e4 ? dunkel(x.geo) : x.geo, shadowBase, cap, true, this.depth); } this.lod = f; this.sh = f.length - 1; if (!meta.doppelseitig) this.material.side = THREE.FrontSide; this.layers = f.flatMap(x => [x.bild, x.schatten]); }
   }
   dispose() { this.layers.forEach(l => l.dispose()); this.material.dispose(); this.depth.dispose(); this.bones.dispose(); this.geo.forEach(g => g.dispose()); for (const k of ['map', 'normalMap', 'roughnessMap', 'emissiveMap']) this.material[k]?.dispose(); }
 }
@@ -103,7 +110,7 @@ class Rec {
     const h = hash(id), h2 = hash(id * 7 + 3); this.a = type.idles[Math.floor(hash(id * 19 + 1) * type.idles.length)]; this.ta = h * this.a.dur; this.b = null; this.tb = 0; this.blend = 0; this.fade = 1; this.rate = 1;
     this.v = hash(id * 31 + 11); this.war = 0; this.scan = hash(id * 23 + 5) * .4; this.rest = 0; this.last = null; this.wait = hash(id * 17 + 9) * .45; this.pose = null; this.gait = null;
     this.seq = u.attackSeq; this.cseq = u.castSeq || 0; this.act = 0; this.e = 0; this.hitAt = .4; this.r2 = 1;
-    this.flash = 0; this.age = 0; this.dead = -1; this.scale = type.hero ? 1.14 : .96 + h2 * .08; this.tone = type.hero ? 1.04 : .91 + h * .17; this.pace = .9 + h2 * .2; this.lean = type.hero ? 0 : (hash(id * 13 + 5) - .5) * .42; this.look = this.lean; this.swing = id & 1;      // nie zwei im gleichen Takt, Blick bis 12 Grad versetzt
+    this.flash = 0; this.age = 0; this.dead = -1; this.scale = type.hero ? 1.26 : .96 + h2 * .08; this.tone = type.hero ? 1.04 : .91 + h * .17; this.pace = .9 + h2 * .2; this.lean = type.hero ? 0 : (hash(id * 13 + 5) - .5) * .42; this.look = this.lean; this.swing = id & 1; this.fern = this.wy = 0; this.dark = 1;      // nie zwei im gleichen Takt, Blick bis 12 Grad versetzt
    
     this.tint = 0; this.tintS = 0; this.tintT = 0; this.stamp = 0; this.sel = false; this.sx = this.sy = 0; this.vis = false; this.hpShow = u.hp / u.maxHp; this.lastHp = u.hp; this.t0 = 0; this.r1 = 1; this.hitT = 0; this.u = u; this.end = null; rest(this); this.cheer = false; this.running = false; this.warPose = false;
     return this;
@@ -116,7 +123,7 @@ export function createCrowd({ scene, heightAt, base = new URL('../../assets/unit
   const group = new THREE.Group(); group.name = 'einheiten'; group.matrixAutoUpdate = false; scene.add(group);
   const loader = gltfLoader();
   let stamp = 0, lodPx = 125;
-  const PL = new Float32Array(20), M = new THREE.Matrix4();
+  const PL = new Float32Array(20), M = new THREE.Matrix4(), LI = new Float32Array(5), sicht = [], nah = (a, b) => a.fern - b.fern; let sonne = null;
   const dress = t => { t.material.envMap = crowd.env; t.material.envMapIntensity = crowd.env ? crowd.envK : 1.15; t.material.needsUpdate = true; };
   const register = (name, gltf, meta) => { const t = new UnitType(name, gltf, meta); t.layers.forEach(l => group.add(l.mesh)); types.set(name, t); if (crowd?.env) dress(t); return t; };
   const dummy = name => { const d = dummyModel(name, HEIGHTS[name] || (name.startsWith('HE_') ? 2.45 : 1.9)); return register(name, d, d.meta); };
@@ -124,6 +131,8 @@ export function createCrowd({ scene, heightAt, base = new URL('../../assets/unit
     group, types, recs, corpses, buffTints: BUFF_TINTS, missing: [], useDummies: false, env: null, autoReact: true,      // false, sobald ein anderes Modul die Trefferreaktionen auslöst (crowd.react)
     /** Spiegelungen aus der Arena für alle Figuren, auch für später geladene */
     setEnv(tex, k = 1) { crowd.env = tex; crowd.envK = k; for (const t of types.values()) dress(t); },
+    /** Feine Figuren: fehlerPx = erlaubte Abweichung in Bildpunkten, budget = Dreiecke je Bild für alle Figuren, budgetSchatten = je Schattenbild, tol = zurzeit benutzte Abweichung */
+    fein: { fehlerPx: .5, budget: 5e6, budgetSchatten: 1.5e6, schattenMax: 8800, tol: .5, bild: 0, schatten: 0, fest: -1, festSchatten: -1 },
     stats: { units: 0, drawn0: 0, drawn1: 0, shadow: 0, tris: 0 },
     /** lädt eine Einheitenart; fehlt die Datei, steht sofort eine Ersatzfigur bereit */
     loadType(name) {
@@ -132,7 +141,7 @@ export function createCrowd({ scene, heightAt, base = new URL('../../assets/unit
       const p = (async () => {
         let meta = {}, g = null;
         if (!crowd.useDummies) try {
-          const [gl, r] = await Promise.all([loader.loadAsync(base + name + '.glb'), fetch(base + name + '.json').then(r => r.ok ? r.json() : {}).catch(() => ({}))]); g = gl; meta = r[name] || r;
+          const [gl, r] = await Promise.all([loader.loadAsync(base + (FILES[name] || name) + '.glb'), fetch(base + (FILES[name] || name) + '.json').then(r => r.ok ? r.json() : {}).catch(() => ({}))]); g = gl; meta = r[name] || r;
         } catch (e) { if (!/404|fetch|load/i.test(e.message)) console.warn(name + ': ' + e.message); }
         let old = types.get(name);
         if (g) { try { const t = new UnitType(name, g, meta); t.layers.forEach(l => group.add(l.mesh)); types.set(name, t); if (crowd.env) dress(t); if (old) { swapType(old, t); old.dispose(); } return t; } catch (e) { console.warn('Modell ' + name + ' unbrauchbar: ' + e.message); } }
@@ -144,7 +153,7 @@ export function createCrowd({ scene, heightAt, base = new URL('../../assets/unit
       let done = 0; const list = [...new Set(names)], next = async () => { while (list.length) { const n = list.shift(); await crowd.loadType(n); done++; onProgress?.(done / names.length, n); await new Promise(r => setTimeout(r)); } };
       await Promise.all([next(), next(), next()]);
     },
-    setQuality(q) { lodPx = q === 'high' ? 125 : q === 'medium' ? 155 : 220; },
+    setQuality(q) { const F = crowd.fein, u = q === 'ultra'; F.ohneBild = u; F.budget = u ? 8e6 : q === 'high' ? 5e6 : q === 'medium' ? 3e6 : 1.5e6; F.schattenMax = u ? 17000 : 8800; F.budgetSchatten = u || q === 'high' ? 1.5e6 : .8e6; if (u) q = 'high'; lodPx = q === 'high' ? 125 : q === 'medium' ? 155 : 220; },
     clear() { recs.clear(); corpses.length = 0; for (const t of types.values()) for (const l of t.layers) { l.n = 0; l.flush(); } },
     get: id => recs.get(id),
     /** Trefferreaktion von außen: name = hit1, hit2, hithard, block1, block2. Läuft nur, wenn die Figur gerade nicht schlägt und nicht geht; liefert true, wenn sie spielt */
@@ -167,9 +176,14 @@ export function createCrowd({ scene, heightAt, base = new URL('../../assets/unit
       stamp++; A.alpha = alpha; A.dt = dt; A.sim = sim;
       M.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); const e = M.elements;
       for (let i = 0; i < 5; i++) { const s = i & 1 ? 1 : -1, w = i >> 1, a = e[3] + s * e[w], b = e[7] + s * e[4 + w], c = e[11] + s * e[8 + w], d = e[15] + s * e[12 + w]; const l = Math.sqrt(a * a + b * b + c * c); PL[i * 4] = a / l; PL[i * 4 + 1] = b / l; PL[i * 4 + 2] = c / l; PL[i * 4 + 3] = d / l; }
+      if (!sonne?.parent) { sonne = null; scene.traverse(o => { if (!sonne && o.isDirectionalLight && o.castShadow) sonne = o; }); }
+      // Wie weit ein Schatten in Richtung jeder Bildkante wandert, je Meter Höhe des Werfers
+      if (sonne) { const a = sonne.position, b = sonne.target.position, y = Math.max(a.y - b.y, 1e-3), lx = (b.x - a.x) / y, lz = (b.z - a.z) / y; for (let i = 0; i < 5; i++) LI[i] = Math.max(0, PL[i * 4] * lx - PL[i * 4 + 1] + PL[i * 4 + 2] * lz); }
       A.cx = camera.position.x; A.cy = camera.position.y; A.cz = camera.position.z; A.px = pxH * camera.projectionMatrix.elements[5] * .5;
       for (const t of types.values()) { for (const l of t.layers) l.n = 0; }
       crowd.stats.units = 0;
+      { const F = crowd.fein, B = F.jetzt = F.budget * (F.ohneBild ? 1 : Math.min(1, Math.pow(1080 / pxH, 1.65))); F.tol = Math.min(16, Math.max(F.fehlerPx, F.bild > B ? F.tol * Math.min(1.5, F.bild / B) : F.bild < B * .75 ? F.tol * .985 : F.tol));      // zu viel: sofort gröber, Platz frei: langsam feiner
+        for (const t of types.values()) if (t.lod) { const n = t.shN || 0; let k = 0; while (k + 1 < t.lod.length && (t.lod[k].tri > F.schattenMax || t.lod[k].tri * F.nS > F.budgetSchatten)) k++; if (k > t.sh || k + 1 < t.sh || !n) t.sh = n ? k : t.lod.length - 1; if (F.festSchatten >= 0) t.sh = Math.min(F.festSchatten, t.lod.length - 1); } }
       if (sim) sim.units.forEach(each);
       recs.forEach(sweep);
       const c = bridgeTurn ? Math.cos(bridgeTurn) : 1, s = bridgeTurn ? Math.sin(bridgeTurn) : 0, br = sim?.bridge;
@@ -178,8 +192,11 @@ export function createCrowd({ scene, heightAt, base = new URL('../../assets/unit
         if (r.sink > SINK || r.cy < -24) { corpses[i] = corpses[corpses.length - 1]; corpses.pop(); i--; release(r); continue; }
         if (bridgeTurn && br && onTurntable(r.x, r.z, br.c, br.s)) { const x = r.x * c - r.z * s; r.z = r.x * s + r.z * c; r.x = x; r.yaw -= bridgeTurn; }
         const was = r.drop; if (slide(r, dt, br)) crowd.onLand?.(r); if (r.drop && !was) crowd.onDrop?.(r); spring(r, dt); advance(r, dt); const k = Math.max(0, r.sink) / SINK; r.y = r.drop ? r.cy : heightAt(r.x, r.z) + r.cy; write(r, r.y - k * k * r.t.height * .34, 1 - .28 * Math.min(1, r.dead / 5) - k * .35); }
-      const st = crowd.stats; st.drawn0 = st.drawn1 = st.shadow = st.tris = 0;
-      for (const t of types.values()) { const L = t.layers; for (const l of L) l.flush(); st.drawn0 += L[0].n; st.drawn1 += L[1].n + (L[3]?.n || 0); st.shadow += L[2].n; st.tris += L[0].n * t.tris[0] + L[1].n * t.tris[1] + (L[2].n + (L[3]?.n || 0)) * t.tris[2]; }
+      sicht.sort(nah); for (const r of sicht) fill(r); sicht.length = 0;
+      const st = crowd.stats; st.drawn0 = st.drawn1 = st.shadow = st.tris = 0; const F = crowd.fein; F.bild = F.schatten = F.nS = 0;
+      for (const t of types.values()) { const L = t.layers; for (const l of L) l.flush();
+        if (t.lod) { t.shN = 0; t.lod.forEach((x, i) => { F.bild += x.bild.n * x.tri; F.schatten += x.schatten.n * x.tri; t.shN += x.schatten.n; if (i) st.drawn1 += x.bild.n; else st.drawn0 += x.bild.n; st.tris += (x.bild.n + x.schatten.n) * x.tri; }); st.shadow += t.shN; F.nS += t.shN; continue; }
+        st.drawn0 += L[0].n; st.drawn1 += L[1].n + (L[3]?.n || 0); st.shadow += L[2].n; st.tris += L[0].n * t.tris[0] + L[1].n * t.tris[1] + (L[2].n + (L[3]?.n || 0)) * t.tris[2]; }
     },
     /** einzelne Figur für Porträt und Menü: { mesh, height, play(name), update(dt) } */
     async solo(name, team = 0) {
@@ -198,7 +215,7 @@ export function createCrowd({ scene, heightAt, base = new URL('../../assets/unit
   function release(r) { r.u = null; pool.push(r); }
   function swapType(a, b) { const f = r => { if (r.t !== a) return; r.t = b; r.a = b.clips[r.a.name] || b.idle; if (r.end) r.end = b.clips[r.end.name] || b.death; r.b = null; r.blend = 0; }; recs.forEach(f); corpses.forEach(f); }
   function sweep(r) { if (r.stamp !== stamp) { recs.delete(r.id); release(r); } }
-  function startCast(r, key, tele) { const c = key === 'R' ? r.t.ult : r.t.cast; r.play(c, .07); r.act = 2; r.e = 0; const hit = c.dur * c.hit; r.hitAt = Math.max(tele, .12); r.ta = Math.max(0, hit - r.hitAt * 2.2); r.t0 = r.ta; r.r1 = (hit - r.ta) / r.hitAt; r.r2 = 1.15; r.hitT = hit; }
+  function startCast(r, key, tele) { const c = key === 'R' ? r.t.ult : r.t.clips?.['cast' + String(key).toLowerCase()] || r.t.cast; r.play(c, .07); r.act = 2; r.e = 0; const hit = c.dur * c.hit; r.hitAt = Math.max(tele, .12); r.ta = Math.max(0, hit - r.hitAt * 2.2); r.t0 = r.ta; r.r1 = (hit - r.ta) / r.hitAt; r.r2 = 1.15; r.hitT = hit; }
   const pickOf = (l, x) => l[Math.floor(x * l.length) % l.length];
   function startSwing(r, u) { const S = r.t.swings, n = S.length; let k = n > 2 ? Math.floor(hash(r.id * 131 + u.attackSeq * 17) * n) : (u.attackSeq + r.swing) % n; if (n > 2 && S[k] === r.last) k = (k + 1) % n; r.hold = r.lag = 0; const c = r.last = S[k]; r.war = WAR; r.play(c, .09); r.act = 1; r.e = 0; r.hitAt = Math.max(u.attackHit || .4, .05); const hit = c.dur * c.hit, rest = Math.max(.12, (u.attackInterval || 1.4) - r.hitAt); r.t0 = 0; r.r1 = hit / r.hitAt; r.r2 = Math.max(1, (c.dur - hit) / rest); r.hitT = hit; }
   function advance(r, dt) {
@@ -242,17 +259,24 @@ export function createCrowd({ scene, heightAt, base = new URL('../../assets/unit
     spring(r, dt); advance(r, clipTime(r, dt));
     write(r, r.y, 1);
   }
+  function stufe(t, ppm) { const F = crowd.fein, l = t.lod; if (F.fest >= 0) return l[Math.min(F.fest, l.length - 1)].bild; const zul = (t.hero ? Math.min(F.tol, F.fehlerPx * 2) * .5 : F.tol) / ppm; let k = 0; while (k + 1 < l.length && l[k + 1].err <= zul) k++; return l[k].bild; }
+  /** Merkt vor, was im Bild ist oder einen Schatten ins Bild wirft */
   function write(r, y, dark) {
-    const t = r.t, rad = t.radius, cy = y + t.height * .5, x = r.x, z = r.z; let near = 1e9, i = 0;
-    for (; i < 5; i++) { const q = PL[i * 4] * x + PL[i * 4 + 1] * cy + PL[i * 4 + 2] * z + PL[i * 4 + 3] + rad; if (q < near) near = q; }
-    r.vis = near > 0; if (near < -5) return;
+    const t = r.t, rad = t.radius, cy = y + t.height * .5, x = r.x, z = r.z, fall = t.height + 2; let near = 1e9, wurf = 1e9;
+    for (let i = 0; i < 5; i++) { const q = PL[i * 4] * x + PL[i * 4 + 1] * cy + PL[i * 4 + 2] * z + PL[i * 4 + 3] + rad, s = q + (sonne ? LI[i] * fall : 5); if (q < near) near = q; if (s < wurf) wurf = s; }
+    r.vis = near > 0; if (wurf < 0) return;
+    const dx = x - A.cx, dy = cy - A.cy, dz = z - A.cz; r.fern = Math.sqrt(dx * dx + dy * dy + dz * dz); r.wy = y; r.dark = dark; sicht.push(r);
+  }
+  /** schreibt die Datensätze, nahe Figuren zuerst: was sie verdecken, muss die Grafikkarte nicht berechnen */
+  function fill(r) {
+    const t = r.t, x = r.x, z = r.z, y = r.wy, dark = r.dark, L = t.layers;
     let sc = r.scale; if (r.age < .3 && r.dead < 0) { const k = r.age / .3; sc *= .4 + .6 * k * (2 - k); }
-    const dx = x - A.cx, dy = cy - A.cy, dz = z - A.cz, L = t.layers; let px = A.px * t.height / Math.sqrt(dx * dx + dy * dy + dz * dz);
+    let px = A.px * t.height / r.fern;
     const col = TEAM_CLOTH[r.team], ra = row(r.a, r.ta), rb = r.b && r.blend > 0 ? row(r.b, r.tb) : 0, bl = r.blend * r.blend * (3 - 2 * r.blend);
     const q = r.hold > 0 && r.shiver ? Math.sin(stamp * 2.6) * r.shiver : 0, wx = x + r.ox + r.hx * q, wz = z + r.oz + r.hz * q; if (r.dead >= 0) px *= .6;      // Zittern im Augenblick des schweren Schlags
-    const lod = t.fine ? L[px >= lodPx * 2.4 ? 0 : px >= lodPx * .72 ? 1 : 3] : L[px >= (t.hero ? lodPx * .55 : lodPx) ? 0 : 1], sh = L[2], yaw = r.yaw + r.look;
+    const lod = t.lod ? stufe(t, px / t.height * sc) : t.fine ? L[px >= lodPx * 2.4 ? 0 : px >= lodPx * .72 ? 1 : 3] : L[px >= (t.hero ? lodPx * .55 : lodPx) ? 0 : 1], sh = t.lod ? t.lod[t.sh].schatten : L[2], yaw = r.yaw + r.look;
     for (let pass = r.vis ? 0 : 1; pass < 2; pass++) {
-      const l = pass ? sh : lod; if (l.n >= l.cap) continue; const o = l.n++ * STRIDE, D = l.data;
+      const l = pass ? sh : lod; if (l.n >= l.cap) continue; if (!pass && !l.n) l.mesh.renderOrder = VORN + Math.min(r.fern, 300) * .003; const o = l.n++ * STRIDE, D = l.data;
       D[o] = wx; D[o + 1] = y; D[o + 2] = wz; D[o + 3] = yaw; D[o + 4] = ra; D[o + 5] = rb; D[o + 6] = bl; D[o + 7] = sc;
       D[o + 8] = col.r; D[o + 9] = col.g; D[o + 10] = col.b; D[o + 11] = r.flash; D[o + 12] = r.tint; D[o + 13] = r.tintS; D[o + 14] = r.tone; D[o + 15] = dark; D[o + 16] = r.bx; D[o + 17] = r.bz; D[o + 18] = r.tw; D[o + 19] = 0;
     }

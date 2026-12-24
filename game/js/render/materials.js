@@ -54,7 +54,9 @@ if (!C.__fw) {
 const lin = hex => new THREE.Color(hex);           // three wandelt sRGB -> linear
 export const TEAM_LINEAR = TEAM_COLORS.map(lin);
 // Stofffarbe: etwas tiefer als die Anzeigefarbe, damit Falten und Licht sichtbar bleiben (nicht "Plastik")
-export const TEAM_CLOTH = TEAM_COLORS.map(h => { const c = lin(h), l = { h: 0, s: 0, l: 0 }; c.getHSL(l, THREE.SRGBColorSpace); return c.setHSL(l.h, l.s * 0.66, l.l * 0.62, THREE.SRGBColorSpace); });
+// Gelb bleibt heller und satter als die anderen, sonst wird es oliv und verschwindet neben grüner Orc-Haut
+const CLOTH_TONE = [[0.66, 0.62], [0.66, 0.62], [0.66, 0.62], [0.92, 0.72]];
+export const TEAM_CLOTH = TEAM_COLORS.map((h, i) => { const c = lin(h), l = { h: 0, s: 0, l: 0 }; c.getHSL(l, THREE.SRGBColorSpace); const [ks, kl] = CLOTH_TONE[i] || CLOTH_TONE[0]; return c.setHSL(l.h, l.s * ks, l.l * kl, THREE.SRGBColorSpace); });
 // Leuchtfarbe für Ringe und Balken
 export const TEAM_GLOW = TEAM_COLORS.map(h => { const c = lin(h), l = { h: 0, s: 0, l: 0 }; c.getHSL(l, THREE.SRGBColorSpace); return c.setHSL(l.h, Math.min(1, l.s * 1.15), Math.min(0.62, l.l * 1.05), THREE.SRGBColorSpace); });
 
@@ -83,7 +85,13 @@ const RIM = `
     float fwNV = 1.0 - saturate( dot( normal, geometryViewDir ) );
     float fwUp = smoothstep( 0.05, 0.75, fwWN.y );
     #ifdef FW_RIM
-      float fwRim = pow4( fwNV ) * fwUp;
+      #ifdef FW_RIM_WIDE
+        // wide and soft; where the surface turns away within one pixel (strands, feather edges) it fades out, otherwise it breaks into white dots
+        float fwNVg = 1.0 - saturate( dot( normalize( vNormal ), geometryViewDir ) );
+        float fwRim = FW_RIM_WIDE * smoothstep( 0.42, 0.95, fwNVg ) * smoothstep( -0.2, 0.6, fwWN.y ) * ( 1.0 - smoothstep( 0.06, 0.30, fwidth( fwNVg ) ) );
+      #else
+        float fwRim = pow4( fwNV ) * fwUp;
+      #endif
       vec3 fwRimCol = mix( vec3( 0.72, 0.84, 1.0 ), vFwTeam.rgb * 2.6, 0.55 );
       outgoingLight += fwRimCol * fwRim * FW_RIM * ( 0.35 + 0.65 * saturate( average( diffuseColor.rgb ) * 3.0 ) );
     #endif
@@ -166,13 +174,20 @@ const CROWD_PARS = `
     #endif
   }
 `;
+// Dasselbe Licht ohne vergebliche Arbeit: Feuer außer Reichweite und Schattenabfragen auf der lichtabgewandten Seite ergeben immer null und werden übersprungen
+function sparLicht(wrap) {
+  const c = THREE.ShaderChunk.lights_fragment_begin, a = c.indexOf('getPointLightInfo('), b = c.indexOf('RE_Direct(', a), d = c.indexOf('getDirectionalLightInfo('), e = c.indexOf('( directLight.visible && receiveShadow )', d);
+  if (a < 0 || b < 0 || d < b || e < 0) { console.warn('Einheiten: Lichtbaustein geändert, Abkürzung aus'); return '#include <lights_fragment_begin>'; }
+  return c.slice(0, b) + 'if ( directLight.visible ) ' + c.slice(b, e) + '( directLight.visible && receiveShadow && dot( geometryNormal, directLight.direction ) > ' + f(-wrap) + ' )' + c.slice(e + '( directLight.visible && receiveShadow )'.length);
+}
 export function createUnitMaterial({ map, normalMap, ormMap, emissiveMap, uniforms, roughness = 1, metalness = 1, doubleSided = false, hero = false }) {
   const m = new THREE.MeshStandardMaterial({ map, normalMap, roughnessMap: ormMap, metalnessMap: ormMap, aoMap: ormMap, roughness, metalness, side: doubleSided ? THREE.DoubleSide : THREE.FrontSide });
   if (emissiveMap) { m.emissiveMap = emissiveMap; m.emissive.set(0xffffff); m.emissiveIntensity = 2.4; }
   m.envMapIntensity = 1.15;
-  m.defines = { ...m.defines, FW_TEAM: '', FW_WRAP: '0.34', FW_RIM: hero ? '0.80' : '0.72', FW_BOOST: hero ? '1.42' : '1.36', FW_GRADIENT: hero ? '0.60' : '0.52' };
+  m.defines = { ...m.defines, FW_TEAM: '', FW_WRAP: '0.34', FW_RIM: hero ? '0.80' : '0.72', FW_RIM_WIDE: hero ? '0.55' : '0.40', FW_BOOST: hero ? '1.42' : '1.36', FW_GRADIENT: hero ? '0.60' : '0.52' };
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, uniforms); patchFragment(s);
+    s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_begin>', () => sparLicht(.34));
     // Stahl matt statt verchromt (Werte aus der Probe-Arena)
     s.fragmentShader = s.fragmentShader.replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n { float me = metalnessFactor; metalnessFactor = me * .5; diffuseColor.rgb *= mix( 1., .66, me ); roughnessFactor = clamp( roughnessFactor * .7 + .30, .42, 1. ); }');
     s.vertexShader = s.vertexShader
