@@ -261,7 +261,7 @@ export function createUnitMaterial({ map, normalMap, ormMap, emissiveMap, unifor
         #endif
         #ifdef FW_FEDERN
           { float tuch = smoothstep( 0.3, 0.7, fwMask ), hl = dot( diffuseColor.rgb, vec3( 0.21, 0.72, 0.07 ) );
-            diffuseColor.rgb = mix( diffuseColor.rgb, max( mix( vec3( hl ), diffuseColor.rgb, 1.45 ), 0.0 ) * 0.62, tuch ); }   // Wappenrock und Schild tief gefärbt statt blass
+            diffuseColor.rgb = mix( diffuseColor.rgb, max( mix( vec3( hl ), diffuseColor.rgb, 1.45 ), 0.0 ) * 0.62, tuch * min( 1.0, FW_FEDERN * 0.6 ) ); }   // Wappenrock und Schild tief gefärbt statt blass
         #endif
         metalnessFactor = fwMe * 0.62; roughnessFactor = clamp( roughnessFactor * 0.8 + 0.16, 0.34, 1.0 ); }`)
       // Glanz auf feinen Kanten beruhigen

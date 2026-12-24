@@ -59,6 +59,8 @@ ${o.fahne ? WEH : ''}\n#include <project_vertex>
         ${o.zug ? 'float uZug_=smoothstep(-17.,17.,vW.x-vW.z*.18); gl_FragColor.rgb*=mix(vec3(1.),mix(vec3(.84,.95,1.12),vec3(1.13,.975,.82),uZug_),1.-smoothstep(26.,45.,length(vW.xz)));' : ''}
         ${FOG}`);
     // Pflaster wie im Gemälde: ruhiger und etwas dunkler als die Kämpfer, links im Bild kühl, rechts warm. Die Vorlage liefert ein grober Mip derselben Karte
+    if (o.hell) f = f.replace('#include <map_fragment>', `#include <map_fragment>
+      diffuseColor.rgb*=vec3(${o.hell.map(f1).join()});`);
     if (o.ruhe) f = f.replace('#include <map_fragment>', `#include <map_fragment>
       { vec3 grob=texture2D(map,vMapUv,${f1(o.ruhe[2])}).rgb; diffuseColor.rgb=mix(diffuseColor.rgb,grob,${f1(o.ruhe[0])})*${f1(o.ruhe[1])}*mix(vec3(.92,.985,1.10),vec3(1.07,1.0,.90),smoothstep(-22.,22.,vW.x)); }`);
     // Am Pfützenrand fängt die Sonne sich in einer dünnen, grellen Linie: ihr direkter Glanz fällt dort weg, der Himmel spiegelt sich weiter
@@ -157,7 +159,7 @@ const MAT = {
     vec3 him=mix(vec3(.74,.66,.52),vec3(.22,.42,.64),smoothstep(.45,.95,rr.y)); him*=mix(.62,1.18,smoothstep(.38,.68,fb(vec3(rr.xz/max(rr.y,.3)*1.7,uT*.02)))); float fr=.05+.95*pow(1.-max(dot(nn,v),0.),5.); float sp=clamp(fr*1.7+.08+g.y*.7,0.,.62), ns=nadel(o,rr,.05); k=mix(k,mix(him,vec3(.16,.105,.045),ns),mix(sp,max(sp,.62),ns));
     k+=vec3(1.,.86,.62)*(pow(max(dot(rr,s),0.),220.)*2.2+smoothstep(.74,.92,vn(vec3((p.x+p.z)*4.2+g.x*5.,(p.z-p.x)*13.+g.y*7.,uT*.9)))*smoothstep(.40,.62,fb(vec3(p.xz*.8,uT*.12)))*.75)*(1.-ns); gl_FragColor=vec4(k,1.); }` }),
 };
-for (const n of ['disc', 'arm', ...new Set(ecken.slice(0, 4).map(v => 'land_' + v))]) { const a = n.startsWith('land') ? 'land' : n; MAT['boden_' + n] = patch(std({ map: T[n + '_c'], normalMap: T[n + '_n'] || T.land_menschen_n, aoMap: T['ao_' + a], aoMapIntensity: 1, roughness: .9 }), n === 'disc' ? { zug: 1, glow: T.gl_disc, emi: T.disc_e, nass: T.disc_p } : { zug: a === 'arm', ...(a === 'land' ? { ruhe: [.25, .92, 5] } : {}), glow: T['gl_' + a], ...(T[n + '_p'] ? { nass: T[n + '_p'], flach: a === 'land' } : {}), ...(T[n + '_e'] ? { lava: T[n + '_e'] } : {}), ...(T[n + '_m'] ? { erde: [T[n + '_m'], T.erde_d] } : {}) }); }
+for (const n of ['disc', 'arm', ...new Set(ecken.slice(0, 4).map(v => 'land_' + v))]) { const a = n.startsWith('land') ? 'land' : n; MAT['boden_' + n] = patch(std({ map: T[n + '_c'], normalMap: T[n + '_n'] || T.land_menschen_n, aoMap: T['ao_' + a], aoMapIntensity: 1, roughness: .9 }), n === 'disc' ? { zug: 1, hell: [1.42, 1.44, 1.56], glow: T.gl_disc, emi: T.disc_e, nass: T.disc_p } : { zug: a === 'arm', ...(a === 'arm' ? { hell: [1.3, 1.32, 1.4] } : {}), ...(a === 'land' ? { ruhe: [.25, .92, 5] } : {}), glow: T['gl_' + a], ...(T[n + '_p'] ? { nass: T[n + '_p'], flach: a === 'land' } : {}), ...(T[n + '_e'] ? { lava: T[n + '_e'] } : {}), ...(T[n + '_m'] ? { erde: [T[n + '_m'], T.erde_d] } : {}) }); }
 for (const n of ['disc', 'arm']) MAT['boden_' + n].normalScale.set(.6, .6); MAT.boden_disc.envMap = T.env; MAT.boden_disc.envMapIntensity = .25;
 MAT.laub.alphaToCoverage = true;
 // Pflanzen im Ton der Stunde: am Morgen liegt Reif auf Gras und Büschen, auf Bäumen weniger
