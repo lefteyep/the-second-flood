@@ -85,6 +85,8 @@ export const BUFFS = {
   stampede:  { form: 1, pal: P.amber, icon: 68, spin: 1.6, fx: FX.dust, rate: 2.4 },
   shieldwall:{ form: 4, pal: P.tide, icon: 61, spin: 0 },
   rudel:     { form: 1, pal: P.salt, spin: 1.2, fx: FX.mote, rate: .5 },
+  flutkraft: { form: 1, pal: P.tide, spin: .5 }, // Haldor: nach dem Wechsel der Gezeiten
+  witterung: { pal: P.salt, fx: FX.dust, rate: 7 }, // Varga läuft auf einen verletzten Helden zu
   tau:       { form: 4, pal: P.tide, icon: 61, spin: .3 },
   dance:     { form: 1, pal: P.blood, spin: 9 },
 };
