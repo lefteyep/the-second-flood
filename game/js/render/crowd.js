@@ -141,7 +141,7 @@ class UnitType {
 
 // Shader-Fassung einer Figur: h Held, l mit Leuchtbild, d doppelseitig, f Federn. Die Fassungen der Figuren, die erst im Lauf der Partie laden, entstehen schon hinter dem Ladebild (crowd.fassungen),
 // sonst hält ihr erstes Bild die Partie rund 50 ms an. tests/render/fassungen.mjs vergleicht die beiden Listen mit den Dateien.
-export const LEUCHTET = /^(BH_.*|EL_(RootRam|ThornWeaver)|OR_(Berserker|Ogre)|SU_FireTotem|UN_(CoffinThrower|CryptColossus|GraveGhoul|Necromancer)|HE_(Batur|Gaoler|GraveKing|Mourner|StormMage|Warlord|MothSeer|Nara|Tarek|WarPriest))$/;
+export const LEUCHTET = /^(BH_.*|TS_TidePriestess|EL_(RootRam|ThornWeaver)|OR_(Berserker|Ogre)|SU_FireTotem|UN_(CoffinThrower|CryptColossus|GraveGhoul|Necromancer)|HE_(Batur|Gaoler|GraveKing|Mourner|StormMage|Warlord|MothSeer|Nara|Tarek|WarPriest))$/;
 export const DOPPELT = /^(BH_(AmberCaller|Axeman|HornArcher|MaskWarrior|OxRider)|DF_(HyenaWarrior|SaltCaller|TuskThrower|WolfBlade)|HE_(Anchor|Batur|Haldor|Hekka|Iva|Rauk|MothSeer|Nara|Tarek|Varga|WarPriest)|HU_Cannon)$/;
 export const GEISTER = /^UN_CoffinThrower$/;      // Figuren mit dem durchscheinenden Netz GEIST
 const kennung = (name, l, d) => (name.startsWith('HE_') ? 'h' : '') + (l ? 'l' : '') + (d ? 'd' : '') + (name.startsWith('HU_') ? 'f' : '');
