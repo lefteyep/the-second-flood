@@ -13,14 +13,17 @@ const URL_ATLAS = new URL('../../../assets/fx/wucht.webp', import.meta.url).href
 // je Stufe: Dichte der Teilchen, kleine Treffer je Sekunde, liegende Körper
 const FIRE = [1, .42, .10], KALT = [.78, .90, .92];
 const Q = { low: [.45, 16, 22], medium: [.75, 36, 44], high: [1, 64, 72] };
-const SHIELD = /Footman|Warrior|BarkGuard|GraveGuard/, RIDER = /Knight|Rider|WarBeast|RootRam/, SHOT = { bolt: .16, arrow: .16, towerbolt: .24, axe: .32, magic: .28, fire: .28, cannonball: 1 };
+// Woraus eine Figur außen besteht: Anteil der Treffer auf Metall, sonst was abplatzt. Waffen ohne Metall schlagen nie Funken
+const METALL = [[/Footman|RuneGuard|Knight/, .85], [/Halberdier|BarkGuard|GraveGuard|ShieldSoldier/, .65], [/BladeRunner|StagRider|MaskWarrior|Axeman|OxRider|CrabRider|Cannon/, .4], [/^HE_/, .5], [/Berserker|BoarRider|Warrior|Ogre|WolfBlade|ShearFighter/, .22]], STUMPF = /Ghoul|JawHyena|WarBeast|RootRam|Mastodon|TentOx|HarpoonCrab|Colossus|ThornWeaver/;
+const HOLZ = /RootRam|Coffin|Cannon/, FLEISCH = /Ghoul|Colossus/, metallVon = type => { for (const [r, n] of METALL) if (r.test(type)) return n; return .08; };
+const SHIELD = /Footman|Warrior|BarkGuard|GraveGuard|ShieldSoldier/, RIDER = /Knight|Rider|WarBeast|RootRam/, SHOT = { bolt: .16, arrow: .16, towerbolt: .24, axe: .32, magic: .28, fire: .28, cannonball: 1 };
 
 /** Kraft eines Schlags 0..1 aus Größe des Angreifers, Waffe und Volltreffer */
 export function kraft(a, e) { const u = a?.u; let k = .3; if (u) { k = u.kind === 'hero' ? .64 : .3 + clamp((u.radius - .45) / .6, 0, 1) * .56; if (u.kind !== 'hero' && (u.def?.Damage || 0) >= 40 && u.radius < .8) k += .1; } return clamp(k + (e.crit ? .3 : 0), 0, 1); }
 
 export function createWucht({ scene, camera, crowd, cam, vfx = null, quality = 'high' }) {
   const root = new THREE.Group(); root.name = 'wucht'; root.matrixAutoUpdate = false; scene.add(root);
-  const p = new Teilchen(root), calm = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 0 : 1; let ready = false, tokens = 8, rate = 40, camRest = 0, local = -1, hoof = 0, elf = false;
+  const p = new Teilchen(root), calm = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 0 : 1; let ready = false, tokens = 8, rate = 40, camRest = 0, blitz = 0, local = -1, hoof = 0, elf = false;
   const blasts = new Map(), hear = [], sag = { art: '', x: 0, y: 0, z: 0, dx: 0, dz: 0, kraft: 0, radius: 1, farbe: [1, .46, .20], licht: 0, dauer: .2, held: '', taste: '', element: '' }, WARM = [1, .46, .20], stat = { schlaege: 0, schwer: 0, gezeigt: 0 };
   const near = (x, z) => { const at = cam.at(), dx = x - at.x, dz = z - at.z; return clamp(1.15 - Math.sqrt(dx * dx + dz * dz) / (at.d * .8), 0, 1); };
   /** Kamera gibt in Schlagrichtung nach. Selten und nur nahe am Blickpunkt, damit große Schlachten ruhig bleiben */
@@ -39,17 +42,21 @@ export function createWucht({ scene, camera, crowd, cam, vfx = null, quality = '
     const d = Math.hypot(dx, dz); if (d > .01) { dx /= d; dz /= d; } else { dx = Math.sin(v.yaw) * -1; dz = Math.cos(v.yaw) * -1; }
     melee = !e.spell && a && a.u && a.u.melee !== false; if (!melee && !e.spell) k = Math.max(SHOT[sim.projectiles?.get?.(e.proj)?.kind] ?? 0, a?.u?.siege ? 1 : a?.u?.dtype === 'Magic' ? .28 : .2) + (e.crit ? .2 : 0);
     const u = v.u, armor = u.def?.ArmorType || u.armorType, facing = -(dx * Math.sin(v.yaw) + dz * Math.cos(v.yaw)), shield = !e.spell && k < .72 && facing > .35 && SHIELD.test(u.type) && Math.random() < .5;
-    const stoff = shield ? 'schild' : armor === 'Fortified' ? 'stein' : armor === 'Heavy' || armor === 'Hero' ? 'stahl' : armor === 'Medium' && Math.random() < .5 ? 'stahl' : 'leder', schwer = k * Math.min(1, MASS(v) + .35) >= .55; e.wucht = { kraft: k, stoff, schwer }; stat.schlaege++; if (schwer) stat.schwer++;
+    const klinge = !a?.u || !STUMPF.test(a.u.type), stoff = shield ? 'schild' : armor === 'Fortified' ? 'stein' : Math.random() < metallVon(u.type) ? 'stahl' : 'leder', schwer = k * Math.min(1, MASS(v) + .35) >= .55; e.wucht = { kraft: k, stoff, schwer }; stat.schlaege++; if (schwer) stat.schwer++;
     v.hf = k; v.ht = t; const hold = k < .15 ? 0 : melee ? .034 + .1 * k * k + (e.crit ? .03 : 0) : schwer ? .06 : .02; push(v, dx, dz, k * (shield ? .6 : 1), hold); v.flash = Math.max(v.flash, schwer ? .55 : shield ? .12 : .28);
     if (melee) bite(a, dx, dz, hold, shield ? 1.6 : 0);
     if (u.hp > 0 && k >= .15) crowd.reactClip(v, shield ? 'block' : schwer ? 'hithard' : 'hit');
     if (!v.vis || e.spell) return; const mine = a && a.slot === local && a.kind === 'hero' || v.slot === local && v.kind === 'hero'; if (!melee) return; // Einschläge der Geschosse kommen über impact
     if (!spend(schwer ? 1.5 : 1, schwer || mine)) return; stat.gezeigt++;
-    const rv = u.radius * .8, x = v.x - dx * rv, z = v.z - dz * rv, y = v.y + v.t.height * v.scale * (shield ? .56 : rnd(.55, .72)), metal = stoff !== 'leder', size = (.86 + .62 * k * k) * (mine ? 1.15 : 1);
-    if (metal || schwer) { p.burst(t, x, y, z, size * (stoff === 'stein' ? .8 : 1), shield ? screenAngle(-dx, -dz) + rnd(-.5, .5) : null, .34 + .04 * k); p.sparks(t, x, y, z, (shield ? 8 : 7) + 8 * k * k, shield ? -dx : dx, shield ? -dz : dz, 3.4 + 5 * k, .085); }
-    else { p.cut(t, x, y, z, .74, screenAngle(-dz, dx) + rnd(-.7, .7), .24); p.sparks(t, x, y, z, 3, dx, dz, 3); }
+    const rv = u.radius * .8, x = v.x - dx * rv, z = v.z - dz * rv, y = v.y + v.t.height * v.scale * (shield ? .56 : rnd(.55, .72)), metal = klinge && (shield || stoff === 'stahl'), wx = shield ? -dx : dx, wz = shield ? -dz : dz, g = clamp((k - .25) / .6, 0, 1) * (mine ? 1.15 : 1);
+    if (metal) { // Metall auf Metall: Fächer in Schlagrichtung, vom Schild springt er zurück. Schwere Schläge deutlich größer
+      p.kern(t, x, y, z, .125 + .25 * g, screenAngle(wx, wz)); p.sparks(t, x, y, z, 12 + 24 * g, wx, wz, 4.2 + 5 * g, .019 + .006 * g, .7 + .3 * g, .06 + .12 * g);
+      if (!schwer && blitz <= t && p.density > .7) { blitz = t + .09; vfx?.api?.light?.(t, x, z, 1.25, elf ? KALT : WARM, 2.4, .07); } // Schildrand und Arm der Nachbarn leuchten kurz auf; nie mehr als ein, zwei zugleich
+    } else if (HOLZ.test(u.type)) { p.fetzen(t, x, y, z, 4 + 8 * g, -dx, -dz, 2.6 + 2 * g, .10 + .05 * g, 1); p.wolke(t, x, y, z, dx, dz, .4 + .3 * g); }
+    else { const knochen = u.race === 'Undead' && !FLEISCH.test(u.type); p.wolke(t, x, y, z, dx, dz, .34 + .3 * g); if (klinge) p.cut(t, x, y, z, .42 + .2 * g, screenAngle(-dz, dx) + rnd(-.7, .7), .12);
+      if (knochen) p.fetzen(t, x, y, z, 3 + 5 * g, dx, dz, 2.4 + 2 * g, .055 + .03 * g, 2); else { p.spritzer(t, x, y, z, 6 + 12 * g, dx, dz, 3.2 + 2.6 * g); p.fetzen(t, x, y, z, 1.6 + 3 * g, dx, dz, 2 + 1.6 * g, .075 + .03 * g, Math.random() < .6 ? 4 + (u.team & 3) : 0); } }
     if (k >= .55 && a.u.dtype !== 'Siege') p.cut(t, x, y, z, .45 + .45 * k, screenAngle(-dz, dx) + (a.u.attackSeq & 1 ? .5 : -.5));
-    if (stoff === 'stein') p.chips(t, x, z, 2 + 3 * k, -dx, -dz, 2.4, .1);
+    if (stoff === 'stein' && !HOLZ.test(u.type)) p.chips(t, x, z, 2 + 3 * k, -dx, -dz, 2.4, .1);
     if (schwer) { p.dust(t, v.x, v.z, 1.5 + 2 * k, dx, dz, 3, .46 + .26 * k, .45); vfx?.api?.light?.(t, x, z, 2.6 + 2 * k, elf ? KALT : WARM, 2.2 + 2.5 * k, .2); if (k >= .72 && !shield) smash(t, v.x - dx * rv * .4, v.z - dz * rv * .4, dx, dz, k); tell('schlag', x, z, dx, dz, k, 1 + 1.5 * k, .35 + .5 * k); jolt(x, z, dx, dz, mine ? .34 * k : k >= .72 ? .30 * k : 0, k >= .72 ? .12 : 0); }
     else p.dust(t, v.x + dx * .3, v.z + dz * .3, 1.5, dx, dz, 1.9, .58, .5); // jeder Treffer wirbelt an den Füßen etwas Staub auf
   }
@@ -60,7 +67,7 @@ export function createWucht({ scene, camera, crowd, cam, vfx = null, quality = '
   function impact(e, sim) { // Geschoss schlägt ein
     const q = sim.projectiles?.get?.(e.proj), t = clock.value, r = crowd.get(e.target), x = r ? r.x : e.x, z = r ? r.z : e.z; let dx = q ? e.x - (q.sx ?? q.px) : 0, dz = q ? e.z - (q.sz ?? q.pz) : 0; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l; const k = SHOT[e.kind] ?? .2; e.wucht = { kraft: k, stoff: 'leder', schwer: k > .55 }; if (r && !r.vis) return;
     if (e.kind === 'cannonball') { if (!r && !onScreen(e.x, e.z)) return; smash(t, e.x, e.z, dx * .5, dz * .5, 1); p.dust(t, e.x, e.z, 4, 0, 0, 3, 1.5, .6, .6); tell('einschlag', e.x, e.z, dx, dz, .7, 3, 1, FIRE, .45, '', '', 'feuer'); jolt(e.x, e.z, dx, dz, .3, .14); return; }
-    if (e.kind === 'magic' || e.kind === 'fire' || !spend(.7)) return; const y = heightAt(x, z) + (r ? r.t.height * .62 : .3); if (/Heavy|Fort|Hero/.test(r?.u?.armorType || '')) { p.burst(t, x - dx * .3, y, z - dz * .3, .34 + k * .4, screenAngle(-dx, -dz), .1); p.sparks(t, x - dx * .3, y, z - dz * .3, 2, -dx, -dz, 3.5); } else p.dust(t, x, z, 1, dx, dz, 1.2, .36, .4, .1);
+    if (e.kind === 'magic' || e.kind === 'fire' || !spend(.7)) return; const y = heightAt(x, z) + (r ? r.t.height * .62 : .3); if (r?.u && Math.random() < metallVon(r.u.type)) { p.kern(t, x - dx * .3, y, z - dz * .3, .13, screenAngle(-dx, -dz)); p.sparks(t, x - dx * .3, y, z - dz * .3, 5, -dx, -dz, 4); } else p.dust(t, x, z, 1, dx, dz, 1.2, .36, .4, .1);
   }
   const V = new THREE.Vector3(), onScreen = (x, z) => { V.set(x, 1, z).project(camera); return V.z < 1 && Math.abs(V.x) < 1.2 && Math.abs(V.y) < 1.25; };
   /** Körper schlägt auf (ruft crowd auf) */
