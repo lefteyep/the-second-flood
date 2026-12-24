@@ -96,7 +96,7 @@ class UnitType {
     const src = Array.isArray(l0.material) ? l0.material[0] : l0.material;
     if (!src.userData.fwKompakt) { src.userData.fwKompakt = true; const neu = new Map(); for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap']) { const t = src[k]; if (!t) continue; t.anisotropy = 4; if (!neu.has(t)) neu.set(t, kompakt(null, t, 512, k === 'normalMap' ? 'normal' : 'farbe')); src[k] = neu.get(t); } }
     this.uniforms = { uBones: { value: b.texture }, uBonesInv: { value: b.inv }, uUnitH: { value: this.height } };
-    this.material = createUnitMaterial({ map: src.map, normalMap: src.normalMap, ormMap: src.roughnessMap || src.metalnessMap, emissiveMap: src.emissiveMap, uniforms: this.uniforms, roughness: src.roughness, metalness: src.metalness, doubleSided: src.side === THREE.DoubleSide, hero: this.hero });
+    this.material = createUnitMaterial({ map: src.map, normalMap: src.normalMap, ormMap: src.roughnessMap || src.metalnessMap, emissiveMap: src.emissiveMap, uniforms: this.uniforms, roughness: src.roughness, metalness: src.metalness, doubleSided: src.side === THREE.DoubleSide, hero: this.hero, federn: /^HU_/.test(name) ? 2.0 : 0 });
     if (src.normalScale) this.material.normalScale.copy(src.normalScale);
     this.depth = createUnitDepthMaterial(this.uniforms);
     this.geo = [l0.geometry, l1.geometry, l2.geometry]; this.fine = l2 !== l1;      // fine = neue Figur mit drei Stufen

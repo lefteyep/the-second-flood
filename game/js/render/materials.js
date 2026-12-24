@@ -224,13 +224,14 @@ function sparLicht(wrap) {
 }
 /** Gemalte Oberflächen der Figuren (figuren-oberflaeche/). Zum Messen abschaltbar: ?ohneflaeche */
 export const FLAECHE = typeof location === 'undefined' || !/[?&]ohneflaeche\b/.test(location.search);
-export function createUnitMaterial({ map, normalMap, ormMap, emissiveMap, uniforms, roughness = 1, metalness = 1, doubleSided = false, hero = false }) {
+export function createUnitMaterial({ map, normalMap, ormMap, emissiveMap, uniforms, roughness = 1, metalness = 1, doubleSided = false, hero = false, federn = 0 }) {
   const m = new THREE.MeshStandardMaterial({ map, normalMap, roughnessMap: ormMap, metalnessMap: ormMap, aoMap: ormMap, roughness, metalness, side: doubleSided ? THREE.DoubleSide : THREE.FrontSide });
   if (emissiveMap) { m.emissiveMap = emissiveMap; m.emissive.set(0xffffff); m.emissiveIntensity = 2.4; }
   m.envMapIntensity = 1.15;
   m.defines = { ...m.defines, FW_TEAM: '', FW_WRAP: '0.34', FW_RIM: hero ? '0.80' : '0.72', FW_RIM_WIDE: hero ? '0.45' : '0.40', FW_RIM_LOW: hero ? '0.02' : '0.35', FW_BOOST: hero ? '1.42' : '1.36', FW_GRADIENT: hero ? '0.80' : '0.52' };
   if (hero) { m.defines.FW_HERO_FILL = '0.75'; m.defines.FW_HERO_FAR = 'vec2( 9.0, 17.0 )'; }
   if (FLAECHE) Object.assign(m.defines, { FW_WRAP: '0.22', FW_RIM: hero ? '( 0.42 + 1.50 * fwFar )' : '1.20', FW_RIM_LOW: hero ? '( 0.02 + 0.38 * fwFar )' : '0.50', FW_RIM_WIDE: hero ? '0.45' : '0.50', FW_GRADIENT: hero ? '0.80' : '0.36', FW_BOOST: hero ? '1.46' : '1.40' });
+  if (federn && !hero) m.defines.FW_FEDERN = f(federn);
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, uniforms); patchFragment(s);
     s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_begin>', () => sparLicht(FLAECHE ? .22 : .34));
@@ -245,6 +246,10 @@ export function createUnitMaterial({ map, normalMap, ormMap, emissiveMap, unifor
         diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * ( 0.24 + 0.56 * diffuseColor.rgb / max( hell, 0.02 ) ), hohl * 0.8 );
         diffuseColor.rgb = mix( diffuseColor.rgb, vec3( dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ) ), 0.16 * fwMask );
         diffuseColor.rgb *= mix( 0.86, 0.66, fwMe ) * mix( min( 1.0, 0.62 / max( hell, 0.02 ) ), 1.0, fwMe );   // helle Bemalung leuchtet nicht mehr
+        #ifdef FW_FEDERN
+          // Steelcrown: Federn und blanker Stahl so hell wie im Gemälde, dunkle Rillen, Leder und Tuch bleiben
+          diffuseColor.rgb *= 1.0 + FW_FEDERN * smoothstep( 0.012, 0.10, hell ) * ( 1.0 - smoothstep( 0.35, 0.80, hell ) ) * ( 1.0 - fwMask ) * ( 1.0 - smoothstep( 0.18, 0.42, ( hell - min( diffuseColor.r, min( diffuseColor.g, diffuseColor.b ) ) ) / max( hell, 0.02 ) ) );
+        #endif
         #ifdef FW_HERO_FILL
           // heroes in a crowd: with growing distance the steel of shoulders and chest gets lighter, the lower body only a little (13.5 m = normal zoom)
           diffuseColor.rgb *= 1.0 + fwMe * fwFar * mix( 0.35, 1.9, smoothstep( 0.56, 0.68, vFwMisc.x ) ) * ( 1.0 - smoothstep( 0.20, 0.50, hell ) );   // steel that is already bright stays as it is
@@ -253,6 +258,10 @@ export function createUnitMaterial({ map, normalMap, ormMap, emissiveMap, unifor
           { float fern = smoothstep( 7.0, 15.0, length( vViewPosition ) ), oben = smoothstep( 0.30, 0.75, vFwMisc.x );
             diffuseColor.rgb *= mix( vec3( 1.0 ), mix( vec3( 1.25 ), vec3( 1.95, 2.08, 2.32 ), oben ), fwMe * fern * ( 1.0 - smoothstep( 0.42, 0.85, hell ) ) );
             diffuseColor.rgb *= 1.0 + 0.45 * fern * smoothstep( 0.3, 0.7, fwMask ) * ( 1.0 - smoothstep( 0.16, 0.42, hell ) ); }   // helles Tuch bleibt, wie es ist
+        #endif
+        #ifdef FW_FEDERN
+          { float tuch = smoothstep( 0.3, 0.7, fwMask ), hl = dot( diffuseColor.rgb, vec3( 0.21, 0.72, 0.07 ) );
+            diffuseColor.rgb = mix( diffuseColor.rgb, max( mix( vec3( hl ), diffuseColor.rgb, 1.45 ), 0.0 ) * 0.62, tuch ); }   // Wappenrock und Schild tief gefärbt statt blass
         #endif
         metalnessFactor = fwMe * 0.62; roughnessFactor = clamp( roughnessFactor * 0.8 + 0.16, 0.34, 1.0 ); }`)
       // Glanz auf feinen Kanten beruhigen
