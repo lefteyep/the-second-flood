@@ -131,6 +131,14 @@ class Rec {
   play(clip, fade) { if (this.a === clip && clip.loop) return; this.b = this.a; this.tb = this.ta; this.blend = 1; this.fade = 1 / fade; this.a = clip; this.ta = 0; }
 }
 
+// Wie lange dauert der Rest über die Leitung? Geschätzt aus den Figuren, die schon da sind. Über 4 Sekunden gilt als langsam. ?nachladen=ja|nein legt es fest
+const WAHL = /[?&]nachladen=(ja|nein)/.exec(globalThis.location?.search || '')?.[1];
+performance.setResourceTimingBufferSize?.(2000);
+function LANGSAM(n) {
+  if (WAHL) return WAHL === 'ja'; const l = (performance.getEntriesByType?.('resource') || []).filter(e => /\/units\/.*\.glb/.test(e.name) && e.responseEnd > 0).sort((a, b) => a.startTime - b.startTime); if (l.length < 2) return false;
+  let zeit = 0, bis = 0; for (const e of l) { zeit += Math.max(0, e.responseEnd - Math.max(bis, e.startTime)); bis = Math.max(bis, e.responseEnd); }      // Zeit, in der wirklich etwas lief
+  return zeit / l.length * n > 4000;
+}
 export function createCrowd({ scene, heightAt, base = new URL('../../assets/units/', import.meta.url).href, quality = 'high' }) {
   const types = new Map(), loading = new Map(), recs = new Map(), corpses = [], pool = [];
   const group = new THREE.Group(); group.name = 'einheiten'; group.matrixAutoUpdate = false; scene.add(group);
@@ -164,10 +172,15 @@ export function createCrowd({ scene, heightAt, base = new URL('../../assets/unit
       })();
       loading.set(name, p); return p;
     },
-    async load(names, onProgress) {
-      let done = 0; const list = [...new Set(names)], next = async () => { while (list.length) { const n = list.shift(); await crowd.loadType(n); done++; onProgress?.(done / names.length, n); await new Promise(r => setTimeout(r)); } };
-      await Promise.all([next(), next(), next()]);
+    /** Lädt alle Einheiten. spaeter = Namen, die frühestens nach zwei Minuten auf dem Feld stehen: Ist die Leitung langsam, wartet der Start nicht auf sie.
+     *  Sie kommen dann in crowd.rest und laden während der Partie nach (restLaden in main.js). Bei schneller Leitung oder aus dem Zwischenspeicher lädt alles wie bisher vor dem Spiel. */
+    async load(names, onProgress, spaeter = []) {
+      const alle = [...new Set(names)], da = n => types.has(n) && !types.get(n).dummy, spaet = spaeter.filter(n => alle.includes(n) && !da(n)), frueh = alle.filter(n => !spaet.includes(n)); let done = 0; crowd.rest = [];
+      const hole = async list => { const next = async () => { while (list.length) { const n = list.shift(); await crowd.loadType(n); done++; onProgress?.(done / alle.length, n); await new Promise(r => setTimeout(r)); } }; await Promise.all([next(), next(), next()]); };
+      await hole(frueh); if (!spaet.length) return;
+      if (LANGSAM(spaet.length)) { crowd.rest = spaet; onProgress?.(1, ''); } else await hole(spaet);
     },
+    rest: [],
     setQuality(q) { const F = crowd.fein, u = q === 'ultra'; F.ohneBild = u; F.budget = u ? 8e6 : q === 'high' ? 5e6 : q === 'medium' ? 3e6 : 1.5e6; F.schattenMax = u ? 17000 : 8800; F.budgetSchatten = u || q === 'high' ? 1.5e6 : .8e6; if (u) q = 'high'; lodPx = q === 'high' ? 125 : q === 'medium' ? 155 : 220; },
     /** Figuren, die in der nächsten Partie fehlen, ganz freigeben (Netze, Bilder, Knochen). Erst nach dem Ende der alten Partie rufen */
     behalte(names) {

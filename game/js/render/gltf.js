@@ -4,8 +4,11 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { bitmap } from './bilder.js';
+import { entpackt } from './luft.js';
 export function gltfLoader() {
   const l = new GLTFLoader(); l.setMeshoptDecoder(MeshoptDecoder);
+  // In der veröffentlichten Fassung sind die Figuren zusätzlich mit gzip gepackt (tools/schlank.mjs)
+  l.loadAsync = async url => { const r = await fetch(url); if (!r.ok) throw new Error(url + ': ' + r.status); return l.parseAsync(await entpackt(r), url.slice(0, url.lastIndexOf('/') + 1)); };
   l.register(parser => {
     parser.textureLoader = new THREE.TextureLoader(parser.options.manager); const alt = parser.loadImageSource.bind(parser), quellen = new Map();
     parser.loadImageSource = (i, lader) => {

@@ -79,6 +79,7 @@ export async function createView(canvas, { quality = 'high', standins = false } 
       abilities ||= csv(a); abilitySpec ||= (await optional('../sim/abilities.js', () => import('../sim/abilities.js')))?.abilitySpec;
       const names = [...csv(u).filter(r => !races || races.includes(r.Race)).map(r => r.Name), ...csv(h).filter(r => heroes ? heroes.includes(r.Name) : !races || races.includes(r.Race)).map(r => r.Name)];
       for (const n of [...names]) names.push(...(DAZU[n] || []));
+      const spaeter = csv(u).filter(r => +r.Tier >= 2).sort((a, b) => a.Tier - b.Tier).flatMap(r => [r.Name, ...(DAZU[r.Name] || [])]);      // ab Kasernenstufe 2, frühestens nach zwei Minuten
       const part = [0, 0, 0], tell = l => onProgress(Math.min(1, part[0] * .45 + part[1] * .2 + part[2] * .35), l);
       if (!menu) crowd.behalte(names); const jobs = [];
       const want = corners || ['Human', 'Human', 'Human', 'Human'], key = want.join() + '|' + [...new Set([...want, ...(races || [])])].sort().join(); let boden = null;
@@ -99,7 +100,7 @@ export async function createView(canvas, { quality = 'high', standins = false } 
       })());
       else { jobs.push((async () => { await boden; buildings.setArena?.(arena); await buildings.load?.({ races, onProgress() {} }); })().catch(e => console.error(e))); part[1] = 1; }
       if (!vfx) jobs.push((async () => { const m = standins ? null : await optional('./vfx.js', () => import('./vfx.js')); try { if (m) { vfx = m.createVfx({ renderer, scene, camera, quality: q, shake: cam.shake, muzzle: crowd.muzzle, crowd, heightAt }); await vfx.load?.(); } } catch (e) { console.error('Effekte: ', e); vfx = null; } })());
-      jobs.push(crowd.load(names, (f, n) => { part[2] = f; tell(T('Truppen')); }));
+      jobs.push(crowd.load(names, (f, n) => { part[2] = f; tell(T('Truppen')); }, spaeter));
       await Promise.all(jobs); if (!wucht && !standins) { const m = await optional('./wucht/wucht.js', () => import('./wucht/wucht.js')); try { if (m) { const w = m.createWucht({ scene, camera, crowd, cam, vfx, quality: q }); await w.load(); wucht = w; vfx?.setWucht?.(true, w.teilchen); } } catch (e) { console.error('Wucht: ', e); } }
       if (arena) { if (buildings?.group) arena.light(buildings.group, 1); vfx?.setGain?.(.45); await umgebung(want); }
       if (wucht && umwelt && !umwelt.extern) { umwelt.extern = true; wucht.on(s => umwelt.stoss(s)); }
