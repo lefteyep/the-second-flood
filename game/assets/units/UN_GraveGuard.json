@@ -1,0 +1,82 @@
+{
+ "walkSpeed": 0.82,
+ "height": 1.84,
+ "hitFrac": 0.41,
+ "muzzle": [
+  0,
+  1.325,
+  0.5
+ ],
+ "clips": {
+  "idle": 3,
+  "idle2": 4,
+  "idle3": 4,
+  "ready": 2,
+  "ready2": 3,
+  "ready3": 3.6667,
+  "walk": 1.2667,
+  "walk2": 1.0667,
+  "run": 0.7333,
+  "run2": 0.7667,
+  "attack": 1.4,
+  "attack2": 1.4,
+  "attack3": 1.3333,
+  "attack4": 1.3667,
+  "attack5": 1.3667,
+  "attack6": 1.7,
+  "hit1": 0.3667,
+  "hit2": 0.3667,
+  "hithard": 0.9,
+  "block1": 0.4333,
+  "block2": 0.4333,
+  "death": 1.5667,
+  "death2": 1.6333,
+  "death3": 2.0333,
+  "victory": 3.3333,
+  "victory2": 3.2,
+  "awe": 3,
+  "panic": 1.9,
+  "brace": 2,
+  "swept": 2,
+  "swept2": 2.3333
+ },
+ "maxRate": 1.8,
+ "verts": [
+  81308,
+  60377,
+  42410,
+  28388,
+  18952,
+  11946,
+  3652
+ ],
+ "tris": [
+  90198,
+  62000,
+  40000,
+  23997,
+  13998,
+  7999,
+  2984
+ ],
+ "speed": {
+  "walk": 0.82,
+  "walk2": 0.86,
+  "run": 3.15,
+  "run2": 3,
+  "panic": 4.2
+ },
+ "hit": {
+  "attack": 0.4048,
+  "attack2": 0.4048,
+  "attack3": 0.425,
+  "attack4": 0.4146,
+  "attack5": 0.4146,
+  "attack6": 0.3922
+ },
+ "deathLand": {
+  "death": 0.5667,
+  "death2": 0.8333,
+  "death3": 1.1
+ }
+}

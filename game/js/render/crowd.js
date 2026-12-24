@@ -15,7 +15,7 @@ const FPS = 30, STRIDE = 20, CAP = 448, TICK = 1 / 20;
 const LOOP = /^(idle|ready|walk|run|victory|awe|panic|brace|swept)\d*$/;
 // ?orc=alt holt den bisherigen Orc-Krieger zurück (Datei OR_Warrior_alt)
 const FILES = new URLSearchParams(globalThis.location?.search ?? '').get('orc') === 'alt' ? { OR_Warrior: 'OR_Warrior_alt' } : {};
-const LANG = /^(BH_(Ox|TentOx|OxRider)|SU_Zeltochse|DF_(GoldWolf|JawHyena|WarMastodon)|TS_(HarpoonCrab|CrabRider))$/; // Vierbeiner und Krabben: der Treffer-Ruck dreht alles über der Hüfte, bei ihnen wäre das der ganze Leib
+const LANG = /Rider|Knight|RootRam|WarBeast|_Ox$|TentOx|Zeltochse|JawHyena|GoldWolf|Mastodon|HarpoonCrab/; // Reiter, Vierbeiner und Krabben: der Treffer-Ruck dreht alles über der Hüfte, bei ihnen wäre das der ganze Leib
 const HEIGHTS = { HU_Knight: 2.7, HU_Cannon: 1.9, OR_BoarRider: 2.5, OR_Ogre: 3.0, OR_WarBeast: 4.2, OR_Warrior: 2.0, SU_FireTotem: 1.9, BH_OxRider: 2.7, BH_TentOx: 2.7, SU_Zeltochse: 2.7, TS_CrabRider: 2.4, TS_HarpoonCrab: 4.4, DF_JawHyena: 1.4, DF_GoldWolf: 1.4, DF_WarMastodon: 3.0 };
 const LIE = 26, SINK = 2.2;      // Körper bleiben liegen; vorher sinken nur die ältesten, wenn es zu viele werden (crowd.maxBodies)
 // Farbe und Stärke der Tönung je Buff (überschreibbar über crowd.buffTints)

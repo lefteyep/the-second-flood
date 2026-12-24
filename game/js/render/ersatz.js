@@ -3,7 +3,7 @@
 // datei = Figur, groesse = Maßstab dazu. ?ohnemarken blendet die gelben Platzhalter-Zeichen aus.
 import * as THREE from 'three';
 export const ERSATZ = {
-  BH_HornArcher: { datei: 'BH_MaskWarrior', groesse: .96 }, BH_Axeman: { datei: 'BH_MaskWarrior', groesse: 1.07 }, BH_AmberCaller: { datei: 'BH_MaskWarrior', groesse: .93 }, SU_Zeltochse: { datei: 'BH_Ox', groesse: 1.65 }, HE_Nara: { datei: 'BH_OxRider', groesse: .86 },
+  SU_Zeltochse: { datei: 'BH_Ox', groesse: 1.65 },
   HE_Anchor: { datei: 'TS_ShieldSoldier', groesse: 1.1 },
 };
 /** Einheiten mit zwei Figuren: jede dritte bekommt die andere */

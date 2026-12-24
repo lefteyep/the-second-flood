@@ -145,6 +145,7 @@ export const TABLE = {
   HE_Huntress_R: { pal: P.nature, tele: TELE.spot, hit: SPEERMAL },
   HE_MothSeer_R: { pal: P.nature, tele: TELE.circle, hit: VORHANG },
   HE_GraveKing_R: { pal: P.undead, tele: TELE.line, zone: TOTENZUG },
+  HE_Gaoler_Q: { pal: P.undead, tele: TELE.line, hit(a, c) { HIT.line(a, c); const u = c.sim?.units.get(c.targets?.[0]), x = u ? u.x : c.x + c.dx * c.L, z = u ? u.z : c.z + c.dz * c.L; a.proj.wurf({ art: 'anker', t: c.t, x: c.x, z: c.z, tx: x, tz: z, dauer: .12, halt: u ? .5 : .3, ziel: u?.id, von: c.id, s: .62, kette: .085, zurueck: !u }); } }, // Haken an der Kette
   HE_Gaoler_R: { pal: P.undead, tele: TELE.spot, hit: BEGRABEN },
   HE_Mourner_R: { pal: P.undead, tele: TELE.circle, hit: GRUFT },
 };

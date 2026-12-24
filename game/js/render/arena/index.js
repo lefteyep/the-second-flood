@@ -64,7 +64,7 @@ export async function createArena({ renderer, scene, quality, corners, races = [
     /** ms = Abstand zweier Bilder; entscheidet nach der Zeit der Karte (regler.js) */
     adapt(ms) { if (!arena.dynamic) return; blind = uhr.n < 12 ? blind + 1 : 0; if (regler.melde(ms, blind ? 0 : uhr.hoch, uhr.da && blind < 600)) { step = regler.stufe; size(); } },
     /** Kaserne als Gruppe; stage '1' | '2' | '3' | 'ruin' */
-    hatHalle: race => !!ECKE[race] && !OHNE_HALLE.has(race),
+    hatHalle: race => !!ECKE[race] && (race === 'Tideshell' || !OHNE_HALLE.has(race)),
     halle: (race, stage, team) => arena.hatHalle(race) ? a.baue(ECKE[race] + (stage === 'ruin' ? '_ruine' : '_halle' + stage), teamColors[team]) : null,
     light(root, k = 1) { root.traverse(o => { for (const m of [o.material].flat()) if (m?.isMeshStandardMaterial) { m.envMap = a.T.env; m.envMapIntensity = k; m.needsUpdate = true; } }); },
     dispose() { if (a.weg) return a.weg(); for (const o of added) { o.removeFromParent(); o.traverse(m => { m.geometry?.dispose(); m.shadow?.dispose?.(); for (const x of [m.material].flat()) if (x) { for (const t of Object.values(x)) t?.isTexture && t.dispose(); x.dispose(); } }); } },
