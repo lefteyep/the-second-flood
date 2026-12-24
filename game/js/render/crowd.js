@@ -6,7 +6,8 @@ import { gltfLoader } from './gltf.js';
 import { createUnitMaterial, createUnitDepthMaterial, createUnitOutlineMaterial, TEAM_CLOTH } from './materials.js';
 import { onTurntable } from '../shared/map.js';
 import { dummyModel } from './dummy.js';
-import { schattenNetz, kurz } from './schattennetz.js';
+import { schattenNetz, schattenNetzTeile, kurz } from './schattennetz.js';
+import { amStueck, inStuecken, istSanft, naechstesBild } from './luft.js';
 import { ERSATZ, WECHSEL, createMarken } from './ersatz.js';
 import { rest, clipTime, spring, fall, slide } from './wucht/koerper.js';
 
@@ -30,7 +31,8 @@ export const BUFF_TINTS = {
 function sprung(r, u, dt) { const d = u.dash; if (!d?.fly || !d.c) { if (!r.sp) return 0; r.sp = Math.max(0, r.sp - dt * 14); return r.sp; } if (r.spD !== d) { r.spD = d; r.spN = Math.max(.1, d.left); } const k = 1 - Math.min(1, d.left / r.spN); return r.sp = 4 * k * (1 - k) * Math.min(3.4, 1 + r.spN * 3.6); }
 
 /** Backt alle Clips in eine Halbfloat-Textur: 3 Texel je Knochen (3x4-Matrix), eine Zeile je Bild. Zwischen Zeilen filtert die Grafikkarte. */
-function bake(root, skeleton, bind, animations, stab) {
+const bake = (...a) => amStueck(bakeTeile(...a));
+function* bakeTeile(root, skeleton, bind, animations, stab) {
   const bones = skeleton.bones, n = bones.length, clips = {}; let rows = 0;
   for (const c of animations) { const name = c.name.split('|').pop().toLowerCase(); if (clips[name]) continue; const frames = Math.max(1, Math.round(c.duration * FPS)); clips[name] = { name, clip: c, start: rows, frames, dur: Math.max(c.duration, 1 / FPS), loop: LOOP.test(name), fall: 0, fallLen: 0, land: null }; rows += frames + 1; }
   if (!rows) { clips.idle = { name: 'idle', clip: null, start: 0, frames: 1, dur: 1, loop: true }; rows = 2; }
@@ -41,7 +43,7 @@ function bake(root, skeleton, bind, animations, stab) {
   const amStab = quelle(stab), hand = quelle(stab?.hand), spur = amStab ? new Float32Array(rows * 3) : null;
   for (const k in clips) { const c = clips[k], von = hand && stab.hand.clips?.includes(k) ? hand : amStab; let act = null;
     if (c.clip) { act = mixer.clipAction(c.clip); act.setLoop(THREE.LoopOnce, 1); act.clampWhenFinished = true; act.play(); }
-    for (let i = 0; i <= c.frames; i++) {
+    for (let i = 0; i <= c.frames; i++) { yield;
       if (act) { act.paused = false; act.enabled = true; act.time = Math.min(c.dur * i / c.frames, c.clip.duration); mixer.update(0); }
       root.updateMatrixWorld(true); if (spur) tip.copy(von.p).applyMatrix4(von.b.matrixWorld).toArray(spur, (c.start + i) * 3);
       for (let j = 0; j < n; j++) { m.multiplyMatrices(bones[j].matrixWorld, skeleton.boneInverses[j]).multiply(bind); const e = m.elements, o = ((c.start + i) * n * 3 + j * 3) * 4;
@@ -73,6 +75,18 @@ class Layer { // ein Zeichenaufruf
 }
 const shadowBase = new THREE.MeshBasicMaterial({ shadowSide: THREE.DoubleSide });
 
+/** Was der Bau einer Figur an Rechenarbeit braucht, in Stücken vorab (inStuecken). UnitType findet dann alles fertig vor; ohne Vorbereitung rechnet es dasselbe am Stück.
+ *  Am Stück hält eine Heldenfigur das Spiel 140 bis 180 ms an */
+const DUNKEL = new WeakMap(), eckig = new THREE.Vector4(), punkt = new THREE.Vector3();
+function* vorbereiten(gltf, meta) {
+  const root = gltf.scene, netze = []; root.updateMatrixWorld(true); root.traverse(o => { if (o.isSkinnedMesh) netze.push(o); }); if (!netze.length) return;
+  const l0 = netze.find(o => !/LOD[12]/.test(o.name) && !/LOD[12]/.test(o.parent?.name)); if (!l0) return;
+  for (const o of netze) { const w = o.geometry.attributes.skinWeight; if (!w || !(w.array instanceof Float32Array) || w.isInterleavedBufferAttribute || o.geometry.userData.fwGewogen || !/LOD[012]/.test(o.name + ' ' + (o.parent?.name || ''))) continue;
+    for (let i = 0; i < w.count; i++) { if (!(i % 8000)) yield; eckig.fromBufferAttribute(w, i); const k = 1 / eckig.manhattanLength(); if (k !== Infinity) eckig.multiplyScalar(k); else eckig.set(1, 0, 0, 0); w.setXYZW(i, eckig.x, eckig.y, eckig.z, eckig.w); } o.geometry.userData.fwGewogen = true; }
+  gltf.fwBewegung ||= yield* bakeTeile(root, l0.skeleton, l0.bindMatrix, gltf.animations, meta.stab); yield; root.updateMatrixWorld(true);
+  for (const o of netze) { const p = o.geometry.attributes.position, b = new THREE.Box3(); for (let i = 0; i < p.count; i++) { if (!(i % 4000)) yield; b.expandByPoint(o.getVertexPosition(i, punkt)); } o.boundingBox = b; }
+  for (const o of netze) { const g = o.geometry; yield; kurz(g); if (g.index && g.index.count < 6e4 && !DUNKEL.has(g)) DUNKEL.set(g, yield* schattenNetzTeile(g)); }
+}
 class UnitType {
   constructor(name, gltf, meta) {
     this.name = name; this.ersatz = ERSATZ[name] || null; this.datei = this.ersatz?.datei || name; this.groesse = this.ersatz?.groesse || meta?.groesse || 1; this.dummy = !!gltf.dummy; this.hero = name.startsWith('HE_'); this.meta = meta;
@@ -80,7 +94,7 @@ class UnitType {
     root.traverse(o => { if (!o.isSkinnedMesh) return; if (/LOD2/.test(o.name) || /LOD2/.test(o.parent?.name)) l2 ||= o; else if (/LOD1/.test(o.name) || /LOD1/.test(o.parent?.name)) l1 ||= o; else l0 ||= o; });
     if (!l0) throw new Error(name + ': kein Mesh LOD0 mit Knochen'); l1 ||= l0; l2 ||= l1;
     // Sicherheitsnetz: Gewichte normieren
-    for (const m of new Set([l0, l1, l2])) { const w = m.geometry.attributes.skinWeight; if (w && w.array instanceof Float32Array && !w.isInterleavedBufferAttribute) m.normalizeSkinWeights(); if (!m.geometry.attributes.normal) m.geometry.computeVertexNormals(); }
+    for (const m of new Set([l0, l1, l2])) { const w = m.geometry.attributes.skinWeight; if (w && !m.geometry.userData.fwGewogen && w.array instanceof Float32Array && !w.isInterleavedBufferAttribute) m.normalizeSkinWeights(); if (!m.geometry.attributes.normal) m.geometry.computeVertexNormals(); }
     const b = gltf.fwBewegung ||= bake(root, l0.skeleton, l0.bindMatrix, gltf.animations, meta.stab); this.spur = b.spur; this.clips = b.clips; this.bones = b.texture;
     const c = b.clips, pick = (...k) => { for (const x of k) if (c[x]) return c[x]; return Object.values(c)[0]; };
     this.idle = pick('idle'); this.walk = pick('walk', 'idle'); this.attack = pick('attack', 'idle'); 
@@ -101,7 +115,7 @@ class UnitType {
     this.depth = createUnitDepthMaterial(this.uniforms);
     this.geo = [l0.geometry, l1.geometry, l2.geometry]; this.fine = l2 !== l1;      // fine = neue Figur mit drei Stufen
     this.tris = this.geo.map(g => (g.index ? g.index.count : g.attributes.position.count) / 3);
-    const cap = this.hero ? 24 : CAP, netze = new Map(), dunkel = g => { if (!netze.has(g)) netze.set(g, schattenNetz(g)); return netze.get(g); }; for (const g of new Set(this.geo)) kurz(g);
+    const cap = this.hero ? 24 : CAP, netze = new Map(), dunkel = g => { if (!netze.has(g)) netze.set(g, DUNKEL.get(g) || schattenNetz(g)); return netze.get(g); }; for (const g of new Set(this.geo)) kurz(g);
     this.layers = [new Layer(l0.geometry, this.material, cap), new Layer(l1.geometry, this.material, cap), new Layer(dunkel(l2.geometry), shadowBase, cap, true, this.depth), ...(this.fine ? [new Layer(l2.geometry, this.material, cap)] : [])];
     // Feine Figur: beliebig viele Stufen mit bekannter Abweichung (extras.fehlerMm, in mm; ab 100 nur für den Schatten, tools/fehlermm.mjs schreibt sie). Gewählt wird nach Bildpunkten, nicht nach fester Entfernung
     const f = []; root.traverse(o => { const n = o.isSkinnedMesh ? [o.userData.fehlerMm, o.geometry.userData.fehlerMm].filter(v => v !== undefined) : [], e = n.length ? Math.max(...n) : undefined; /* stehen zwei Werte in der Datei, gilt der größere */ if (e !== undefined) f.push({ geo: o.geometry, err: e < 100 ? e / 1000 : Infinity, tri: o.geometry.index.count / 3 }); });
@@ -139,7 +153,7 @@ function LANGSAM(n) {
   let zeit = 0, bis = 0; for (const e of l) { zeit += Math.max(0, e.responseEnd - Math.max(bis, e.startTime)); bis = Math.max(bis, e.responseEnd); }      // Zeit, in der wirklich etwas lief
   return zeit / l.length * n > 4000;
 }
-export function createCrowd({ scene, heightAt, base = new URL('../../assets/units/', import.meta.url).href, quality = 'high' }) {
+export function createCrowd({ scene, renderer = null, camera = null, heightAt, base = new URL('../../assets/units/', import.meta.url).href, quality = 'high' }) {
   const types = new Map(), loading = new Map(), recs = new Map(), corpses = [], pool = [];
   const group = new THREE.Group(); group.name = 'einheiten'; group.matrixAutoUpdate = false; scene.add(group);
   const loader = gltfLoader(), dateien = new Map();      // Figuren, die mehrere Einheiten zeigen, liegen nur einmal im Speicher
@@ -149,6 +163,24 @@ export function createCrowd({ scene, heightAt, base = new URL('../../assets/unit
   const dress = t => { t.material.envMap = crowd.env; t.material.envMapIntensity = crowd.env ? crowd.envK : 1.15; t.material.needsUpdate = true; };
   const register = (name, gltf, meta) => { const t = new UnitType(name, gltf, meta); t.layers.forEach(l => group.add(l.mesh)); types.set(name, t); if (crowd?.env) dress(t); return t; };
   const dummy = name => { const d = dummyModel(name, HEIGHTS[name] || (name.startsWith('HE_') ? 2.45 : 1.9)); return register(name, d, d.meta); };
+  // Netze, Bewegungstafel und kleine Bilder einer Figur auf die Karte legen, ein Teil je Bild. Sonst geschieht das beim ersten Auftritt, alles auf einmal
+  let boden = null;
+  function buehne() {
+    if (boden) return boden; const s = new THREE.Scene(), c = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); c.layers.enableAll();
+    s.overrideMaterial = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, vertexShader: 'attribute vec4 skinIndex, skinWeight, iA, iB, iC, iD, iE; void main(){ gl_Position = vec4(2., 2., 2., 1.) + 1e-9 * (vec4(position, 1.) + vec4(normal, 0.) + vec4(uv, 0., 0.) + skinIndex + skinWeight + iA + iB + iC + iD + iE); }', fragmentShader: 'void main(){ gl_FragColor = vec4(0.); }' });
+    return boden = { s, c, rt: new THREE.WebGLRenderTarget(4, 4) };
+  }
+  const auf = f => { const vor = renderer.getRenderTarget(); try { renderer.setRenderTarget(buehne().rt); return f(); } finally { renderer.setRenderTarget(vor); } };
+  /** zeichnet eine Schicht einmal ins Nichts: danach liegt ihr Netz auf der Karte */
+  function anlegen(l) { const m = l.mesh, g = m.geometry, n = g.instanceCount, s = m.visible, b = buehne(); g.instanceCount = 1; m.visible = true; b.s.children = [m]; try { auf(() => renderer.render(b.s, b.c)); } finally { b.s.children = []; g.instanceCount = n; m.visible = s; } }
+  async function hochladen(t) {
+    const R = renderer; if (!R || !camera) return; const weg = () => !istSanft() || R.getContext().isContextLost();
+    // Shader: gleiche wie bei den anderen Figuren kosten nichts, eine neue Fassung wird nebenher gebaut
+    const stoffe = auf(() => R.compile({ traverse(f) { t.layers.forEach(l => f(l.mesh)); }, traverseVisible() {} }, camera, scene)), t0 = performance.now();
+    for (const m of stoffe) while (!weg() && performance.now() - t0 < 5000 && R.properties.get(m).currentProgram?.isReady() === false) await naechstesBild();
+    for (const b of [t.bones, t.material.map, t.material.normalMap, t.material.roughnessMap, t.material.emissiveMap]) if (b?.version > 0 && b.image) { await naechstesBild(); if (weg()) return; R.initTexture(b); }
+    for (const l of t.layers) { await naechstesBild(); if (weg()) return; anlegen(l); }
+  }
   const crowd = {
     group, types, recs, corpses, buffTints: BUFF_TINTS, missing: [], useDummies: false, env: null, autoReact: true,      // false, sobald ein anderes Modul die Trefferreaktionen auslöst (crowd.react)
     /** Spiegelungen aus der Arena für alle Figuren, auch für später geladene */
@@ -167,7 +199,7 @@ export function createCrowd({ scene, heightAt, base = new URL('../../assets/unit
           const [gl, r] = await dateien.get(f); g = gl; meta = r[name] || r;
         } catch (e) { dateien.delete(ERSATZ[name]?.datei || FILES[name] || name); if (!/404|fetch|load/i.test(e.message)) console.warn(name + ': ' + e.message); }
         let old = types.get(name);
-        if (g) { try { const t = new UnitType(name, g, meta); t.layers.forEach(l => group.add(l.mesh)); types.set(name, t); if (crowd.env) dress(t); if (old) { swapType(old, t); old.dispose(); } return t; } catch (e) { console.warn('Modell ' + name + ' unbrauchbar: ' + e.message); } }
+        if (g) { try { await (g.fwVor ||= inStuecken(vorbereiten(g, meta))); const t = new UnitType(name, g, meta); crowd.stoff?.(t.material); if (istSanft()) { if (crowd.env) dress(t); await gepackt(); await hochladen(t).catch(e => console.warn('Hochladen ' + name + ': ' + e.message)); old = types.get(name); } t.layers.forEach(l => group.add(l.mesh)); types.set(name, t); if (crowd.env) dress(t); if (old) { swapType(old, t); old.dispose(); } return t; } catch (e) { console.warn('Modell ' + name + ' unbrauchbar: ' + e.message); } }
         crowd.missing.push(name); return old || dummy(name);
       })();
       loading.set(name, p); return p;
@@ -181,6 +213,10 @@ export function createCrowd({ scene, heightAt, base = new URL('../../assets/unit
       if (LANGSAM(spaet.length)) { crowd.rest = spaet; onProgress?.(1, ''); } else await hole(spaet);
     },
     rest: [],
+    /** noch hinter dem Ladebild: der kleine Shader zum Hochladen soll nicht erst mitten in der Partie entstehen */
+    vorab() { const t = types.values().next().value; if (t && renderer) anlegen(t.layers[0]); },
+    /** kleidet den Werkstoff jeder neuen Figur ein (Zauberlicht der Umwelt), gesetzt von view.js */
+    stoff: null,
     setQuality(q) { const F = crowd.fein, u = q === 'ultra'; F.ohneBild = u; F.budget = u ? 8e6 : q === 'high' ? 5e6 : q === 'medium' ? 3e6 : 1.5e6; F.schattenMax = u ? 17000 : 8800; F.budgetSchatten = u || q === 'high' ? 1.5e6 : .8e6; if (u) q = 'high'; lodPx = q === 'high' ? 125 : q === 'medium' ? 155 : 220; },
     /** Figuren, die in der nächsten Partie fehlen, ganz freigeben (Netze, Bilder, Knochen). Erst nach dem Ende der alten Partie rufen */
     behalte(names) {

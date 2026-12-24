@@ -3,6 +3,7 @@
 // Normalen: BC5, zwei Kanäle; three rechnet den dritten selbst (USE_PACKED_NORMALMAP).
 // Kann die Karte kein BC7 oder ist das Bild zu klein, kommt das Bild unverändert zurück.
 import * as THREE from 'three';
+import { amStueck, istSanft, naechstesBild } from './luft.js';
 
 // Drei kleine Programme statt eines großen: Direct3D rechnet Schleifen und Funktionen beim Bauen aus, und das große brauchte auf dem PC 7 bis 15 Sekunden.
 // Modus 6 schreibt seinen Fehler als Tiefe; Modus 5 rechnet je Durchgang einen Kanal, und der Tiefentest behält den kleinsten Fehler.
@@ -64,6 +65,7 @@ function pruefe(R, alt, neu, w, h, nrm, kopf) {
 let werk = null, karte = null; const NEIN = /[?&]roh\b/.test(globalThis.location?.search || '');
 export const speicher = { vorher: 0, nachher: 0, bilder: 0 };
 const atem = () => new Promise(r => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); r(); }; c.port2.postMessage(0); });   // lässt Eingaben und Bilder dazwischen, ohne die Bremse von setTimeout
+const pause = () => istSanft() ? naechstesBild() : atem();   // läuft eine Partie, kommt je Bild nur ein kleines Stück dran
 /** Karte anmelden. Der Pack-Shader ist groß, sein Bau beginnt darum sofort und nebenher */
 export function kompaktMit(R) { karte = R; werk = null; geprueft = {}; aus.bc7 = aus.bc5 = false; for (const j of schlange.splice(0)) frei(j); if (!NEIN && kann(R)) baueWerk(R); }
 const kann = (R, was = 'bptc') => R.extensions.has('EXT_texture_compression_' + was);
@@ -113,8 +115,8 @@ async function arbeite() {
     const w = werk, art = j => j.nrm && !aus.bc5 ? 'normal' : 'farbe', n = schlange.findIndex(j => j.weg || j.R !== w?.R || w.da[art(j)]); if (n < 0) { await Promise.race([w.bereit.normal, w.farbe].filter((x, i) => schlange.some(j => (art(j) === 'normal') === !i))); continue; }
     const j = schlange.splice(n, 1)[0], was = j.nrm ? 'bc5' : 'bc7' + j.t.colorSpace, erstes = !geprueft[was]; if (j.weg || j.R !== karte) { frei(j); continue; }
     if (erstes) await Promise.all(unterwegs.splice(0));   // das erste Bild jeder Art allein: es entscheidet, ob diese Karte richtig packt
-    try { if (aus.bc7 || (j.nrm && aus.bc5)) roh(j); else { await ladeHoch(j); if (j.weg || j.R !== karte) { frei(j); continue; } packe(j); if (!erstes) frei(j); } } catch (e) { console.warn('Bild nicht gepackt:', e.message); notfalls(j); }
-    const f = j.puffer ? fuelle(j, erstes && was).catch(e => { console.warn('Bild nicht übertragen:', e.message); notfalls(j); }) : null; if (erstes) await f; else if (f) { unterwegs.push(f); if (unterwegs.length > 5) await unterwegs.shift(); } await atem();
+    try { if (aus.bc7 || (j.nrm && aus.bc5)) roh(j); else { await ladeHoch(j); if (j.weg || j.R !== karte) { frei(j); continue; } if (istSanft() && !erstes) { for (const _ of packeTeile(j)) { await naechstesBild(); if (j.weg || j.R !== karte || j.R.getContext().isContextLost()) break; } if (j.R !== karte) { frei(j); continue; } } else amStueck(packeTeile(j)); if (!erstes) frei(j); } } catch (e) { console.warn('Bild nicht gepackt:', e.message); notfalls(j); }
+    const f = j.puffer ? fuelle(j, erstes && was).catch(e => { console.warn('Bild nicht übertragen:', e.message); notfalls(j); }) : null; if (erstes) await f; else if (f) { unterwegs.push(f); if (unterwegs.length > 5) await unterwegs.shift(); } await pause();
   }
   await Promise.all(unterwegs); if (werk?.rt) { werk.rt.dispose(); werk.fehler.dispose(); werk.rt = werk.fehler = werk.u.fehler.value = null; }
 }
@@ -125,36 +127,40 @@ const stufen = (w, h) => { const l = []; let ab = 0; for (let i = 0, a = w, b = 
 /** Original in Streifen hochladen: ein Bild mit 4096 mal 4096 Punkten hält den Hauptfaden sonst bis zu 0,1 s an, und das Menü dahinter ruckelt */
 async function ladeHoch(j) {
   const { R, t, w, h } = j, im = t.image; if (!(im instanceof ImageBitmap) || t.flipY || t.source.geteilt || R.properties.get(t).__webglTexture) return;
-  const gl = R.getContext(), T = gl.TEXTURE_2D, S = R.state, zeilen = Math.max(64, Math.floor(STREIFEN / w)), x = j.quelle = gl.createTexture(); S.activeTexture(gl.TEXTURE0); S.bindTexture(T, x);
+  const gl = R.getContext(), T = gl.TEXTURE_2D, S = R.state, zeilen = Math.max(64, Math.floor((istSanft() ? STREIFEN / 4 : STREIFEN) / w)), x = j.quelle = gl.createTexture(); S.activeTexture(gl.TEXTURE0); S.bindTexture(T, x);
   gl.texStorage2D(T, stufen(w, h).length, t.colorSpace === THREE.SRGBColorSpace ? gl.SRGB8_ALPHA8 : gl.RGBA8, w, h);
   for (let y = 0; y < h; y += zeilen) {
-    if (y) { await atem(); if (j.weg || j.R !== karte || gl.isContextLost()) return; }
+    if (y) { await pause(); if (j.weg || j.R !== karte || gl.isContextLost()) return; }
     S.activeTexture(gl.TEXTURE0); S.bindTexture(T, x); S.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); S.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); S.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE); S.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
     S.pixelStorei(gl.UNPACK_SKIP_ROWS, y); try { gl.texSubImage2D(T, 0, 0, y, w, Math.min(zeilen, h - y), gl.RGBA, gl.UNSIGNED_BYTE, im); } finally { S.pixelStorei(gl.UNPACK_SKIP_ROWS, 0); }
   }
+  if (istSanft()) { await naechstesBild(); if (j.weg || j.R !== karte || gl.isContextLost()) return; S.activeTexture(gl.TEXTURE0); S.bindTexture(T, x); }
   gl.generateMipmap(T); for (const [k, v] of [[gl.TEXTURE_WRAP_S, 33071], [gl.TEXTURE_WRAP_T, 33071], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR]]) gl.texParameteri(T, k, v);
   const p = R.properties.get(t); if (!t.version) t.needsUpdate = true; p.__webglTexture = x; p.__version = t.version; S.unbindTexture();   // three kennt das Bild jetzt als hochgeladen
 }
 const STREIFEN = 1 << 21;   // Punkte je Streifen
 /** rechnet alle Stufen und legt sie in einen Puffer auf der Karte. Der Prozessor bekommt die Daten nie und wartet darum auch nicht */
-function packe(j) {
-  const { R, t, w, h } = j, gl = R.getContext(), vor = R.getRenderTarget(), auto = R.autoClear, { u, m, q, s: szene, c } = werk, l = j.stufen = stufen(w, h), rt = flaeche(l[0].x, l[0].y), fuenf = werk.da.fuenf ? 4 : 0;
-  if (!j.quelle) { t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 1; if (!t.version) t.needsUpdate = true; R.initTexture(t); } u.t.value = t; u.srgb.value = t.colorSpace === THREE.SRGBColorSpace; u.kopf.value = !!t.userData.kopf;
+function* packeTeile(j) {
+  const { R, t, w, h } = j, gl = R.getContext(), { u, m, q, s: szene, c } = werk, l = j.stufen = stufen(w, h), rt = flaeche(l[0].x, l[0].y), fuenf = werk.da.fuenf ? 4 : 0, teile = istSanft() ? 1 << 16 : Infinity;   // Blöcke je Stück
+  // Zwischen zwei Stücken zeichnet das Spiel: jedes Stück stellt her, was es braucht, und räumt danach auf
+  const tu = f => { const vor = R.getRenderTarget(), auto = R.autoClear; u.t.value = t; u.srgb.value = t.colorSpace === THREE.SRGBColorSpace; u.kopf.value = !!t.userData.kopf; try { R.autoClear = false; f(); } finally { R.autoClear = auto; R.setRenderTarget(vor); u.t.value = null; } };
+  if (!j.quelle) { t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 1; if (!t.version) t.needsUpdate = true; R.initTexture(t); }
   if (!j.nrm && !fuenf) speicher.ohne5 = (speicher.ohne5 || 0) + 1; const p = j.puffer = gl.createBuffer(); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, p); gl.bufferData(gl.PIXEL_PACK_BUFFER, l.summe, gl.STREAM_COPY); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
-  try {
-    R.autoClear = false; l.forEach((s, i) => {
-      u.stufe.value = i; rt.viewport.set(0, 0, s.x, s.y); R.setRenderTarget(rt); q.material = j.nrm ? m.normal : m.sechs; R.render(szene, c);
-      if (!j.nrm && fuenf) { fehlerKopie(); q.material = m.fuenf; for (let r = 0; r < fuenf; r++) { u.dreh.value = r; R.render(szene, c); } }
-      gl.bindBuffer(gl.PIXEL_PACK_BUFFER, p); gl.readPixels(0, 0, s.x, s.y, gl.RGBA_INTEGER, gl.UNSIGNED_INT, s.ab); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
-    });
-  } finally { R.autoClear = auto; R.setRenderTarget(vor); u.t.value = null; }
+  let voll = 0; for (const [i, s] of l.entries()) {
+    const reihen = Math.min(s.y, Math.max(1, Math.floor(teile / s.x))), feld = (y = 0, n = s.y) => { u.stufe.value = i; rt.viewport.set(0, 0, s.x, s.y); rt.scissorTest = n < s.y; rt.scissor.set(0, y, s.x, n); R.setRenderTarget(rt); };
+    const male = function* (stoff, dreh) { for (let y = 0; y < s.y; y += reihen) { const n = Math.min(reihen, s.y - y); if (voll && voll + s.x * n > teile) { voll = 0; yield; } voll += s.x * n; tu(() => { u.dreh.value = dreh; feld(y, n); q.material = stoff; R.render(szene, c); }); } };
+    yield* male(j.nrm ? m.normal : m.sechs, 0); if (!j.nrm && fuenf) { tu(() => { feld(); fehlerKopie(); }); for (let r = 0; r < fuenf; r++) yield* male(m.fuenf, r); }
+    tu(() => { feld(); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, p); gl.readPixels(0, 0, s.x, s.y, gl.RGBA_INTEGER, gl.UNSIGNED_INT, s.ab); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); });
+  }
 }
 async function fuelle(j, pruefen) {
   const { R, w, h, nrm, out } = j, gl = R.getContext(), z = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0), t0 = performance.now(); gl.flush();
   if (z) { do await new Promise(r => setTimeout(r, 4)); while (gl.clientWaitSync(z, 0, 0) === gl.TIMEOUT_EXPIRED && performance.now() - t0 < 10000 && !gl.isContextLost()); gl.deleteSync(z); }
   const p = j.puffer; j.puffer = null; if (j.weg || gl.isContextLost()) { gl.deleteBuffer(p); return frei(j); }
   const srgb = out.colorSpace === THREE.SRGBColorSpace, F = nrm ? 0x8DBD : srgb ? 0x8E8D : 0x8E8C; kann(R, nrm ? 'rgtc' : 'bptc');
-  neuesBild(j, F, j.stufen.length); gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER, p); j.stufen.forEach((s, i) => gl.compressedTexSubImage2D(gl.TEXTURE_2D, i, 0, 0, s.a, s.b, F, s.x * s.y * 16, s.ab)); gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER, null); gl.deleteBuffer(p); R.state.unbindTexture();
+  neuesBild(j, F, j.stufen.length); const sacht = istSanft(), lege = (i, y, n) => { const s = j.stufen[i]; R.state.activeTexture(gl.TEXTURE0); R.state.bindTexture(gl.TEXTURE_2D, j.tex); gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER, p); gl.compressedTexSubImage2D(gl.TEXTURE_2D, i, 0, y * 4, s.a, Math.min(n * 4, s.b - y * 4), F, s.x * n * 16, s.ab + y * s.x * 16); gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER, null); };
+  for (let i = 0; i < j.stufen.length; i++) { const s = j.stufen[i], n = sacht ? Math.max(1, Math.floor((1 << 16) / s.x)) : s.y; for (let y = 0; y < s.y; y += n) { lege(i, y, Math.min(n, s.y - y)); if (sacht && s.x * s.y > 8192) { await naechstesBild(); if (j.weg || !j.tex || gl.isContextLost()) { gl.deleteBuffer(p); return frei(j); } } } }
+  gl.deleteBuffer(p); R.state.unbindTexture();
   if (pruefen) { geprueft[pruefen] = true; const vor = R.getRenderTarget(), f = pruefe(R, j.t, out, w, h, nrm, !!j.t.userData.kopf); R.setRenderTarget(vor); speicher.fehler = Math.max(speicher.fehler || 0, f); (speicher.proben ||= {})[pruefen] = f; if (!(f < 6)) { aus[nrm ? 'bc5' : 'bc7'] = true; console.warn('Karte packt falsch, Abweichung ' + f); return roh(j); } frei(j); }
   speicher.vorher += w * h * 4 * 4 / 3; speicher.nachher += w * h * 4 / 3; speicher.bilder++;
 }

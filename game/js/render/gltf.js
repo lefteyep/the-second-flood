@@ -4,9 +4,12 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { bitmap } from './bilder.js';
-import { entpackt } from './luft.js';
+import { entpackt, luft } from './luft.js';
+// Netzteile nacheinander entpacken und dazwischen Luft lassen: three stößt sonst alle einer Figur in einem Zug an
+let kette = Promise.resolve();
+const PACKER = { supported: MeshoptDecoder.supported, ready: MeshoptDecoder.ready, decodeGltfBufferAsync: (n, groesse, quelle, modus, filter) => { const p = kette.then(luft).then(() => { const z = new Uint8Array(n * groesse); MeshoptDecoder.decodeGltfBuffer(z, n, groesse, quelle, modus, filter); return z; }); kette = p.catch(() => {}); return p; } };
 export function gltfLoader() {
-  const l = new GLTFLoader(); l.setMeshoptDecoder(MeshoptDecoder);
+  const l = new GLTFLoader(); l.setMeshoptDecoder(PACKER);
   // In der veröffentlichten Fassung sind die Figuren zusätzlich mit gzip gepackt (tools/schlank.mjs)
   l.loadAsync = async url => { const r = await fetch(url); if (!r.ok) throw new Error(url + ': ' + r.status); return l.parseAsync(await entpackt(r), url.slice(0, url.lastIndexOf('/') + 1)); };
   l.register(parser => {

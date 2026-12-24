@@ -6,6 +6,7 @@ import { settings, onChange, change, touched } from './ui/settings.js';
 import { titleScreen, setupScreen, loadingScreen, endScreen, errorScreen, paintPortraits } from './ui/screens.js';
 import { lobbyScreen } from './ui/lobby.js';
 import { createStufe, STUFEN } from './stufe.js';
+import { sanft } from './render/luft.js';
 import { createHud } from './ui/hud.js';
 import { createInput } from './input.js';
 import { createTutorial } from './ui/tutorial.js';
@@ -129,6 +130,7 @@ async function bedienungZeigen(laden) {
   } catch (e) { warnOnce('Anzeige', e); } finally { if (zu && game === g && g.imFilm) el.classList.add('zu'); laden.style.opacity = ''; g.vor = false; g.last = performance.now(); }
 }
 function begin(o, sim, session) {
+  sanft(true);      // ab jetzt lädt alles, was nachkommt, in kleinen Stücken
   canvas.style.visibility = ''; view.setMatch(sim, o.me); view.setSelection([]);
   const hud = UI.createHud(app, { sim, data: app.data, me: o.me, session, view }), input = createInput(app, { canvas, view, sim, session, hud, me: o.me, data: app.data }); hud.bind(input); ui.prepend(hud.el);
   const g = game = { o, sim, session, hud, input, me: o.me, team: Math.floor(o.me / 3), over: false, out: false, tut: null, last: 0, bad: 0 };
@@ -199,7 +201,7 @@ function finish(g, early) {
   const title = won ? T('Sieg') : r === 'desync' || r === 'connection' ? T('Abbruch') : T('Niederlage'), text = won ? T('Alle gegnerischen Kasernen sind gefallen.') : (over ? T('Die Kasernen deines Teams sind gefallen.') : g.session.ended?.text || T('Die Kasernen deines Teams sind gefallen.'));
   g.hud.el.classList.add('zu'); document.querySelectorAll('.film').forEach(n => n.remove()); setScreen(UI.endScreen(app, { sim: g.sim, data: app.data, me: g.me, hist: g.hud.hist, title, text, won, again: g.o.again, watch: early && !over ? () => { setScreen(null); g.hud.el.classList.remove('zu'); g.input.enable(true); } : null })); app.state = 'end';
 }
-function endGame() { const g = game; if (!g) return; game = null; ticket++; cancelAnimationFrame(raf); g.off.forEach(f => f?.()); g.tut?.dispose(); g.input.dispose(); g.hud.dispose(); try { g.session.leave(); audio?.setMatch?.(null); } catch (e) { warnOnce('Ende', e); } publish(); }
+function endGame() { const g = game; if (!g) return; game = null; sanft(false); ticket++; cancelAnimationFrame(raf); g.off.forEach(f => f?.()); g.tut?.dispose(); g.input.dispose(); g.hud.dispose(); try { g.session.leave(); audio?.setMatch?.(null); } catch (e) { warnOnce('Ende', e); } publish(); }
 function leave() { ticket++; if (game?.o.lobby) { app.lobby?.leave?.(); app.lobby?.close?.(); app.lobby = null; } show('title'); }
 function pauseMenu() {
   const g = game; if (!g || g.over || topModal()) return; const solo = !g.session.online, res = () => { if (game === g && solo && !topModal()) g.session.pause(false); }; if (solo) g.session.pause(true); let sub = false;

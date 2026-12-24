@@ -1,7 +1,14 @@
 // Lange Arbeit beim Laden in kleine Stücke teilen: Hinter dem Vorladen läuft das Menü, und jedes Stück über etwa 16 ms kostet dort ein Bild.
 // `await luft()` kostet fast nichts, solange das Stück kurz ist; ist es zu lang geworden, kommen erst Eingaben und Bilder dran.
-const STUECK = 6; let seit = 0;
-export const luft = () => performance.now() - seit < STUECK ? undefined : new Promise(r => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); seit = performance.now(); r(); }; c.port2.postMessage(0); });   // kein setTimeout: das bremst verschachtelt auf 4 ms und in verdeckten Fenstern auf eine Sekunde
+// Läuft eine Partie (sanft(true)), sind die Stücke kleiner, und zwischen zweien liegt immer ein ganzes Bild.
+const STUECK = 6, IM_SPIEL = 3; let seit = 0, spielt = false;
+export const sanft = an => { spielt = !!an; }, istSanft = () => spielt;
+/** das nächste Bild abwarten und danach weitermachen, also nicht vor dem Zeichnen; die Uhr hilft in verdeckten Fenstern */
+export const naechstesBild = () => new Promise(r => { let da = false; const los = () => { if (da) return; da = true; const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); seit = performance.now(); r(); }; c.port2.postMessage(0); }; requestAnimationFrame(los); setTimeout(los, 250); });
+export const luft = () => performance.now() - seit < (spielt ? IM_SPIEL : STUECK) ? undefined : spielt ? naechstesBild() : new Promise(r => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); seit = performance.now(); r(); }; c.port2.postMessage(0); });   // kein setTimeout: das bremst verschachtelt auf 4 ms und in verdeckten Fenstern auf eine Sekunde
+/** Arbeit, die an yield-Stellen teilbar ist (function*): am Stück oder mit Luft dazwischen. Ergebnis ist der Rückgabewert */
+export const amStueck = g => { let s; do s = g.next(); while (!s.done); return s.value; };
+export async function inStuecken(g) { for (;;) { await luft(); const s = g.next(); if (s.done) return s.value; } }
 /** Base64 zu Bytes, ohne Rückruf je Byte */
 export const bytes = t => { if (t instanceof Uint8Array) return t; if (Uint8Array.fromBase64) return Uint8Array.fromBase64(t); const s = atob(t), n = s.length, a = new Uint8Array(n); for (let i = 0; i < n; i++) a[i] = s.charCodeAt(i); return a; };
 /** Antwort als ArrayBuffer; mit gzip gepackte Dateien werden entpackt, alle anderen bleiben, wie sie sind */

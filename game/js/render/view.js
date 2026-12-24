@@ -30,7 +30,7 @@ export async function createView(canvas, { quality = 'high', standins = false } 
   const camera = new THREE.PerspectiveCamera(38, 16 / 9, 1, 260);
   let light = null, arena = null;      // arena = neue Welt samt Licht und Bildnachbearbeitung; light nur im Ersatzfall
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false;
-  const post = createPost(renderer, { quality }), crowd = createCrowd({ scene, heightAt, quality }), ground = createGround({ scene }), hud = createHud();
+  const post = createPost(renderer, { quality }), crowd = createCrowd({ scene, renderer, camera, heightAt, quality }), ground = createGround({ scene }), hud = createHud(); crowd.stoff = m => umwelt?.stoff(m, 'figur');
   let world = null, buildings = null, vfx = null, umwelt = null, wucht = null, flut = null, sim = null, localSlot = 0, W = 1, H = 1, dpr = 1, time = 0, mode = 'match', menu = null, abilities = null, abilitySpec = null, q = quality;
   const base = new URL('../../', import.meta.url), text = p => fetch(new URL(p, base)).then(r => { if (!r.ok) throw new Error(p); return r.text(); });
 
@@ -114,7 +114,7 @@ export async function createView(canvas, { quality = 'high', standins = false } 
       view.resize(); place(0); arena.setSize(320, 180, camera.fov);
       try {
         umwelt?.vorwaermen(); flut?.vorwaermen(); hud.begin(W, H, dpr); for (const p of s.players || []) if (p) hud.hero(-999, -999, 9, { hp: 1, maxHp: 1, mana: 0, maxMana: 1, level: 1 }, 1, barColor[p.team], p.name, false); hud.draw(renderer);
-        await waerme({ renderer, scene, camera, zeichne: () => arena.render(camera, 0, cam.at()), schon: warmes, weiter, fortschritt: onProgress, vorher: () => arena.raw.werferVorab?.() });
+        await waerme({ renderer, scene, camera, zeichne: () => arena.render(camera, 0, cam.at()), schon: warmes, weiter, fortschritt: onProgress, vorher: () => arena.raw.werferVorab?.() }); crowd.vorab();
       } catch (e) { console.warn('Vorwärmen: ', e); } finally { sizes(); }
       if (!weiter()) return false; arena.render(camera, 0, cam.at()); await fertig(renderer); aufgebaut = s; return weiter();
     },
