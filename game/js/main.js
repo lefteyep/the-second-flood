@@ -148,7 +148,7 @@ async function nachladen(g) {
   const von = performance.now();
   // Einheiten höherer Kasernenstufen, auf die der Start bei langsamer Leitung nicht gewartet hat: eine nach der anderen, die nächste Stufe zuerst
   await restLaden(() => game === g); if (game !== g) return;
-  if (!g.sim.T?.hero2 || !view.crowd?.loadType) return; const da = new Set(g.o.players.map(p => p.hero)), l = [...new Set(g.o.players.map(p => p.race))].flatMap(r => app.data.race[r]?.heroes || []).filter(n => !da.has(n)); await sleep(Math.max(0, 40000 - (performance.now() - von)));
+  if (!g.sim.T?.hero2 || !view.crowd?.loadType) return; const da = new Set(g.o.players.map(p => p.hero)), l = [...new Set([g.sim.players[g.me].race, ...g.o.players.map(p => p.race)])].flatMap(r => app.data.race[r]?.heroes || []).filter(n => !da.has(n)); await sleep(Math.max(0, 40000 - (performance.now() - von)));
   for (const n of app.data.race[g.sim.players[g.me].race].heroes) new Image().src = `assets/ui/art/held_${n}.webp`;   // Bilder der Heldenwahl
   for (const n of l) { if (game !== g) return; try { await view.crowd.loadType(n); } catch (e) { warnOnce('Held', e); } await sleep(8000); }
 }
