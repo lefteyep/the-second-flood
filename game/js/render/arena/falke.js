@@ -4,14 +4,14 @@
 //   falke.update(sim, dt);                         // je Bild, liest nur sim.time, sim.schwinge
 //   falke.teile.kopf = false;                      // Teile zum Messen abschalten: kopf, schwingen, rumpf, wolken, boe
 import * as THREE from 'three';
-import { META, DATEN } from './falkenform.js';
+import { META } from './falkenform.js';
 import { FLUEGEL } from '../../shared/map.js';
 import { clamp, glatt } from './hof.js';
 import { muster, NEIG, RELIEF } from './hafen.js';
 export const MASS = { mitte: 16.15, rand: 45, arm: 6.05, wolken: -21, feder: [11.6, 4.7], reihe: 5.0, spalte: 3.35 };
 const zufall = s => () => (s = s * 16807 % 2147483647) / 2147483647;
 
-export function createFalkeBild(a, { lite = false } = {}) {
+export function createFalkeBild(a, { lite = false, formBytes }) {
   const [MU, NE] = muster(), eigen = [], merke = x => (eigen.push(x), x), mat = new THREE.Matrix4(), Q = new THREE.Quaternion(), welt = new THREE.Group(), dreh = new THREE.Group(); welt.name = 'falke'; dreh.name = 'falke-dreh'; a.welt.add(welt); a.dreh.add(dreh);
   // fkG: x = Ruf 0..1 (1 = Schwingen offen), y = offen 0..1, z = Rasseln 0..1, w = Augenlicht; fkH: Sekunden seit dem Öffnen, seit dem Schlag
   const U = { uM: { value: MU }, uN: { value: NE }, tQ: { value: a.T.quader_c }, tQn: { value: a.T.quader_n }, uT: a.U.t, fkG: { value: new THREE.Vector4(0, 0, 0, 0) }, fkH: { value: new THREE.Vector2(99, 99) } };
@@ -79,7 +79,7 @@ export function createFalkeBild(a, { lite = false } = {}) {
   // Rücken und Schwanz: feste Federn unter der Mitte, im Süden lang und schmal nach hinten
   const rumpf = (() => { const L = [], r = zufall(5); for (let j = 0; j < 13; j++) for (let i = -4; i <= 4; i++) { const z = -19 + j * 4.6, x = (i + (j & 1) * .5) * 3.7; if (Math.abs(x) > 15.5) continue; const h = -7.4 - (x / 15) ** 2 * 3.6 - glatt(18, 50, z) * 5; L.push([x, h, z, -x * .012 + (r() - .5) * .07, -.10 - r() * .05 + glatt(10, 40, z) * .10, -x * .028, 1.05]); }
     const m = merke(new THREE.InstancedMesh(blatt, M.stahl, L.length)); L.forEach(([x, y, z, w, n, k, g], i) => m.setMatrixAt(i, mat.compose(new THREE.Vector3(x, y, z), lage(-w, n, k), new THREE.Vector3(g, 1.6, g)))); m.receiveShadow = true; m.castShadow = true; m.computeBoundingSphere(); welt.add(m); return m; })();
-  const kopf = (() => { const roh = Uint8Array.from(atob(DATEN), c => c.charCodeAt(0)).buffer, n = META.n; let o = 0; const nimm = (T, k) => { const q = new T(roh.slice(o, o + k * T.BYTES_PER_ELEMENT)); o += q.byteLength; return q; }, p = nimm(Uint16Array, n * 3), f = nimm(Uint16Array, META.i), nn = nimm(Int8Array, n * 3), d = nimm(Uint8Array, n * 4), P = new Float32Array(n * 3); for (let i = 0; i < P.length; i++) P[i] = META.lo[i % 3] + p[i] / 65535 * (META.hi[i % 3] - META.lo[i % 3]);
+  const kopf = (() => { const roh = formBytes, n = META.n; let o = 0; const nimm = (T, k) => { const q = new T(roh.slice(o, o + k * T.BYTES_PER_ELEMENT)); o += q.byteLength; return q; }, p = nimm(Uint16Array, n * 3), f = nimm(Uint16Array, META.i), nn = nimm(Int8Array, n * 3), d = nimm(Uint8Array, n * 4), P = new Float32Array(n * 3); for (let i = 0; i < P.length; i++) P[i] = META.lo[i % 3] + p[i] / 65535 * (META.hi[i % 3] - META.lo[i % 3]);
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(Float32Array.from(nn, v => v / 127), 3)); g.setAttribute('daten', new THREE.BufferAttribute(d, 4, true)); g.setIndex(new THREE.BufferAttribute(f, 1)); const m = netz(g, (M.stahl.side = 2, M.stahl), welt, true); m.name = 'kopf'; return m; })();
 
   // ---------- Wolkenmeer in der Schlucht ----------

@@ -6,11 +6,11 @@
 // Dunkel und Mondlicht rechnet der letzte Durchgang (render/bild/bild.js, uNa/uMo/tSi) für Boden, Figuren und Kasernen auf einmal. Es gibt dafür keine Lichter und keine Schatten.
 import * as THREE from 'three';
 import { clamp, glatt, koerper, raeume } from './hof.js';
-import { META, DATEN } from './hirschform.js';
+import { META } from './hirschform.js';
 import { muster, NEIG, RELIEF, ACHSEN } from './hafen.js';
 const SICHT = 128, WEITE = 180; // Sichtkarte: Felder je Seite, Meter je Seite
 
-export function createHirschBild(a, { lite = false } = {}) {
+export function createHirschBild(a, { lite = false, formBytes }) {
   const [MU, NE] = muster(), U = { uM: { value: MU }, uN: { value: NE }, tK: { value: a.T.kante_c }, tKn: { value: a.T.kante_n }, tQ: { value: a.T.quader_c }, tQn: { value: a.T.quader_n }, tB: { value: a.T.balken_c }, tBn: { value: a.T.balken_n } }, welt = new THREE.Group(), eigen = [], merke = x => (eigen.push(x), x), mat = new THREE.Matrix4(); welt.name = 'hirsch'; a.welt.add(welt);
   // ---------- Stoffe ----------
   const KOPF = 'uniform sampler2D uM,uN,tK,tKn,tQ,tQn,tB,tBn; uniform float uDu;\n';
@@ -72,7 +72,7 @@ export function createHirschBild(a, { lite = false } = {}) {
   const see = netz(new THREE.RingGeometry(70, 240, 48, 1).rotateX(-Math.PI / 2), M.boden); see.position.y = -.5; see.renderOrder = 3;
   // ---------- Der Hirsch: liegt im Norden, nur im Anflug und am Schluss zu sehen ----------
   const hirsch = new THREE.Group(); hirsch.position.set(-16, -1.2, -122); hirsch.scale.setScalar(.66); welt.add(hirsch);
-  const roh = Uint8Array.from(atob(DATEN), c => c.charCodeAt(0)).buffer, nV = META.n, leib = (() => { const g = new THREE.BufferGeometry(); let o = 0; const nimm = (T, n) => { const r = new T(roh.slice(o, o + n * T.BYTES_PER_ELEMENT)); o += r.byteLength; return r; }; const p = nimm(Uint16Array, nV * 3), f = nimm(Uint16Array, META.i), P = new Float32Array(nV * 3); for (let i = 0; i < P.length; i++) P[i] = META.lo[i % 3] + p[i] / 65535 * (META.hi[i % 3] - META.lo[i % 3]);
+  const roh = formBytes, nV = META.n, leib = (() => { const g = new THREE.BufferGeometry(); let o = 0; const nimm = (T, n) => { const r = new T(roh.slice(o, o + n * T.BYTES_PER_ELEMENT)); o += r.byteLength; return r; }; const p = nimm(Uint16Array, nV * 3), f = nimm(Uint16Array, META.i), P = new Float32Array(nV * 3); for (let i = 0; i < P.length; i++) P[i] = META.lo[i % 3] + p[i] / 65535 * (META.hi[i % 3] - META.lo[i % 3]);
     g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setIndex(new THREE.BufferAttribute(f, 1)); for (const [n, z] of [['normal', 3], ['strich', 3]]) { const v = nimm(Int8Array, nV * 3), w = new Float32Array(v.length); for (let i = 0; i < w.length; i++) w[i] = v[i] / 127; g.setAttribute(n, new THREE.BufferAttribute(w, z)); } g.setAttribute('fleck', new THREE.BufferAttribute(nimm(Uint8Array, nV * 4), 4, true)); g.setAttribute('kopf', new THREE.BufferAttribute(nimm(Uint8Array, nV), 1, true)); return g; })();
   netz(leib, M.fell, hirsch);
   // Augen: im Kopfkreuz gesetzt; tags dunkel mit Glanz, nachts legt sich das Lid darüber

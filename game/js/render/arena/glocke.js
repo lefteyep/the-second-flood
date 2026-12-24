@@ -4,7 +4,7 @@
 //   glocke.update(sim, dt);                          // je Bild, liest nur sim.time, sim.glocke und sim.bridge
 //   glocke.teile.koenig = false;                     // Teile zum Messen abschalten
 import * as THREE from 'three';
-import { META, DATEN } from './koenigform.js';
+import { META } from './koenigform.js';
 import { FORMEN, DATEN as WACHS } from './wachsform.js';
 import { clamp, glatt } from './hof.js';
 import { muster, NEIG, RELIEF } from './hafen.js';
@@ -28,7 +28,7 @@ vec3 nische(vec2 p,vec2 off,float w,float h,float tief,float gr,vec2 id,float uT
   return c*mix(.35,1.,smoothstep(0.,-.16,bogen(p,w,h))); }
 `;
 
-export function createGlockeBild(a, { lite = false } = {}) {
+export function createGlockeBild(a, { lite = false, formBytes }) {
   // uG: x = Schläge bisher 0..12, y = Sekunden seit dem letzten Schlag, z = Blick 0..1, w = Sekunden seit dem Blick
   const [MU, NE] = muster(), U = { uM: { value: MU }, uN: { value: NE }, tQ: { value: a.T.quader_c }, tQn: { value: a.T.quader_n }, uT: a.U.t, uGlut: a.U.glut, uG: { value: new THREE.Vector4(0, 99, 0, 99) } }, welt = new THREE.Group(), dreh = new THREE.Group(), eigen = [], merke = x => (eigen.push(x), x), mat = new THREE.Matrix4();
   welt.name = 'glocke'; dreh.name = 'glocke-dreh'; a.welt.add(welt); a.dreh.add(dreh);
@@ -108,7 +108,7 @@ export function createGlockeBild(a, { lite = false } = {}) {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); netz(g, M.tuch, welt, false); }
 
   // ---------- Der König ----------
-  const koenig = (() => { const roh = Uint8Array.from(atob(DATEN), c => c.charCodeAt(0)).buffer, n = META.n; let o = 0; const nimm = (T, k) => { const r = new T(roh.slice(o, o + k * T.BYTES_PER_ELEMENT)); o += r.byteLength; return r; };
+  const koenig = (() => { const roh = formBytes, n = META.n; let o = 0; const nimm = (T, k) => { const r = new T(roh.slice(o, o + k * T.BYTES_PER_ELEMENT)); o += r.byteLength; return r; };
     const p = nimm(Uint16Array, n * 3), f = nimm(Uint16Array, META.i), P = new Float32Array(n * 3), g = new THREE.BufferGeometry(); for (let i = 0; i < P.length; i++) P[i] = META.lo[i % 3] + p[i] / 65535 * (META.hi[i % 3] - META.lo[i % 3]);
     g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setIndex(new THREE.BufferAttribute(f, 1)); g.setAttribute('normal', new THREE.BufferAttribute(nimm(Int8Array, n * 3), 3, true)); g.setAttribute('daten', new THREE.BufferAttribute(nimm(Uint8Array, n * 4), 4, true)); g.setAttribute('glut', new THREE.BufferAttribute(nimm(Uint8Array, n * 2), 2, true)); const m = netz(g, M.koenig, welt); m.name = 'koenig'; return m; })();
 

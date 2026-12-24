@@ -1,5 +1,5 @@
 // Baut die veröffentlichte Fassung: node tools/dist.mjs [ziel]. Ein lesbares game.js (nicht verkleinert), Geräusche in einer Datei, sonst dieselben Pfade.
-import * as esbuild from 'esbuild'; import fs from 'node:fs'; import path from 'node:path'; import crypto from 'node:crypto'; import os from 'node:os';
+import * as esbuild from 'esbuild'; import fs from 'node:fs'; import path from 'node:path'; import crypto from 'node:crypto'; import os from 'node:os'; import zlib from 'node:zlib';
 const G = path.resolve(import.meta.dirname, '../game'), D = path.resolve(process.argv[2] || '/home/claude/g'); fs.mkdirSync(D, { recursive: true });
 const vendor = { name: 'v', setup(b) {
   b.onResolve({ filter: /^three$/ }, () => ({ path: G + '/vendor/three.module.js' })); b.onResolve({ filter: /^three\/addons\// }, a => ({ path: G + '/vendor/jsm/' + a.path.slice(13) }));
@@ -24,6 +24,7 @@ for (const f of [...files.keys()]) if (/^assets\/(world\/|buildings\/(Human|Orc|
 { const { schlank, dicht } = await import('./schlank.mjs'), M = path.join(os.tmpdir(), 'schlank-merker'), h = b => crypto.createHash('sha1').update(b).digest('hex'), wer = h(fs.readFileSync(import.meta.dirname + '/schlank.mjs')); fs.mkdirSync(M, { recursive: true });
   const merk = async (b, f) => { const p = path.join(M, h(wer + h(b))); if (!fs.existsSync(p)) { fs.writeFileSync(p + '.neu', await f(b)); fs.renameSync(p + '.neu', p); } return fs.readFileSync(p); };
   for (const [as, b] of [...files]) if (/^assets\/units\/.*\.glb$/.test(as)) { try { const s = await merk(b, schlank); if (s.length < b.length) files.set(as, s); } catch (e) { console.warn('WARNUNG', as, 'bleibt unverändert:', e.message); } }
+    else if (/^assets\/arena\/form\/\w+\.bin$/.test(as)) files.set(as, zlib.gzipSync(b, { level: 9 }));
     else if (/^assets\/arena\/(bau_\w+|lod|netze)\.json$/.test(as)) { files.delete(as); files.set(as.replace('.json', '.bin'), await merk(b, dicht)); }
   files.set('game.js', Buffer.concat([Buffer.from('globalThis.FW_DICHT = true;\n'), files.get('game.js')])); }
 const man = JSON.parse(fs.readFileSync(G + '/assets/audio/manifest.json')), parts = []; let off = 0; man.pack = {};

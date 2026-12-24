@@ -15,8 +15,10 @@ import { createSchatten } from '../lichtsparen.js';
 import { kompakt } from '../kompakt.js';
 import { createUhr } from '../uhr.js';
 import { createRegler } from '../regler.js';
+import { entpackt } from '../luft.js';
 
 const BASIS = new URL('../../../assets/arena/', import.meta.url).href;
+const form = async n => { const r = await fetch(BASIS + 'form/' + n + '.bin'); if (!r.ok) throw new Error(n + ' ' + r.status); return entpackt(r); };      // große Körper der Heimatkarten, nur für die gewählte Karte
 const ECKE = { Human: 'menschen', Orc: 'orcs', Undead: 'untote', Elf: 'elfen', Tideshell: 'see', Bronzehorn: 'bronzehorn', Dunefang: 'duene' };
 const OHNE_HALLE = new Set(['Tideshell']);   // ihre Kasernen kommen als GLB über buildings.js
 const STUNDE = { Human: '#ffe3b0', Orc: '#ffd27a', Elf: '#ff9a5c', Undead: '#8fb4ff', Tideshell: '#c4e8ff', Bronzehorn: '#ffc27a', Dunefang: '#ffcf7a' };
@@ -30,11 +32,11 @@ export async function createArena({ renderer, scene, quality, corners, races = [
   const a = await ladeArena({ R: renderer, scene, lite: quality === 'low', ecken, basis: BASIS, fortschritt: onProgress, packen: (t, n) => kompakt(renderer, t, 512, /_n$/.test(n) ? 'normal' : 'farbe') });
   const amboss = karte === 'amboss' ? createAmboss(a, { lite: quality === 'low', daten: await ladeAmboss(new URL('../../../assets/amboss/', import.meta.url).href, renderer) }) : null;
   const hafen = karte === 'hafen' ? createHafenBild(a, { lite: quality === 'low' }) : null;
-  const hirsch = karte === 'hirsch' ? createHirschBild(a, { lite: quality === 'low' }) : null;
-  const glocke = karte === 'glocke' ? createGlockeBild(a, { lite: quality === 'low' }) : null;
-  const kiefer = karte === 'kiefer' ? createKieferBild(a, { lite: quality === 'low' }) : null;
-  const falke = karte === 'falke' ? createFalkeBild(a, { lite: quality === 'low' }) : null;
-  const ochse = karte === 'ochse' ? createOchseBild(a, { lite: quality === 'low' }) : null;
+  const hirsch = karte === 'hirsch' ? createHirschBild(a, { lite: quality === 'low', formBytes: await form('hirschform') }) : null;
+  const glocke = karte === 'glocke' ? createGlockeBild(a, { lite: quality === 'low', formBytes: await form('koenigform') }) : null;
+  const kiefer = karte === 'kiefer' ? createKieferBild(a, { lite: quality === 'low', formBytes: await form('kieferform') }) : null;
+  const falke = karte === 'falke' ? createFalkeBild(a, { lite: quality === 'low', formBytes: await form('falkenform') }) : null;
+  const ochse = karte === 'ochse' ? createOchseBild(a, { lite: quality === 'low', formBytes: await form('ochsenform') }) : null;
   const added = scene.children.filter(c => !before.has(c));
   a.sun.shadow.camera.layers.enable(1);                    // Ebene 1 = nur Schatten (Einheiten)
   a.schattenVon(createSchatten({ R: renderer, scene, sun: a.sun, richtung: a.SUN, lite: quality === 'low' }));

@@ -4,7 +4,7 @@
 //   kiefer.update(sim, dt);                          // je Bild, liest nur sim.time und sim.kiefer
 //   kiefer.teile.schaedel = false;                   // Teile zum Messen abschalten: schaedel, zaehne, faenge, duenen, sandfall, staub, tuch
 import * as THREE from 'three';
-import { META, DATEN } from './kieferform.js';
+import { META } from './kieferform.js';
 import { ZAEHNE } from '../../sim/kiefer.js';
 import { clamp, ecke, glatt, raeume } from './hof.js';
 import { muster, NEIG, RELIEF } from './hafen.js';
@@ -17,7 +17,7 @@ function imKnochen(x, z) { x = Math.abs(x); let b = -99; for (let i = 0; i < BOG
 /** Größe des Fangzahns i: vorn (Süden) zwei lange Eckzähne mit kleinen Schneidezähnen dazwischen, an den Seiten Reißzähne */
 const fanggroesse = i => { const k = Math.min(i, FAENGE - i); return [.50, .62, 1.12, .58, .80, .66, 1.0, .82, 1.04, .72, .92, .78][k]; };
 
-export function createKieferBild(a, { lite = false } = {}) {
+export function createKieferBild(a, { lite = false, formBytes }) {
   const [MU, NE] = muster(), eigen = [], merke = x => (eigen.push(x), x), mat = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), welt = new THREE.Group(); welt.name = 'kiefer'; a.welt.add(welt);
   // Bodenkarte: R = Abstand zum Kieferknochen (.5 = Kante, 1 Stufe = .1 m), G = Sandwehe an den Zähnen
   const karte = (() => { const d = new Uint8Array(FELD * FELD * 4); for (let j = 0; j < FELD; j++) for (let i = 0; i < FELD; i++) { const x = ((i + .5) / FELD - .5) * WEITE, z = ((j + .5) / FELD - .5) * WEITE; let w = 0; for (const q of ZAEHNE) w = Math.max(w, 1 - Math.max(0, Math.hypot(x - q.x, z - q.z) - q.r) / 2.6); d.set([clamp(imKnochen(x, z) / .1 + 127.5, 0, 255), clamp(w, 0, 1) * 255, 0, 255], (j * FELD + i) * 4); }
@@ -73,7 +73,7 @@ export function createKieferBild(a, { lite = false } = {}) {
     const zu = o => { for (const k of o.children) { if (k.isMesh) k.visible = false; zu(k); } }; for (const teil of [...a.welt.children, ...a.root.children]) if (teil !== welt && teil !== a.dreh && !teil.visible) zu(teil); }
   const netz = (g, m, ziel = welt, wirft = false) => { const n = new THREE.Mesh(merke(g), m); n.castShadow = wirft; n.receiveShadow = true; ziel.add(n); return n; };
   // ---------- Formen auspacken ----------
-  const roh = Uint8Array.from(atob(DATEN), c => c.charCodeAt(0)).buffer, form = name => { const q = META[name], n = q.n; let o = q.ab; const nimm = (T, k) => { const r = new T(roh.slice(o, o + k * T.BYTES_PER_ELEMENT)); o += r.byteLength; return r; }, p = nimm(Uint16Array, n * 3), f = nimm(Uint16Array, q.i), nn = nimm(Int8Array, n * 3), d = nimm(Uint8Array, n * 4), P = new Float32Array(n * 3); for (let i = 0; i < P.length; i++) P[i] = q.lo[i % 3] + p[i] / 65535 * (q.hi[i % 3] - q.lo[i % 3]);
+  const roh = formBytes, form = name => { const q = META[name], n = q.n; let o = q.ab; const nimm = (T, k) => { const r = new T(roh.slice(o, o + k * T.BYTES_PER_ELEMENT)); o += r.byteLength; return r; }, p = nimm(Uint16Array, n * 3), f = nimm(Uint16Array, q.i), nn = nimm(Int8Array, n * 3), d = nimm(Uint8Array, n * 4), P = new Float32Array(n * 3); for (let i = 0; i < P.length; i++) P[i] = q.lo[i % 3] + p[i] / 65535 * (q.hi[i % 3] - q.lo[i % 3]);
     const N = new Float32Array(n * 3); for (let i = 0; i < N.length; i++) N[i] = nn[i] / 127; const g = merke(new THREE.BufferGeometry()); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('daten', new THREE.BufferAttribute(d, 4, true)); g.setIndex(new THREE.BufferAttribute(f, 1)); return g; };
   // ---------- Boden, Dünen bis zum Horizont ----------
   { const n = netz(new THREE.CircleGeometry(46.5, 48).rotateX(-Math.PI / 2), M.boden); n.position.y = .012; n.renderOrder = 2; }

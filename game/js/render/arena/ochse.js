@@ -6,7 +6,7 @@
 // Der Boden bleibt im Spiel immer waagerecht. Geneigt werden Kamera, Steppe und Himmel gemeinsam, das sieht genauso aus und kostet nichts.
 import * as THREE from 'three';
 import { clamp, glatt, raeume } from './hof.js';
-import { META, DATEN } from './ochsenform.js';
+import { META } from './ochsenform.js';
 import { muster, RELIEF, ACHSEN } from './hafen.js';
 import { MAP, CORNERS, TEAM_COLORS, heightAt } from '../../shared/map.js';
 import { neigung } from '../../sim/ochse.js';
@@ -18,7 +18,7 @@ const ring = (w, r = MASS.rand) => { const x = Math.cos(w), z = Math.sin(w), k =
 function spirale() { const Z = ['00000000', '01111111', '01000001', '01011101', '01010101', '01010001', '01011111', '01000000'], n = 128, d = new Uint8Array(n * n * 4); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const v = +Z[Math.floor(y / 16)][Math.floor(x / 16)] * 255; d.set([v, v, v, 255], (y * n + x) * 4); }
   const t = new THREE.DataTexture(d, n, n); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; return t; }
 
-export function createOchseBild(a, { lite = false } = {}) {
+export function createOchseBild(a, { lite = false, formBytes }) {
   const [MU, NE] = muster(), SP = spirale(), farbe = c => new THREE.Color(c), U = { uM: { value: MU }, uN: { value: NE }, uS: { value: SP }, tB: { value: a.T.balken_c }, tBn: { value: a.T.balken_n }, uT: a.U.t, uTe: { value: TEAM_COLORS.map(farbe) }, uWeg: { value: 0 },
     uPf: { value: new THREE.Vector4(1, 0, 0, 0) }, uHa: { value: new THREE.Vector4(1, .55, .15, 0) }, uKi: { value: 0 } }; // uPf: Richtung bergab, Stärke der Warnpfeile, Lauf; uHa: Farbe und Stärke des Seilrings; uKi: Neigung
   const welt = new THREE.Group(), ferne = new THREE.Group(), eigen = [], merke = x => (eigen.push(x), x), mat = new THREE.Matrix4(), V3 = (x, y, z) => new THREE.Vector3(x, y, z); welt.name = 'ochse'; ferne.name = 'ochse-ferne'; a.welt.add(welt, ferne);
@@ -103,7 +103,7 @@ export function createOchseBild(a, { lite = false } = {}) {
   { const g = new THREE.PlaneGeometry(MASS.rand * 2 + 1, MASS.rand * 2 + 1, 120, 120).rotateX(-Math.PI / 2), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, heightAt(p.getX(i), p.getZ(i)) - .02); g.computeVertexNormals(); const n = netz(g, M.boden); n.renderOrder = 2; }
   // ---------- Der Ochse ----------
   const ochse = new THREE.Group(), kopf = new THREE.Group(), strae = new THREE.Group(), kstrae = new THREE.Group(); welt.add(ochse); ochse.add(kopf, strae); kopf.add(kstrae); const gelenk = V3(0, -40, -112); kopf.position.copy(gelenk);
-  const roh = Uint8Array.from(atob(DATEN), c => c.charCodeAt(0)).buffer; let o = 0; const nimm = (T, n) => { const r = new T(roh.slice(o, o + n * T.BYTES_PER_ELEMENT)); o += r.byteLength; return r; };
+  const roh = formBytes; let o = 0; const nimm = (T, n) => { const r = new T(roh.slice(o, o + n * T.BYTES_PER_ELEMENT)); o += r.byteLength; return r; };
   const leib = q => { const g = new THREE.BufferGeometry(), p = nimm(Uint16Array, q.n * 3), f = nimm(Uint16Array, q.i), P = new Float32Array(q.n * 3); for (let i = 0; i < P.length; i++) P[i] = q.lo[i % 3] + p[i] / 65535 * (q.hi[i % 3] - q.lo[i % 3]); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setIndex(new THREE.BufferAttribute(f, 1)); for (const n of ['normal', 'strich']) g.setAttribute(n, new THREE.BufferAttribute(Float32Array.from(nimm(Int8Array, q.n * 3), v => v / 127), 3)); g.setAttribute('fleck', new THREE.BufferAttribute(nimm(Uint8Array, q.n * 4), 4, true)); return g; };
   const rumpfG = leib(META.rumpf), kopfG = leib(META.kopf), amKopf = m => { m.position.sub(gelenk); return m; }; netz(rumpfG, M.fell, ochse); amKopf(netz(kopfG, M.fell, kopf));
   const zu = zufall(71);
