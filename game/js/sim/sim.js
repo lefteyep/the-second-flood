@@ -46,7 +46,7 @@ class Sim {
   }
 
   // ---------- Aufbau ----------
-  karteVolk(race, ai) { const K = this.data.tuning.raceByMap || {}; let f = this.data.tuning.raceByAi?.[ai]?.[race] ?? 1; for (const k in K) if (this.M[k]?.an) f *= K[k][race] ?? 1; return f; } // Ausgleich je Heimatkarte: k ist der Schalter der Karte in match (hafen, nacht, hammer, glocke). raceByAi: Ausgleich je Schwierigkeit, nur für Computergegner
+  karteVolk(race, ai) { const K = this.data.tuning.raceByMap || {}; const A = this.data.tuning.raceByAi || {}; let f = (A[ai + this.teamSize] || A[ai])?.[race] ?? 1; for (const k in K) if (this.M[k]?.an) f *= K[k][race] ?? 1; return f; } // Ausgleich je Heimatkarte: k ist der Schalter der Karte in match (hafen, nacht, hammer, glocke). raceByAi: Ausgleich je Schwierigkeit, nur für Computergegner; ein Eintrag mit Spielerzahl je Ecke (hard2, hard3) geht vor
   addPlayer(d) {
     const team = Math.floor(d.slot / 3), index = d.slot % 3, race = this.data.race[d.race] ? d.race : this.data.races[0], hero = d.hero === null ? null : this.data.heroes[d.hero]?.Race === race ? d.hero : this.data.race[race].heroes[0], M = this.M;
     const hpf = M.barracksHealthBySize?.[this.teamSize] ?? 1; this.baseHp = M.barracksHealthByTier.map(v => Math.round(v * hpf)); const pos = barracksPos(team, index), b = { id: this.nextId++, kind: 'barracks', slot: d.slot, team, race, x: pos.x, z: pos.z, hp: this.baseHp[0], maxHp: this.baseHp[0], tier: 0, alive: true, dead: false, invulnerable: true, radius: MAP.barracksRadius, towerAt: 0, att: 0, lastHit: -99 };
