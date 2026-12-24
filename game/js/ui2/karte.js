@@ -1,15 +1,23 @@
 // Kleine Karte der neuen Oberfläche: ruhiger, dunkler Untergrund, die Brücke dreht sich im Bild mit.
-import { MAP, TEAM_COLORS } from '../shared/map.js';
+import { MAP, TEAM_COLORS, CORNERS } from '../shared/map.js';
 import { hiddenFrom } from '../ui/sicht.js';
 import { ALT } from './teile.js';
 const S = 512, half = MAP.half, K = S / (2 * half), P = v => (v + half) * K, C = S / 2;
 export function createMap(canvas, { onMove, onOrder, onPing, mode }) {
   const g = canvas.getContext('2d'), pings = []; let drag = false, art = null;
-  const base = document.createElement('canvas'); base.width = base.height = S; const im = new Image(); im.onload = () => { art = im; paint(); }; im.src = ALT + 'karte-human.webp';
+  const base = document.createElement('canvas'); base.width = base.height = S; let ecken = '';
   function paint() {                                          // Untergrund ohne Brücke
     const c = base.getContext('2d'); c.fillStyle = '#23271f'; c.fillRect(0, 0, S, S); if (art) { c.filter = 'saturate(.72) contrast(1.05)'; c.drawImage(art, 0, 0, S, S); c.filter = 'none'; }
     const w = c.createRadialGradient(C, C, 16 * K, C, C, 46 * K); w.addColorStop(0, '#15394a'); w.addColorStop(.8, '#0f2a38'); w.addColorStop(1, '#0a161d'); c.fillStyle = w; c.beginPath(); c.arc(C, C, MAP.canyonOuter * K, 0, 7); c.fill();
   } paint();
+  /** Je Ecke ein Viertel aus dem Bild ihres Volks (tools/karte.mjs). Lädt nur die Völker der Partie; fehlt ein Bild, gilt das der Menschen */
+  const lade = n => new Promise(ok => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(n === 'human' ? null : lade('human')); im.src = `${ALT}karte-${n}.webp`; });
+  async function grund(sim) {
+    const v = CORNERS.map((_, t) => (sim.players[t * 3]?.race || 'Human').toLowerCase()), k = v.join(); if (k === ecken) return; ecken = k;
+    const b = Object.fromEntries(await Promise.all([...new Set(v)].map(async n => [n, await lade(n)]))); if (k !== ecken) return;
+    const c = document.createElement('canvas'), h = S / 2, q = c.getContext('2d'); c.width = c.height = S;
+    CORNERS.forEach(([x, z], t) => { const i = b[v[t]]; if (!i) return; const n = i.naturalWidth / 2, r = x > 0 ? 1 : 0, u = z > 0 ? 1 : 0; q.drawImage(i, r * n, u * n, n, n, r * h, u * h, h, h); }); art = c; paint();
+  }
   const cross = grow => { const L = MAP.armOuter * K, a = (MAP.armHalfWidth + grow) * K; g.beginPath(); g.rect(-a, -L, 2 * a, 2 * L); g.rect(-L, -a, 2 * L, 2 * a); g.moveTo(MAP.discRadius * K, 0); g.arc(0, 0, MAP.discRadius * K, 0, 7); };
   const at = e => { const r = canvas.getBoundingClientRect(), q = (v, o, n) => Math.max(-half, Math.min(half, (v - o) / n * 2 * half - half)); return { x: q(e.clientX, r.left, r.width), z: q(e.clientY, r.top, r.height) }; };
   canvas.addEventListener('contextmenu', e => e.preventDefault());
@@ -23,7 +31,7 @@ export function createMap(canvas, { onMove, onOrder, onPing, mode }) {
     ping(x, z, color = '#f0cf8a') { pings.push({ x, z, color, t: performance.now() }); },
     draw(sim, me, view) {
       const W = Math.round(canvas.clientWidth * Math.min(2, devicePixelRatio || 1)); if (!W) return; if (canvas.width !== W) canvas.width = canvas.height = W; const now = performance.now(), team = Math.floor(me / 3), b = sim.bridge;
-      g.setTransform(W / S, 0, 0, W / S, 0, 0); g.globalAlpha = 1; g.drawImage(base, 0, 0);
+      grund(sim); g.setTransform(W / S, 0, 0, W / S, 0, 0); g.globalAlpha = 1; g.drawImage(base, 0, 0);
       g.save(); g.translate(C, C); g.rotate(b?.angle || 0); g.save(); cross(0); g.clip(); g.rotate(-Math.PI / 4); g.fillStyle = '#857b6e'; g.fillRect(-S, -S, 2 * S, 2 * S); if (art) g.drawImage(art, -C, -C, S, S); g.restore(); // das Kartenbild zeigt die Brücke bei 45 Grad
       if (b?.state !== 'idle' && b?.enabled !== false) { g.fillStyle = `rgba(159,220,255,${b.state === 'warn' ? .12 + .22 * (1 + Math.sin(now / 160)) / 2 : .22})`; cross(0); g.fill(); } g.restore();
       g.fillStyle = 'rgba(8,9,11,.34)'; g.fillRect(0, 0, S, S);

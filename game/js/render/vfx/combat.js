@@ -83,7 +83,7 @@ export const BUFFS = {
   poison:    { form: 2, pal: P.undead, icon: 59, spin: .8, fx: FX.ember, rate: 2 },
   stampede:  { form: 1, pal: P.amber, icon: 68, spin: 1.6, fx: FX.dust, rate: 2.4 },
   shieldwall:{ form: 4, pal: P.tide, icon: 61, spin: 0 },
-  rudel:     { form: 1, pal: P.salt, icon: 65, spin: 1.2, fx: FX.mote, rate: .5 },
+  rudel:     { form: 1, pal: P.salt, spin: 1.2, fx: FX.mote, rate: .5 },
   tau:       { form: 4, pal: P.tide, icon: 61, spin: .3 },
   dance:     { form: 1, pal: P.blood, spin: 9 },
 };

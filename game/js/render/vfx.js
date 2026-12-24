@@ -17,6 +17,7 @@ import { TABLE, KIND, TELE, HIT, ZONE, kindFromText } from './vfx/abilities.js';
 import { EVENTS, BUFFS, beam } from './vfx/combat.js';
 import { dauerzeichen } from './vfx/voelker.js';
 import { Malerei } from './zauber/malerei.js';
+import { Natur } from './vfx/natur.js';
 export { PALETTES } from './vfx/core.js';
 
 const ASSETS = new URL('../../assets/fx/', import.meta.url).href, CAP = { low: 1400, medium: 2600, high: 4200 }, DENS = { low: .5, medium: .8, high: 1 }, HITS = { low: 6, medium: 11, high: 16 }, LAMPS = { low: 0, medium: 0, high: 3 };
@@ -26,11 +27,11 @@ export function createVfx({ scene, camera, quality = 'high', renderer = null, sh
   const root = new THREE.Group(); root.name = 'effekte'; root.matrixAutoUpdate = false; scene.add(root);
   const tex = n => { const t = new THREE.Texture(); t.colorSpace = THREE.NoColorSpace; t.name = n; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 4; t.premultiplyAlpha = false; return t; };
   const T = { particles: tex('particles'), decals: tex('decals'), shapes: tex('shapes') }; let ready = false, specOf = null, q = quality, budget = 0, localTeam = -1, autoTeam = -1;
-  const p = new Particles(root, T.particles, 4200), d = new Decals(root, T.decals, 200), marks = new Marks(root, 700), lights = new Lights(root, 64), s = new Shapes(root, T.shapes, 1), m2 = new Malerei(root);
+  const p = new Particles(root, T.particles, 4200), d = new Decals(root, T.decals, 200), marks = new Marks(root, 700), lights = new Lights(root, 64), s = new Shapes(root, T.shapes, 1), m2 = new Malerei(root), nat = new Natur(root);
   const icons = new Pool(root, { name: 'zeichen', geometry: quad(), capacity: 360, live: true, order: 42, layout: [['iA', 4], ['iB', 4], ['iC', 2]], uniforms: { uAtlas: { value: T.particles } },
     vert: 'varying vec2 vUv; varying vec4 vC; void main(){ vec4 mv = viewMatrix * vec4(iA.xyz, 1.); mv.xy += rot2(iC.y) * position.xy * iA.w; mv.z += .3; gl_Position = projectionMatrix * mv; vUv = (vec2(mod(iC.x, 8.), 9. - floor(iC.x / 8.)) + clamp(position.xy * .5 + .5, .004, .996)) / vec2(8., 10.); vC = iB; }',
     frag: 'uniform sampler2D uAtlas; varying vec2 vUv; varying vec4 vC; void main(){ vec4 t = texture2D(uAtlas, vUv); float a = t.a * vC.a; if (a < .004) discard; vec3 c = mix(vC.rgb * .55, mix(vC.rgb, vec3(1.), .55), t.r) * 1.5; gl_FragColor = vec4(c * a, a * .7);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' });
-  const pools = [...m2.pools, p.backP, p.front, d.p, d.ring, lights.p, ...s.pools]; let proj;
+  const pools = [...m2.pools, ...nat.pools, p.backP, p.front, d.p, d.ring, lights.p, ...s.pools]; let proj;
   // echte Lichter (nur hoch): bleiben immer in der Szene, damit kein Shader neu übersetzt wird
   const lamps = []; for (let i = 0; i < LAMPS[quality]; i++) { const l = new THREE.PointLight(0xffffff, 0, 12, 1.6); l.position.set(0, 2.5, 0); root.add(l); lamps.push({ l, t0: -9, life: 0, I: 0 }); }
 
@@ -40,7 +41,7 @@ export function createVfx({ scene, camera, quality = 'high', renderer = null, sh
   let curSim = null, curAlpha = 0, dtNow = 0;
 
   const a = {
-    p, d, s, m: m2, w: null, camera, teamPal, ENEMY, FRIEND, get t() { return clock.value; }, muzzle, stab: (id, out) => crowd?.stab?.(id, out) || null, proj: null,
+    p, d, s, m: m2, n: nat, stahl: PALETTES.steel.dust, w: null, camera, teamPal, ENEMY, FRIEND, get t() { return clock.value; }, muzzle, stab: (id, out) => crowd?.stab?.(id, out) || null, proj: null,
     visible(x, z) { const y = 1, w = m[3] * x + m[7] * y + m[11] * z + m[15]; if (w <= 0) return false; const X = (m[0] * x + m[4] * y + m[8] * z + m[12]) / w, Y = (m[1] * x + m[5] * y + m[9] * z + m[13]) / w; return X > -1.18 && X < 1.18 && Y > -1.25 && Y < 1.3; },
     /** Budget je Bild für Kleinkram; wichtige Treffer dürfen leicht überziehen */
     spend(n, vip) { if (budget < n && !(vip && budget > -4)) return false; budget -= n; return true; },
@@ -79,7 +80,7 @@ export function createVfx({ scene, camera, quality = 'high', renderer = null, sh
   function handle(e, sim) { if (!ready) return; curSim = sim; if (e.type === 'cast') cast(e, sim); else if (e.type === 'effect') effect(e, sim); else EVENTS[e.type]?.(a, e, sim); }
 
   // ---------- Flächen aus sim.zones ----------
-  function setZone(z, zn) { c.t = clock.value; c.x = c.tx = zn.x; c.z = c.tz = zn.z; c.R = zn.radius; c.pal = z.sp.pal; c.team = zn.team; c.foe = z.foe; c.sim = curSim; c.n = 0; c.dx = zn.dx || 0; c.dz = zn.dz || 1; }
+  function setZone(z, zn) { c.t = clock.value; c.x = c.tx = zn.x; c.z = c.tz = zn.z; c.R = zn.radius; c.pal = z.sp.pal; c.team = zn.team; c.foe = z.foe; c.sim = curSim; c.n = 0; c.dx = zn.dx || 0; c.dz = zn.dz || 1; c.v = Math.hypot(zn.vx || 0, zn.vz || 0); }
   function updateZones(sim, dt) {
     const Z = sim.zones; if (!Z) return; for (let i = 0; i < zones.length; i++) zones[i].live = false;
     for (let i = 0; i < Z.length; i++) { const zn = Z[i]; let z = null; for (let j = 0; j < zones.length; j++) if (zones[j].id === zn.id) { z = zones[j]; break; }
@@ -117,7 +118,7 @@ export function createVfx({ scene, camera, quality = 'high', renderer = null, sh
       try { specOf = (await import('../sim/abilities.js')).abilitySpec || null; } catch { specOf = null; } api.setQuality(q); ready = true; return api;
     },
     setLocalTeam(t) { localTeam = t ?? -1; },
-    setQuality(n) { if (!CAP[n]) return; q = n; m2.setQuality(n); d.konto.max = n === 'low' ? 140 : n === 'medium' ? 260 : 420; p.density = DENS[n]; p.front.cap = CAP[n]; p.backP.cap = CAP[n] >> 1; for (const o of [p.front, p.backP]) { o.geometry.instanceCount = o.cap; if (o.head >= o.cap) o.head = 0; o.first = o.head; o.n = 0; } },
+    setQuality(n) { if (!CAP[n]) return; q = n; m2.setQuality(n); nat.setQuality(n); d.konto.max = n === 'low' ? 140 : n === 'medium' ? 260 : 420; p.density = DENS[n]; p.front.cap = CAP[n]; p.backP.cap = CAP[n] >> 1; for (const o of [p.front, p.backP]) { o.geometry.instanceCount = o.cap; if (o.head >= o.cap) o.head = 0; o.first = o.head; o.n = 0; } },
     handle,
     /** Empfänger für Lichtblitze (Umwelt): (x, z, reichweite, farbe, stärke, dauer, verzögerung) */
     onLight: null,
@@ -127,8 +128,8 @@ export function createVfx({ scene, camera, quality = 'high', renderer = null, sh
     artVon: (hero, key, sim) => spec(hero, key, sim),
     update(sim, alpha = 1, time = 0, dt = 0) {
       if (!ready) return; clock.value += dt; dtNow = dt; const br = sim?.bridge; if (br && br.c !== undefined) arms.value.set(br.c, br.s, 1); else arms.value.z = 0; budget = Math.min(HITS[q], budget + HITS[q] * Math.min(1, dt * 60)); camera.updateMatrixWorld(); vp.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); m = vp.elements; const t = clock.value;
-      s.rib.l.begin(); marks.p.begin(); icons.begin(); m2.marke.begin();
-      if (sim) { curSim = sim; curAlpha = alpha; updateZones(sim, dt); sim.units.forEach(eachUnit); if (sim.sonder) dauerzeichen(a, sim.sonder, sim, marks, alpha, teamPal); proj.update(sim, alpha, dt); }
+      s.rib.l.begin(); marks.p.begin(); icons.begin(); m2.marke.begin(); nat.begin();
+      if (sim) { curSim = sim; curAlpha = alpha; updateZones(sim, dt); sim.units.forEach(eachUnit); if (sim.sonder) { if (!nat.stand && sim.players.some(p => p && (p.sonder === 'lager' || p.sonder === 'beute'))) nat.laden(ASSETS + 'herde.webp', renderer); dauerzeichen(a, sim.sonder, sim, marks, alpha, teamPal); } nat.update(a, dt, FX, PALETTES); proj.update(sim, alpha, dt); }
       for (let i = 0; i < quakes.length; i++) if (quakes[i].t <= t) { a.shake(quakes[i].k, quakes[i].x, quakes[i].z); quakes[i].t = 1e9; }
       for (let i = fires.length - 1; i >= 0; i--) { const f = fires[i]; if (t > f.until) { fires[i] = fires[fires.length - 1]; fires.length--; continue; } if (dt <= 0 || !a.visible(f.x, f.z)) continue; const S = f.size; for (let k = a.count(7, dt); k--;) p.one(FX.flame, f.x + rnd(-.22, .22) * S, f.y, f.z + rnd(-.18, .18) * S, PALETTES.earth, S * rnd(.75, 1.05), S * .7, rnd(.5, .8), t); for (let k = a.count(1.8 * S, dt); k--;) p.burst(FX.ember, f.x, f.y + S, f.z, 1, PALETTES.earth, 1, 0, 0, 0, 1, .3 * S, t); if (S > 1) for (let k = a.count(1.4, dt); k--;) p.burst(FX.blackSmoke, f.x, f.y + S * 1.6, f.z, 1, PALETTES.earth, S * .8, 0, 0, 0, 1, .2, t); }
       for (let i = 0; i < lamps.length; i++) { const b = lamps[i], k = (t - b.t0) / b.life; b.l.intensity = k < 0 || k >= 1 ? 0 : b.I * Math.pow(1 - k, 1.8); }
@@ -138,7 +139,7 @@ export function createVfx({ scene, camera, quality = 'high', renderer = null, sh
     /** Wirkung von Hand: kind = Schlüssel aus KIND oder Fähigkeits-id */
     play(kind, x, z, o = {}) { const own = TABLE[kind]; c.t = clock.value; c.x = o.x ?? x; c.z = o.z ?? z; c.tx = x; c.tz = z; c.dx = o.dx ?? 0; c.dz = o.dz ?? 1; c.R = o.radius || 4; c.fullR = 99; c.L = o.length || 8; c.half = o.half || 1.05; c.T = .3; c.foe = false; c.team = o.team || 0; c.targets = o.targets || null; c.points = o.points || null; c.pal = PALETTES[o.palette] || own?.pal || paletteForRace(o.race); c.style = c.pal.circle > 2 ? 'spikes' : null; c.sim = curSim; c.n = o.n || 0; c.from = null; c.cell = own?.cell ?? c.pal.mote; if (o.telegraph) { c.T = o.telegraph; (own?.tele || KIND[kind]?.[0])?.(a, c); } else (own?.hit || KIND[kind]?.[1])?.(a, c); },
     beam: (x, z, tm, race) => beam(a, x, z, tm, race, 1),
-    reset() { for (const o of pools) o.clear(); m2.leer(); d.konto.leer(); dauer.length = 0; for (const o of quakes) o.t = 1e9; fires.length = 0; zones.length = 0; series.clear(); specCache.clear(); auras.clear(); palCache.clear(); autoTeam = -1; for (const b of lamps) b.l.intensity = 0; },
+    reset() { for (const o of pools) o.clear(); m2.leer(); nat.leer(); proj.wuerfe.length = 0; d.konto.leer(); dauer.length = 0; for (const o of quakes) o.t = 1e9; fires.length = 0; zones.length = 0; series.clear(); specCache.clear(); auras.clear(); palCache.clear(); autoTeam = -1; for (const b of lamps) b.l.intensity = 0; },
     get stats() { let n = 0; root.children.forEach(o => { if (o.isMesh && o.visible) n++; }); return { drawCalls: n, pools: root.children.length }; },
     api: a, dispose() { root.removeFromParent(); for (const o of [...pools, s.rib.l, marks.p, icons, ...proj.pools]) o.dispose(); for (const k in T) T[k].dispose(); },
   };

@@ -11,7 +11,7 @@ import { createRegler } from '../regler.js';
 
 const BASIS = new URL('../../../assets/arena/', import.meta.url).href;
 const ECKE = { Human: 'menschen', Orc: 'orcs', Undead: 'untote', Elf: 'elfen', Tideshell: 'see', Bronzehorn: 'bronzehorn', Dunefang: 'duene' };
-const OHNE_HALLE = new Set(['Tideshell', 'Dunefang']);   // ihre Kasernen kommen als GLB über buildings.js
+const OHNE_HALLE = new Set(['Tideshell']);   // ihre Kasernen kommen als GLB über buildings.js
 const STUNDE = { Human: '#ffe3b0', Orc: '#ffd27a', Elf: '#ff9a5c', Undead: '#8fb4ff', Tideshell: '#c4e8ff', Bronzehorn: '#ffc27a', Dunefang: '#ffcf7a' };
 export const arenaKey = (corners, races = []) => corners.join() + '|' + [...new Set([...corners, ...races])].sort().join();
 const STEPS = [1, .92, .84, .76, .71, .66, .6, .56, .52, .5];   // feine Stufen fallen beim Wechsel kaum auf

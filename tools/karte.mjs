@@ -1,9 +1,11 @@
-import fs from 'node:fs'; process.chdir('/root/fw'); const { open } = await import('/root/fw/tools/browser.mjs');
+import fs from 'node:fs'; import path from 'node:path'; process.chdir(path.join(import.meta.dirname, '..')); const { open } = await import('./browser.mjs');
+// node tools/karte.mjs [Höhe] [Volk ...]   danach python3 tools/karte.py [Volk ...]
 const HOCH = +(process.argv[2] || 45);   // unter Wolken und Dunst der Arena, über den Dächern
-for (const race of ['Human', 'Orc']) {
-  const { page, close } = await open('index.html?roh&ohnevorladen', { w: 640, h: 360 });
+const HELD = { Human: 'HE_Captain', Orc: 'HE_Warlord', Elf: 'HE_Huntress', Undead: 'HE_Mourner', Tideshell: 'HE_Iva', Bronzehorn: 'HE_Tarek', Dunefang: 'HE_Rauk' }, WER = process.argv.slice(3);
+for (const race of WER.length ? WER : Object.keys(HELD)) {
+  const { page, close } = await open('index.html?voelker=neu&roh&ohnevorladen', { w: 640, h: 360 });
   try {
-    await page.evaluate(r => window.__fwStart({ manual: true, seed: 7, race: r, hero: r === 'Human' ? 'HE_Captain' : 'HE_Warlord', teamSize: 1, auto: true, races: Array(12).fill(r) }), race);
+    await page.evaluate(([r, hero]) => window.__fwStart({ manual: true, seed: 7, race: r, hero, teamSize: 1, auto: true, races: Array(12).fill(r) }), [race, HELD[race]]);
     const url = await page.evaluate(async hoch => {
       const f = window.__fw, v = f.view, a = v.arena.raw, T = await import('three'), M = (await import('./js/shared/map.js'));
       for (let i = 0; i < 4; i++) f.step(16, true);

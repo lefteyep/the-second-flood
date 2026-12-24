@@ -16,9 +16,9 @@ function painted() {                                         // Ersatz, bis die 
 }
 export function createMinimap(canvas, { onMove, onOrder, onPing, mode }) {
   let bg = painted(), fertig = '';   // je Ecke ein Viertel aus dem Bild ihres Volks, von oben aus der echten Arena gezeichnet
-  const bilder = Object.fromEntries(['human', 'orc'].map(n => { const im = new Image(); im.src = ASSET + `karte-${n}.webp`; return [n, im]; }));
+  const bilder = {}, bild = n => bilder[n] ||= Object.assign(new Image(), { src: ASSET + `karte-${n}.webp`, onerror() { if (n !== 'human') bilder[n] = bild('human'); } }); // tools/karte.mjs; lädt nur die Völker der Partie
   const grund = sim => {
-    const v = CORNERS.map((_, t) => bilder[sim.players[t * 3]?.race?.toLowerCase()] || bilder.human), k = v.map(i => i.src).join(); if (k === fertig || v.some(i => !i.complete || !i.naturalWidth)) return;
+    const v = CORNERS.map((_, t) => bild((sim.players[t * 3]?.race || 'Human').toLowerCase())), k = v.map(i => i.src).join(); if (k === fertig || v.some(i => !i.complete || !i.naturalWidth)) return;
     const c = document.createElement('canvas'), h = S / 2; c.width = c.height = S; const q = c.getContext('2d'); CORNERS.forEach(([x, z], t) => { const i = v[t], n = i.naturalWidth / 2, a = x > 0 ? 1 : 0, b = z > 0 ? 1 : 0; q.drawImage(i, a * n, b * n, n, n, a * h, b * h, h, h); }); bg = c; fertig = k;
   };
   const g = canvas.getContext('2d'), pings = []; let drag = false, weg = [], wegT = -9;
