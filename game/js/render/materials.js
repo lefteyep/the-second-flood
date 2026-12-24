@@ -248,6 +248,11 @@ export function createUnitMaterial({ map, normalMap, ormMap, emissiveMap, unifor
         #ifdef FW_HERO_FILL
           // heroes in a crowd: with growing distance the steel of shoulders and chest gets lighter, the lower body only a little (13.5 m = normal zoom)
           diffuseColor.rgb *= 1.0 + fwMe * fwFar * mix( 0.35, 1.9, smoothstep( 0.56, 0.68, vFwMisc.x ) ) * ( 1.0 - smoothstep( 0.20, 0.50, hell ) );   // steel that is already bright stays as it is
+        #else
+          // Soldaten: aus der Schlachtkamera wird Stahl heller und kühler, Schultern und Helm am meisten, damit er sich wie im Gemälde vom Pflaster löst
+          { float fern = smoothstep( 7.0, 15.0, length( vViewPosition ) ), oben = smoothstep( 0.30, 0.75, vFwMisc.x );
+            diffuseColor.rgb *= mix( vec3( 1.0 ), mix( vec3( 1.25 ), vec3( 1.95, 2.08, 2.32 ), oben ), fwMe * fern * ( 1.0 - smoothstep( 0.42, 0.85, hell ) ) );
+            diffuseColor.rgb *= 1.0 + 0.45 * fern * smoothstep( 0.3, 0.7, fwMask ); }
         #endif
         metalnessFactor = fwMe * 0.62; roughnessFactor = clamp( roughnessFactor * 0.8 + 0.16, 0.34, 1.0 ); }`)
       // Glanz auf feinen Kanten beruhigen
