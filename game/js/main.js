@@ -189,7 +189,7 @@ function szenen(g, ev) {
   regie.ereignisse(ev, g.sim); if (g.o.manual || g.over) return;
   for (const e of ev) if (e.type === 'upgrade' && (e.what === 'Hero' || e.what === 'Hero2') && e.slot === g.me && g.sim.time > 5) {
     const p = g.sim.players[g.me], u = g.sim.units.get(e.what === 'Hero2' ? p.h2?.heroId : p.heroId); if (!u) continue; if (g.session.online || regie.laeuft) { regie.welle(u); continue; }
-    const an = regie.auftritt({ sim: g.sim, u, art: 'kauf', vorhang: ab => curtain(g, heroName(app.data, u.type), raceInfo(app.data, u.race).name, '', ab), fertig: () => { if (game !== g) return; g.session.pause(false); g.hud.el.classList.remove('zu'); } }); if (an) g.session.pause(true);
+    const an = regie.auftritt({ sim: g.sim, u, art: 'kauf', vorhang: ab => curtain(g, heroName(app.data, u.type), raceInfo(app.data, u.race).name, '', ab), fertig: () => { if (game !== g) return; g.kauf = false; if (!g.menue) g.session.pause(false); g.hud.el.classList.remove('zu'); } }); if (an) { g.kauf = true; g.session.pause(true); }
   } else if (e.type === 'teamOut' && e.team === g.team && !g.sim.over) regie.untergang({ sim: g.sim, team: g.team, vorhang: () => { g.hud.el.classList.add('zu'); const n = h('div.film'); ui.append(n); return () => { n.classList.add('weg'); setTimeout(() => n.remove(), 500); if (game === g) g.hud.el.classList.remove('zu'); }; } });
 }
 function endszene(g, won, fertig) {
@@ -218,7 +218,7 @@ function step(ms, draw = true) {
 function outcome(g, ev) {
   if (!g.out && !g.sim.over && ev.some(e => e.type === 'teamOut' && e.team === g.team)) {
     g.out = true; g.tut?.dispose(); g.tut = null;
-    setTimeout(() => { if (game !== g || g.over) return; const m = modal(T('Dein Team ist ausgeschieden'), [h('p', { style: { textAlign: 'center' } }, T('Alle eure Kasernen sind gefallen. Die anderen kämpfen weiter.')), h('div.enden', button(T('Weiter zuschauen'), () => m.close()), button(T('Zum Ergebnis'), () => { m.close(); finish(g, true); }, 'haupt'))]); }, 2800);
+    const melde = () => { if (game !== g || g.over) return; if (regie?.laeuft) return void setTimeout(melde, 300); const m = modal(T('Dein Team ist ausgeschieden'), [h('p', { style: { textAlign: 'center' } }, T('Alle eure Kasernen sind gefallen. Die anderen kämpfen weiter.')), h('div.enden', button(T('Weiter zuschauen'), () => m.close()), button(T('Zum Ergebnis'), () => { m.close(); finish(g, true); }, 'haupt'))]); }; setTimeout(melde, 2800);   // erst nach dem Einsturz der Kaserne
   }
   if (g.session.ended && !g.over) { g.over = true; const r = g.session.ended.reason; const w = g.sim.winner === g.team, schluss = () => game === g && app.state === 'game' && finish(g); if (r !== 'over') setTimeout(schluss, 0); else { g.input.enable(false); if (!endszene(g, w, schluss)) { finale(g, w); setTimeout(schluss, 6500); } music(w ? 'win' : 'lose'); } }
 }
@@ -230,7 +230,8 @@ function finish(g, early) {
 function endGame() { const g = game; if (!g) return; game = null; sanft(false); ticket++; cancelAnimationFrame(raf); g.off.forEach(f => f?.()); g.tut?.dispose(); g.input.dispose(); g.hud.dispose(); try { g.session.leave(); audio?.setMatch?.(null); } catch (e) { warnOnce('Ende', e); } publish(); }
 function leave() { ticket++; if (game?.o.lobby) { app.lobby?.leave?.(); app.lobby?.close?.(); app.lobby = null; } show('title'); }
 function pauseMenu() {
-  const g = game; if (!g || g.over || topModal()) return; const solo = !g.session.online, res = () => { if (game === g && solo && !topModal()) g.session.pause(false); }; if (solo) g.session.pause(true); let sub = false;
+  const g = game; if (!g || g.over || topModal()) return; const solo = !g.session.online, res = () => { g.menue = false; if (game === g && solo && !g.kauf && !topModal()) g.session.pause(false); }; g.menue = true; if (solo) g.session.pause(true);   // Szene und Menü halten beide an: weiter geht es erst, wenn keins von beiden mehr offen ist
+  let sub = false;
   const m = modal(solo ? T('Pause') : T('Menü'), [h('div.stapel', button(T('Weiterspielen'), () => m.close(), 'haupt'), button(T('Einstellungen'), () => UI.settingsBox()), button(T('Steuerung'), () => keysBox()), button(T('Vollbild'), () => toggleFullscreen(app.toast)), button(T('Aufgeben'), () => confirmBox(T('Aufgeben?'), solo ? T('Diese Schlacht zählt dann als Niederlage.') : T('Der Computer übernimmt dein Heer. Die anderen spielen weiter.'), T('Aufgeben'), () => { m.close(); g.session.pause?.(false); g.session.surrender(); }), 'rot'), button(T('Hauptmenü'), () => confirmBox(T('Schlacht verlassen?'), T('Der Spielstand geht verloren.'), T('Verlassen'), () => leave())))], { onclose: res }); void sub;
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !game && (app.state === 'title' || screen?.wahl)) vorladen(screen?.wahl); if (document.hidden && game && !game.session.online && !game.over && app.state === 'game' && !game.o.manual) pauseMenu(); });

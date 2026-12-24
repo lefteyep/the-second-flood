@@ -88,7 +88,7 @@ export function createRegie({ view, ton = () => null, an = () => 'an' }) {
   const TASTEN = ['pointerdown', 'keydown', 'wheel'];
   function beginne(o) {
     if (szene) schliesse(szene, false, true); const sz = szene = { t: 0, i: 0, frei: 1.15, figuren: [], abAb: .35, ...o }; sz.spiel = [...(sz.buch.spiel || [])].sort((p, q) => p.t - q.t);
-    sz.ab = e => { if (szene !== sz || sz.t < sz.abAb || e.type === 'keydown' && e.repeat) return; schliesse(sz, true); };
+    sz.ab = e => { if (szene !== sz) return; if (e.key === 'Escape') e.stopPropagation(); if (sz.t < sz.abAb || e.type === 'keydown' && e.repeat) return; schliesse(sz, true); };
     for (const t of TASTEN) window.addEventListener(t, sz.ab, { capture: true, passive: true });
     if (sz.kamera !== false) { view.film(bild); view.vorBild = licht; dimme(true); } return sz;
   }
