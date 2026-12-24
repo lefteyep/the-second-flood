@@ -80,3 +80,13 @@ input[type=range] { background: linear-gradient(#3d5553,#3d5553) center/100% .3r
 }
 @media (max-width: 920px) { .hud > :is(.karteklein, .held, .laden-tafel) { zoom: .72; } .auswahl { bottom: 20rem; } .lehre { bottom: 23rem; } }
 @media (prefers-reduced-motion: reduce) { .wasser i { animation: none; } }
+
+/* ---------- Nachtrag 0.8.4: lesbare Zeit, Befehlstasten, ruhige Balken bei totem Helden ---------- */
+.kopf { isolation: isolate; } .uhr { position: relative; } .uhr::before { content: ''; position: absolute; z-index: -1; left: -5.5rem; right: -5.5rem; top: -.6rem; height: 7.6rem; background: radial-gradient(closest-side, rgba(4,10,11,.86), rgba(4,10,11,.74) 55%, transparent); }
+.uhr b { text-shadow: 0 .1rem .2rem #000; } .uhr span { margin-top: 1.5rem; font-weight: 600; text-shadow: 0 .1rem .2rem #000; }
+.mitte { top: 7.6rem; padding: .3rem 4rem .4rem; font-weight: 600; background: linear-gradient(90deg, transparent, rgba(4,10,11,.74) 18%, rgba(4,10,11,.74) 82%, transparent); } .freund { background: linear-gradient(90deg, rgba(4,10,11,.74) 70%, transparent); }
+.hud > .seitentasten { display: flex; flex-direction: column; left: 30.6rem; bottom: 5.2rem; gap: .5rem; } .hud > .seitentasten .quadrat { width: 4.4rem; height: 4.4rem; } .hud.raus > .seitentasten { display: none; }
+.touch .hud > .seitentasten, .touch.hud > .seitentasten { flex-direction: row; left: 1.6rem; bottom: 29.6rem; } .touch .hud > .seitentasten .quadrat { width: 5.4rem; height: 5.4rem; }
+.held.tot .werteblock > :is(.leben, .mana) { opacity: .3; } .held.tot .werteblock > :is(.leben, .mana) :is(i, em, span) { visibility: hidden; }
+@media (max-aspect-ratio: 16/10), (max-width: 1180px) { .hud > .seitentasten { flex-direction: row; left: .8rem; bottom: 29rem; } .lehre { bottom: 34.4rem; } }
+@media (max-width: 920px) { .hud > .seitentasten { bottom: 21.4rem; } .lehre { bottom: 26.6rem; } }
