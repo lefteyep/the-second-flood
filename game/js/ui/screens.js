@@ -91,7 +91,7 @@ function optionsPanel(data, o) {
 }
 export function loadingScreen(app, o) {
   const f = h('i'), was = h('div.was'), tp = h('span'), mit = h('div.mitlader'), tipps = [...(store.get('gelernt', false) ? [] : TIPS_ANFANG), ...[...TIPS].sort(() => Math.random() - .5)]; let n = 0; tp.textContent = tipps[0];
-  const el = h('div.bild.laden', h('div.kunst', { style: { backgroundImage: `url(${ASSET}art/${o?.race ? 'volk_' + o.race : 'titel'}.webp), url(${ASSET}art/titel.webp)` } }), h('div.schatten'), h('div.ladetext', h('img.ladelogo', { src: ASSET + '../ui2/marke/logo-laden.webp', alt: GAME.name }), h('h2', T('Die Heere sammeln sich')), h('div.balken', { role: 'progressbar' }, f), was, mit, h('p.rat', h('b', T('Tipp: ')), tp)));
+  const el = h('div.bild.laden', h('div.kunst', { style: { backgroundImage: `${o?.race ? `url(${ASSET}art/laden_${o.race}.webp), url(${ASSET}art/volk_${o.race}.webp), ` : ''}url(${ASSET}art/titel.webp)` } }), h('div.schatten'), h('div.ladetext', h('img.ladelogo', { src: ASSET + '../ui2/marke/logo-laden.webp', alt: GAME.name }), h('h2', T('Die Heere sammeln sich')), h('div.balken', { role: 'progressbar' }, f), was, mit, h('p.rat', h('b', T('Tipp: ')), tp)));
   const iv = setInterval(() => { tp.textContent = tipps[++n % tipps.length]; }, 6500);
   return { el, progress(v, label) { css(f, '--f', Math.max(0, Math.min(1, v)).toFixed(3)); if (label != null) set(was, label); }, others(list) { set(mit, (list || []).map(p => `${p.name} ${p.ready ? T('ist bereit') : Math.round((p.progress || 0) * 100) + ' %'}`).join('     ')); }, dispose: () => clearInterval(iv) };
 }

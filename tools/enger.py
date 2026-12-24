@@ -7,7 +7,7 @@ from multiprocessing import Pool
 from PIL import Image
 Q, Z = map(os.path.abspath, sys.argv[1:3])
 NEU = r'HE_(AnchorBearer|AxeChief|HammerWolf|Harpooner|Outrider|SkullHyena|Anchor|Hekka|Iva|Nara|Rauk|Tarek)|(?i:bronzehorn|dunefang|tideshell)'
-WEG = re.compile(r'^assets/(audio/.*(' + NEU + r')|ui/icons/.*(' + NEU + r')|arena/(duenefang|tideshell)_|arena/form/|amboss/|ui/karte-(hafen|hirsch|ochse)\.|units/OR_Warrior_alt\.)')
+WEG = re.compile(r'^assets/(audio/.*(' + NEU + r')|ui/(icons|art)/.*(' + NEU + r')|arena/(duenefang|tideshell)_|arena/form/|amboss/|ui/karte-(hafen|hirsch|ochse)\.|units/OR_Warrior_alt\.)')
 def guete(pfad, art):                      # Helden zuletzt: ihre Farbe (Gesicht, Hände) bleibt am dichtesten am Vorbild
     held = '/HE_' in pfad
     if 'units/' in pfad: return {'farbe': 89 if held else 81, 'normal': 83 if held else 76, 'orm': 78 if held else 72}[art]

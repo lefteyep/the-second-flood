@@ -69,7 +69,7 @@ out vec3 wp;out vec2 pp;out vec4 zz;out float kipp;out float wand;out vec4 gr;ou
 uniform highp sampler2DShadow sonnenkarte;uniform mat4 sonnenort;uniform vec4 sonnenwerte;uniform vec3 sonne;
 // Licht je Ecke statt je Bildpunkt: li.x Sonne auf der Oberfläche, li.y Sonne, die durch das Wasser kommt, li.z Himmel im Spiegelbild (0 = dort steht ein Haus)
 float schatten(vec3 P){if(sonnenwerte.x<.5)return 1.;vec3 c=(sonnenort*vec4(P,1.)).xyz;c.z+=sonnenwerte.y;vec2 rand=min(c.xy,1.-c.xy);if(min(rand.x,rand.y)<=0.||c.z>1.)return 1.;
-  float r=sonnenwerte.z,h=.2*(textureLod(sonnenkarte,vec3(c.xy,c.z),0.)+textureLod(sonnenkarte,vec3(c.xy+vec2(r,.4*r),c.z),0.)+textureLod(sonnenkarte,vec3(c.xy+vec2(-.4*r,r),c.z),0.)+textureLod(sonnenkarte,vec3(c.xy-vec2(r,.4*r),c.z),0.)+textureLod(sonnenkarte,vec3(c.xy-vec2(-.4*r,r),c.z),0.));
+  float r=sonnenwerte.z,h=.2*(texture(sonnenkarte,vec3(c.xy,c.z))+texture(sonnenkarte,vec3(c.xy+vec2(r,.4*r),c.z))+texture(sonnenkarte,vec3(c.xy+vec2(-.4*r,r),c.z))+texture(sonnenkarte,vec3(c.xy-vec2(r,.4*r),c.z))+texture(sonnenkarte,vec3(c.xy-vec2(-.4*r,r),c.z)));
   return mix(1.,h,smoothstep(0.,.03,min(rand.x,rand.y)));}
 vec3 beleuchte(vec3 P,float roh){float k=schatten(P),innen=0.,wand=0.,t=1.1,haus=0.;
   // zur Sonne hin: Wasserberge und Häuser aus den Höhenbildern, auch wo die Schattenkarte nicht hinreicht

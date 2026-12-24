@@ -12,7 +12,8 @@ function schicht(geo, stoff) {
   ['iA', 'iB', 'iC', 'iD', 'iE'].forEach((k, i) => g.setAttribute(k, new THREE.InterleavedBufferAttribute(puffer, 4, i * 4))); g.instanceCount = 1; g.boundingSphere = KUGEL;
   const netz = new THREE.Mesh(g, stoff); netz.frustumCulled = false; netz.matrixAutoUpdate = false; const s = { netz, g, daten, puffer }; kleide(s, geo.attributes, geo.index); return s;
 }
-function kleide(s, attribute, index) { for (const k of FELDER) { if (attribute[k]) s.g.setAttribute(k, k === 'skinIndex' ? gelenke(attribute[k]) : attribute[k]); else s.g.deleteAttribute(k); } s.g.setIndex(index); }
+function kleide(s, attribute, index) { const wurf = s.netz.material === SCHATTEN;      // Schatten ohne Normalen und Bild, wie in crowd.js: sonst baut three beim ersten Auftritt einen zweiten Schattenshader (50 ms)
+  for (const k of FELDER) { if (attribute[k] && !(wurf && (k === 'normal' || k === 'uv'))) s.g.setAttribute(k, k === 'skinIndex' ? gelenke(attribute[k]) : attribute[k]); else s.g.deleteAttribute(k); } s.g.setIndex(index); }
 
 /** crowd = Menge, art = Name der Einheit, team 0..3, gruppe = wohin gezeichnet wird, lader = voll-lader (oder null) */
 export function createFigur({ crowd, art, team = 0, gruppe, lader = null, groesse = null, kopfNr = 4 }) {
