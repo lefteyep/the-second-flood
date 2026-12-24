@@ -205,7 +205,7 @@ export function createUnitMaterial({ map, normalMap, ormMap, emissiveMap, unifor
   m.envMapIntensity = 1.15;
   m.defines = { ...m.defines, FW_TEAM: '', FW_WRAP: '0.34', FW_RIM: hero ? '0.80' : '0.72', FW_RIM_WIDE: hero ? '0.45' : '0.40', FW_RIM_LOW: hero ? '0.02' : '0.35', FW_BOOST: hero ? '1.42' : '1.36', FW_GRADIENT: hero ? '0.80' : '0.52' };
   if (hero) { m.defines.FW_HERO_FILL = '0.75'; m.defines.FW_HERO_FAR = 'vec2( 11.0, 24.0 )'; }
-  if (FLAECHE) Object.assign(m.defines, { FW_WRAP: '0.22', FW_RIM: hero ? '0.42' : '0.34', FW_BOOST: hero ? '1.46' : '1.40' });
+  if (FLAECHE) Object.assign(m.defines, { FW_WRAP: '0.22', FW_RIM: hero ? '0.42' : '1.20', FW_RIM_LOW: hero ? '0.02' : '0.50', FW_RIM_WIDE: hero ? '0.45' : '0.50', FW_GRADIENT: hero ? '0.80' : '0.36', FW_BOOST: hero ? '1.46' : '1.40' });
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, uniforms); patchFragment(s);
     s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_begin>', () => sparLicht(FLAECHE ? .22 : .34));
