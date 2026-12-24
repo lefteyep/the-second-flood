@@ -9,7 +9,9 @@ const BODEN = `
   float r=smoothstep(.16,.62,t.r*(.55+.9*n)); diffuseColor.rgb*=mix(vec3(1.),vec3(.20,.17,.155),r*.88);
   uNass=smoothstep(.10,.42,t.a*(.55+.9*n)); diffuseColor.rgb*=1.-.42*uNass;
   float x=uV(uP.xz*13.), e=smoothstep(.22,.95,t.b*(.35+n)+.25*(x-.5)*t.b); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.27,.38,.48)*(.5+h*2.4+.35*x),e*.68);
-  float g=t.g*(.7+.6*n); uGlut=mix(vec3(.55,.05,.006),vec3(3.4,1.05,.17),smoothstep(.25,.95,g))*g*g*(fuge*1.15+.10+.5*smoothstep(.60,.72,n)*step(.35,g)); } }`;
+  float g=t.g*(.7+.6*n); uGlut=mix(vec3(.55,.05,.006),vec3(3.4,1.05,.17),smoothstep(.25,.95,g))*g*g*(fuge*1.15+.10+.5*smoothstep(.60,.72,n)*step(.35,g)); } }
+ if(uFlut.z>.003){ float n=uF(uP.xz*.35+uP.y*.2)*.7+uF(uP.xz*2.1)*.3, w=smoothstep(1.02-uFlut.z*1.05,1.25-uFlut.z*.8,n+.25)*smoothstep(6.6,5.2,uP.y); diffuseColor.rgb*=1.-.50*w; uNass=max(uNass,w*(.55+.45*smoothstep(.42,.60,n)*max(uN0.y,0.))); }
+ if(uFlut.w>.003&&uP.y>4.2&&uP.y<6.4){ float n=uF(vec2(uP.x+uP.z,uP.y*3.)*1.3), h=5.45+.35*(n-.5); float s=smoothstep(.34,.0,abs(uP.y-h))*(.45+.8*n)*smoothstep(.85,.4,abs(uN0.y)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.62,.61,.56),clamp(s*uFlut.w*.75,0.,.8)); }`;
 
 // Wie stark ein Punkt nachgibt: Halm nach Höhe, Banner der Arena und Fahnen der Kasernen nach Abstand von der Befestigung
 const BIEGT = { halm: 'min(max(position.y,0.),1.3)*1.5', tuch: '(1.-uv.y)*2.4', fahne: '(iCol.w>.5?uv.x:uv.y)*2.' };
@@ -27,12 +29,13 @@ export function patchStoff(m, art) {
  #endif
  uq=modelMatrix*uq; vec2 ud=uStoss(uq.xz)*${BIEGT[art]}; float ul=length(ud); mvPosition.xyz+=(viewMatrix*vec4(ud.x,${art === 'halm' ? '-ul*.35' : 'ul*.35'},ud.y,0.)).xyz; gl_Position=projectionMatrix*mvPosition; }`);
     let f = s.fragmentShader; if (!f.includes('#include <opaque_fragment>') || !f.includes('#include <color_fragment>')) { console.warn('umwelt: Stoff ohne Ansatzpunkt', m.name); return; }
-    f = f.replace('#include <common>', `#include <common>\n${LICHT}${spur ? HOEHE + SPUR + RAUSCH : ''}`)
+    f = f.replace('#include <common>', `#include <common>\nuniform vec4 uFlut;\n${LICHT}${spur ? HOEHE + SPUR + RAUSCH : ''}`)
       .replace('#include <opaque_fragment>', `
+ if(uFlut.y>.003){ float uW=(vec4(vViewPosition,0.)*viewMatrix).z; uW=cameraPosition.z-uW-uFlut.x; outgoingLight*=1.-uFlut.y*.62*smoothstep(62.,8.,uW); }
  if(uUN>0){ vec3 uP_=cameraPosition-(vec4(vViewPosition,0.)*viewMatrix).xyz, uN_=(vec4(normal,0.)*viewMatrix).xyz, uV_=normalize(cameraPosition-uP_); outgoingLight+=diffuseColor.rgb*uLicht(uP_,uN_,${art === 'figur' ? '.35' : spur ? '.12' : '.8'})*(1.-.6*metalness)${BIEGT[art] ? '' : '+uGlanz(uP_,uN_,uV_,roughnessFactor)*mix(vec3(.05),diffuseColor.rgb,metalness)'}; }
 ${spur ? ' outgoingLight+=uGlut;' : ''}\n#include <opaque_fragment>`);
     if (spur) f = f.replace('#include <color_fragment>', `#include <color_fragment>\n vec3 uP=cameraPosition-(vec4(vViewPosition,0.)*viewMatrix).xyz, uN0=(vec4(normalize(vNormal),0.)*viewMatrix).xyz;${BODEN}`)
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor=mix(roughnessFactor,.20,uNass);');
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor=mix(roughnessFactor,.13,uNass);');
     s.fragmentShader = f;
   };
   m.customProgramCacheKey = () => key.call(m) + '|umw-' + art; m.needsUpdate = true;

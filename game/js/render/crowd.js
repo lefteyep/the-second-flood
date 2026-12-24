@@ -10,7 +10,7 @@ import { schattenNetz, kurz } from './schattennetz.js';
 import { rest, clipTime, spring, fall, slide } from './wucht/koerper.js';
 
 const FPS = 30, STRIDE = 20, CAP = 448, TICK = 1 / 20;
-const LOOP = /^(idle|ready|walk|run|victory)\d*$/;
+const LOOP = /^(idle|ready|walk|run|victory|awe|panic|brace|swept)\d*$/;
 // ?orc=alt holt den bisherigen Orc-Krieger zurück (Datei OR_Warrior_alt)
 const FILES = new URLSearchParams(globalThis.location?.search ?? '').get('orc') === 'alt' ? { OR_Warrior: 'OR_Warrior_alt' } : {};
 const HEIGHTS = { HU_Knight: 2.7, HU_Cannon: 1.9, OR_BoarRider: 2.5, OR_Ogre: 3.0, OR_WarBeast: 4.2, OR_Warrior: 2.0, SU_FireTotem: 1.9 };
@@ -112,7 +112,7 @@ class Rec {
     this.seq = u.attackSeq; this.cseq = u.castSeq || 0; this.act = 0; this.e = 0; this.hitAt = .4; this.r2 = 1;
     this.flash = 0; this.age = 0; this.dead = -1; this.scale = type.hero ? 1.26 : .96 + h2 * .08; this.tone = type.hero ? 1.04 : .91 + h * .17; this.pace = .9 + h2 * .2; this.lean = type.hero ? 0 : (hash(id * 13 + 5) - .5) * .42; this.look = this.lean; this.swing = id & 1; this.fern = this.wy = 0; this.dark = 1;      // nie zwei im gleichen Takt, Blick bis 12 Grad versetzt
    
-    this.tint = 0; this.tintS = 0; this.tintT = 0; this.stamp = 0; this.sel = false; this.sx = this.sy = 0; this.vis = false; this.hpShow = u.hp / u.maxHp; this.lastHp = u.hp; this.t0 = 0; this.r1 = 1; this.hitT = 0; this.u = u; this.end = null; rest(this); this.cheer = false; this.running = false; this.warPose = false;
+    this.taumel = 0; this.flut = null; this.tint = 0; this.tintS = 0; this.tintT = 0; this.stamp = 0; this.sel = false; this.sx = this.sy = 0; this.vis = false; this.hpShow = u.hp / u.maxHp; this.lastHp = u.hp; this.t0 = 0; this.r1 = 1; this.hitT = 0; this.u = u; this.end = null; rest(this); this.cheer = false; this.running = false; this.warPose = false;
     return this;
   }
   play(clip, fade) { if (this.a === clip && clip.loop) return; this.b = this.a; this.tb = this.ta; this.blend = 1; this.fade = 1 / fade; this.a = clip; this.ta = 0; }
@@ -165,12 +165,14 @@ export function createCrowd({ scene, heightAt, base = new URL('../../assets/unit
     react(id, name, rate = 1) { const r = recs.get(id), c = r?.t.clips[name]; if (!c || r.act || r.speed > .7) return false; r.play(c, .02); r.act = 3; r.rate = rate; r.war = WAR; return true; },
     /** Startpunkt eines Geschosses in der Welt */
     muzzle(id, out) { const r = recs.get(id); if (!r) return null; const m = r.t.muzzle, s = Math.sin(r.yaw), c = Math.cos(r.yaw); return out.set(r.x + (m[0] * c + m[2] * s) * r.scale, r.y + m[1] * r.scale, r.z + (m[2] * c - m[0] * s) * r.scale); },
+    /** Höhe und Abstand zur Front, auf der die Flut eine Figur trägt; setzt view.js, solange Wasser da ist: { front, pegel } */
+    flut: null,
     handle(e) {
       switch (e.type) {
         case 'hit': { const r = recs.get(e.target); if (r) { if (!e.wucht) r.flash = Math.max(r.flash, e.crit ? 1 : .55); if (crowd.autoReact && r.t.readies) { const q = Math.random(); if (e.crit) crowd.react(e.target, 'hithard'); else if (q < .7) crowd.react(e.target, q < .2 ? 'block1' : q < .4 ? 'block2' : q < .55 ? 'hit1' : 'hit2', .9 + q * .3); } } break; }
         case 'heal': break;
         case 'cast': { const r = recs.get(e.id); if (r) startCast(r, e.key, e.telegraph || .25); break; }
-        case 'death': { let r = recs.get(e.id); if (!r) return; recs.delete(e.id); r.dead = 0; r.x = e.x ?? r.x; r.z = e.z ?? r.z; { const c = fall(r, r.t.deaths, r.hf || .3); r.end = c; r.play(c, .08); } r.act = 0; r.rate = .92 + Math.random() * .16; r.tintT = 0; r.u = null; corpses.push(r); if (corpses.length > 130) release(corpses.shift()); break; }
+        case 'death': { let r = recs.get(e.id); if (!r) return; if (e.flut) { recs.delete(e.id); if (crowd.flut) fortgespuelt(r); else release(r); break; } recs.delete(e.id); r.dead = 0; r.x = e.x ?? r.x; r.z = e.z ?? r.z; { const c = fall(r, r.t.deaths, r.hf || .3); r.end = c; r.play(c, .08); } r.act = 0; r.rate = .92 + Math.random() * .16; r.tintT = 0; r.u = null; corpses.push(r); if (corpses.length > 130) release(corpses.shift()); break; }
       }
     },
     maxBodies: 72, onLand: null, onDrop: null,
@@ -193,7 +195,7 @@ export function createCrowd({ scene, heightAt, base = new URL('../../assets/unit
       recs.forEach(sweep);
       const c = bridgeTurn ? Math.cos(bridgeTurn) : 1, s = bridgeTurn ? Math.sin(bridgeTurn) : 0, br = sim?.bridge;
       let lying = 0, oldest = null; for (const r of corpses) if (r.sink < 0) { lying++; if (!oldest || r.dead > oldest.dead) oldest = r; } if (lying > crowd.maxBodies && oldest.dead > 2) oldest.sink = 0;
-      for (let i = 0; i < corpses.length; i++) { const r = corpses[i]; r.dead += dt; if (r.sink >= 0) r.sink += dt; else if (r.dead > r.end.dur + LIE) r.sink = 0;
+      for (let i = 0; i < corpses.length; i++) { const r = corpses[i]; r.dead += dt; if (r.flut || crowd.flut && r.z < crowd.flut.front - 2) { if (!treibt(r, dt)) { corpses[i] = corpses[corpses.length - 1]; corpses.pop(); i--; release(r); } continue; } if (r.sink >= 0) r.sink += dt; else if (r.dead > r.end.dur + LIE) r.sink = 0;
         if (r.sink > SINK || r.cy < -24) { corpses[i] = corpses[corpses.length - 1]; corpses.pop(); i--; release(r); continue; }
         if (bridgeTurn && br && onTurntable(r.x, r.z, br.c, br.s)) { const x = r.x * c - r.z * s; r.z = r.x * s + r.z * c; r.x = x; r.yaw -= bridgeTurn; }
         const was = r.drop; if (slide(r, dt, br)) crowd.onLand?.(r); if (r.drop && !was) crowd.onDrop?.(r); spring(r, dt); advance(r, dt); const k = Math.max(0, r.sink) / SINK; r.y = r.drop ? r.cy : heightAt(r.x, r.z) + r.cy; write(r, r.y - k * k * r.t.height * .34, 1 - .28 * Math.min(1, r.dead / 5) - k * .35); }
@@ -229,6 +231,21 @@ export function createCrowd({ scene, heightAt, base = new URL('../../assets/unit
     if (r.flash > 0) { r.flash -= dt * 6.5; if (r.flash < 0) r.flash = 0; }
     r.tintS += (r.tintT - r.tintS) * Math.min(1, dt * 8);
   }
+  // ---------- Die zweite Flut: staunen, fliehen, sich stemmen, fortgespült werden
+  function staunt(r, u) {
+    const c = r.t.clips, L = r.t, weg = r.speed > .6; r.pose = null; r.gait = null; const s = A.sim.time - A.sim.flut.t0;
+    const k = weg ? c.panic || (L.runs ? pickOf(L.runs, r.v) : L.walk) : (s > 53.5 + r.v * 2 && (c.brace || c.block1)) || c.awe || pickOf(L.readies || L.idles, r.v);
+    if (r.a !== k) { r.play(k, weg ? .14 : .4); r.ta = r.v * k.dur; } r.rate = weg ? Math.min(1.6, r.speed / ((k.speed || 4) * r.scale)) : k.loop ? r.pace : 0;
+  }
+  function fortgespuelt(r) {
+    const c = r.t.clips, k = c.swept2 && r.v > .5 ? c.swept2 : c.swept || r.t.death; r.play(k, .1); r.ta = c.swept ? r.v * k.dur : 0; r.rate = .8 + r.v * .5; r.act = 0; r.tintT = 0; r.u = null; r.dead = 0; r.end = k; r.sink = -1;
+    r.flut = { t: 0, D: 1.5 + r.v * 2.2, dx: (hash(r.id * 5) - .5) * 5, h: 5 + 15 * hash(r.id * 7), spin: c.swept ? 0 : 3 + 3 * r.v, z: r.z - crowd.flut.front, dreh: (hash(r.id * 11) - .5) * 5 }; corpses.push(r);
+  }
+  /** erst die Wand hinauf, dann im Wasser vor der nächsten Woge, dann weg */
+  function treibt(r, dt) {
+    const f = r.flut, W = crowd.flut; if (!f || !W) return false; f.t += dt; const k = f.t / f.D; if (k >= 1) return false;
+    r.x += f.dx * dt; r.z = W.front + 1.5 + 4.5 * Math.sin(Math.min(1, k * 1.6) * 1.57) - 9 * k * k; r.y = heightAt(r.x, r.z) + .6 + f.h * k * (1.9 - k) + .5 * Math.sin(f.t * 5 + r.v * 9); r.yaw += f.dreh * dt; r.taumel = f.spin * f.t; r.age += dt; advance(r, dt); write(r, r.y, 1 - .35 * k); return true;
+  }
   function each(u) {
     let r = recs.get(u.id); const dt = A.dt, al = A.alpha; crowd.stats.units++; const sim = A.sim;
     if (!r) {
@@ -247,6 +264,7 @@ export function createCrowd({ scene, heightAt, base = new URL('../../assets/unit
     if (!r.act) {
       // jeder hat seine eigene Gangart, Haltung und Pause; im Gefecht tiefe Haltung mit Schild vorn
       const t = r.t; if (sim && sim.over && t.cheers && u.team === sim.winner) { if (!r.cheer) { r.wait -= dt; if (r.wait <= 0) { r.cheer = true; r.play(pickOf(t.cheers, r.v), .3); r.ta = r.v * r.a.dur * .3; r.rate = r.pace; } } }
+      else if (sim && sim.flut?.ruhe) staunt(r, u);
       else if (r.speed > (r.gait ? .25 : .5)) {
         const run = r.speed / r.scale > t.runFrom * (r.running ? .85 : 1.08); if (!r.gait || run !== r.running) { const p = r.gait ? r.ta / r.a.dur : r.v; r.running = run; r.gait = pickOf(run ? t.runs : t.walks, run ? r.v : r.v * 7 % 1); r.play(r.gait, .16); r.ta = p * r.gait.dur; } else r.play(r.gait, .16);
         r.pose = null; r.rate = Math.min(t.maxRate, Math.max(.35, r.speed / (r.gait.speed * r.scale))); }
@@ -283,7 +301,7 @@ export function createCrowd({ scene, heightAt, base = new URL('../../assets/unit
     for (let pass = r.vis ? 0 : 1; pass < 2; pass++) {
       const l = pass ? sh : lod; if (l.n >= l.cap) continue; if (!pass && !l.n) l.mesh.renderOrder = VORN + Math.min(r.fern, 300) * .003; const o = l.n++ * STRIDE, D = l.data;
       D[o] = wx; D[o + 1] = y; D[o + 2] = wz; D[o + 3] = yaw; D[o + 4] = ra; D[o + 5] = rb; D[o + 6] = bl; D[o + 7] = sc;
-      D[o + 8] = col.r; D[o + 9] = col.g; D[o + 10] = col.b; D[o + 11] = r.flash; D[o + 12] = r.tint; D[o + 13] = r.tintS; D[o + 14] = r.tone; D[o + 15] = dark; D[o + 16] = r.bx; D[o + 17] = r.bz; D[o + 18] = r.tw; D[o + 19] = 0;
+      D[o + 8] = col.r; D[o + 9] = col.g; D[o + 10] = col.b; D[o + 11] = r.flash; D[o + 12] = r.tint; D[o + 13] = r.tintS; D[o + 14] = r.tone; D[o + 15] = dark; D[o + 16] = r.bx; D[o + 17] = r.bz; D[o + 18] = r.tw; D[o + 19] = r.taumel;
     }
   }
   crowd.setQuality(quality);

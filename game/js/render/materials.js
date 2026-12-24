@@ -144,7 +144,7 @@ const CROWD_PARS = `
   attribute vec4 iB;  // Zeile Clip A, Zeile Clip B, Anteil B, Größe
   attribute vec4 iC;  // Teamfarbe rgb, Aufblitzen
   attribute vec4 iD;  // Tönung (24 Bit gepackt), Tönungsstärke, Tonwert, Abdunkeln
-  attribute vec4 iE;  // Oberkörper gibt nach: Winkel in Weltrichtung x, z; Verdrehung; frei
+  attribute vec4 iE;  // Oberkörper gibt nach: Winkel in Weltrichtung x, z; Verdrehung; Überschlag der ganzen Figur
   uniform highp sampler2D uBones; uniform vec2 uBonesInv; uniform float uUnitH;
   vec3 fwPos; vec3 fwNor;
   void fwRows( float frame, float w, inout vec4 r0, inout vec4 r1, inout vec4 r2 ) {
@@ -164,6 +164,7 @@ const CROWD_PARS = `
     vec4 q = vec4( p, 1.0 );
     vec3 a = vec3( dot( r0, q ), dot( r1, q ), dot( r2, q ) );
     vec3 b = vec3( dot( r0.xyz, n ), dot( r1.xyz, n ), dot( r2.xyz, n ) );
+    if ( iE.w != 0.0 ) { float so = sin( iE.w ), co = cos( iE.w ), hm = uUnitH * 0.5; vec2 k = vec2( a.y - hm, a.z ); a.y = hm + k.x * co - k.y * so; a.z = k.x * so + k.y * co; b.yz = vec2( b.y * co - b.z * so, b.y * so + b.z * co ); }
     float s = sin( iA.w ), c = cos( iA.w );
     vec3 pw = vec3( a.x * c + a.z * s, a.y, a.z * c - a.x * s );
     fwNor = vec3( b.x * c + b.z * s, b.y, b.z * c - b.x * s );

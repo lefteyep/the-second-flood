@@ -6,6 +6,15 @@
   "warnung": true
  },
  "match": {
+  "flut": {
+   "an": true,
+   "chance": 0.11,
+   "von": 540,
+   "bis": 740,
+   "teams": 3,
+   "vorsprung": 1.15,
+   "sturm": true
+  },
   "barracksTowerDamage": 42,
   "finalPhaseStart": 600,
   "barracksRegenPerSecond": 2,

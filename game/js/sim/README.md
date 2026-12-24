@@ -22,7 +22,7 @@ Spieler dürfen zusätzlich `persona` haben (`tech|weapons|hero|siege|balanced`,
 - Befehl `{p, t:'ai', level:'easy'|'normal'|'hard'|null}` gibt einen Platz an den Computer (z. B. Verbindungsabbruch) oder zurück. Befehle für Computerplätze werden ignoriert.
 - `rally` ohne x,z löscht den Sammelpunkt. `attack` darf auch eine Kaserne als `target` haben (Kasernen-ids kommen aus demselben Zähler wie Einheiten).
 - `cast` außer Reichweite: der Held läuft hin und zaubert dann; danach nimmt er den alten Befehl wieder auf. Während der Vorwarnzeit gegebene Befehle werden danach ausgeführt.
-- `denied.reason`: gold, max, dead, cooldown, mana, level, invulnerable, stunned, passive, alive, target (kein passendes Ziel, z. B. Fessel ohne Helden).
+- `denied.reason`: gold, max, dead, cooldown, mana, level, invulnerable, stunned, passive, alive, target (kein passendes Ziel, z. B. Fessel ohne Helden), flut (während der Flut gehorcht niemand).
 - `gold.reason`: kill, heroKill, shutdown (Serie beendet), assist, barracks. Das laufende Einkommen erzeugt kein Ereignis.
 - `hit` hat zusätzlich `spell`. Schaden vom Turm: `id` = Kaserne, Geschoss `towerbolt`, `type:'tower'`. `death` hat `clone`.
 - `shoot.id` = Schütze (Einheit oder Kaserne). Geschosse leben nach dem Einschlag noch einen Tick (h = 1).
@@ -52,6 +52,7 @@ Wird beim Laden über die Dateien gelegt; fehlt die Datei, gelten CSV und match.
 | abilities | Schlüssel `<Held>_<Taste>`, einzelne Spalten |
 | racials | je Volk `{per:{}, trait:{}}`, siehe RACIALS in abilities.js |
 | ai | wie ai.json: `levels`, `personas` |
+| match.flut | die zweite Flut: `an` (Schalter), `chance` (0.11: etwa eine von 15 Schlachten), `von`/`bis` (Spielzeit in s), `teams` (so viele müssen noch stehen), `vorsprung` (führt ein Team klarer, kommt keine Flut), `sturm`. Erzwingen zum Ansehen: `index.html?flut=60` (nur gegen Computer) |
 | sim | alle Werte aus `DEFAULTS` in sim.js: `heroItem`, `itemSetBonus` (alle sechs Plätze voll, je Teamgröße), `weaponCurve`/`armorCurve` (quadratischer Zuschlag je Stufe), `itemAura` (Schaden naher Soldaten je Gegenstand), `supportBySize` (Heilung und Auren je Teamgröße), `bounty`, `streakGold`, `aggro` ... |
 
 Serie und Kopfgeld: jeder Heldenkill der Serie eines Helden erhöht das Gold für den, der ihn stoppt, um `streakGold` (höchstens `streakGoldMax` Stufen).

@@ -84,7 +84,7 @@ function vorladen(wahl = app.lastOpts()) {
 }
 async function start(opts = {}) {
   const o = { ...app.lastOpts(), ...opts }; store.set('match', { race: o.race, hero: o.hero, teamSize: o.teamSize, difficulty: o.difficulty, bridge: o.bridge, team: o.team });
-  const r = roster(o); return run({ seed: o.seed ?? Math.floor(Math.random() * 2 ** 31), teamSize: o.teamSize, bridge: o.bridge, players: r.players, me: r.me, race: o.race, hints: o.hints ?? settings.hints, manual: o.manual, again: () => start(opts) });
+  const r = roster(o); return run({ seed: o.seed ?? Math.floor(Math.random() * 2 ** 31), teamSize: o.teamSize, bridge: o.bridge, players: r.players, me: r.me, race: o.race, hints: o.hints ?? settings.hints, manual: o.manual, flut: o.flut ?? (Number(new URLSearchParams(location.search).get('flut')) || undefined), again: () => start(opts) });
 }
 const startOnline = (m, lobby) => run({ seed: m.seed, teamSize: m.teamSize, bridge: m.bridge, players: m.players, me: m.localSlot, race: m.players.find(p => p.slot === m.localSlot)?.race, lobby, hints: false });
 
@@ -101,7 +101,7 @@ async function run(o) {
     if (vor) { const v = vor; vor = null; if (v.ecken.join() !== corners.join()) v.aus = true; v.sag = f => { if (!stale()) tell(.05 + f * .7, T('Schlachtfeld wird vorbereitet')); }; v.sag(v.stand); await v.fertig; if (stale()) return; }
     if (mock.view) view ||= await mock.view.createView(canvas, { quality: settings.quality }); else await baueSicht(); if (stale()) return;
     await view.load({ races, heroes, corners, warmlauf: !view.vorwaermen, onProgress: (f, l) => { if (!stale()) tell(.05 + f * .7, l); } }); if (stale()) return;
-    const sim = simMod.createSim({ data: app.data, seed: o.seed, teamSize: o.teamSize, bridge: o.bridge, players: o.players });
+    const sim = simMod.createSim({ data: app.data, seed: o.seed, teamSize: o.teamSize, bridge: o.bridge, players: o.players, flut: o.lobby ? undefined : o.flut });
     await view.vorwaermen?.(sim, o.me, { weiter: () => !stale(), onProgress: f => { if (!stale()) tell(.75 + f * .24, T('Zauber und Truppen werden vorbereitet')); } }); if (stale()) return;
     const session = o.lobby ? o.lobby.createSession(sim) : new sesMod.LocalSession({ sim, localSlot: o.me });
     tell(1, T('Bereit')); session.setReady?.();
@@ -149,6 +149,13 @@ function intro(g, u) {
   const end = () => { if (!on) return; on = g.imFilm = false; close(); film(false); for (const t of ['pointerdown', 'keydown', 'wheel']) window.removeEventListener(t, end, true); if (game !== g) return; if (view.filming) view.film(null); g.hud.el.classList.remove('zu'); if (g.o.hints && !g.over) g.tut = UI.createTutorial({ sim: g.sim, me: g.me, input: g.input, hud: g.hud, view, session: g.session }); };
   for (const t of ['pointerdown', 'keydown', 'wheel']) window.addEventListener(t, end, true); g.off.push(end); film(true); view.film('intro', { x: u.x, z: u.z }, end);
 }
+/** Die zweite Flut: die Kamera zeigt die Welle, dann das ertrunkene Land. Klick, Taste oder Mausrad bringt die Spielkamera zurück */
+function flut(g) {
+  if (!view.film || !view.flut || view.filming || document.hidden) return; const u = g.sim.players[g.me], b = g.sim.bById.get(u?.barracksId), close = curtain(g, T('Die zweite Flut'), T('Nichts hält sie auf'), '.flut'); let on = true;
+  if (b) view.cam.focus(b.x * .88, b.z * .88 + 3); g.input.enable(false);
+  const end = () => { if (!on) return; on = false; close(); for (const t of ['pointerdown', 'keydown', 'wheel']) window.removeEventListener(t, end, true); if (game !== g) return; if (view.flutfilm) view.film(null); if (!g.over) { g.hud.el.classList.remove('zu'); g.input.enable(true); } };
+  for (const t of ['pointerdown', 'keydown', 'wheel']) window.addEventListener(t, end, true); g.off.push(end); view.film('flut', null, end);
+}
 function finale(g, won) {
   closeAll();
   const w = g.sim.winner, list = [...g.sim.units.values()].filter(u => u.team === w), hero = list.find(u => u.kind === 'hero' && u.slot === g.me) || list.find(u => u.kind === 'hero') || list[0], at = hero ? { x: hero.x, z: hero.z } : { x: 0, z: 6 };
@@ -168,7 +175,7 @@ function step(ms, draw = true) {
   try {
     g.session.update(ms); const ev = g.session.takeEvents(); g.input.update(Math.min(.1, ms / 1000)); if (draw) view.frame(g.session.alpha, Math.min(.1, ms / 1000), ev);
     try { audio?.update?.(ev, g.sim, view); } catch (e) { warnOnce('Ton', e); }
-    g.hud.update(now, ev); g.tut?.update(now); outcome(g, ev); g.bad = 0;
+    g.hud.update(now, ev); g.tut?.update(now); if (ev.some(e => e.type === 'flut' && e.phase === 'stille')) flut(g); outcome(g, ev); g.bad = 0;
   } catch (e) { warnOnce('Bild', e); if (++g.bad > 60) { ticket++; endGame(); app.state = 'fehler'; setScreen(UI.errorScreen(app, T('Das Spiel ist stehen geblieben'), T('Tut mir leid, hier ging etwas schief. Starte eine neue Schlacht.'))); } }
 }
 // ---------- Ende

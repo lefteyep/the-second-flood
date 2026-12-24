@@ -58,8 +58,8 @@ export function createBrain(sim) {
       let mine = 0; for (const u of sim.list) if (!u.dead && u.team === t && u.group === S.group) mine += worth(u);
       if (!S.tb?.alive || sim.teamOut[S.tb.team]) pick(S, foe); else if (now - S.since > 12 && (mine < 3 || (mine < S.startPow * 0.4 && mine < T.abort * strength(t, S.tb.x, S.tb.z, 34)))) { S.mode = 'center'; S.since = now; }
     } else if (open && foe >= 0) {
-      const wait = now - S.since; const need = T.attackBase * army - Math.min(0.5, wait * 0.006); const ready = sim.list.filter(u => !u.dead && u.team === t && u.kind === 'soldier' && Math.abs(u.x) + Math.abs(u.z) < 60).length >= (sim.finalPhase ? 5 : 7) + 3 * bs.length;
-      if (ready && (ratio > need || (sim.finalPhase && !sim.burning) || (sim.burning && sim.center.team === t)) && !S.threat) { pick(S, foe); S.mode = 'attack'; S.since = now; S.group = now; S.startPow = 0; for (const u of sim.list) if (!u.dead && u.team === t && u.kind === 'soldier' && Math.abs(u.x) + Math.abs(u.z) < 95) { u.group = S.group; S.startPow += worth(u); } }
+      const wait = now - S.since; const need = T.attackBase * army - Math.min(0.5, wait * 0.006); const sturm = sim.flut?.laeuft && sim.M.flut?.sturm; const ready = sim.list.filter(u => !u.dead && u.team === t && u.kind === 'soldier' && Math.abs(u.x) + Math.abs(u.z) < 60).length >= (sim.finalPhase || sturm ? 5 : 7) + 3 * bs.length; // Die Flut kommt: das Heer ist ohnehin verloren, also ein letzter Sturm
+      if (ready && (ratio > need || sturm || (sim.finalPhase && !sim.burning) || (sim.burning && sim.center.team === t)) && !S.threat) { pick(S, foe); S.mode = 'attack'; S.since = now; S.group = now; S.startPow = 0; for (const u of sim.list) if (!u.dead && u.team === t && u.kind === 'soldier' && Math.abs(u.x) + Math.abs(u.z) < 95) { u.group = S.group; S.startPow += worth(u); } }
     }
     // Nachzügler sammeln sich in der Mitte und stoßen als Gruppe nach
     if (S.mode === 'attack') { const w = sim.list.filter(u => !u.dead && u.team === t && u.kind === 'soldier' && u.group !== S.group && u.x * u.x + u.z * u.z < 20 * 20); if (w.length >= (sim.finalPhase ? 3 : 5) + 2 * bs.length) for (const u of w) { u.group = S.group; S.startPow += worth(u) * 0.3; } }
@@ -205,6 +205,8 @@ export function createBrain(sim) {
   }
   return {
     teams, push, focus, D,
+    /** Nach der Flut: alle Pläne vergessen, jedes Team sammelt sich neu */
+    neu() { for (const S of teams) { S.mode = 'center'; S.foe = -1; S.tb = S.threat = S.guards = S.flank = S.muster = null; S.group = 0; S.since = sim.time; S.think = sim.time + S.t * 0.1; S.flankAt = sim.time + D.flankPause; } for (const p of sim.players) if (p) { p.brain.retreat = false; p.brain.think = sim.time; } },
     update() {
       const now = sim.time; for (const S of teams) if (now >= S.think) teamThink(S);
       for (const p of sim.players) if (p && p.ai && p.alive) { spend(p); if (p.heroAlive && now >= p.brain.think) hero(p); if (p.h2?.heroAlive && now >= p.h2.brain.think) hero(p, p.h2); }

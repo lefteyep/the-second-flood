@@ -210,3 +210,4 @@ input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; hei
 .raus > :is(.held, .laden-tafel, .seitentasten, .auswahl, .lehre) { display: none; }
 /* Das Ladebild liegt über Filmbalken und Namen */
 .bild.laden { z-index: 25; }
+.film.flut .schrift { animation: film-flut 5.2s 1s ease-in-out both; } @keyframes film-flut { 0% { opacity: 0; transform: translateY(1.2rem); } 18%, 74% { opacity: 1; transform: none; } 100% { opacity: 0; } }

@@ -2,7 +2,7 @@
 import { h, set, cls, css, attr, clear, clock, num, dec, svg } from '../ui/dom.js';
 import { tip, hideTip, refreshTip } from '../ui/widgets.js';
 import { unitName, heroName, skill, ware, heroText, raceOf } from './texte.js';
-import { DENIED, BUFFS, STREAK } from '../ui/texts.js';
+import { DENIED, FLUTTEXT, BUFFS, STREAK } from '../ui/texts.js';
 import { TEAM_COLORS, TEAM_NAMES } from '../shared/map.js';
 import { hiddenFrom } from '../ui/sicht.js';
 import { createMap } from './karte.js';
@@ -77,6 +77,7 @@ export function createHud(app, { sim, data, me, session, view }) {
       else if (k === 'barracksDown') { const by = sim.players[e.by]; spot(e.x, e.z); mini.ping(e.x, e.z, TEAM_COLORS[e.team]); announce(e.slot === me ? 'Deine Kaserne ist gefallen' : 'Eine Kaserne ist gefallen', e.slot === me ? 'Dein Held kämpft weiter' : `Team ${TEAM_NAMES[e.team]}${by ? ', zerstört von ' + by.name : ''}`, { bad: e.team === myTeam, prio: 3 }); }
       else if (k === 'teamOut') announce(`Team ${TEAM_NAMES[e.team]} ist ausgeschieden`, '', { bad: e.team === myTeam, prio: 4 });
       else if (k === 'center') { if (e.team === myTeam && once('c', 40)) announce('Die Mitte gehört euch', `+${dec(data.match.centerHoldBonusGoldPerSecond)} Gold pro Sekunde`); }
+      else if (k === 'flut') { const t = FLUTTEXT[e.phase]; if (t) announce(t[0], t[1], { prio: 4 }); }
       else if (k === 'finalPhase') announce('Die letzte Schlacht', 'Kasernen heilen nicht mehr', { prio: 3 });
       else if (k === 'burn') announce('Die Kasernen brennen', data.match.burnSparesCenter ? 'Haltet die Mitte, dann bleiben eure verschont' : 'Jetzt entscheidet der letzte Angriff', { bad: true, prio: 4 });
       else if (k === 'levelup') { const u = sim.units.get(e.id); if (u?.slot === me && u.kind === 'hero') { flash(stage, 'steigt'); refreshTip(); } }

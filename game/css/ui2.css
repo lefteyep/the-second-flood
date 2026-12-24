@@ -113,3 +113,4 @@ kbd { font: 1.65rem/1 var(--schrift); display: inline-block; padding: .5rem .9re
 .kauf:focus-visible { outline: 0; } .kauf:focus-visible img { border-radius: 50%; box-shadow: 0 0 0 .3rem #ffe2a0; }
 
 .titelblock h1 { position: fixed; left: 0; right: 0; top: 2.5rem; } .titelblock h1 img { width: min(78rem, 92vw); }
+.film.flut .schrift { animation: film-flut 5.2s 1s ease-in-out both; } @keyframes film-flut { 0% { opacity: 0; transform: translateY(1.2rem); } 18%, 74% { opacity: 1; transform: none; } 100% { opacity: 0; } }

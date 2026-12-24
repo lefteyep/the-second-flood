@@ -681,4 +681,7 @@ export default {
   "{0} ist zurück": "{0} is back",
   "{0} kämpft jetzt für dich. Taste F3 wählt ihn.": "{0} now fights for you. Press F3 to select.",
   "ab {0}": "from {0}",
+  "Die zweite Flut": "The Second Flood",
+  "Nichts hält sie auf": "Nothing Can Stop It",
+  "Erst wenn das Wasser fort ist": "Only when the water is gone",
 };

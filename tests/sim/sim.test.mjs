@@ -92,7 +92,7 @@ test('Gleiche Verstärkungen addieren sich nicht, die stärkere zählt; Sammelru
   const v = dummy(s, s.players[3], -45, 0), o = dummy(s, p, -46, 0); s.addBuff(v, 'swarm', 6, { dot: 40 }, h); s.addBuff(v, 'swarm', 6, { dot: 40 }, o); const ev = steps(s, 20).filter(e => e.type === 'hit' && e.target === v.id && e.spell); assert.equal(ev.length, 4, 'zwei Schwärme wirken beide');
 });
 test('Brücke dreht 3:00, 6:00, 9:00, 12:00; Warnung 20 s vorher, ausgeschaltet 10 s', async () => {
-  const P = human(); for (const p of P) p.ai = null; const s = mk({ size: 1, players: P }), T = { warn: [], turn: [] }; s.T.heroAutoBuy = false; s.M = { ...s.M, spawnInterval: 1e9, barracksInvulnerableUntil: 1e9 }; s.waveAt = 1e9; s.T.openingUnits = 0; while (s.time < 725) { s.tick([]); for (const e of s.events) if (e.type === 'bridge' && T[e.state]) T[e.state].push(s.time); } assert.deepEqual(T.turn, [180, 360, 540, 720]); assert.deepEqual(T.warn, [160, 340, 520, 700]);
+  const P = human(); for (const p of P) p.ai = null; const s = mk({ size: 1, players: P }), T = { warn: [], turn: [] }; s.T.heroAutoBuy = false; s.M = { ...s.M, spawnInterval: 1e9, barracksInvulnerableUntil: 1e9 }; s.flut.soll = -1; s.waveAt = 1e9; s.T.openingUnits = 0; while (s.time < 725) { s.tick([]); for (const e of s.events) if (e.type === 'bridge' && T[e.state]) T[e.state].push(s.time); } assert.deepEqual(T.turn, [180, 360, 540, 720]); assert.deepEqual(T.warn, [160, 340, 520, 700]);
   const off = (await loadData(async n => { const t = await readData(n); return n === 'browser_tuning.json' ? JSON.stringify({ ...JSON.parse(t), regeln: {} }) : t; })).match; assert.equal(off.bridge.warning, 10); assert.equal(off.centerHealPct, undefined); assert.equal(data.match.centerHealPct, 0.0075); assert.equal(data.match.bridge.interval, 180);
 });
 test('Vier Fähigkeiten ohne Zuwachs je Stufe', () => {
@@ -154,4 +154,15 @@ test('Zweiter Held: ab 5:00, gleiches Volk, eigener Zustand, einzeln steuerbar, 
   const lv = p.heroLevel; s.addXp(b, 500); assert.equal(p.heroLevel, lv); assert.ok(p.h2.heroXp >= 500); const alive = p.heroAlive; s.kill(b, null); assert.equal(p.heroAlive, alive); assert.equal(p.h2.heroAlive, false); assert.ok(p.h2.heroRespawnAt > s.time); assert.ok(p.costs.Hero2 > 0);
   tick(buy()); assert.equal(p.h2.heroAlive, true); assert.equal(p.heroIds.length, 2); assert.ok(first);
   const q = createSim({ data, seed: 2, teamSize: 3, players: roster(data, { size: 3, seed: 2, heroCount: 1 }) }); for (let i = 0; i < 20 * 620 && !q.over; i++) q.tick([]); assert.ok(q.players.some(p => p?.h2), 'Computer kauft keinen'); for (const p of q.players) if (p?.h2) assert.equal(data.heroes[p.h2.hero].Race, p.race);
+});
+
+test('Flut: tötet alle, Kasernen und Ausbau bleiben, alle beginnen zugleich', () => {
+  const s = createSim({ data, seed: 4, teamSize: 3, bridge: true, players: roster(data, { size: 3, seed: 4 }), flut: 545 }), P = []; let vor = null, gold = null;
+  while (s.time < 545 + 90 && !s.over) { s.tick([]); for (const e of s.events) if (e.type === 'flut') { P.push(e.phase); if (e.phase === 'stille') { vor = s.players.map(p => [p.deaths, p.tier, p.heroLevel, p.heroXp]); gold = s.players.map(p => p.kills); } if (e.phase === 'sinkt') { assert.equal([...s.units.values()].length, 0); assert.deepEqual(s.players.map(p => [p.deaths, p.tier, p.heroLevel, p.heroXp]), vor); assert.deepEqual(s.players.map(p => p.kills), gold); }
+    if (e.phase === 'vorbei') for (const p of s.players) if (p.alive && p.heroBought) assert.ok(p.heroAlive); } if (s.flut.ruhe) assert.equal(s.bridge.state, 'idle'); }
+  assert.deepEqual(P, ['zeichen', 'horn', 'horizont', 'stille', 'panik', 'welle', 'steht', 'sinkt', 'vorbei']); assert.ok(s.units.size > 20);
+});
+test('Flut: ohne Los läuft die Schlacht genau wie mit ausgeschalteter Flut', async () => {
+  const { loadWith } = await import('../../tools/sim/lab.mjs'), aus = await loadWith({ match: { flut: { an: false } } }), lauf = (d, seed) => { const s = createSim({ data: d, seed, teamSize: 2, players: roster(d, { size: 2, seed }) }); while (s.time < 700) s.tick([]); return [s.hash(), s.flut.soll]; };
+  let n = 0; for (let seed = 1; seed < 5; seed++) { const [a, soll] = lauf(data, seed); if (soll < 0) { n++; assert.equal(a, lauf(aus, seed)[0]); } } assert.ok(n > 1);
 });

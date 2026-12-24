@@ -5,7 +5,7 @@ import { tip, hideTip, refreshTip, button, fullButton, modal } from './widgets.j
 import { ICON, PORTRAIT, statTable, abIcon } from './screens.js';
 import { createMinimap } from './minimap.js';
 import { hiddenFrom } from './sicht.js';
-import { ability, heroInfo, heroName, unitName, shopRow, raceInfo, DENIED, BUFFS, STREAK, ITEMS } from './texts.js';
+import { ability, heroInfo, heroName, unitName, shopRow, raceInfo, DENIED, FLUTTEXT, BUFFS, STREAK, ITEMS } from './texts.js';
 import { TEAM_COLORS, TEAM_NAMES } from '../shared/map.js';
 const KEYS = ['Q', 'W', 'E', 'R'], SHOP = ['Tier', 'Weapon', 'Armor', 'Racial', 'HeroItem', 'Hero2'];
 export function createHud(app, { sim, data, me, session, view }) {
@@ -84,6 +84,7 @@ export function createHud(app, { sim, data, me, session, view }) {
       else if (k === 'barracksDown') { const v = sim.players[e.slot], by = sim.players[e.by]; spot(e.x, e.z); mini.ping(e.x, e.z, TEAM_COLORS[e.team]); feed('haus', e.slot === me ? T('Deine Kaserne ist gefallen') : v ? T`Kaserne von ${v.name} ist gefallen` : T('Eine Kaserne ist gefallen'), TEAM_COLORS[e.team]); announce(e.slot === me ? T('Deine Kaserne ist gefallen') : T('Eine Kaserne ist gefallen'), e.slot === me ? (sim.teamOut?.[myTeam] ? '' : T('Dein Held kämpft weiter')) : T`Team ${TEAM_NAMES[e.team]}${by ? T(', zerstört von ') + by.name : ''}`, { bad: e.team === myTeam, prio: 3 }); }
       else if (k === 'teamOut') announce(T`Team ${TEAM_NAMES[e.team]} ist ausgeschieden`, '', { bad: e.team === myTeam, prio: 3 });
       else if (k === 'center') { if (e.team === myTeam && once('c', 25)) feed('', T('Dein Team hält die Mitte'), '#e2bd6b'); }
+      else if (k === 'flut') { const t = FLUTTEXT[e.phase]; if (t) announce(t[0], t[1], { prio: 4 }); }
       else if (k === 'finalPhase') announce(T('Die letzte Schlacht'), T('Kasernen heilen nicht mehr und fallen immer schneller'), { prio: 3 });
       else if (k === 'burn') { announce(T('Die Kasernen brennen'), data.match?.burnSparesCenter ? T('Haltet die Mitte, dann bleiben eure verschont') : T('Jetzt entscheidet der letzte Angriff'), { bad: true, prio: 4 }); feed('haus', data.match?.burnSparesCenter ? T('Alle Kasernen brennen. Haltet die Mitte!') : T('Alle Kasernen brennen'), '#ffb09c'); }
       else if (k === 'siege' && e.slot === me && once('s', 100)) { const u = sim.units.get(e.id); feed('', T`Verstärkung: ${u ? unitName(data, u.type) : T('Belagerungseinheit')}`, '#e2bd6b'); }

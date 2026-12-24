@@ -1,0 +1,43 @@
+{
+"flut_schlag": {
+"quelle": [
+"35-wooden-crackshitsdestructions/crack01.mp3.flac",
+"35-wooden-crackshitsdestructions/crack02.mp3.flac",
+"35-wooden-crackshitsdestructions/crack03.mp3.flac",
+"35-wooden-crackshitsdestructions/crack04.mp3.flac",
+"35-wooden-crackshitsdestructions/crack05.mp3.flac",
+"35-wooden-crackshitsdestructions/crack06.mp3.flac",
+"35-wooden-crackshitsdestructions/crack07.mp3.flac",
+"35-wooden-crackshitsdestructions/crack08.mp3.flac",
+"35-wooden-crackshitsdestructions/crack09.mp3.flac",
+"40-cc0-water-splash-slime-sfx/loop_water_02.ogg",
+"40-cc0-water-splash-slime-sfx/splash_01.ogg",
+"40-cc0-water-splash-slime-sfx/splash_02.ogg",
+"40-cc0-water-splash-slime-sfx/splash_03.ogg",
+"40-cc0-water-splash-slime-sfx/splash_04.ogg",
+"40-cc0-water-splash-slime-sfx/splash_05.ogg",
+"40-cc0-water-splash-slime-sfx/splash_06.ogg",
+"40-cc0-water-splash-slime-sfx/splash_07.ogg",
+"40-cc0-water-splash-slime-sfx/splash_08.ogg",
+"40-cc0-water-splash-slime-sfx/splash_09.ogg",
+"40-cc0-water-splash-slime-sfx/splash_10.ogg",
+"40-cc0-water-splash-slime-sfx/splash_11.ogg",
+"40-cc0-water-splash-slime-sfx/splash_12.ogg",
+"40-cc0-water-splash-slime-sfx/splash_13.ogg",
+"40-cc0-water-splash-slime-sfx/splash_14.ogg",
+"40-cc0-water-splash-slime-sfx/splash_15.ogg",
+"battle-at-sea/cannon_fire_1.ogg",
+"battle-at-sea/cannon_hit_ship_short.ogg",
+"battle-at-sea/cannon_miss_1.ogg",
+"battle-at-sea/ship_ram_ship_1.ogg",
+"sea-and-river-wave-sounds/VistulaShort_0.mp3"
+],
+"s": 10.0
+},
+"flut_horn": {
+"quelle": [
+"Sampler aus VSCO 2 CE / VCSL"
+],
+"s": 14.76
+}
+}

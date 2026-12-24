@@ -4,6 +4,7 @@ import { MAP } from '../../shared/map.js';
 export const NL = 8, NS = 6, DREH = 45.5; // Lichter, Druckwellen, Radius der drehenden Fläche (Scheibe und Arme)
 const v4 = n => Array.from({ length: n }, () => new THREE.Vector4(0, -99, 0, 1));
 export const uni = {
+  uFlut: { value: new THREE.Vector4(-999, 0, 0, 0) }, // Flut: Front (z), Schatten der Welle 0..1, Nässe 0..1, Salzrand 0..1
   uUL: { value: v4(NL) },                      // Licht: Ort, Reichweite
   uUC: { value: v4(NL) },                      // Licht: Farbe mal Stärke
   uUN: { value: 0 },                           // Zahl der Lichter

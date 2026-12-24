@@ -6,7 +6,7 @@
 //   view.bridgeAngle, view.muzzle(id, vec3), view.shake(a), view.depthTexture
 import { T } from '../texte/index.js';
 import * as THREE from 'three';
-import { filmAt, introPath, endPath } from './film.js';
+import { filmAt, introPath, endPath, flutWelle, flutWeite } from './film.js';
 import { MAP, heightAt, barracksPos, OBSTACLES, onArm, TEAM_COLORS } from '../shared/map.js';
 import { createLighting, createEnvironment } from './lighting.js';
 import { createPost, QUALITY } from './post.js';
@@ -29,7 +29,7 @@ export async function createView(canvas, { quality = 'high', standins = false } 
   let light = null, arena = null;      // arena = neue Welt samt Licht und Bildnachbearbeitung; light nur im Ersatzfall
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false;
   const post = createPost(renderer, { quality }), crowd = createCrowd({ scene, heightAt, quality }), ground = createGround({ scene }), hud = createHud();
-  let world = null, buildings = null, vfx = null, umwelt = null, wucht = null, sim = null, localSlot = 0, W = 1, H = 1, dpr = 1, time = 0, mode = 'match', menu = null, abilities = null, abilitySpec = null, q = quality;
+  let world = null, buildings = null, vfx = null, umwelt = null, wucht = null, flut = null, sim = null, localSlot = 0, W = 1, H = 1, dpr = 1, time = 0, mode = 'match', menu = null, abilities = null, abilitySpec = null, q = quality;
   const base = new URL('../../', import.meta.url), text = p => fetch(new URL(p, base)).then(r => { if (!r.ok) throw new Error(p); return r.text(); });
 
   // ---------- Kamera ----------
@@ -50,7 +50,7 @@ export async function createView(canvas, { quality = 'high', standins = false } 
     const k = dt ? 1 - Math.exp(-dt * 13) : 1, kz = dt ? 1 - Math.exp(-dt * 8) : 1;
     cam.x += (cam.tx - cam.x) * k; cam.z += (cam.tz - cam.z) * k; cam.height += (cam.th - cam.height) * kz;
     let p = pitchAt(cam.height), w = 0, x = cam.x, z = cam.z, d = cam.height, up = heightAt(x, z) * .8;
-    if (film) { film.t += dt; filmAt(film.path, film.t, shot); ({ x, z, d, p, w } = shot); w *= D2R; up = heightAt(x, z) * .8 + shot.h; if (film.t >= film.path.at(-1).t) { const f = film; film = null; f.done?.(); } }
+    if (film) { film.t += dt; filmAt(film.path, film.t, shot); ({ x, z, d, p, w } = shot); w *= D2R; up = heightAt(x, z) * .8 + shot.h; if (film.t >= film.path.at(-1).t) { const f = film; film = null; weit(false); f.done?.(); } }
     const pitch = p * D2R, flat = Math.cos(pitch) * d; camera.position.set(x + Math.sin(w) * flat, up + Math.sin(pitch) * d, z + Math.cos(w) * flat); camera.rotation.set(-pitch, w, 0);
     if (dt && (cam.kx || cam.kz || cam.kvx || cam.kvz)) { for (let t = Math.min(dt, .1); t > 0; t -= .008) { const h = Math.min(t, .008), q = Math.exp(-15 * h); cam.kvx = (cam.kvx - cam.kx * 260 * h) * q; cam.kvz = (cam.kvz - cam.kz * 260 * h) * q; cam.kx += cam.kvx * h; cam.kz += cam.kvz * h; } if (Math.abs(cam.kx) + Math.abs(cam.kz) + Math.abs(cam.kvx) + Math.abs(cam.kvz) < .004) cam.kx = cam.kz = cam.kvx = cam.kvz = 0; camera.position.x += cam.kx; camera.position.z += cam.kz; }
     if (cam.trauma > 0) { cam.trauma = Math.max(0, cam.trauma - dt * 1.5); const s = cam.trauma * cam.trauma, t = time * 34; camera.position.x += Math.sin(t * 1.13) * s * .55; camera.position.y += Math.sin(t * 1.71 + 1) * s * .4; camera.rotation.z = Math.sin(t * .97 + 2) * s * .012; }
@@ -70,7 +70,7 @@ export async function createView(canvas, { quality = 'high', standins = false } 
   const view = {
     renderer, scene, camera, cam, crowd, post, THREE, bars: 'damaged', bridgeAngle: 0, hud, ground,
     stats: { fps: 60, cpu: 0, calls: 0, tris: 0, scale: 1, units: 0, drawn: 0 },
-    get depthTexture() { return post.target?.depthTexture; }, get world() { return world; }, get light() { return light; }, get arena() { return arena; }, get buildings() { return buildings; }, get vfx() { return vfx; }, get umwelt() { return umwelt; }, get wucht() { return wucht; },
+    get depthTexture() { return post.target?.depthTexture; }, get world() { return world; }, get light() { return light; }, get arena() { return arena; }, get buildings() { return buildings; }, get vfx() { return vfx; }, get umwelt() { return umwelt; }, get wucht() { return wucht; }, get flut() { return flut; },
     /** races/heroes aus den CSV; ohne Angabe alles. */
     async load({ races = null, heroes = null, corners = null, warmlauf = true, onProgress = () => {} } = {}) {
       const [u, h, a] = await Promise.all([text('data/units.csv'), text('data/heroes.csv'), text('data/abilities.csv')]);
@@ -100,7 +100,9 @@ export async function createView(canvas, { quality = 'high', standins = false } 
       jobs.push(crowd.load(names, (f, n) => { part[2] = f; tell(T('Truppen')); }));
       await Promise.all(jobs); if (!wucht && !standins) { const m = await optional('./wucht/wucht.js', () => import('./wucht/wucht.js')); try { if (m) { const w = m.createWucht({ scene, camera, crowd, cam, vfx, quality: q }); await w.load(); wucht = w; vfx?.setWucht?.(true, w.teilchen); } } catch (e) { console.error('Wucht: ', e); } }
       if (arena) { if (buildings?.group) arena.light(buildings.group, 1); vfx?.setGain?.(.45); await umgebung(want); }
-      if (wucht && umwelt && !umwelt.extern) { umwelt.extern = true; wucht.on(s => umwelt.stoss(s)); } await gepackt(); if (warmlauf) warm(); onProgress(1, T('Bereit'));
+      if (wucht && umwelt && !umwelt.extern) { umwelt.extern = true; wucht.on(s => umwelt.stoss(s)); }
+      if (arena && !flut) try { flut = (await import('./flut/index.js')).createFlutbild({ renderer, scene, quality: q, stil: arena.flutstil }); } catch (e) { console.error('Flut: ', e); flut = null; }
+      await gepackt(); if (warmlauf) warm(); onProgress(1, T('Bereit'));
     },
     /** nach load, noch hinter dem Ladebildschirm: baut die Partie auf und zeichnet jedes Netz einmal, damit im Spiel nichts zum ersten Mal übersetzt oder hochgeladen wird. false = abgebrochen */
     async vorwaermen(s, slot, { onProgress = () => {}, weiter = () => true } = {}) {
@@ -114,14 +116,14 @@ export async function createView(canvas, { quality = 'high', standins = false } 
     },
     setMatch(s, slot) {
       if (s && s === aufgebaut) { aufgebaut = null; return; } aufgebaut = null;   // steht schon seit dem Vorwärmen
-      sim = s; localSlot = slot ?? 0; mode = 'match'; film = null; sizes(); crowd.clear(); selected.clear(); hoverId = null; aim = null; lastTick = -1; vfx?.reset?.(); wucht?.reset(); wucht?.setLocal(slot ?? 0); umwelt?.reset(); vfx?.setLocalTeam?.((slot ?? 0) / 3 | 0); buildings?.setMatch?.(s, localSlot); if (buildings?.group) umwelt?.stoffe(buildings.group, 'bau'); world?.setMatch?.(s, localSlot); arena?.setMatch();
+      sim = s; localSlot = slot ?? 0; mode = 'match'; film = null; sizes(); crowd.clear(); selected.clear(); hoverId = null; aim = null; lastTick = -1; vfx?.reset?.(); flut?.reset(); arena?.flut?.(0, 0, 0, false); crowd.flut = null; ganz = 0; wucht?.reset(); wucht?.setLocal(slot ?? 0); umwelt?.reset(); vfx?.setLocalTeam?.((slot ?? 0) / 3 | 0); buildings?.setMatch?.(s, localSlot); if (buildings?.group) umwelt?.stoffe(buildings.group, 'bau'); world?.setMatch?.(s, localSlot); arena?.setMatch();
       const pl = s?.players?.[localSlot], t = pl ? pl.team : localSlot / 3 | 0, b = barracksPos(t, localSlot % 3); cam.focus(b.x * .88, b.z * .88 + 3, true);
     },
     frame(alpha = 1, dt = 1 / 60, events = []) {
       const t0 = performance.now(); const rdt = lastFrame ? t0 - lastFrame : 16; lastFrame = t0;
       view.resize(); dt = Math.min(dt, .1); time += dt; renderer.info.reset();
       if (mode === 'menu' && menu) { menu.update(dt, time); renderer.shadowMap.needsUpdate = true; view.stats.cpu = performance.now() - t0; post.render(menu.scene, menu.camera); view.stats.calls = renderer.info.render.calls; return; }
-      place(dt);
+      place(dt); flutbild(alpha, dt);
       wucht?.events(events, sim); for (let i = 0; i < events.length; i++) react(events[i]);
       const turn = bridge(alpha);
       crowd.update(sim, alpha, dt, camera, arena ? arena.height : post.height, turn);
@@ -129,7 +131,7 @@ export async function createView(canvas, { quality = 'high', standins = false } 
       umwelt?.update(dt, cam.at());
       decorate(alpha, dt); light?.fit(camera);
       const cpu = performance.now() - t0; view.stats.cpu += (cpu - view.stats.cpu) * .1; view.stats.cpuLast = cpu;
-      if (arena) arena.render(camera, dt, cam.at()); else post.render(scene, camera); if (!film) hud.draw(renderer);
+      if (arena) arena.render(camera, dt, cam.at()); else post.render(scene, camera); if (!film && !(ganz && ganz < 2)) hud.draw(renderer);
       const total = performance.now() - t0; view.stats.submit = total - cpu; const p = arena || post; if (dt > 0) p.adapt(rdt, total);
       const s = view.stats; s.fps += (1000 / Math.max(rdt, 1) - s.fps) * .05; s.calls = renderer.info.render.calls; s.tris = renderer.info.render.triangles; s.scale = p.scale; s.gpu = p.gpu || 0; s.bilder = speicher; s.units = crowd.stats.units; s.drawn = crowd.stats.drawn0 + crowd.stats.drawn1;
     },
@@ -155,14 +157,15 @@ export async function createView(canvas, { quality = 'high', standins = false } 
     /** Kamerafahrten. kind: 'intro' (Held, dann Spielkamera) oder 'end' (umkreist den Punkt); null bricht ab */
     film(kind, at, done) {
       const end = { x: cam.tx, z: cam.tz, d: cam.th, p: pitchAt(cam.th) }, from = film ? { ...shot } : { x: cam.x, z: cam.z, d: cam.height, p: pitchAt(cam.height) };
-      film = kind ? { t: 0, done, path: kind === 'intro' ? introPath(at, end) : endPath(at, from) } : null; place(0);
+      film = !kind ? null : kind === 'flut' ? { t: 0, done, flut: 1, path: flutWelle() } : { t: 0, done, path: kind === 'intro' ? introPath(at, end) : endPath(at, from) }; if (!film) weit(false); place(0);
     },
     get filming() { return !!film; },
+    get flutfilm() { return !!film?.flut; },
     /** Sieg: alle Mulden leuchten, das Licht wechselt zur Stunde des Siegers */
     triumph(team) { arena?.triumph?.(team); },
     muzzle: (id, out) => crowd.muzzle(id, out), shake: a => cam.shake(a),
     project(x, y, z) { const o = proj(x, y, z, { x: 0, y: 0, visible: false }); o.x /= dpr; o.y /= dpr; return o; },
-    setQuality(n) { if (!QUALITY[n]) return; q = n; post.setQuality(n); light?.setQuality(n); arena?.setQuality(n); crowd.setQuality(n); world?.setQuality?.(n); buildings?.setQuality?.(n); vfx?.setQuality?.(n); umwelt?.setQuality(n); wucht?.setQuality(n); W = 0; view.resize(); },
+    setQuality(n) { if (!QUALITY[n]) return; q = n; post.setQuality(n); light?.setQuality(n); arena?.setQuality(n); crowd.setQuality(n); world?.setQuality?.(n); buildings?.setQuality?.(n); vfx?.setQuality?.(n); umwelt?.setQuality(n); wucht?.setQuality(n); flut?.setQuality(n); W = 0; view.resize(); },
     get quality() { return q; },
     resize() {
       const cw = canvas.clientWidth || canvas.width, ch = canvas.clientHeight || canvas.height, d = Math.min(globalThis.devicePixelRatio || 1, QUALITY[q].maxDpr), w = Math.max(1, Math.round(cw * d)), h = Math.max(1, Math.round(ch * d));
@@ -185,6 +188,17 @@ export async function createView(canvas, { quality = 'high', standins = false } 
     } catch (e) { console.error('Umwelt: ', e); umwelt = null; if (vfx) vfx.onLight = null; }
   }
   let aufgebaut = null; const warmes = new WeakSet();
+  // ---------- Die zweite Flut ----------
+  let ganz = 0;                                             // Sekunden, seit die Welle die Kamera genommen hat; 0 = noch nicht
+  function weit(an) { const f = an ? 950 : 260; if (camera.far !== f) { camera.far = f; camera.updateProjectionMatrix(); } }
+  function flutbild(alpha, dt) {
+    if (!flut) return; const F = sim?.flut, s = F && F.t0 >= 0 ? sim.time - .05 * (1 - alpha) - F.t0 : -1; if (s < 0 || s > 100) { if (crowd.flut) { crowd.flut = null; arena.flut(0, 0, 0, false); flut.update(-1, 0); } return; }
+    if (film?.flut && !film.gestellt) { film.gestellt = 1; film.t = Math.max(film.t, s - flut.ZEIT.stille); weit(true); place(0); }
+    const front = flut.frontZ(s); if (!ganz && front > -90 && camera.position.z - front < 5) ganz = 1e-3; else if (ganz) ganz += dt;
+    if (film?.flut === 1 && ganz > .45) { const T = Math.max(6, flut.ZEIT.ende - s + 1.2), e = { x: cam.tx, z: cam.tz, d: cam.th, p: pitchAt(cam.th) }; film = { t: 0, done: film.done, flut: 2, gestellt: 1, path: flutWeite(e, T) }; place(0); }
+    const nah = front > -200 && front < 120 ? clamp(1 - Math.abs(camera.position.z - front) / 150, 0, 1) : 0; if (nah > 0) cam.trauma = Math.max(cam.trauma, .10 + .42 * nah * nah);
+    flut.update(s, dt, ganz, camera, cam.at()); arena.flut(flut.licht, flut.nass, dt, s > flut.ZEIT.kante + 6 && s < flut.ZEIT.ende + 1, flut.blitz); flut.sonne(arena.raw.sun); crowd.flut = flut;
+  }
   let lastFrame = 0, menuTicket = 0, portraitQueue = Promise.resolve();
 
   /** Menü und Partie brauchen nie gleichzeitig große Bildpuffer */
@@ -211,7 +225,7 @@ export async function createView(canvas, { quality = 'high', standins = false } 
   function decorate(alpha, dt) {
     dtNow = dt; plates = 0; ground.begin(time); hud.begin(W, H, dpr); ppm = H / (2 * cam.height * Math.tan(19 * D2R));
     crowd.recs.forEach(blob); for (const c of crowd.corpses) if (c.vis && c.dead < .8) ground.add(SHAPE.BLOB, c.x, c.z, c.t.height * .42, BLACK, 1 - c.dead / .8);
-    crowd.recs.forEach(rings); crowd.recs.forEach(bar); crowd.recs.forEach(heroBar);
+    if (!film) crowd.recs.forEach(rings); crowd.recs.forEach(bar); crowd.recs.forEach(heroBar);
     if (sim) for (const b of sim.barracks) { if (!b.alive || b.hp >= b.maxHp && hoverId !== b.id && !selected.has(b.id)) continue; const top = buildings?.top?.(b.id) || (b.tier >= 4 ? 12.5 : b.tier >= 2 ? 9.5 : 6.5);
       proj(b.x, top > heightAt(b.x, b.z) + 3 ? top : top + 2.5, b.z, vis); if (vis.visible) hud.barracks(vis.x, Math.max(vis.y, 60 * dpr), Math.max(130 * dpr, Math.min(ppm * 7, 230 * dpr)), b.hp / b.maxHp, barColor[b.team]); }
     for (const o of orders) { o.t += dt * 2.1; if (o.t < 1) ground.add(SHAPE.ORDER, o.x, o.z, .95, ORDER[o.kind] || GOOD, 1, o.t, 0, .08); }
@@ -246,7 +260,7 @@ export async function createView(canvas, { quality = 'high', standins = false } 
   }
   function warm() { // Texturen und Programme vorab zur Grafikkarte, damit im Spiel nichts ruckelt
     for (const t of crowd.types.values()) { const m = t.material; for (const x of [t.bones, m.map, m.normalMap, m.roughnessMap, m.emissiveMap]) if (x) renderer.initTexture(x); t.layers.forEach(l => { l.mesh.visible = true; }); }
-    view.resize(); place(0); light?.fit(camera); renderer.shadowMap.needsUpdate = true; if (arena) { arena.setSize(320, 180, camera.fov); arena.render(camera, 0, cam.at()); sizes(); } else post.render(scene, camera); for (const t of crowd.types.values()) t.layers.forEach(l => { l.mesh.visible = l.n > 0; });
+    view.resize(); place(0); light?.fit(camera); renderer.shadowMap.needsUpdate = true; if (arena) { arena.setSize(320, 180, camera.fov); flut?.warm(true); arena.render(camera, 0, cam.at()); flut?.warm(false); sizes(); } else post.render(scene, camera); for (const t of crowd.types.values()) t.layers.forEach(l => { l.mesh.visible = l.n > 0; });
   }
   view.resize(); cam.focus(0, 0, true);
   return view;
