@@ -5,6 +5,7 @@
 //  - weiches Halblambert-Licht für Materialien, die durch applyLight() gegangen sind
 import * as THREE from 'three';
 import { TEAM_COLORS } from '../shared/map.js';
+import { FIGURLICHT, figurLicht } from './figurenlicht.js';
 
 export const HEIGHT_FOG = { top: -2.5, density: 0.052, max: 0.93, color: [0.150, 0.205, 0.285] };
 const f = n => { const s = String(n); return /[.e]/.test(s) ? s : s + '.0'; };
@@ -279,6 +280,7 @@ export function createUnitMaterial({ map, normalMap, ormMap, emissiveMap, unifor
       #include <opaque_fragment>`);
     } else // Stahl matt statt verchromt (Werte aus der Probe-Arena)
     s.fragmentShader = s.fragmentShader.replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n { float me = metalnessFactor; metalnessFactor = me * .5; diffuseColor.rgb *= mix( 1., .66, me );' + ( hero ? ' diffuseColor.rgb *= 1.0 + me * fwFar * mix( -0.12, 0.70, smoothstep( 0.56, 0.68, vFwMisc.x ) );' : '' ) + ' roughnessFactor = ' + ( hero ? 'mix( roughnessFactor, clamp( roughnessFactor * .8 + .14, .26, 1. ), me )' : 'clamp( roughnessFactor * .7 + .30, .42, 1. )' ) + '; }');
+    if (FIGURLICHT && FLAECHE) s.fragmentShader = figurLicht(s.fragmentShader);
     s.vertexShader = s.vertexShader
       .replace('#include <common>', '#include <common>\n' + FRAG_PARS + CROWD_PARS)
       .replace('#include <uv_vertex>', '#include <uv_vertex>\n fwSkin( position, normal );')

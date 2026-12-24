@@ -1,5 +1,6 @@
 // Bodenringe, Zielvorschau, Befehlsmarken (im Bild, mit Tiefe) und Lebensbalken, Namensschilder, Zahlen (scharf, über dem Bild).
 // Zwei Zeichenaufrufe insgesamt.
+import { FLECK } from './figurenlicht.js';
 import * as THREE from 'three';
 import { MAP } from '../shared/map.js';
 import { TEAM_GLOW } from './materials.js';
@@ -28,7 +29,7 @@ export function createGround({ scene }) {
         if (k == 0) { float d = l - R, h = mix(.35, 1., smoothstep(-.95, -.15, cos(ang))); a = exp(-d*d*1500.)*.85*h; glow = (exp(-abs(d)*8.)*.32 + (d < 0. ? .05*l/R : 0.))*h; I = .9; }
         else if (k == 1) { float d = l - R, h = mix(.22, 1., smoothstep(-.95, -.05, cos(ang))), tick = smoothstep(.80, .97, cos(ang*3. + time*.7));
           a = exp(-d*d*mix(1100., 420., tick))*mix(.72, .95, tick)*h; glow = (exp(-abs(d)*4.6)*.40 + (d < 0. ? .14*pow(l/R,3.) : 0.))*h; I = 1.; }
-        else if (k == 2) { float q = length(p/ext); dark = pow(max(0., 1.-q), 1.4) * .66; glow = smoothstep(1., .72, q) * smoothstep(.25, .72, q) * .13 * max(0., gain * 2. - 1.); }
+        else if (k == 2) { float q = length(p/ext); dark = ${FLECK}; glow = smoothstep(1., .72, q) * smoothstep(.25, .72, q) * .13 * max(0., gain * 2. - 1.); }
         else if (k == 3) { float d = l - R; float dash = smoothstep(.15,.3, abs(fract(ang*${fl(12 / Math.PI / 2)} + time*.10)-.5)*2.);
           a = max(band(d, .06), band(l - R*.93, .025)*dash*.7); glow = exp(-abs(d)*3.)*.35*step(-R, d) + (d < 0. ? .10 + .16*pow(l/R, 4.) : 0.);
           float w = fract(time*.9); glow += (d < 0.) ? .16*smoothstep(.12,0.,abs(l/R - w))*(1.-w) : 0.; I = 1.4; }

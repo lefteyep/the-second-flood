@@ -12,6 +12,7 @@
 // Völker: 'menschen', 'orcs', 'untote', 'elfen'. Kasernen aller Völker: halle1 bis halle3 und ruine, zweiter Wert = Teamfarbe: arena.baue('orcs_halle2', '#c0281f').
 // ecken = Volk je Team in der Reihenfolge Blau, Rot, Grün, Gelb.
 // arena.schatten() rufen, wenn sich Figuren bewegt haben (reicht jedes zweite Bild). arena.nebel(material) gibt eigenen Stoffen den Dunst der Schlucht.
+import { BAULICHT, HIMMEL, bauLicht } from '../figurenlicht.js';
 import * as THREE from 'three';
 import { createBild } from '../bild/bild.js';
 import * as SCHNELL from './schnell.js';
@@ -109,6 +110,7 @@ ${o.fahne ? WEH : ''}\n#include <project_vertex>
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying float vK; varying vec2 vB;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vK=uv.y; { vec4 q_=instanceMatrix*vec4(position.x,0.,position.z,1.); vB=vec2(q_.x,-q_.z)/84.; }');
       f = f.replace('#include <common>', '#include <common>\nvarying float vK; varying vec2 vB; uniform sampler2D bMap;').replace('#include <normal_fragment_begin>', 'vec3 normal=normalize((viewMatrix*vec4(-.12,1.,.05,0.)).xyz); vec3 nonPerturbedNormal=normal;').replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.rgb*=textureLod(bMap,vB,'+(o.trocken ? '5.' : '3.5')+').rgb*mix(vec3(.74,.78,.70),vec3(1.62,1.66,1.60),smoothstep(.05,1.,vK)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.50,.56,.53),smoothstep(.62,1.,vK)*'+(o.trocken ? '.0' : '.30')+');'); }
     if (o.korn) f = f.replace('#include <common>', '#include <common>\nvarying float vK;').replace('#include <normal_fragment_begin>', 'vec3 normal=normalize((viewMatrix*vec4(.0,1.,.25,0.)).xyz); vec3 nonPerturbedNormal=normal;').replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.rgb*=mix(mix(vec3(.045,.060,.036),vec3(.150,.190,.105),vK*1.35),mix(vec3(.21,.225,.12),vec3(.43,.43,.27),smoothstep(.70,1.,vK)),smoothstep(.60,.70,vK));'), s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying float vK;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vK=uv.y;');
+    if (BAULICHT && (o.elf || o.tuch)) f = bauLicht(s)(f);
     s.fragmentShader = f;
   }; m.customProgramCacheKey = () => (JSON.stringify(Object.keys(o)) + (o.reif || '') + (o.ruhe || '') + (o.zug ? 'z' : '')) + '|' + (o.ton || ''); return m;
 }
@@ -130,7 +132,7 @@ const NG = 16 * Math.PI / 180, NADEL = new THREE.Vector3(Math.sin(NG) * Math.SQR
 const SUN = new THREE.Vector3(-.66, .62, -.42).normalize(); // links hinten, 38 Grad hoch, wie in der Lichtprobe
 const SUN0 = SUN.clone();
 const sun = new THREE.DirectionalLight(new THREE.Color(1, .80, .555), 8.8); sun.castShadow = true; const SM = LITE ? 2048 : 4096; sun.shadow.mapSize.set(SM, SM); sun.shadow.radius = 2.2; sun.shadow.bias = -.0004; sun.shadow.normalBias = .035;
-const sky = new THREE.HemisphereLight(new THREE.Color(.38, .53, .84), new THREE.Color(.20, .17, .13), 2.8), spring = new THREE.PointLight(new THREE.Color('#fff0cc'), 5, 9, 2); spring.position.set(0, 1.5, 0); welt.add(sun, sun.target, sky, spring);
+const sky = new THREE.HemisphereLight(new THREE.Color(...HIMMEL.farbe), new THREE.Color(.20, .17, .13), HIMMEL.kraft), spring = new THREE.PointLight(new THREE.Color('#fff0cc'), 5, 9, 2); spring.position.set(0, 1.5, 0); welt.add(sun, sun.target, sky, spring);
 { const s = new THREE.Scene(); s.add(new THREE.Mesh(new THREE.SphereGeometry(20, 32, 16), new THREE.ShaderMaterial({ side: 1, vertexShader: 'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: `varying vec3 d;void main(){vec3 n=normalize(d);vec3 c=mix(vec3(.13,.13,.13),vec3(.42,.52,.68),smoothstep(-.1,.7,n.y));c+=vec3(3.4,2.7,1.9)*pow(max(dot(n,vec3(${SUN.toArray().map(v => v.toFixed(3)).join()})),0.),18.);gl_FragColor=vec4(c,1.);}` })));
   const g = new THREE.PMREMGenerator(R); T.envRT = g.fromScene(s, .04); T.env = T.envRT.texture; g.dispose(); }
 
