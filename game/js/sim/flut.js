@@ -49,14 +49,16 @@ export function flutTakt(sim) {
   sim.bridge.nextAt += TICK; sim.bridge.warnAt += TICK;                      // ohne Wasser dreht die Brücke nicht
   if (F.ruhe) { sim.waveAt += TICK; sim.siegeAt += TICK; }
 }
+/** Gefallene Helden kommen erst nach dem Wasser zurück, ihre Zahl zählt bis dahin (sonst stünde dort lange eine 0) */
+function wartet(p, F) { for (const R of [p, p.h2]) if (R?.heroBought && !R.heroAlive && p.alive) R.heroRespawnAt = F.t0 + FLUT.ende; }
 function waffenruhe(sim, F) {
-  F.ruhe = true; sim.projectiles.clear(); sim.zones.length = 0; sim.tasks.length = 0; sim.returns.length = 0; sim.corpses.length = 0;
+  F.ruhe = true; for (const p of sim.players) if (p) wartet(p, F); sim.projectiles.clear(); sim.zones.length = 0; sim.tasks.length = 0; sim.returns.length = 0; sim.corpses.length = 0;
   for (const u of sim.list) if (!u.dead) { u.buffs.length = 0; u.dirty = true; u.order = u.back = u.queue = u.casting = u.dash = null; u.swing = -1; u.target = 0; u.hitBy = 0; u.wpT = 0; u.sideT = 0; u.want = false; u.brainMove = false; }
 }
 /** Während der Ruhe statt think(): erst starren alle nach Norden, dann laufen sie nach Süden, dann holt sie die Welle */
 export function flutEinheit(sim, u) {
   const F = sim.flut, s = sim.time - F.t0; u.want = false; u.gate = false; u.state = 'idle'; u.hurry = 1;
-  if (u.z < F.front - 1.5 - 1.5 * u.lane) { const p = sim.players[u.slot], d = p.deaths, k = p.streak; sim.kill(u, null, true); p.deaths = d; p.streak = k; return; }
+  if (u.z < F.front - 1.5 - 1.5 * u.lane) { const p = sim.players[u.slot], d = p.deaths, k = p.streak; sim.kill(u, null, true); p.deaths = d; p.streak = k; wartet(p, F); return; }
   if (u.fixed) return; const mut = u.id * 0.6180339887498949 % 1 < (MUT[u.race] ?? 0.2);
   if (s < FLUT.panik + 0.9 + 0.8 * u.lane || mut) { sim.turnTo(u, 0.12 * u.lane, -1, 0.12); return; }
   u.hurry = Math.max(1, 5.5 / Math.max(1, u.speed)); if (!sim.go(u, u.x * 0.8 + 8 * u.lane, 76, 1.5)) u.state = 'flucht';
