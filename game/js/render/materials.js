@@ -235,6 +235,9 @@ export function createUnitMaterial({ map, normalMap, ormMap, emissiveMap, unifor
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, uniforms); patchFragment(s);
     s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_begin>', () => sparLicht(FLAECHE ? .22 : .34));
+    // Kerzen flackern: uGlut = (Zeit, Stärke). Stärke 0 lässt das Leuchten unverändert; alle Helden teilen sich dasselbe Programm. Oberhalb der Schultern (Augenglut) ruhiger.
+    if (hero) s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n uniform vec2 uGlut;').replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      { float p = vFwMisc.x * 42.0, t = uGlut.x; totalEmissiveRadiance *= 1.0 + uGlut.y * mix( 1.0, 0.3, smoothstep( 0.80, 0.86, vFwMisc.x ) ) * ( 0.5 * sin( t * 5.1 + p ) + 0.3 * sin( t * 11.3 + p * 1.7 ) + 0.2 * sin( t * 19.7 + p * 2.9 ) ); }`);
     if (FLAECHE) {
     // Gemalte Oberflächen nach bilder/v5/schlacht-sonnenuhr-v6.png: Vertiefungen dunkler und satter, Stoff weniger bunt, Stahl mit hellem Himmel, dunklem Band und warmem Bodenschein
     s.fragmentShader = s.fragmentShader.replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>

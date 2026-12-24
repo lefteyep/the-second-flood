@@ -17,6 +17,7 @@ const LOOP = /^(idle|ready|walk|run|victory|awe|panic|brace|swept)\d*$/;
 // ?orc=alt holt den bisherigen Orc-Krieger zurück (Datei OR_Warrior_alt)
 const FILES = new URLSearchParams(globalThis.location?.search ?? '').get('orc') === 'alt' ? { OR_Warrior: 'OR_Warrior_alt' } : {};
 const LANG = /Rider|Knight|RootRam|WarBeast|_Ox$|TentOx|Zeltochse|JawHyena|GoldWolf|Mastodon|HarpoonCrab/; // Reiter, Vierbeiner und Krabben: der Treffer-Ruck dreht alles über der Hüfte, bei ihnen wäre das der ganze Leib
+const FLACKERN = { HE_Mourner: .55 }; let glutZeit = 0;      // Figuren mit Kerzen: wie stark ihr Leuchten schwankt
 const HEIGHTS = { HU_Knight: 2.7, HU_Cannon: 1.9, OR_BoarRider: 2.5, OR_Ogre: 3.0, OR_WarBeast: 4.2, OR_Warrior: 2.0, SU_FireTotem: 1.9, BH_OxRider: 2.7, BH_TentOx: 2.7, SU_Zeltochse: 2.7, TS_CrabRider: 2.4, TS_HarpoonCrab: 4.4, DF_JawHyena: 1.4, DF_GoldWolf: 1.4, DF_WarMastodon: 3.0 };
 const LIE = 26, SINK = 2.2;      // Körper bleiben liegen; vorher sinken nur die ältesten, wenn es zu viele werden (crowd.maxBodies)
 // Farbe und Stärke der Tönung je Buff (überschreibbar über crowd.buffTints)
@@ -109,7 +110,7 @@ class UnitType {
     this.lang = LANG.test(name); this.walkSpeed = meta.walkSpeed || c.walk?.clip?.userData?.speed || 2; this.maxRate = meta.maxRate || 9; this.hitFrac = meta.hitFrac || .4; this.muzzle = meta.muzzle || [0, this.height * .7, .5];
     const src = Array.isArray(l0.material) ? l0.material[0] : l0.material;
     if (!src.userData.fwKompakt) { src.userData.fwKompakt = true; const neu = new Map(); for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap']) { const t = src[k]; if (!t) continue; t.anisotropy = 4; if (!neu.has(t)) neu.set(t, kompakt(null, t, 512, k === 'normalMap' ? 'normal' : 'farbe')); src[k] = neu.get(t); } }
-    this.uniforms = { uBones: { value: b.texture }, uBonesInv: { value: b.inv }, uUnitH: { value: this.height } };
+    this.uniforms = { uBones: { value: b.texture }, uBonesInv: { value: b.inv }, uUnitH: { value: this.height }, uGlut: { value: new THREE.Vector2(0, FLACKERN[name] ?? 0) } };
     this.material = createUnitMaterial({ map: src.map, normalMap: src.normalMap, ormMap: src.roughnessMap || src.metalnessMap, emissiveMap: src.emissiveMap, uniforms: this.uniforms, roughness: src.roughness, metalness: src.metalness, doubleSided: src.side === THREE.DoubleSide, hero: this.hero, federn: { HU_Footman: .7, HU_Crossbow: 2 }[name] ?? (/^HU_/.test(name) ? 1.3 : 0) });
     if (src.normalScale) this.material.normalScale.copy(src.normalScale);
     this.depth = createUnitDepthMaterial(this.uniforms);
@@ -278,7 +279,8 @@ export function createCrowd({ scene, renderer = null, camera = null, heightAt, b
       // Wie weit ein Schatten in Richtung jeder Bildkante wandert, je Meter Höhe des Werfers
       if (sonne) { const a = sonne.position, b = sonne.target.position, y = Math.max(a.y - b.y, 1e-3), lx = (b.x - a.x) / y, lz = (b.z - a.z) / y; for (let i = 0; i < 5; i++) LI[i] = Math.max(0, PL[i * 4] * lx - PL[i * 4 + 1] + PL[i * 4 + 2] * lz); }
       A.cx = camera.position.x; A.cy = camera.position.y; A.cz = camera.position.z; A.px = pxH * camera.projectionMatrix.elements[5] * .5;
-      for (const t of types.values()) { for (const l of t.layers) l.n = 0; }
+      glutZeit = (glutZeit + dt) % 3600;
+      for (const t of types.values()) { for (const l of t.layers) l.n = 0; t.uniforms.uGlut.value.x = glutZeit; }
       crowd.stats.units = 0;
       { const F = crowd.fein, B = F.jetzt = F.budget * (F.ohneBild ? 1 : Math.min(1, Math.pow(1080 / pxH, 1.65))); F.tol = Math.min(16, Math.max(F.fehlerPx, F.bild > B ? F.tol * Math.min(1.5, F.bild / B) : F.bild < B * .75 ? F.tol * .985 : F.tol));      // zu viel: sofort gröber, Platz frei: langsam feiner
         for (const t of types.values()) if (t.lod) { const n = t.shN || 0; let k = 0; if (t.lod.at(-1).err === Infinity && F.schattenMax < 1e4) k = t.lod.length - 1; while (k + 1 < t.lod.length && (t.lod[k].tri > F.schattenMax || t.lod[k].tri * F.nS > F.budgetSchatten)) k++; if (k > t.sh || k + 1 < t.sh || !n) t.sh = n ? k : t.lod.length - 1; if (F.festSchatten >= 0) t.sh = Math.min(F.festSchatten, t.lod.length - 1); } }
