@@ -72,7 +72,7 @@ export async function createView(canvas, { quality = 'high', standins = false } 
     stats: { fps: 60, cpu: 0, calls: 0, tris: 0, scale: 1, units: 0, drawn: 0 },
     get depthTexture() { return post.target?.depthTexture; }, get world() { return world; }, get light() { return light; }, get arena() { return arena; }, get buildings() { return buildings; }, get vfx() { return vfx; }, get umwelt() { return umwelt; }, get wucht() { return wucht; }, get flut() { return flut; },
     /** races/heroes aus den CSV; ohne Angabe alles. */
-    async load({ races = null, heroes = null, corners = null, warmlauf = true, onProgress = () => {} } = {}) {
+    async load({ races = null, heroes = null, corners = null, warmlauf = true, mitFlut = false, onProgress = () => {} } = {}) {
       const [u, h, a] = await Promise.all([text('data/units.csv'), text('data/heroes.csv'), text('data/abilities.csv')]);
       abilities ||= csv(a); abilitySpec ||= (await optional('../sim/abilities.js', () => import('../sim/abilities.js')))?.abilitySpec;
       const names = [...csv(u).filter(r => !races || races.includes(r.Race)).map(r => r.Name), ...csv(h).filter(r => heroes ? heroes.includes(r.Name) : !races || races.includes(r.Race)).map(r => r.Name)];
@@ -101,8 +101,8 @@ export async function createView(canvas, { quality = 'high', standins = false } 
       await Promise.all(jobs); if (!wucht && !standins) { const m = await optional('./wucht/wucht.js', () => import('./wucht/wucht.js')); try { if (m) { const w = m.createWucht({ scene, camera, crowd, cam, vfx, quality: q }); await w.load(); wucht = w; vfx?.setWucht?.(true, w.teilchen); } } catch (e) { console.error('Wucht: ', e); } }
       if (arena) { if (buildings?.group) arena.light(buildings.group, 1); vfx?.setGain?.(.45); await umgebung(want); }
       if (wucht && umwelt && !umwelt.extern) { umwelt.extern = true; wucht.on(s => umwelt.stoss(s)); }
-      if (arena && !flut) try { flut = (await import('./flut/index.js')).createFlutbild({ renderer, scene, quality: q, stil: arena.flutstil }); } catch (e) { console.error('Flut: ', e); flut = null; }
-      await gepackt(); if (warmlauf) warm(); onProgress(1, T('Bereit'));
+      if (arena && !flut && mitFlut) try { flut = (await import('./flut/index.js')).createFlutbild({ renderer, scene, quality: q, stil: arena.flutstil }); } catch (e) { console.error('Flut: ', e); flut = null; }
+      if (warmlauf || !arena) { await gepackt(); if (warmlauf) warm(); } onProgress(1, T('Bereit'));
     },
     /** nach load, noch hinter dem Ladebildschirm: baut die Partie auf und zeichnet jedes Netz einmal, damit im Spiel nichts zum ersten Mal übersetzt oder hochgeladen wird. false = abgebrochen */
     async vorwaermen(s, slot, { onProgress = () => {}, weiter = () => true } = {}) {
@@ -123,7 +123,7 @@ export async function createView(canvas, { quality = 'high', standins = false } 
       const t0 = performance.now(); const rdt = lastFrame ? t0 - lastFrame : 16; lastFrame = t0;
       view.resize(); dt = Math.min(dt, .1); time += dt; renderer.info.reset();
       if (mode === 'menu' && menu) { menu.update(dt, time); renderer.shadowMap.needsUpdate = true; view.stats.cpu = performance.now() - t0; post.render(menu.scene, menu.camera); view.stats.calls = renderer.info.render.calls; return; }
-      place(dt); flutbild(alpha, dt);
+      place(dt); crowd.film = !!film; flutbild(alpha, dt);      // in Kamerafilmen leuchtet kein Held durch Mauern
       wucht?.events(events, sim); for (let i = 0; i < events.length; i++) react(events[i]);
       const turn = bridge(alpha);
       crowd.update(sim, alpha, dt, camera, arena ? arena.height : post.height, turn);

@@ -299,7 +299,7 @@ export function createCrowd({ scene, heightAt, base = new URL('../../assets/unit
     const col = TEAM_CLOTH[r.team], ra = row(r.a, r.ta), rb = r.b && r.blend > 0 ? row(r.b, r.tb) : 0, bl = r.blend * r.blend * (3 - 2 * r.blend);
     const q = r.hold > 0 && r.shiver ? Math.sin(stamp * 2.6) * r.shiver : 0, wx = x + r.ox + r.hx * q, wz = z + r.oz + r.hz * q; if (r.dead >= 0) px *= .6;      // Zittern im Augenblick des schweren Schlags
     const lod = t.lod ? stufe(t, px / t.height * sc) : t.fine ? L[px >= lodPx * 2.4 ? 0 : px >= lodPx * .72 ? 1 : 3] : L[px >= (t.hero ? lodPx * .55 : lodPx) ? 0 : 1], sh = t.lod ? t.lod[t.sh].schatten : L[2], yaw = r.yaw + r.look;
-    for (let pass = r.vis ? 0 : 1; pass < (r.vis && t.umriss && r.dead < 0 ? 3 : 2); pass++) {
+    for (let pass = r.vis ? 0 : 1; pass < (r.vis && t.umriss && r.dead < 0 && !crowd.film ? 3 : 2); pass++) {
       const l = pass === 2 ? t.umriss : pass ? sh : lod; if (l.n >= l.cap) continue; if (!pass && !l.n) l.mesh.renderOrder = VORN + Math.min(r.fern, 300) * .003; const o = l.n++ * STRIDE, D = l.data;
       D[o] = wx; D[o + 1] = y; D[o + 2] = wz; D[o + 3] = yaw; D[o + 4] = ra; D[o + 5] = rb; D[o + 6] = bl; D[o + 7] = sc;
       D[o + 8] = col.r; D[o + 9] = col.g; D[o + 10] = col.b; D[o + 11] = r.flash; D[o + 12] = r.tint; D[o + 13] = r.tintS; D[o + 14] = r.tone; D[o + 15] = dark; D[o + 16] = r.bx; D[o + 17] = r.bz; D[o + 18] = r.tw; D[o + 19] = r.taumel;

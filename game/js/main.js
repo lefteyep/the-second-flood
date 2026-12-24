@@ -60,6 +60,7 @@ function roster(o) {
   const out = plaetze.map(({ slot }) => slot === me ? { slot, race: o.race, hero: o.hero, name: o.name || store.get('name', '') || T('Du'), ai: o.auto ? o.difficulty : null } : { slot, race: ecken[Math.floor(slot / 3)], hero: helden[slot], name: name(ecken[Math.floor(slot / 3)]), ai: o.difficulty });
   return { players: out, me, ecken, helden };
 }
+const mitFlut = o => !!(o.flut || app.data.tuning.match.flut?.an);      // sonst wird ihr Bild gar nicht erst gebaut
 const ladung = l => ({ races: [...new Set(l.map(p => p.race))], heroes: [...new Set(l.map(p => p.hero).filter(Boolean))], corners: [0, 1, 2, 3].map(t => l.find(p => Math.floor(p.slot / 3) === t)?.race || 'Human') });
 async function baueSicht() {
   if (view) return; const { createView } = await import('./render/view.js');
@@ -76,7 +77,7 @@ function vorladen(wahl = app.lastOpts()) {
     const weiter = () => !ich.aus && !game, sag = f => { ich.stand = f; ich.sag?.(f); };
     ich.fertig = (async () => {
       await davor?.fertig; if (!weiter()) return; try {
-        const { createSim } = await import('./sim/sim.js'); await baueSicht(); if (!weiter()) return; await view.load({ ...ladung(l), warmlauf: false, onProgress: f => sag(f * .7) }); if (!weiter()) return;
+        const { createSim } = await import('./sim/sim.js'); await baueSicht(); if (!weiter()) return; await view.load({ ...ladung(l), mitFlut: mitFlut({}), warmlauf: false, onProgress: f => sag(f * .7) }); if (!weiter()) return;
         await view.vorwaermen?.(createSim({ data: app.data, seed: 1, teamSize: o.teamSize, bridge: true, players: l }), r.me, { weiter, onProgress: f => sag(.7 + f * .3) }); view.setMatch(null); ich.bereit = true;
       } catch (e) { warnOnce('Vorladen', e); }
     })();
@@ -101,7 +102,7 @@ async function run(o) {
     const { races, heroes, corners } = ladung(o.players);
     if (vor) { const v = vor; vor = null; if (v.ecken.join() !== corners.join()) v.aus = true; v.sag = f => { if (!stale()) tell(.05 + f * .7, T('Schlachtfeld wird vorbereitet')); }; v.sag(v.stand); await Promise.race([v.fertig, steht]); if (stale()) return; }
     if (mock.view) view ||= await mock.view.createView(canvas, { quality: settings.quality }); else await baueSicht(); if (stale()) return;
-    await Promise.race([steht, view.load({ races, heroes, corners, warmlauf: !view.vorwaermen, onProgress: (f, l) => { if (!stale()) tell(.05 + f * .7, l); } })]); if (stale()) return;
+    await Promise.race([steht, view.load({ races, heroes, corners, mitFlut: mitFlut(o), warmlauf: !view.vorwaermen, onProgress: (f, l) => { if (!stale()) tell(.05 + f * .7, l); } })]); if (stale()) return;
     const sim = simMod.createSim({ data: app.data, seed: o.seed, teamSize: o.teamSize, bridge: o.bridge, players: o.players, flut: o.lobby ? undefined : o.flut });
     await Promise.race([steht, view.vorwaermen?.(sim, o.me, { weiter: () => !stale(), onProgress: f => { if (!stale()) tell(.75 + f * .24, T('Zauber und Truppen werden vorbereitet')); } })]); if (stale()) return;
     const session = o.lobby ? o.lobby.createSession(sim) : new sesMod.LocalSession({ sim, localSlot: o.me });
