@@ -115,7 +115,7 @@ export function createAudio({ settings } = {}) {
   let sting = null, filmEnd = 0;
   function intro(on) {
     if (!ctx || !man || !sim) return; const n = ctx.currentTime, race = String(sim.players?.[me]?.race || 'human').toLowerCase(), hero = sim.players?.[me]?.hero, m = man.music[race + '_intro'];
-    if (!on) { if (!filmEnd) return; const early = n < filmEnd - 2; filmEnd = 0; if (sting && early) { sting.g.gain.setTargetAtTime(0, n, .15); try { sting.s.stop(n + 1); } catch { /* aus */ } } if (early) { volk.now(); if (!sting?.said) talk.line(hero, 'start', { prio: 9 }); } clearTimeout(sting?.t); sting = null; return; }
+    if (!on) { if (!filmEnd) return; const early = n < filmEnd - 2; filmEnd = 0; if (sting?.g && early) { sting.g.gain.setTargetAtTime(0, n, .15); try { sting.s.stop(n + 1); } catch { /* aus */ } } if (early) { volk.now(); if (!sting?.said) talk.line(hero, 'start', { prio: 9 }); } clearTimeout(sting?.t); sting = null; return; }
     if (!m) return; filmEnd = n + 8.2; const me_ = sting = { t: 0 }; file(m.f).then(b => { if (sting !== me_) return; const late = ctx.currentTime - n; if (late > 2.5) return; const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = b; s.connect(g).connect(bus.duck); s.start(0, late); Object.assign(me_, { s, g }); s.onended = () => buf.delete(m.f); }).catch(() => {});
     me_.t = setTimeout(() => { if (sting === me_) { me_.said = true; talk.line(hero, 'start', { prio: 9 }); } }, 4700);
   }
