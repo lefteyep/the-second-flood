@@ -151,13 +151,13 @@ function createRubble(scene, n) {
   const mesh = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial({ roughness: .92 }), n); mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; mesh.count = 0; mesh.visible = false; scene.add(mesh);
   const c = new THREE.Color(); for (let i = 0; i < n; i++) mesh.setColorAt(i, c.setRGB(1, 1, 1));
   const S = [], M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), s3 = new THREE.Vector3();
-  return { mesh, add(x, y, z, h, col, k) { for (let i = 0; i < k; i++) { if (S.length >= n) S.shift(); const a = rnd(0, 6.28), r = rnd(.5, 3.6), sp = rnd(1.5, 6); S.push({ x: x + Math.cos(a) * r, y: y + rnd(.2, .95) * h, z: z + Math.sin(a) * r, vx: Math.cos(a) * sp, vy: rnd(0, 6), vz: Math.sin(a) * sp, g: y, s: rnd(.12, .46), t: -rnd(0, .75), rx: rnd(0, 6), rz: rnd(0, 6), w: rnd(-7, 7), col: rnd() < .3 ? [.10, .07, .05] : col, v: rnd(.7, 1.1) }); } },
+  const R = { mesh, frei: null, add(x, y, z, h, col, k) { for (let i = 0; i < k; i++) { if (S.length >= n) S.shift(); const a = rnd(0, 6.28), r = rnd(.5, 3.6), sp = rnd(1.5, 6); S.push({ x: x + Math.cos(a) * r, y: y + rnd(.2, .95) * h, z: z + Math.sin(a) * r, vx: Math.cos(a) * sp, vy: rnd(0, 6), vz: Math.sin(a) * sp, g: y, s: rnd(.12, .46), t: -rnd(0, .75), rx: rnd(0, 6), rz: rnd(0, 6), w: rnd(-7, 7), col: rnd() < .3 ? [.10, .07, .05] : col, v: rnd(.7, 1.1) }); } },
     clear() { S.length = 0; mesh.count = 0; mesh.visible = false; },
     update(dt) { if (!S.length) { mesh.visible = false; return; } let i = 0;
       for (let j = S.length - 1; j >= 0; j--) if (S[j].t > 9) S.splice(j, 1);
       for (const o of S) { o.t += dt; if (o.t > 0 && o.t < 6) { o.vy -= 19 * dt; o.x += o.vx * dt; o.y += o.vy * dt; o.z += o.vz * dt; o.rx += o.w * dt; o.rz += o.w * .7 * dt; const f = o.g + o.s * .45; if (o.y < f) { o.y = f; o.vy = Math.abs(o.vy) > 1.6 ? -o.vy * .28 : 0; o.vx *= .55; o.vz *= .55; o.w *= .5; } }
-        const k = o.t < 0 ? 0 : o.s * (1 - sm(7, 9, o.t)); M.compose(v.set(o.x, o.y, o.z), Q.setFromEuler(E.set(o.rx, 0, o.rz)), s3.setScalar(Math.max(k, 1e-4))); mesh.setMatrixAt(i, M); mesh.setColorAt(i++, c.setRGB(o.col[0] * o.v, o.col[1] * o.v, o.col[2] * o.v)); }
-      mesh.count = i; mesh.visible = true; mesh.instanceMatrix.needsUpdate = mesh.instanceColor.needsUpdate = true; } };
+        const F = R.frei, k = o.t < 0 || F && (o.x - F.x) ** 2 + (o.z - F.z) ** 2 < F.r * F.r ? 0 : o.s * (1 - sm(7, 9, o.t)); M.compose(v.set(o.x, o.y, o.z), Q.setFromEuler(E.set(o.rx, 0, o.rz)), s3.setScalar(Math.max(k, 1e-4))); mesh.setMatrixAt(i, M); mesh.setColorAt(i++, c.setRGB(o.col[0] * o.v, o.col[1] * o.v, o.col[2] * o.v)); }
+      mesh.count = i; mesh.visible = true; mesh.instanceMatrix.needsUpdate = mesh.instanceColor.needsUpdate = true; } }; return R;
 }
 // ---------- Bodenfleck: weicher Schatten und festgetretene Erde unter dem Haus ----------
 function createGroundPatch(scene) {
@@ -358,6 +358,8 @@ export function createBuildings({ scene: parent, quality = 'high', renderer = nu
     // Ausbau und Schildende liest update() direkt aus sim.barracks
   }
   const api = { group, pickables, load,
+    /** Kreis { x, z, r }, in dem keine Bruchsteine zu sehen sind (Bühne einer Szene), null hebt ihn auf */
+    freihalten(o) { rubble.frei = o; },
     /** Bauten aus der Arena nehmen; vor dem Entladen der Arena mit null rufen */
     setArena(a) { if (a === arena) return; clear(); masse.clear(); lastSim = null; arena = a; },
     update, alleBauen, handle, setMatch, clear,

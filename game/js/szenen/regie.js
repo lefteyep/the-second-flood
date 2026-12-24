@@ -42,7 +42,7 @@ export function createRegie({ view, ton = () => null, an = () => 'an' }) {
   }
   /** wird von view.js je Bild gerufen und schreibt Blickpunkt, Abstand und Winkel */
   function bild(shot) {
-    const sz = szene; if (!sz) return; { const k = einstellung(sz, sz.t); if (k.flug) return flug(shot, sz, clamp(sz.t / k.bis, 0, 1)); } const r = stelle(sz, sz.t), o = sz.ort, m = o.mass || 1, p = welt(o, r.blick[0] * m, r.blick[2] * m), y = o.y + r.blick[1] * m;
+    const sz = szene; if (!sz) return; { const k = einstellung(sz, sz.t); if (k.flug) { flug(shot, sz, clamp(sz.t / k.bis, 0, 1)); return raeume(sz, shot.x, shot.z, shot.d, shot.p, shot.w, 0); } } const r = stelle(sz, sz.t), o = sz.ort, m = o.mass || 1, p = welt(o, r.blick[0] * m, r.blick[2] * m), y = o.y + r.blick[1] * m;
     // eine Hand hält die Kamera: kaum sichtbar, aber nichts steht wie festgeschraubt
     const n = ruhig() ? 0 : 1, zt = sz.t; let W = o.yaw / D2R + r.w + n * (Math.sin(zt * 1.7) * .22 + Math.sin(zt * 3.1 + 1) * .1), P = r.p + n * (Math.sin(zt * 1.3 + 2) * .16 + Math.sin(zt * 2.7) * .08), d = r.d * m, f = r.f, x = p.x, z = p.z, h = y;
     const heim = sz.buch.heim; if (heim && sz.heim && zt > heim[0]) { const k = KURVE.weich(clamp((zt - heim[0]) / (heim[1] - heim[0]), 0, 1)), e = sz.heim; let dw = W % 360; if (dw > 180) dw -= 360; if (dw < -180) dw += 360; x = misch(x, e.x, k); z = misch(z, e.z, k); h = misch(h, heightAt(e.x, e.z) * .8, k); const k2 = 1 - (1 - k) ** 2; d = misch(d, e.d, k); P = misch(P, e.p, k2);   // erst hoch, dann hinüber: sonst fliegt die Kamera durch Dächer
@@ -55,13 +55,16 @@ export function createRegie({ view, ton = () => null, an = () => 'an' }) {
     if (sz.anflug) { const b = sz.buch.kamera[0].bis; sz.pfad ||= [...sz.anflug, { t: b, x: o.x * .62, z: o.z * .62, h: 2, d: 27, p: 25, w: s * 24 }]; filmAt(sz.pfad, sz.t, shot); shot.f = 38; return; }   // Heimatkarten zeigen zuerst ihr Wahrzeichen (auftakt in arena/<Karte>.js)
     const k = misch(.02, .62, u * (2 - u) * .5 + u * .5); Object.assign(shot, { x: o.x * k, z: o.z * k, h: 2, d: misch(46, 27, u), p: misch(31, 25, u), w: s * misch(58, 24, u), f: 38 });
   }
-  /** Wer zwischen Kamera und Blickpunkt steht, ist für dieses Bild nicht da */
-  function raeume(sz, x, z, d, p, W) {
-    const fl = Math.cos(p * D2R) * d, cx = x + Math.sin(W * D2R) * fl, cz = z + Math.cos(W * D2R) * fl, ex = x - cx, ez = z - cz, l = ex * ex + ez * ez || 1, eng = sz.frei;
-    const f = r => { const k = clamp(((r.x - cx) * ex + (r.z - cz) * ez) / l, -.2, 1), qx = r.x - cx - ex * k, qz = r.z - cz - ez * k; r.versteckt = sz.verdeckt === r.id || (eng > 0 && k < .97 && qx * qx + qz * qz < eng * eng) || sz.platz && !(sz.heim && sz.buch.heim && sz.t > sz.buch.heim[0] + .3) && (r.x - sz.ort.x) ** 2 + (r.z - sz.ort.z) ** 2 < sz.platz * sz.platz; };
-    view.crowd.recs.forEach(f); view.crowd.corpses.forEach(f);
+  /** Wer zwischen Kamera und Blickpunkt steht, ist für dieses Bild nicht da. Auf der Bühne fehlen auch die Gefallenen der Schlacht, sonst liegt derselbe Held zweimal im Bild */
+  function raeume(sz, x, z, d, p, W, eng = sz.frei) {
+    const fl = Math.cos(p * D2R) * d, cx = x + Math.sin(W * D2R) * fl, cz = z + Math.cos(W * D2R) * fl, ex = x - cx, ez = z - cz, l = ex * ex + ez * ez || 1, o = sz.ort, um = (r, m) => (r.x - o.x) ** 2 + (r.z - o.z) ** 2 < m * m;
+    const platz = sz.platz && !(sz.heim && sz.buch.heim && sz.t > sz.buch.heim[0] + .3) ? sz.platz : 0;
+    view.crowd.ausblenden = r => {
+      if (sz.verdeckt === r.id || platz && um(r, platz) || sz.bleibt && r.id >= 0 && (r.t.hero || um(r, 7))) return true; if (!(eng > 0)) return false;
+      const k = clamp(((r.x - cx) * ex + (r.z - cz) * ez) / l, -.2, 1), qx = r.x - cx - ex * k, qz = r.z - cz - ez * k; return k < .97 && qx * qx + qz * qz < eng * eng;
+    };
   }
-  const zeigeAlle = () => { view.crowd.recs.forEach(r => { r.versteckt = false; }); view.crowd.corpses.forEach(r => { r.versteckt = false; }); };
+  const zeigeAlle = () => { view.crowd.ausblenden = null; };
 
   // ---------- Licht ----------
   // Führungs- und Kantenlicht auf der Hauptfigur. Es sind die drei Lampen, die sonst Zauber beleuchten: keine neue Lichtquelle, also kein neuer Shader.
@@ -95,7 +98,7 @@ export function createRegie({ view, ton = () => null, an = () => 'an' }) {
   /** abgebrochen = der Spieler hat sie beendet */
   function schliesse(sz, abgebrochen, weiter = false) {
     if (szene !== sz) return; szene = null; for (const t of TASTEN) window.removeEventListener(t, sz.ab, { capture: true });
-    for (const f of sz.figuren) f.weg(); zeigeAlle(); view.vorBild = null; dimme(false); if (sz.kamera !== false && view.filming) view.film(null); if (!sz.bleibt) view.buehne = null; sz.zu?.(); sz.fertig?.(abgebrochen);
+    for (const f of sz.figuren) f.weg(); zeigeAlle(); view.vorBild = null; dimme(false); if (sz.kamera !== false && view.filming) view.film(null); if (!sz.bleibt) view.buehne = null; view.buildings?.freihalten?.(null); sz.zu?.(); sz.fertig?.(abgebrochen);
     if (!szene && !weiter) lader.leer();   // keine Szene folgt: die vollen Modelle sofort wieder von der Karte
   }
   const figur = (sz, art, team, o = {}) => { const f = createFigur({ crowd: view.crowd, art, team, gruppe: view.crowd.group, lader, kopfNr: HELD[art]?.kopfNr ?? 4, ...o }); if (f) sz.figuren.push(f); return f; };
@@ -175,10 +178,14 @@ export function createRegie({ view, ton = () => null, an = () => 'an' }) {
   /** Statisten: Einheiten, die nur auf der Bühne stehen. Die Simulation weiß nichts von ihnen */
   function statist(sim, art, team, o, seit, vor, dreh = 0) { const p = { x: 0, z: 0 }; welt(o, seit, vor, p); const d = sim.data?.units?.[art] || {}, y = o.yaw + dreh; return { id: nr--, type: art, kind: 'soldier', team, slot: -1, race: d.Race, x: p.x, z: p.z, px: p.x, pz: p.z, dx: Math.sin(y), dz: Math.cos(y), hp: 1, maxHp: 1, radius: (+d.Radius || .5), attackSeq: 0, state: 'idle', buffs: null, def: d, armorType: 'Heavy' }; }
   function buehne(sim, leute) { const m = new Map(leute.map(l => [l.id, l])); view.buehne = Object.create(sim, { units: { value: m }, projectiles: { value: new Map() }, zones: { value: [] } }); view.vfx?.reset?.(); }
+  /** Vom Einsturz fliegen Steine bis auf die Bühne. Um die Figuren herum bleiben sie weg */
+  const freihalten = o => view.buildings?.freihalten?.({ x: o.x, z: o.z, r: 6.5 });
   function heer(sim, team, n) { const z = new Map(); for (const u of sim.units.values()) if (u.team === team && u.kind === 'soldier' && view.crowd.types.has(u.type)) z.set(u.type, (z.get(u.type) || 0) + 1); let l = [...z].sort((p, q) => q[1] - p[1]).map(q => q[0]); if (!l.length) { const v = sim.players.find(p => p && p.team === team)?.race; l = (sim.data?.race?.[v]?.units || []).filter(q => view.crowd.types.has(q)).slice(0, 3); } const out = []; const klein = l.filter(q => view.crowd.types.get(q).height < 2.5), gross = l.filter(q => view.crowd.types.get(q).height >= 2.5); for (let i = 0; i < n; i++) out.push(i > n - 4 && gross.length ? gross[i % gross.length] : (klein.length ? klein : l)[i % (klein.length || l.length || 1)]); return out.filter(Boolean); }
   const heldVon = (sim, team, me) => { const p = sim.players, q = p[me]?.team === team ? p[me] : p.find(x => x && x.team === team && x.hero); return q?.hero; };
-  /** Bühne: ein freier Platz vor der Ruine, Blick zur Mitte */
-  function platzVor(b, weit) { const y = Math.atan2(-b.x, -b.z), x = b.x + Math.sin(y) * weit, z = b.z + Math.cos(y) * weit; return { x, z, y: heightAt(x, z), yaw: y }; }
+  /** Die äußeren Kasernen einer Ecke stehen in Feldern, Beeten und Büschen. Frei ist nur der Platz vor der mittleren, also spielt die Szene dort */
+  const mittlere = (sim, b) => sim.barracks.find(q => q.team === b.team && q.slot % 3 === 0 && !q.alive) || b;
+  /** Bühne: ein freier Platz vor der Ruine, Blick zur Mitte. Stehen drei Kasernen in der Ecke, liegt er 10 m weiter vorn, sonst verdecken die äußeren Ruinen das Heer */
+  function platzVor(sim, b, weit) { if (sim.barracks.some(q => q !== b && q.team === b.team)) weit += 10; const y = Math.atan2(-b.x, -b.z), x = b.x + Math.sin(y) * weit, z = b.z + Math.cos(y) * weit; return { x, z, y: heightAt(x, z), yaw: y }; }
 
   function ende({ sim, me, won, vorhang, fertig }) {
     if (an() === 'aus') return false; const w0 = sim.winner, mein = Math.floor(me / 3), b1 = gefallen(sim), zweiter = abgebrochen => { if (abgebrochen) return fertig?.(true); (won ? siegBild : verlorenBild)(); };
@@ -188,20 +195,20 @@ export function createRegie({ view, ton = () => null, an = () => 'an' }) {
     beginne({ art: 'einsturz', buch: einsturz(stockwerk(b1)), ort: ortKaserne(b1), frei: 1.6, abAb: .6, fertig: zweiter }); return true;
 
     function siegBild() {
-      const b = b1 || sim.barracks.find(q => q.team !== w0) || { x: 60, z: 60 }, ort = platzVor(b, 13), seite = ort.x < 0 ? 1 : -1, art = heldVon(sim, w0, me), volk = sim.players.find(p => p && p.team === w0)?.race, L = heer(sim, w0, 17), leute = [];
+      const b = mittlere(sim, b1 || sim.barracks.find(q => q.team !== w0) || { x: 60, z: 60 }), ort = platzVor(sim, b, 13), seite = ort.x < 0 ? 1 : -1, art = heldVon(sim, w0, me), volk = sim.players.find(p => p && p.team === w0)?.race, L = heer(sim, w0, 17), leute = [];
       const orc = volk === 'Orc' && view.crowd.types.has('OR_Warrior');
       L.forEach((q, i) => { const s = i & 1 ? 1 : -1, r = i >> 1, gr = view.crowd.types.get(q)?.height >= 2.5; const seit = s * (1.9 + (r % 4) * 1.35 + rnd(-.25, .25)) + (r > 3 ? s * -.6 : 0), vor = -1.5 - (r % 4) * .55 - (r > 3 ? 2.0 : 0) - (gr ? 1.6 : 0) + rnd(-.3, .3); if (orc && r === 0) return; leute.push(statist(sim, q, w0, ort, seit, vor, -s * .12)); });
-      buehne(sim, leute); const sz = beginne({ art: 'sieg', buch: sieg(seite, HELD[art]), ort, frei: 1.0, abAb: .3, bleibt: true, fertig }); sz.held = figur(sz, art || L[0], w0); if (!sz.held) return schliesse(sz, false); ort.mass = Math.min(1.18, sz.held.hoehe / 2.33); ausrichten(sz); setze(sz.held, ort);
+      buehne(sim, leute); const sz = beginne({ art: 'sieg', buch: sieg(seite, HELD[art]), ort, frei: 1.0, abAb: .3, bleibt: true, fertig }); sz.held = figur(sz, art || L[0], w0); if (!sz.held) return schliesse(sz, false); ort.mass = Math.min(1.18, sz.held.hoehe / 2.33); ausrichten(sz); setze(sz.held, ort); freihalten(ort);
       if (orc) for (const s of [-1, 1]) { const f = figur(sz, 'OR_Warrior', w0); setze(f, ort, s * 2.0, -1.1, -s * .15); f.spiele(s > 0 ? ['victory'] : ['victory2', 'victory'], { blende: 0, ab: s > 0 ? .3 : .9 }); }
       sz.zu = vorhang?.(sz.buch.titel); rauch(sz, b);
     }
     function verlorenBild() {
-      const b = sim.barracks.find(q => q.slot === me) || b1, ort = platzVor(b, 12), seite = ort.x < 0 ? 1 : -1, wa = siegerArt(sim, w0, me), leute = heer(sim, w0, 8).map((q, i) => { const s = i & 1 ? 1 : -1, r = i >> 1; return statist(sim, q, w0, ort, s * (2.4 + r * 1.5), -4.2 - r * .8 + rnd(-.4, .4), rnd(-.3, .3)); });
+      const b = mittlere(sim, sim.barracks.find(q => q.slot === me) || b1), ort = platzVor(sim, b, 12), seite = ort.x < 0 ? 1 : -1, wa = siegerArt(sim, w0, me), leute = heer(sim, w0, 8).map((q, i) => { const s = i & 1 ? 1 : -1, r = i >> 1; return statist(sim, q, w0, ort, s * (2.4 + r * 1.5), -4.2 - r * .8 + rnd(-.4, .4), rnd(-.3, .3)); });
       buehne(sim, leute); const sz = beginne({ art: 'niederlage', buch: niederlage(seite, HELD[wa]), ort, frei: 1.0, abAb: .3, bleibt: true, fertig }), art = sim.players[me]?.hero;
       sz.held = art && figur(sz, art, mein); if (sz.held) { const f = sz.held, l = f.liegt(HELD[art]?.tot || ['death3', 'death2', 'death']), r = clamp(f.hoehe / 2.33, 1, 1.4), W = 2.2, c = Math.cos(W), n = Math.sin(W); setze(f, ort, 0, .1, W); f.dunkel = .86; f.spiele([l?.name || 'death'], { blende: 0, ab: 9 });
         if (l) { f.y -= Math.min(.3, l.ueber); const m = [l.mitte[0] * c + l.mitte[1] * n, l.mitte[1] * c - l.mitte[0] * n]; for (const k of [sz.buch.kamera[0].a, sz.buch.kamera[0].b]) { k.blick[0] += m[0] * .7; k.blick[2] += m[1] * .7; k.d *= r; } } }
       sz.sieger = wa && figur(sz, wa, w0); if (sz.sieger) { sz.sieger.spiele(['walk'], { blende: 0, tempo: .9 }); setze(sz.sieger, ort, 0, -4); ort.mass = clamp(sz.sieger.hoehe / 2.33, 1, 1.18); }
-      ausrichten(sz);
+      ausrichten(sz); freihalten(ort);
       sz.zu = vorhang?.(sz.buch.titel); rauch(sz, b);
     }
   }

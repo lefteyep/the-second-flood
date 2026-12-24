@@ -1,12 +1,12 @@
 // Figuren und Bauteile für die Veröffentlichung kleiner packen (nur in dist.mjs, die Dateien in game/ bleiben, wie sie sind).
-// Figur: Alle Stufen teilen sich eine Punktliste (gleiche Punkte nur einmal), Lage auf 1/16384 m, Normalen als Achteck mit 12 Bit, Gewichte auf 1/1023, Bildkoordinaten auf 1/32768,
+// Figur: Alle Stufen teilen sich eine Punktliste (gleiche Punkte nur einmal), Lage auf 1/8192 m, Normalen als Achteck mit 10 Bit, Gewichte auf 1/1023, Bildkoordinaten auf 1/16384,
 // Bewegungen auf rund 0,02 Grad und 1/16384 m. Danach meshopt und gzip. Bilder bleiben, nur große, fast schwarze Leuchtbilder werden halbiert. Dreiecke, Stufen, extras und Namen bleiben gleich.
 import zlib from 'node:zlib'; import sharp from 'sharp';
 import { NodeIO } from '@gltf-transform/core'; import { ALL_EXTENSIONS } from '@gltf-transform/extensions'; import { MeshoptDecoder, MeshoptEncoder as E } from 'meshoptimizer';
 await MeshoptDecoder.ready; await E.ready;
 const G = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT4: 16 }, U8 = a => new Uint8Array(a.buffer, a.byteOffset, a.byteLength), roh = (a, z) => { const o = new Float32Array(a.getCount() * z), e = []; for (let i = 0; i < a.getCount(); i++) { a.getElement(i, e); for (let j = 0; j < z; j++) o[i * z + j] = e[j]; } return o; };
 const gitter = (x, n) => { for (let i = 0; i < x.length; i++) x[i] = Math.round(x[i] * n) / n; return x; };
-export async function schlank(bytes, { zip = true, lage = 16384 } = {}) {
+export async function schlank(bytes, { zip = true, lage = 8192 } = {}) {
   const d = await new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder }).readBinary(bytes), R = d.getRoot();
   const J = { asset: { version: '2.0', generator: 'schlank' }, buffers: [], bufferViews: [], accessors: [] }, teile = []; let off = 0, roff = 0; const gleich = new Map();
   const lege = b => { const o = off; teile.push(Buffer.from(b.buffer, b.byteOffset, b.byteLength)); off += b.byteLength; const r = (4 - off % 4) % 4; if (r) { teile.push(Buffer.alloc(r)); off += r; } return o; };
@@ -20,8 +20,8 @@ export async function schlank(bytes, { zip = true, lage = 16384 } = {}) {
   const minmax = (x, z) => { const a = Array(z).fill(1e9), b = Array(z).fill(-1e9); for (let i = 0; i < x.length; i++) { const k = i % z; if (x[i] < a[k]) a[k] = x[i]; if (x[i] > b[k]) b[k] = x[i]; } return { min: a, max: b }; };
   // --- Netze: gemeinsame Punktliste je Skelett
   const pr = R.listMeshes().flatMap(m => m.listPrimitives().map(p => ({ m, p }))); 
-  const stufen = pr.map(({ m, p }) => { if (p.getMode() !== 4 || p.listTargets().length) throw new Error('unerwartetes Netz'); const g = k => p.getAttribute(k), l = gitter(roh(g('POSITION'), 3), lage), n = roh(g('NORMAL'), 3), u = gitter(roh(g('TEXCOORD_0'), 2), 32768), j = g('JOINTS_0') && roh(g('JOINTS_0'), 4), w = j && roh(g('WEIGHTS_0'), 4), N = l.length / 3; if (p.listSemantics().length !== (j ? 5 : 3)) throw new Error('unerwartete Reihen ' + p.listSemantics());
-    const on = E.encodeFilterOct(Float32Array.from({ length: N * 4 }, (_, i) => i % 4 === 3 ? 0 : n[(i >> 2) * 3 + i % 4]), N, 8, 12), W = w && new Uint16Array(N * 4); if (w) for (let i = 0; i < N; i++) { let s = 0, best = 0, S = 0; for (let k = 0; k < 4; k++) S += w[i * 4 + k]; for (let k = 0; k < 4; k++) { const v = Math.round(w[i * 4 + k] / S * 1023); W[i * 4 + k] = v; s += v; if (v > W[i * 4 + best]) best = k; } W[i * 4 + best] += 1023 - s; for (let k = 0; k < 4; k++) if (!W[i * 4 + k]) j[i * 4 + k] = 0; }
+  const stufen = pr.map(({ m, p }) => { if (p.getMode() !== 4 || p.listTargets().length) throw new Error('unerwartetes Netz'); const g = k => p.getAttribute(k), l = gitter(roh(g('POSITION'), 3), lage), n = roh(g('NORMAL'), 3), u = gitter(roh(g('TEXCOORD_0'), 2), 16384), j = g('JOINTS_0') && roh(g('JOINTS_0'), 4), w = j && roh(g('WEIGHTS_0'), 4), N = l.length / 3; if (p.listSemantics().length !== (j ? 5 : 3)) throw new Error('unerwartete Reihen ' + p.listSemantics());
+    const on = E.encodeFilterOct(Float32Array.from({ length: N * 4 }, (_, i) => i % 4 === 3 ? 0 : n[(i >> 2) * 3 + i % 4]), N, 8, 10), W = w && new Uint16Array(N * 4); if (w) for (let i = 0; i < N; i++) { let s = 0, best = 0, S = 0; for (let k = 0; k < 4; k++) S += w[i * 4 + k]; for (let k = 0; k < 4; k++) { const v = Math.round(w[i * 4 + k] / S * 1023); W[i * 4 + k] = v; s += v; if (v > W[i * 4 + best]) best = k; } W[i * 4 + best] += 1023 - s; for (let k = 0; k < 4; k++) if (!W[i * 4 + k]) j[i * 4 + k] = 0; }
     return { m, p, l, on: new Int16Array(on.buffer, on.byteOffset, N * 4), u, j, w: W, N, ix: Uint32Array.from(p.getIndices().getArray()) }; });
   const ordnung = stufen.map((_, i) => i).sort((a, b) => stufen[a].ix.length - stufen[b].ix.length), tab = new Map(), A = { l: [], on: [], u: [], j: [], w: [] }; let nr = 0; const S0 = !!stufen[0]?.j; if (stufen.some(s => !!s.j !== S0)) throw new Error('gemischt');
   for (const i of ordnung) { const s = stufen[i], neu = new Int32Array(s.N).fill(-1); s.o = new Uint32Array(s.ix.length);
