@@ -1,3 +1,4 @@
+import { T } from './texte/index.js';
 // Mauszeiger im Vollbild festhalten (Pointer Lock), damit er nicht auf einen zweiten Bildschirm rutscht.
 // Solange er festgehalten wird, liefert der Browser nur Bewegungen. Dieser Baustein führt dafür einen eigenen Zeiger
 // und schickt der Oberfläche gewöhnliche Mausereignisse an der richtigen Stelle. Verbietet die Seite das Festhalten, bleibt alles beim Alten.
@@ -36,10 +37,10 @@ function bauen() {
   async function fange(geste) {
     if (stand === 'verboten' || an() || laeuft || !ort || !soll?.() || (!geste && performance.now() < versuch)) return; if (!ort.requestPointerLock) { stand = 'verboten'; return; }
     laeuft = true; versuch = performance.now() + 1500;
-    try { await ort.requestPointerLock(); } catch (e) { if (e?.name === 'SecurityError' || e?.name === 'NotSupportedError') { stand = 'verboten'; sag('nein', 'Diese Seite darf die Maus nicht festhalten. Am Rand fährt die Kamera trotzdem weiter.'); } } laeuft = false;
+    try { await ort.requestPointerLock(); } catch (e) { if (e?.name === 'SecurityError' || e?.name === 'NotSupportedError') { stand = 'verboten'; sag('nein', T('Diese Seite darf die Maus nicht festhalten. Am Rand fährt die Kamera trotzdem weiter.')); } } laeuft = false;
   }
   document.addEventListener('pointerlockchange', () => {
-    if (an()) { stand = 'gefangen'; regeln(); eigen = false; letzter = ''; bild.style.display = 'block'; const u = unter(); aussehen(u); male(); sag('ja', 'Die Maus bleibt im Spiel. Esc gibt sie frei.'); }
+    if (an()) { stand = 'gefangen'; regeln(); eigen = false; letzter = ''; bild.style.display = 'block'; const u = unter(); aussehen(u); male(); sag('ja', T('Die Maus bleibt im Spiel. Esc gibt sie frei.')); }
     else { if (stand === 'gefangen') stand = 'frei'; bild.style.display = 'none'; schweben(null, null); if (unten) { gib(unten, 'pointercancel', null); unten = null; } knopf = 0; versuch = eigen ? 0 : Infinity; }   // nach Esc fängt erst der nächste Klick sie wieder ein
   });
   document.addEventListener('fullscreenchange', () => { gemeldet = ''; versuch = 0; });

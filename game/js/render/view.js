@@ -4,6 +4,7 @@
 //   view.menuScene({race, hero, team, offset})    -> Promise          Held auf Steinsockel; view.frame(0, dt) zeichnet ihn. offset -0.3..0.3 schiebt ihn zur Seite. menuScene(null) beendet.
 //   view.bars = 'damaged' | 'always' | 'off'      Lebensbalken der Soldaten
 //   view.bridgeAngle, view.muzzle(id, vec3), view.shake(a), view.depthTexture
+import { T } from '../texte/index.js';
 import * as THREE from 'three';
 import { filmAt, introPath, endPath } from './film.js';
 import { MAP, heightAt, barracksPos, OBSTACLES, onArm, TEAM_COLORS } from '../shared/map.js';
@@ -80,26 +81,26 @@ export async function createView(canvas, { quality = 'high', standins = false } 
       const jobs = [];
       const want = corners || ['Human', 'Human', 'Human', 'Human'], key = want.join() + '|' + [...new Set([...want, ...(races || [])])].sort().join(); let boden = null;
       if (!standins && (arena ? arena.key !== key : !world)) jobs.push(boden = (async () => {
-        try { const m = await import('./arena/index.js'); buildings?.setArena?.(null); arena?.dispose(); arena = null; arena = await m.createArena({ renderer, scene, quality: q, corners: want, races: races || [], teamColors: TEAM_COLORS, onProgress: f => { part[0] = f; tell('Arena'); } }); crowd.setEnv(arena.env, .5); ground.gain = .5; W = 0; }
-        catch (e) { console.error('Arena: ', e); arena = null; await oldWorld(); } part[0] = 1; tell('Arena');
+        try { const m = await import('./arena/index.js'); buildings?.setArena?.(null); arena?.dispose(); arena = null; arena = await m.createArena({ renderer, scene, quality: q, corners: want, races: races || [], teamColors: TEAM_COLORS, onProgress: f => { part[0] = f; tell(T('Arena')); } }); crowd.setEnv(arena.env, .5); ground.gain = .5; W = 0; }
+        catch (e) { console.error('Arena: ', e); arena = null; await oldWorld(); } part[0] = 1; tell(T('Arena'));
       })()); else if (!arena && !world) jobs.push(oldWorld()); else part[0] = 1;
       async function oldWorld() {
         light ||= createLighting({ renderer, scene, quality: q });
         const m = standins ? null : await optional('./world.js', () => import('./world.js'));
-        try { if (m) { world = m.createWorld({ renderer, scene, quality: q, camera, applyLight }); if (world.group && !world.group.parent) scene.add(world.group); await world.load?.(f => { part[0] = f || 0; tell('Arena'); }); } } catch (e) { console.error('Welt: ', e); world?.group?.removeFromParent(); world = null; }
-        world ||= standinWorld(scene); part[0] = 1; tell('Arena');
+        try { if (m) { world = m.createWorld({ renderer, scene, quality: q, camera, applyLight }); if (world.group && !world.group.parent) scene.add(world.group); await world.load?.(f => { part[0] = f || 0; tell(T('Arena')); }); } } catch (e) { console.error('Welt: ', e); world?.group?.removeFromParent(); world = null; }
+        world ||= standinWorld(scene); part[0] = 1; tell(T('Arena'));
       }
       if (!buildings) jobs.push((async () => {
         const m = standins ? null : await optional('./buildings.js', () => import('./buildings.js'));
-        try { if (m) { buildings = m.createBuildings({ renderer, scene, quality: q, camera, applyLight }); if (buildings.group && !buildings.group.parent) scene.add(buildings.group); await boden; buildings.setArena?.(arena); await buildings.load?.({ races, onProgress: f => { part[1] = f || 0; tell('Kasernen'); } }); } } catch (e) { console.error('Gebäude: ', e); buildings?.group?.removeFromParent(); buildings = null; }
-        buildings ||= standinBuildings(scene); part[1] = 1; tell('Kasernen');
+        try { if (m) { buildings = m.createBuildings({ renderer, scene, quality: q, camera, applyLight }); if (buildings.group && !buildings.group.parent) scene.add(buildings.group); await boden; buildings.setArena?.(arena); await buildings.load?.({ races, onProgress: f => { part[1] = f || 0; tell(T('Kasernen')); } }); } } catch (e) { console.error('Gebäude: ', e); buildings?.group?.removeFromParent(); buildings = null; }
+        buildings ||= standinBuildings(scene); part[1] = 1; tell(T('Kasernen'));
       })());
       else { jobs.push((async () => { await boden; buildings.setArena?.(arena); await buildings.load?.({ races, onProgress() {} }); })().catch(e => console.error(e))); part[1] = 1; }
       if (!vfx) jobs.push((async () => { const m = standins ? null : await optional('./vfx.js', () => import('./vfx.js')); try { if (m) { vfx = m.createVfx({ renderer, scene, camera, quality: q, shake: cam.shake, muzzle: crowd.muzzle, crowd, heightAt }); await vfx.load?.(); } } catch (e) { console.error('Effekte: ', e); vfx = null; } })());
-      jobs.push(crowd.load(names, (f, n) => { part[2] = f; tell('Truppen'); }));
+      jobs.push(crowd.load(names, (f, n) => { part[2] = f; tell(T('Truppen')); }));
       await Promise.all(jobs); if (!wucht && !standins) { const m = await optional('./wucht/wucht.js', () => import('./wucht/wucht.js')); try { if (m) { const w = m.createWucht({ scene, camera, crowd, cam, vfx, quality: q }); await w.load(); wucht = w; vfx?.setWucht?.(true); } } catch (e) { console.error('Wucht: ', e); } }
       if (arena) { if (buildings?.group) arena.light(buildings.group, 1); vfx?.setGain?.(.45); await umgebung(want); }
-      if (wucht && umwelt && !umwelt.extern) { umwelt.extern = true; wucht.on(s => umwelt.stoss(s)); } if (warmlauf) warm(); onProgress(1, 'Bereit');
+      if (wucht && umwelt && !umwelt.extern) { umwelt.extern = true; wucht.on(s => umwelt.stoss(s)); } if (warmlauf) warm(); onProgress(1, T('Bereit'));
     },
     /** nach load, noch hinter dem Ladebildschirm: baut die Partie auf und zeichnet jedes Netz einmal, damit im Spiel nichts zum ersten Mal übersetzt oder hochgeladen wird. false = abgebrochen */
     async vorwaermen(s, slot, { onProgress = () => {}, weiter = () => true } = {}) {

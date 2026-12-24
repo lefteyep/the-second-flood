@@ -1,4 +1,5 @@
 // Steuerung wie in Warcraft: Maus, Tastatur, Touchpad, einfache Fingerbedienung.
+import { T } from './texte/index.js';
 import { h } from './ui/dom.js';
 import { settings } from './ui/settings.js';
 import { topModal, toggleFullscreen } from './ui/widgets.js';
@@ -32,9 +33,9 @@ export function createInput(app, { canvas, view, sim, session, hud, me, data }) 
   function filterType(t, remove) { const k = [...selection].filter(i => (sim.units.get(i)?.type === t) !== !!remove); select(k); }
   function dbl(k) { const n = performance.now(), r = lastKey.k === k && n - lastKey.t < 380; lastKey = { k, t: r ? 0 : n }; return r; }
   function center(ids) { let x = 0, z = 0, n = 0; for (const i of ids) { const u = sim.units.get(i); if (u) { x += u.x; z += u.z; n++; } } if (n) look(x / n, z / n); }
-  function who() { for (const i of selection) if (!mine(i)) selection.delete(i); if (selection.size) return [...selection]; const u = hero(); if (u) { select([u.id]); return [u.id]; } hud.toast('Wähle zuerst deine Truppen (F2)'); return null; } // Held tot und nichts gewählt: kein Befehl an das ganze Heer
+  function who() { for (const i of selection) if (!mine(i)) selection.delete(i); if (selection.size) return [...selection]; const u = hero(); if (u) { select([u.id]); return [u.id]; } hud.toast(T('Wähle zuerst deine Truppen (F2)')); return null; } // Held tot und nichts gewählt: kein Befehl an das ganze Heer
   function submit(c) { return session.submit(c); }
-  function orderGround(x, z, m = 'move') { if (rally) { submit({ t: 'rally', x, z }); hud.toast('Sammelpunkt gesetzt'); view.orderMarker(x, z, 'move'); return api.setMode(null); } const t = m === 'attack' ? 'amove' : 'move', ids = who(); if (!ids) return; submit({ t, ids, x, z }); api.stats[t]++; if (mode) api.setMode(null); }
+  function orderGround(x, z, m = 'move') { if (rally) { submit({ t: 'rally', x, z }); hud.toast(T('Sammelpunkt gesetzt')); view.orderMarker(x, z, 'move'); return api.setMode(null); } const t = m === 'attack' ? 'amove' : 'move', ids = who(); if (!ids) return; submit({ t, ids, x, z }); api.stats[t]++; if (mode) api.setMode(null); }
   function orderAt(x, y, m = 'move', quiet) {
     const p = pick(x, y); if (!p) return; const u = quiet || rally ? null : foe(p, x, y, m), b = p.barracksId != null ? sim.barracks.find(q => q.id === p.barracksId) : null;
     if (!quiet && !rally && u && u.team !== team) { const ids = who(); if (!ids) return; submit({ t: 'attack', ids, target: u.id }); api.stats.amove++; if (mode) api.setMode(null); return 'x'; }
@@ -113,12 +114,12 @@ export function createInput(app, { canvas, view, sim, session, hud, me, data }) 
     if (!enabled || topModal()) return; if (e.metaKey) return;
     if (c === 'Tab') { if (!e.repeat) hud.overview(true); return; }
     if (c.startsWith('Arrow')) { keys.add(c); return; } if (e.repeat) return;
-    const g = /^Digit([6-9])$/.exec(c); if (g) { const n = g[1]; if (e.shiftKey || e.ctrlKey) { groups[n] = [...selection].filter(mine); hud.toast(groups[n].length ? `Gruppe ${n} gemerkt` : 'Wähle zuerst Truppen'); } else { const ids = (groups[n] || []).filter(mine); if (!ids.length) return hud.toast(`Gruppe ${n} ist leer`); select(ids); if (dbl('g' + n)) center(ids); } return; }
+    const g = /^Digit([6-9])$/.exec(c); if (g) { const n = g[1]; if (e.shiftKey || e.ctrlKey) { groups[n] = [...selection].filter(mine); hud.toast(groups[n].length ? T`Gruppe ${n} gemerkt` : T('Wähle zuerst Truppen')); } else { const ids = (groups[n] || []).filter(mine); if (!ids.length) return hud.toast(T`Gruppe ${n} ist leer`); select(ids); if (dbl('g' + n)) center(ids); } return; }
     if (e.ctrlKey || e.altKey) return; const s = /^(?:Digit|Numpad)([1-5])$/.exec(c); if (s) return hud.buy(s[1] - 1);
     if (CAST[c]) return aiming === CAST[c] && !aimHeld ? fireAt(mx, my) : castKey(CAST[c]);
     switch (c) {
       case 'KeyA': return api.setMode('attack'); case 'KeyM': return api.setMode('move'); case 'KeyG': return api.setMode('ping');
-      case 'KeyS': { const ids = who(); if (ids) submit({ t: 'stop', ids }); return; } case 'KeyH': { const ids = who(); if (!ids) return; submit({ t: 'hold', ids }); } hud.toast('Stellung halten'); return;
+      case 'KeyS': { const ids = who(); if (ids) submit({ t: 'stop', ids }); return; } case 'KeyH': { const ids = who(); if (!ids) return; submit({ t: 'hold', ids }); } hud.toast(T('Stellung halten')); return;
       case 'F1': case 'KeyD': return selectHero(); case 'F2': case 'KeyF': return selectAll(); case 'KeyV': return toggleFullscreen(hud.toast);
       case 'Space': { const l = hud.lastSpot, q = l && l !== jumped ? l : hero() || l; jumped = l; if (q) look(q.x, q.z); return; } // erst zum Ereignis, beim nächsten Druck zurück zum Helden
       case 'Enter': case 'NumpadEnter': return hud.chat();

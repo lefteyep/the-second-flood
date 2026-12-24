@@ -1,4 +1,5 @@
 // Tooltip, Fenster, Schalter: überall gleich.
+import { T } from '../texte/index.js';
 import { zeiger } from '../zeiger.js';
 import { h, clear, svg } from './dom.js';
 import { settings, change } from './settings.js';
@@ -37,39 +38,39 @@ export function modal(title, body, { onclose, c = '', closable = true } = {}) {
 export const topModal = () => open[open.length - 1] || null;
 export const closeAll = () => { while (open.length) { const m = open[open.length - 1]; m.close(); if (open.includes(m)) open.pop(); } };
 export function confirmBox(title, text, yes, onyes) {
-  const m = modal(title, [h('p', { style: { textAlign: 'center', maxWidth: '60rem' } }, text), h('div.enden', button('Abbrechen', () => m.close()), button(yes, () => { m.close(); onyes(); }, 'rot'))]); return m;
+  const m = modal(title, [h('p', { style: { textAlign: 'center', maxWidth: '60rem' } }, text), h('div.enden', button(T('Abbrechen'), () => m.close()), button(yes, () => { m.close(); onyes(); }, 'rot'))]); return m;
 }
 const row = (name, hint, ctl) => h('div.zeile', h('span', name, hint && h('small', hint)), ctl);
 const range = (k, max = 1, min = 0) => h('input', { type: 'range', min, max, step: .05, value: settings[k], 'aria-label': k, oninput() { change(k, +this.value); } });
 export function settingsBox(onclose) {
-  const m = modal('Einstellungen', [
-    row('Grafik', 'Niedriger läuft flüssiger', choice([['low', 'Niedrig'], ['medium', 'Mittel'], ['high', 'Hoch']], settings.quality, v => change('quality', v))),
-    row('Gesamtlautstärke', '', range('master')), row('Musik', '', range('music')), row('Effekte und Stimmen', '', range('sfx')),
-    row('Fähigkeiten auslösen', 'Wie Q, W, E und R wirken', choice([['hold', 'Halten, loslassen'], ['click', 'Taste, dann Klick']], settings.cast, v => change('cast', v))),
-    row('Kamera am Bildrand', 'Maus an den Rand schiebt das Bild', choice([[true, 'An'], [false, 'Aus']], settings.edgePan, v => change('edgePan', v))),
-    row('Maus im Vollbild festhalten', zeiger().stand === 'verboten' ? 'Diese Seite erlaubt es nicht. Am Rand fährt die Kamera trotzdem weiter' : 'Sie bleibt auf diesem Bildschirm, Esc gibt sie frei', choice([[true, 'An'], [false, 'Aus']], settings.fang !== false, v => change('fang', v))),
-    row('Tempo der Kamera', '', range('camSpeed', 2, .3)),
-    row('Hinweise im Spiel', 'Sechs kurze Tipps im nächsten Spiel', choice([[true, 'An'], [false, 'Aus']], settings.hints, v => change('hints', v))),
-    h('div.enden', button('Fertig', () => m.close(), 'haupt'))], { onclose });
+  const m = modal(T('Einstellungen'), [
+    row(T('Grafik'), T('Niedriger läuft flüssiger'), choice([['low', T('Niedrig')], ['medium', T('Mittel')], ['high', T('Hoch')]], settings.quality, v => change('quality', v))),
+    row(T('Gesamtlautstärke'), '', range('master')), row(T('Musik'), '', range('music')), row(T('Effekte und Stimmen'), '', range('sfx')),
+    row(T('Fähigkeiten auslösen'), T('Wie Q, W, E und R wirken'), choice([['hold', T('Halten, loslassen')], ['click', T('Taste, dann Klick')]], settings.cast, v => change('cast', v))),
+    row(T('Kamera am Bildrand'), T('Maus an den Rand schiebt das Bild'), choice([[true, T('An')], [false, T('Aus')]], settings.edgePan, v => change('edgePan', v))),
+    row(T('Maus im Vollbild festhalten'), zeiger().stand === 'verboten' ? T('Diese Seite erlaubt es nicht. Am Rand fährt die Kamera trotzdem weiter') : T('Sie bleibt auf diesem Bildschirm, Esc gibt sie frei'), choice([[true, T('An')], [false, T('Aus')]], settings.fang !== false, v => change('fang', v))),
+    row(T('Tempo der Kamera'), '', range('camSpeed', 2, .3)),
+    row(T('Hinweise im Spiel'), T('Sechs kurze Tipps im nächsten Spiel'), choice([[true, T('An')], [false, T('Aus')]], settings.hints, v => change('hints', v))),
+    h('div.enden', button(T('Fertig'), () => m.close(), 'haupt'))], { onclose });
   return m;
 }
 export const KEYS = [
-  ['Rechtsklick', 'Gehen oder angreifen'], ['A, dann Klick', 'Vorrücken und alles angreifen'], ['Rahmen ziehen', 'Truppen auswählen'], ['Umschalt', 'Zur Auswahl dazunehmen'],
-  ['Doppelklick', 'Alle dieser Art im Bild'], ['S', 'Anhalten'], ['H', 'Stellung halten'], ['Q W E R', 'Fähigkeiten des Helden'],
-  ['1 bis 5', 'Ausbauen und kaufen'], ['F1 oder D', 'Held wählen, zweimal: hinspringen'], ['F2 oder F', 'Alle Truppen wählen'], ['Umschalt + 6 bis 9', 'Gruppe merken (auch Strg)'],
-  ['6 bis 9', 'Gruppe wählen, zweimal: hinspringen'], ['Leertaste', 'Zum letzten Ereignis'], ['Pfeiltasten', 'Kamera bewegen'], ['Mausrad', 'Näher und weiter'],
-  ['Mittlere Maustaste', 'Kamera ziehen'], ['G, dann Klick', 'Stelle für das Team markieren'], ['Tab', 'Übersicht aller Spieler'], ['Esc oder F10', 'Menü'],
+  [T('Rechtsklick'), T('Gehen oder angreifen')], [T('A, dann Klick'), T('Vorrücken und alles angreifen')], [T('Rahmen ziehen'), T('Truppen auswählen')], [T('Umschalt'), T('Zur Auswahl dazunehmen')],
+  [T('Doppelklick'), T('Alle dieser Art im Bild')], ['S', T('Anhalten')], ['H', T('Stellung halten')], ['Q W E R', T('Fähigkeiten des Helden')],
+  ['1 bis 5', T('Ausbauen und kaufen')], [T('F1 oder D'), T('Held wählen, zweimal: hinspringen')], [T('F2 oder F'), T('Alle Truppen wählen')], [T('Umschalt + 6 bis 9'), T('Gruppe merken (auch Strg)')],
+  ['6 bis 9', T('Gruppe wählen, zweimal: hinspringen')], [T('Leertaste'), T('Zum letzten Ereignis')], [T('Pfeiltasten'), T('Kamera bewegen')], [T('Mausrad'), T('Näher und weiter')],
+  [T('Mittlere Maustaste'), T('Kamera ziehen')], [T('G, dann Klick'), T('Stelle für das Team markieren')], ['Tab', T('Übersicht aller Spieler')], [T('Esc oder F10'), T('Menü')],
 ];
 export function keysBox(onclose) {
-  const m = modal('Steuerung', [h('div.tasten', KEYS.flatMap(([k, t]) => [h('span', h('kbd', k)), h('span', t)])),
-    h('p.leise', { style: { marginTop: '2.4rem', maxWidth: '96rem' } }, 'Mit Touchpad: Zwei-Finger-Tippen ist der Rechtsklick, mit zwei Fingern streichen zoomt. M und dann Klick bewegt ohne Rechtsklick.'),
-    h('div.enden', button('Verstanden', () => m.close(), 'haupt'))], { onclose });
+  const m = modal(T('Steuerung'), [h('div.tasten', KEYS.flatMap(([k, t]) => [h('span', h('kbd', k)), h('span', t)])),
+    h('p.leise', { style: { marginTop: '2.4rem', maxWidth: '96rem' } }, T('Mit Touchpad: Zwei-Finger-Tippen ist der Rechtsklick, mit zwei Fingern streichen zoomt. M und dann Klick bewegt ohne Rechtsklick.')),
+    h('div.enden', button(T('Verstanden'), () => m.close(), 'haupt'))], { onclose });
   return m;
 }
 export function toggleFullscreen(ontext) {
   const d = document, r = d.documentElement;
   if (d.fullscreenElement) return d.exitFullscreen?.();
-  const p = r.requestFullscreen?.({ navigationUI: 'hide' }); if (!p) return ontext?.('Vollbild geht in diesem Browser nicht');
-  p.then(() => navigator.keyboard?.lock?.(['Escape']).catch(() => {})).catch(() => ontext?.('Vollbild ist hier gesperrt. Öffne die Seite in einem eigenen Fenster.'));
+  const p = r.requestFullscreen?.({ navigationUI: 'hide' }); if (!p) return ontext?.(T('Vollbild geht in diesem Browser nicht'));
+  p.then(() => navigator.keyboard?.lock?.(['Escape']).catch(() => {})).catch(() => ontext?.(T('Vollbild ist hier gesperrt. Öffne die Seite in einem eigenen Fenster.')));
 }
-export const fullButton = ontext => { const b = h('button.quadrat', { type: 'button', 'aria-label': 'Vollbild', onclick: () => toggleFullscreen(ontext) }, svg('voll')); return tip(b, () => [h('span', 'Vollbild')], 'unten'); };
+export const fullButton = ontext => { const b = h('button.quadrat', { type: 'button', 'aria-label': T('Vollbild'), onclick: () => toggleFullscreen(ontext) }, svg('voll')); return tip(b, () => [h('span', T('Vollbild'))], 'unten'); };

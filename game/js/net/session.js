@@ -1,4 +1,5 @@
 // Wer treibt die Simulation an? BaseSession = gemeinsame Teile, LocalSession = Spiel gegen den Computer.
+import { T } from '../texte/index.js';
 import { Listeners } from './util.js';
 import { encodeCommand, decodeCommand } from './codec.js';
 
@@ -22,7 +23,7 @@ export class BaseSession {
   }
   _overText() {
     const me = this.sim.players?.[this.localSlot];
-    return me && this.sim.winner === me.team ? 'Sieg! Alle gegnerischen Kasernen sind gefallen.' : 'Niederlage. Die Kasernen deines Teams sind gefallen.';
+    return me && this.sim.winner === me.team ? T('Sieg! Alle gegnerischen Kasernen sind gefallen.') : T('Niederlage. Die Kasernen deines Teams sind gefallen.');
   }
   _end(reason, text) { if (this.ended) return; this.ended = { reason, text }; this._statusL.emit(this.status); }
   _prepare(cmd) {                                          // -> Liste kurzer Texte oder null
@@ -61,6 +62,6 @@ export class LocalSession extends BaseSession {
   setSpeed(v) { if ([1, 1.5, 2].includes(v)) this.speed = v; return this.speed; }
   setReady() {}
   chat() { return false; }
-  surrender() { this._end('surrender', 'Du hast aufgegeben.'); }
+  surrender() { this._end('surrender', T('Du hast aufgegeben.')); }
   leave() { this._end('left', ''); this._feedback.clear(); this._statusL.clear(); this._ev.length = 0; }
 }

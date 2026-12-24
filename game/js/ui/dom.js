@@ -1,4 +1,5 @@
 // Kleine Helfer für die Oberfläche. Fremde Texte landen nur über textContent im Dokument.
+import { ORT } from '../texte/index.js';
 export function h(tag, props, ...kids) {
   const [name, ...cls] = tag.split('.'), el = document.createElement(name || 'div');
   if (cls.length) el.className = cls.join(' ');
@@ -19,8 +20,8 @@ export function css(el, name, v) { const m = el._s ??= {}; if (m[name] !== v) { 
 export function attr(el, name, v) { const m = el._a ??= {}; if (m[name] !== v) { m[name] = v; v == null ? el.removeAttribute(name) : el.setAttribute(name, v); } }
 export function clear(el) { while (el.firstChild) el.firstChild.remove(); return el; }
 export const clock = s => { s = Math.max(0, Math.floor(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
-export const num = n => Math.round(n).toLocaleString('de-DE');
-export const dec = n => (Math.round(n * 10) / 10).toLocaleString('de-DE');
+export const num = n => Math.round(n).toLocaleString(ORT);
+export const dec = n => (Math.round(n * 10) / 10).toLocaleString(ORT);
 export const ASSET = new URL('../../assets/ui/', import.meta.url).href;
 /** Bild, das bei Fehlen einen Ersatz zeigt (Adresse oder Liste) */
 export function img(src, className, fallback) {

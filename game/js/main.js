@@ -1,4 +1,5 @@
 // Ablauf des Spiels: Titel -> Auswahl -> Laden -> Schlacht -> Ergebnis. Hält Simulation, Bild, Ton und Oberfläche zusammen.
+import { T } from './texte/index.js';
 import { eckenVoelker, heldenVerteilen } from './shared/aufstellung.js';
 import { h, store, clear } from './ui/dom.js';
 import { settings, onChange, change, touched } from './ui/settings.js';
@@ -54,7 +55,7 @@ function roster(o) {
   const d = app.data, names = [...AI_NAMES].sort(() => Math.random() - .5), me = o.team * 3, zufall = n => Math.floor(Math.random() * n), plaetze = [], fest = { [o.team]: o.race };
   for (let t = 0; t < 4; t++) { if (o.races?.[t * 3] && t !== o.team) fest[t] = o.races[t * 3]; for (let i = 0; i < o.teamSize; i++) plaetze.push({ slot: t * 3 + i, held: t * 3 + i === me ? o.hero : null }); }
   const ecken = eckenVoelker(d.races, fest, zufall), helden = heldenVerteilen(plaetze, ecken, r => d.race[r].heroes, zufall);
-  const out = plaetze.map(({ slot }) => slot === me ? { slot, race: o.race, hero: o.hero, name: o.name || store.get('name', '') || 'Du', ai: o.auto ? o.difficulty : null } : { slot, race: ecken[Math.floor(slot / 3)], hero: helden[slot], name: names.pop(), ai: o.difficulty });
+  const out = plaetze.map(({ slot }) => slot === me ? { slot, race: o.race, hero: o.hero, name: o.name || store.get('name', '') || T('Du'), ai: o.auto ? o.difficulty : null } : { slot, race: ecken[Math.floor(slot / 3)], hero: helden[slot], name: names.pop(), ai: o.difficulty });
   return { players: out, me };
 }
 async function start(opts = {}) {
@@ -68,22 +69,22 @@ async function run(o) {
   if (game) endGame(); const my = ++ticket, stale = () => my !== ticket; closeAll(); app.state = 'loading'; const load = UI.loadingScreen(app, o); setScreen(load); music('menu');
   const tell = (f, l) => { load.progress(f, l); o.lobby?.setLoading?.(f); };
   try {
-    tell(.02, 'Schlachtfeld wird vorbereitet'); await nextFrame();
+    tell(.02, T('Schlachtfeld wird vorbereitet')); await nextFrame();
     const [simMod, sesMod, viewMod] = await Promise.all([mock.sim || import('./sim/sim.js'), import('./net/session.js'), mock.view || import('./render/view.js')]); if (stale()) return;
     if (!view) { try { view = await viewMod.createView(canvas, { quality: settings.quality }); } catch (e) { console.error(e); const n = canvas.cloneNode(); canvas.replaceWith(n); canvas = n; throw new Error('grafik'); } }
     const races = [...new Set(o.players.map(p => p.race))], heroes = [...new Set(o.players.map(p => p.hero).filter(Boolean))];
     const corners = [0, 1, 2, 3].map(t => o.players.find(p => Math.floor(p.slot / 3) === t)?.race || 'Human');
     await view.load({ races, heroes, corners, warmlauf: !view.vorwaermen, onProgress: (f, l) => { if (!stale()) tell(.05 + f * .7, l); } }); if (stale()) return;
     const sim = simMod.createSim({ data: app.data, seed: o.seed, teamSize: o.teamSize, bridge: o.bridge, players: o.players });
-    await view.vorwaermen?.(sim, o.me, { weiter: () => !stale(), onProgress: f => { if (!stale()) tell(.75 + f * .24, 'Zauber und Truppen werden vorbereitet'); } }); if (stale()) return;
+    await view.vorwaermen?.(sim, o.me, { weiter: () => !stale(), onProgress: f => { if (!stale()) tell(.75 + f * .24, T('Zauber und Truppen werden vorbereitet')); } }); if (stale()) return;
     const session = o.lobby ? o.lobby.createSession(sim) : new sesMod.LocalSession({ sim, localSlot: o.me });
-    tell(1, 'Bereit'); session.setReady?.();
+    tell(1, T('Bereit')); session.setReady?.();
     while (o.lobby && sim.tickCount === 0 && !session.ended) { session.update(50); load.others(session.status.loading); await sleep(50); if (stale()) return session.leave(); }
     if (!o.lobby) session.update(51);                         // erster Schritt: Kasernen und Helden stehen
     begin(o, sim, session); await bedienungZeigen(load.el); if (!stale()) setScreen(null);
   } catch (e) {
     if (stale()) return; console.error(e); app.state = 'fehler';
-    setScreen(e.message === 'grafik' ? UI.errorScreen(app, 'Die Grafik startet nicht', 'Dieses Spiel braucht WebGL 2. Schalte im Browser die Hardwarebeschleunigung ein oder nimm einen aktuellen Browser wie Chrome, Edge oder Firefox.') : UI.errorScreen(app, 'Das Spiel konnte nicht starten', 'Beim Laden ging etwas schief. Lade die Seite neu und versuche es noch einmal.'));
+    setScreen(e.message === 'grafik' ? UI.errorScreen(app, T('Die Grafik startet nicht'), T('Dieses Spiel braucht WebGL 2. Schalte im Browser die Hardwarebeschleunigung ein oder nimm einen aktuellen Browser wie Chrome, Edge oder Firefox.')) : UI.errorScreen(app, T('Das Spiel konnte nicht starten'), T('Beim Laden ging etwas schief. Lade die Seite neu und versuche es noch einmal.')));
   }
 }
 // Die Bedienoberfläche ist während der Kamerafahrt versteckt. Der Browser malt sie sonst erst danach zum ersten Mal, mitten im Spiel, und hält das Bild an.
@@ -116,13 +117,13 @@ function intro(g, u) {
 function finale(g, won) {
   closeAll();
   const w = g.sim.winner, list = [...g.sim.units.values()].filter(u => u.team === w), hero = list.find(u => u.kind === 'hero' && u.slot === g.me) || list.find(u => u.kind === 'hero') || list[0], at = hero ? { x: hero.x, z: hero.z } : { x: 0, z: 6 };
-  view.film?.('end', at); view.triumph?.(w); g.off.push(curtain(g, won ? 'Sieg' : 'Niederlage', won ? 'Alle gegnerischen Kasernen sind gefallen' : 'Die Kasernen deines Teams sind gefallen', won ? '.sieg' : '.verloren'));
+  view.film?.('end', at); view.triumph?.(w); g.off.push(curtain(g, won ? T('Sieg') : T('Niederlage'), won ? T('Alle gegnerischen Kasernen sind gefallen') : T('Die Kasernen deines Teams sind gefallen'), won ? '.sieg' : '.verloren'));
 }
 function loop(t) { if (!game) return; raf = requestAnimationFrame(loop); const dt = Math.min(250, Math.max(0, t - game.last)); game.last = t; if (game.vor) return; step(dt); if (game) pace(game, dt); }
 // Läuft es dauerhaft unter 28 Bildern je Sekunde, wird die Grafik eine Stufe einfacher (nur wenn der Spieler sie nicht selbst gewählt hat)
 function pace(g, dt) {
   if (touched() || document.hidden || g.session.paused || g.sim.time < 6) return; g.pt = (g.pt || 0) + dt; g.pn = (g.pn || 0) + 1; if (g.pt < 6000) return; const fps = g.pn * 1000 / g.pt; g.pt = g.pn = 0;
-  if (fps < 28 && settings.quality !== 'low') { change('quality', settings.quality === 'high' ? 'medium' : 'low', true); g.hud.feed('', 'Grafik vereinfacht, damit es flüssig läuft', '#e2bd6b'); }
+  if (fps < 28 && settings.quality !== 'low') { change('quality', settings.quality === 'high' ? 'medium' : 'low', true); g.hud.feed('', T('Grafik vereinfacht, damit es flüssig läuft'), '#e2bd6b'); }
 }
 function step(ms, draw = true) {
   const g = game; if (!g) return; const now = performance.now();
@@ -130,31 +131,31 @@ function step(ms, draw = true) {
     g.session.update(ms); const ev = g.session.takeEvents(); g.input.update(Math.min(.1, ms / 1000)); if (draw) view.frame(g.session.alpha, Math.min(.1, ms / 1000), ev);
     try { audio?.update?.(ev, g.sim, view); } catch (e) { warnOnce('Ton', e); }
     g.hud.update(now, ev); g.tut?.update(now); outcome(g, ev); g.bad = 0;
-  } catch (e) { warnOnce('Bild', e); if (++g.bad > 60) { ticket++; endGame(); app.state = 'fehler'; setScreen(UI.errorScreen(app, 'Das Spiel ist stehen geblieben', 'Tut mir leid, hier ging etwas schief. Starte eine neue Schlacht.')); } }
+  } catch (e) { warnOnce('Bild', e); if (++g.bad > 60) { ticket++; endGame(); app.state = 'fehler'; setScreen(UI.errorScreen(app, T('Das Spiel ist stehen geblieben'), T('Tut mir leid, hier ging etwas schief. Starte eine neue Schlacht.'))); } }
 }
 // ---------- Ende
 function outcome(g, ev) {
   if (!g.out && !g.sim.over && ev.some(e => e.type === 'teamOut' && e.team === g.team)) {
     g.out = true; g.tut?.dispose(); g.tut = null;
-    setTimeout(() => { if (game !== g || g.over) return; const m = modal('Dein Team ist ausgeschieden', [h('p', { style: { textAlign: 'center' } }, 'Alle eure Kasernen sind gefallen. Die anderen kämpfen weiter.'), h('div.enden', button('Weiter zuschauen', () => m.close()), button('Zum Ergebnis', () => { m.close(); finish(g, true); }, 'haupt'))]); }, 2800);
+    setTimeout(() => { if (game !== g || g.over) return; const m = modal(T('Dein Team ist ausgeschieden'), [h('p', { style: { textAlign: 'center' } }, T('Alle eure Kasernen sind gefallen. Die anderen kämpfen weiter.')), h('div.enden', button(T('Weiter zuschauen'), () => m.close()), button(T('Zum Ergebnis'), () => { m.close(); finish(g, true); }, 'haupt'))]); }, 2800);
   }
   if (g.session.ended && !g.over) { g.over = true; const r = g.session.ended.reason; setTimeout(() => game === g && finish(g), r === 'over' ? 6500 : 0); if (r === 'over') { const w = g.sim.winner === g.team; g.input.enable(false); finale(g, w); music(w ? 'win' : 'lose'); } }
 }
 function finish(g, early) {
   closeAll(); g.input.enable(false); const over = g.sim.over, won = over && g.sim.winner === g.team, r = g.session.ended?.reason;
-  const title = won ? 'Sieg' : r === 'desync' || r === 'connection' ? 'Abbruch' : 'Niederlage', text = won ? 'Alle gegnerischen Kasernen sind gefallen.' : (over ? 'Die Kasernen deines Teams sind gefallen.' : g.session.ended?.text || 'Die Kasernen deines Teams sind gefallen.');
+  const title = won ? T('Sieg') : r === 'desync' || r === 'connection' ? T('Abbruch') : T('Niederlage'), text = won ? T('Alle gegnerischen Kasernen sind gefallen.') : (over ? T('Die Kasernen deines Teams sind gefallen.') : g.session.ended?.text || T('Die Kasernen deines Teams sind gefallen.'));
   g.hud.el.classList.add('zu'); document.querySelectorAll('.film').forEach(n => n.remove()); setScreen(UI.endScreen(app, { sim: g.sim, data: app.data, me: g.me, hist: g.hud.hist, title, text, won, again: g.o.again, watch: early && !over ? () => { setScreen(null); g.hud.el.classList.remove('zu'); g.input.enable(true); } : null })); app.state = 'end';
 }
 function endGame() { const g = game; if (!g) return; game = null; ticket++; cancelAnimationFrame(raf); g.off.forEach(f => f?.()); g.tut?.dispose(); g.input.dispose(); g.hud.dispose(); try { g.session.leave(); audio?.setMatch?.(null); } catch (e) { warnOnce('Ende', e); } publish(); }
 function leave() { ticket++; if (game?.o.lobby) { app.lobby?.leave?.(); app.lobby?.close?.(); app.lobby = null; } show('title'); }
 function pauseMenu() {
   const g = game; if (!g || g.over || topModal()) return; const solo = !g.session.online, res = () => { if (game === g && solo && !topModal()) g.session.pause(false); }; if (solo) g.session.pause(true); let sub = false;
-  const m = modal(solo ? 'Pause' : 'Menü', [h('div.stapel', button('Weiterspielen', () => m.close(), 'haupt'), button('Einstellungen', () => UI.settingsBox()), button('Steuerung', () => keysBox()), button('Vollbild', () => toggleFullscreen(app.toast)), button('Aufgeben', () => confirmBox('Aufgeben?', solo ? 'Diese Schlacht zählt dann als Niederlage.' : 'Der Computer übernimmt dein Heer. Die anderen spielen weiter.', 'Aufgeben', () => { m.close(); g.session.pause?.(false); g.session.surrender(); }), 'rot'), button('Hauptmenü', () => confirmBox('Schlacht verlassen?', 'Der Spielstand geht verloren.', 'Verlassen', () => leave())))], { onclose: res }); void sub;
+  const m = modal(solo ? T('Pause') : T('Menü'), [h('div.stapel', button(T('Weiterspielen'), () => m.close(), 'haupt'), button(T('Einstellungen'), () => UI.settingsBox()), button(T('Steuerung'), () => keysBox()), button(T('Vollbild'), () => toggleFullscreen(app.toast)), button(T('Aufgeben'), () => confirmBox(T('Aufgeben?'), solo ? T('Diese Schlacht zählt dann als Niederlage.') : T('Der Computer übernimmt dein Heer. Die anderen spielen weiter.'), T('Aufgeben'), () => { m.close(); g.session.pause?.(false); g.session.surrender(); }), 'rot'), button(T('Hauptmenü'), () => confirmBox(T('Schlacht verlassen?'), T('Der Spielstand geht verloren.'), T('Verlassen'), () => leave())))], { onclose: res }); void sub;
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden && game && !game.session.online && !game.over && app.state === 'game' && !game.o.manual) pauseMenu(); });
 
 // ---------- enges Fenster
-const eng = h('div.eng', h('div', h('h2', 'Hier ist es zu eng für eine Schlacht'), h('p', 'Das Spiel braucht ein breiteres Fenster. Öffne es im Vollbild oder drehe dein Gerät quer.'), h('button.knopf.haupt', { type: 'button', onclick: () => toggleFullscreen(app.toast) }, 'Vollbild'), h('button.knopf', { type: 'button', onclick: () => { eng.off = true; fit(); } }, 'Trotzdem weiter'))); document.body.append(eng);
+const eng = h('div.eng', h('div', h('h2', T('Hier ist es zu eng für eine Schlacht')), h('p', T('Das Spiel braucht ein breiteres Fenster. Öffne es im Vollbild oder drehe dein Gerät quer.')), h('button.knopf.haupt', { type: 'button', onclick: () => toggleFullscreen(app.toast) }, T('Vollbild')), h('button.knopf', { type: 'button', onclick: () => { eng.off = true; fit(); } }, T('Trotzdem weiter')))); document.body.append(eng);
 function fit() { eng.classList.toggle('an', !eng.off && (innerWidth < 720 || innerHeight < 380)); view?.resize?.(); }
 addEventListener('resize', fit);
 
@@ -164,7 +165,7 @@ window.__fwStart = async o => { await ready; await start({ hints: false, ...o })
 const ready = (async () => {
   fit(); publish(); if (NEU) try { Object.assign(UI, await (await import('./ui2/index.js')).open(app)); } catch (e) { console.error('Neue Oberfläche', e); }
   const boot = UI.loadingScreen(app, null); boot.el.querySelector('h2').textContent = ''; setScreen(boot); boot.progress(.3, '');
-  try { const m = await import('./sim/data.js'); app.data = await m.loadData(); app.data.races = app.data.races.filter(r => PLAYABLE.includes(r)); await Promise.race([document.fonts?.ready, sleep(1500)]); } catch (e) { console.error(e); setScreen(UI.errorScreen(app, 'Das Spiel konnte nicht laden', 'Eine Datei fehlt. Lade die Seite neu.')); throw e; }
+  try { const m = await import('./sim/data.js'); app.data = await m.loadData(); app.data.races = app.data.races.filter(r => PLAYABLE.includes(r)); await Promise.race([document.fonts?.ready, sleep(1500)]); } catch (e) { console.error(e); setScreen(UI.errorScreen(app, T('Das Spiel konnte nicht laden'), T('Eine Datei fehlt. Lade die Seite neu.'))); throw e; }
   show('title');
 })(); ready.catch(() => {});
 void clear;

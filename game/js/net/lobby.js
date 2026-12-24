@@ -1,6 +1,7 @@
 // Vorraum: offene Spiele, Plätze, Volk/Held/bereit, Chat, Start. Alles über Presence (jeder setzt nur sich selbst).
 // Im gemeinsamen Raum kündigen Gastgeber ihr Spiel an (Feld g). Jedes Spiel ist ein eigener Raum "fw.<code>":
 //   l = Angaben jedes Mitglieds, h = Raumzustand, den nur der Gastgeber schreibt, f = Spielbefehle (netsession.js).
+import { T } from '../texte/index.js';
 import { NetSession } from './netsession.js';
 import { Listeners, PROTO, cleanName, cleanText, createTicker, hash32, isInt, isObj, isStr, randomInt } from './util.js';
 import { eckenVoelker, heldenVerteilen, heldFuer } from '../shared/aufstellung.js';
@@ -9,11 +10,11 @@ const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', CODE_LEN = 5;
 const AI = ['none', 'easy', 'normal', 'hard'], AI_CH = 'nemh';
 const GONE_MS = 4000, HOST_GONE_MS = 3000, JOIN_MS = 6000;
 const TEXT = {
-  notfound: 'Kein Spiel mit diesem Code gefunden.', full: 'Das Spiel ist voll.', running: 'Dieses Spiel läuft schon. Du kannst beim nächsten mitspielen.',
-  kicked: 'Der Gastgeber hat dich aus dem Spiel entfernt.', version: 'Deine Spielversion passt nicht zu den anderen. Bitte lade die Seite neu.',
-  offline: 'Keine Verbindung. Bitte versuche es gleich noch einmal.', code: 'Der Code hat fünf Zeichen, zum Beispiel K7MPQ.', nothost: 'Das darf nur der Gastgeber.',
-  toomany: 'Für diese Teamgröße sind zu viele Spieler im Raum.', limit: 'Gerade sind zu viele Räume offen. Bitte versuche es gleich noch einmal.', lost: 'Die Verbindung zum Spiel ist abgebrochen.', hostgone: 'Der Raum wurde geschlossen.',
-  denied: 'Online-Spiel ist für dich hier nicht freigegeben.', busy: 'Bitte einen Moment warten.',
+  notfound: T('Kein Spiel mit diesem Code gefunden.'), full: T('Das Spiel ist voll.'), running: T('Dieses Spiel läuft schon. Du kannst beim nächsten mitspielen.'),
+  kicked: T('Der Gastgeber hat dich aus dem Spiel entfernt.'), version: T('Deine Spielversion passt nicht zu den anderen. Bitte lade die Seite neu.'),
+  offline: T('Keine Verbindung. Bitte versuche es gleich noch einmal.'), code: T('Der Code hat fünf Zeichen, zum Beispiel K7MPQ.'), nothost: T('Das darf nur der Gastgeber.'),
+  toomany: T('Für diese Teamgröße sind zu viele Spieler im Raum.'), limit: T('Gerade sind zu viele Räume offen. Bitte versuche es gleich noch einmal.'), lost: T('Die Verbindung zum Spiel ist abgebrochen.'), hostgone: T('Der Raum wurde geschlossen.'),
+  denied: T('Online-Spiel ist für dich hier nicht freigegeben.'), busy: T('Bitte einen Moment warten.'),
 };
 const teamOf = s => Math.floor(s / 3), idx = s => s % 3;
 const isPeer = v => typeof v === 'string' && v.length > 0 && v.length <= 64;
@@ -22,7 +23,7 @@ export class Lobby {
   constructor({ transport, version = '', catalog, nickname, clock }) {
     this.t = transport; this.version = hash32(PROTO + '|' + version).toString(36); this.catalog = catalog;
     this._now = clock?.now ?? (() => performance.now()); this._clock = clock;
-    this.nickname = cleanName(nickname) || 'Spieler ' + (10 + randomInt(90));
+    this.nickname = cleanName(nickname) || T('Spieler ') + (10 + randomInt(90));
     this._changeL = new Listeners(); this._startL = new Listeners(); this._error = null; this.r = null; this.session = null; this._closed = false; this._lastKey = ''; this._lastEmit = -1e9;
     this._off = [transport.onPeers(() => this._tick()), transport.onConnection(() => this._tick())];
     if (!clock?.manual) this._stop = createTicker(() => this._tick(), 100);
@@ -138,7 +139,7 @@ export class Lobby {
     const l = p.state.l; let m = null;
     if (isObj(l) && isStr(l.v, 16)) {
       const race = isStr(l.r, 24) && Object.hasOwn(this.catalog, l.r) ? l.r : Object.keys(this.catalog)[0];
-      m = { v: l.v, n: cleanName(l.n) || 'Spieler', w: Array.isArray(l.w) && isInt(l.w[0], -1, 11) && isInt(l.w[1], 0, 1e6) ? l.w : [-1, 0], r: race, h: this.catalog[race].includes(l.h) ? l.h : this.catalog[race][0],
+      m = { v: l.v, n: cleanName(l.n) || T('Spieler'), w: Array.isArray(l.w) && isInt(l.w[0], -1, 11) && isInt(l.w[1], 0, 1e6) ? l.w : [-1, 0], r: race, h: this.catalog[race].includes(l.h) ? l.h : this.catalog[race][0],
         d: isInt(l.d, 0, 1e6) ? l.d : 0, H: isStr(l.H, 64) ? l.H : '', p: isInt(l.p, 0, 100) ? l.p : 0, m: l.m === 1 ? 1 : 0, a: isStr(l.a, 16) ? l.a : '',
         c: Array.isArray(l.c) ? l.c.slice(-3).filter(c => Array.isArray(c) && isInt(c[0], 1, 1e6)).map(c => [c[0], cleanText(c[1], 120)]).filter(c => c[1]) : [] };
     }
@@ -159,7 +160,7 @@ export class Lobby {
     const P = [], used = new Set(), who = new Set();
     for (const e of g.P) {
       if (!Array.isArray(e) || !isInt(e[0], 0, 11) || idx(e[0]) >= h.ts || used.has(e[0]) || !isInt(e[1], -1, h.o.length - 1) || (e[1] >= 0 && who.has(e[1])) || !Object.hasOwn(this.catalog, e[2]) || !(e[3] === null ? e[1] < 0 : this.catalog[e[2]].includes(e[3])) || !isInt(e[5], 0, 3) || (e[1] < 0) !== (e[5] > 0)) return null;
-      used.add(e[0]); who.add(e[1]); P.push([e[0], e[1], e[2], e[3], cleanName(e[4]) || 'Spieler', e[5]]);
+      used.add(e[0]); who.add(e[1]); P.push([e[0], e[1], e[2], e[3], cleanName(e[4]) || T('Spieler'), e[5]]);
     }
     return { i: g.i, sd: g.sd, P };
   }
@@ -255,15 +256,15 @@ export class Lobby {
   _aiAt(h, slot) { const c = h.as[slot]; return c === '-' ? h.ai : AI_CH.indexOf(c); }
   _slots(h) { const out = []; for (let t = 0; t < 4; t++) for (let i = 0; i < h.ts; i++) out.push(t * 3 + i); return out; }
   _blocked(h, mem, hostId) {
-    for (const id of h.o) { const m = mem.get(id); if (!m) return 'Ein Spieler ist gerade nicht erreichbar.'; if (id !== hostId && m.d !== h.rs) return `${m.n} ist noch nicht bereit.`; }
+    for (const id of h.o) { const m = mem.get(id); if (!m) return T('Ein Spieler ist gerade nicht erreichbar.'); if (id !== hostId && m.d !== h.rs) return T`${m.n} ist noch nicht bereit.`; }
     const teams = new Set(this._slots(h).filter(s => h.s.includes(s) || this._aiAt(h, s) > 0).map(teamOf));
-    return teams.size < 2 ? 'Es braucht mindestens zwei Teams. Füge Computergegner hinzu oder warte auf Mitspieler.' : '';
+    return teams.size < 2 ? T('Es braucht mindestens zwei Teams. Füge Computergegner hinzu oder warte auf Mitspieler.') : '';
   }
   _makeGo(h, mem) {
     const P = [], fest = {}; let n = 0; for (let t = 0; t < 4; t++) { const v = this._volk(h, mem, t); if (v) fest[t] = v.race; }
     const plaetze = this._slots(h).filter(s => h.s.includes(s) || this._aiAt(h, s)).map(slot => { const i = h.s.indexOf(slot); return { slot, i, held: i < 0 ? null : this._wahl(h, mem, i).hero }; });
     const ecken = eckenVoelker(Object.keys(this.catalog), fest, randomInt), helden = heldenVerteilen(plaetze, ecken, r => this.catalog[r], randomInt);
-    for (const { slot, i } of plaetze) P.push([slot, i, ecken[teamOf(slot)], helden[slot], i < 0 ? 'Computer ' + ++n : mem.get(h.o[i]).n, i < 0 ? this._aiAt(h, slot) : 0]);
+    for (const { slot, i } of plaetze) P.push([slot, i, ecken[teamOf(slot)], helden[slot], i < 0 ? T('Computer ') + ++n : mem.get(h.o[i]).n, i < 0 ? this._aiAt(h, slot) : 0]);
     return { i: randomInt(2 ** 31).toString(36), sd: randomInt(2 ** 31), P };
   }
   _go(h) {
@@ -291,7 +292,7 @@ export class Lobby {
     const out = new Map();
     for (const p of this.t.peers()) {
       const g = p.state.g; if (p.id === this.t.me || !isObj(g) || g.v !== this.version || !isStr(g.c, CODE_LEN) || g.c.length !== CODE_LEN || [...g.c].some(c => !CODE_CHARS.includes(c)) || !isInt(g.t, 1, 3) || !isInt(g.n, 1, 12) || out.has(g.c)) continue;
-      const max = g.t * 4, running = g.r === 1; out.set(g.c, { code: g.c, host: cleanName(g.h) || 'Spieler', players: Math.min(g.n, max), max, teamSize: g.t, bridge: !!g.b, running, joinable: !running && g.n < max });
+      const max = g.t * 4, running = g.r === 1; out.set(g.c, { code: g.c, host: cleanName(g.h) || T('Spieler'), players: Math.min(g.n, max), max, teamSize: g.t, bridge: !!g.b, running, joinable: !running && g.n < max });
       if (out.size >= 50) break;
     }
     return [...out.values()].sort((a, b) => b.joinable - a.joinable || (a.code < b.code ? -1 : 1));
@@ -302,7 +303,7 @@ export class Lobby {
     const slots = this._slots(h).map(s => {
       const i = h.s.indexOf(s), base = { slot: s, team: teamOf(s), index: idx(s) };
       if (i >= 0) { const id = h.o[i], m = mem.get(id); return { ...base, kind: 'human', name: m?.n ?? '…', race: this._wahl(h, mem, i)?.race ?? null, hero: this._wahl(h, mem, i)?.hero ?? null, ready: id === hostId || !!m && m.d === h.rs, isMe: id === me, isHost: id === hostId, away: !m, ai: null }; }
-      const a = this._aiAt(h, s); return { ...base, kind: a ? 'ai' : 'open', name: a ? 'Computer' : '', race: null, hero: null, ready: !!a, isMe: false, isHost: false, away: false, ai: a ? AI[a] : null };
+      const a = this._aiAt(h, s); return { ...base, kind: a ? 'ai' : 'open', name: a ? T('Computer') : '', race: null, hero: null, ready: !!a, isMe: false, isHost: false, away: false, ai: a ? AI[a] : null };
     });
     const blocked = this._blocked(h, mem, hostId), slotOf = id => { const i = h.o.indexOf(id); return i < 0 ? null : h.s[i]; };
     return {

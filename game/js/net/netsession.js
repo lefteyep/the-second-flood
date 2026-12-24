@@ -6,6 +6,7 @@
 //   g Spielkennung · n laufende Nummer · y bereit · k ausgeführte Schritte · x ausgeführte Züge · b,w Fenster der eigenen Frames ab Zug b
 //   d eigener delay · m Vorlauf der Frames der anderen (2 Zeichen je Platz) · h Prüfsummen · v Stimmen {platz:[letzterZug, runde]}
 //   L Beschlüsse [[platz, letzterZug]] · c zurückgenommene Runden {platz:runde} · r Weitergabe [platz, abZug, frames] · q Nachrichten · z geht weg
+import { T } from '../texte/index.js';
 import { BaseSession, TICK_MS } from './session.js';
 import { CommandQueue, FRAME_MAX, decodeFrame, validFrame } from './codec.js';
 import { LIMIT_BYTES, cleanText, createTicker, isInt, isObj, isStr, bytesOf } from './util.js';
@@ -87,7 +88,7 @@ export class NetSession extends BaseSession {
   surrender() {
     if (this.ended) return;
     this.queue.items.length = 0; this.queue.push(['q'], this._now());
-    this._end('surrender', 'Du hast aufgegeben. Der Computer übernimmt deine Armee.');
+    this._end('surrender', T('Du hast aufgegeben. Der Computer übernimmt deine Armee.'));
   }
   leave() {
     if (this._dead || this._lingerUntil !== null) return;
@@ -111,7 +112,7 @@ export class NetSession extends BaseSession {
     const alive = this._alive().filter(r => r !== this.me), pings = alive.map(r => r.ping).filter(p => p > 0);
     return {
       ping: pings.length ? Math.round(pings.reduce((a, b) => a + b, 0) / pings.length) : 0, inputDelay: Math.round(this._delayEstimate()),
-      waitingFor: conn ? names : [], waitingText: !conn && this._started && !this.ended ? 'Verbindung unterbrochen. Neuer Versuch …' : names.length ? 'Warten auf ' + joinNames(names) + ' …' : '',
+      waitingFor: conn ? names : [], waitingText: !conn && this._started && !this.ended ? T('Verbindung unterbrochen. Neuer Versuch …') : names.length ? T('Warten auf ') + joinNames(names) + ' …' : '',
       waitingSince: st ? (now - st.since) / 1000 : 0, dropIn, connected: conn, desync: this._desync,
       loading: this._started ? null : this.players.map(r => ({ name: r.name, slot: r.slot, progress: r.ready ? 1 : r.progress, ready: r.ready })),
       players: this.players.map(r => ({ slot: r.slot, name: r.name, ping: r.ping, isMe: r === this.me,
@@ -157,7 +158,7 @@ export class NetSession extends BaseSession {
   _connection(now) {
     if (!this.room.connected) {
       if (this._connLostAt === null) { this._connLostAt = now; this._statusL.emit(this.status); }
-      if (this.room.dead || now - this._connLostAt > this.opt.ownLossMs) this._stopWith('connection', 'Die Verbindung ist abgebrochen. Du kannst allein weiterspielen: Der Computer übernimmt die anderen.');
+      if (this.room.dead || now - this._connLostAt > this.opt.ownLossMs) this._stopWith('connection', T('Die Verbindung ist abgebrochen. Du kannst allein weiterspielen: Der Computer übernimmt die anderen.'));
     } else if (this._connLostAt !== null) { this._connLostAt = null; this._grace = now + 5000; for (const r of this.others.values()) { if (r.goneAt !== null) r.goneAt = now; r.heard = now; } this._dirty = true; this._statusL.emit(this.status); }
   }
   _stopWith(reason, text) { this._stopped = true; this._end(reason, text); this._dirty = true; }
@@ -202,13 +203,13 @@ export class NetSession extends BaseSession {
     if (t % this.opt.hashTurns === 0) { this._own.set(t, this.sim.hash() >>> 0); this._own.delete(t - 6 * this.opt.hashTurns); }
     for (const r of this.players) if (r.aiFrom === t && !r.announcedAI) {
       r.announcedAI = true; cmds.push({ p: r.slot, t: 'ai', level: 'normal' });
-      if (r !== this.me) this._notice(r.bye ? `${r.name} hat das Spiel verlassen. Der Computer übernimmt.` : `${r.name} ist nicht mehr erreichbar. Der Computer übernimmt.`, 'warn');
+      if (r !== this.me) this._notice(r.bye ? T`${r.name} hat das Spiel verlassen. Der Computer übernimmt.` : T`${r.name} ist nicht mehr erreichbar. Der Computer übernimmt.`, 'warn');
     }
     for (const r of this.players) {
       if (r.aiFrom <= t) continue;
       for (const c of decodeFrame(r.frames.get(t), r.slot)) {
         cmds.push(c);
-        if (c.t === 'ai') { r.aiFrom = t + 1; r.announcedAI = true; if (r !== this.me) this._notice(`${r.name} hat aufgegeben. Der Computer übernimmt.`); break; }
+        if (c.t === 'ai') { r.aiFrom = t + 1; r.announcedAI = true; if (r !== this.me) this._notice(T`${r.name} hat aufgegeben. Der Computer übernimmt.`); break; }
       }
     }
     const sent = this._sentAt.get(t); this._sentAt.delete(t);
@@ -340,7 +341,7 @@ export class NetSession extends BaseSession {
       const key = s + ':' + k, e = tally.get(key) ?? { s, k, n: 0, boss: false }; e.n++; if (o === boss) e.boss = true; tally.set(key, e);
     }
     for (const e of tally.values()) {
-      if (e.s === this.localSlot) { if (e.n > rest.length / 2) this._stopWith('removed', 'Du warst zu lange nicht erreichbar. Der Computer hat deine Armee übernommen.'); continue; }
+      if (e.s === this.localSlot) { if (e.n > rest.length / 2) this._stopWith('removed', T('Du warst zu lange nicht erreichbar. Der Computer hat deine Armee übernommen.')); continue; }
       const r = this.others.get(e.s); if (!r || r.aiFrom !== Infinity || !r.vote || !(e.boss || e.n >= need)) continue;
       if (e.k >= r.vote.k && e.k <= r.vote.k + 2 * this.opt.panicDelay) this._adopt(r, e.k);
     }
@@ -373,7 +374,7 @@ export class NetSession extends BaseSession {
       const count = new Map([[h, 1]]); for (const r of known) count.set(r.hashes.get(t), (count.get(r.hashes.get(t)) ?? 0) + 1);
       const total = known.length + 1, mine = count.get(h);
       this._desync = { tick: t * this.opt.turnTicks, text: DESYNC_TEXT, slots: bad.map(r => r.slot) };
-      if (mine > total / 2) { for (const r of bad) if (!r.vote && r.aiFrom === Infinity) { this._castVote(r, now, 'desync'); this._notice(`Der Spielstand von ${r.name} weicht ab. Der Computer übernimmt.`, 'warn'); } this._desync = null; }
+      if (mine > total / 2) { for (const r of bad) if (!r.vote && r.aiFrom === Infinity) { this._castVote(r, now, 'desync'); this._notice(T`Der Spielstand von ${r.name} weicht ab. Der Computer übernimmt.`, 'warn'); } this._desync = null; }
       else this._stopWith('desync', DESYNC_TEXT);
       return;
     }
@@ -424,5 +425,5 @@ export class NetSession extends BaseSession {
     } else this._lowSince = null;
   }
 }
-const DESYNC_TEXT = 'Die Spielstände der Spieler stimmen nicht mehr überein. Das Spiel kann nicht fortgesetzt werden. Bitte startet eine neue Runde.';
+const DESYNC_TEXT = T('Die Spielstände der Spieler stimmen nicht mehr überein. Das Spiel kann nicht fortgesetzt werden. Bitte startet eine neue Runde.');
 function joinNames(a) { return a.length < 2 ? a[0] ?? '' : a.slice(0, -1).join(', ') + ' und ' + a[a.length - 1]; }
