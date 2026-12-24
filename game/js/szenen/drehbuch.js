@@ -11,7 +11,7 @@ const K = (blick, d, p, w, f = 38) => ({ blick, d, p, w, f });
  *  zauber, stand, bruell, jubel: andere Bewegungen als die üblichen, wenn dort eine Hand oder die Waffe das Gesicht verdeckt oder eine offene Hand ins Bild ragt; kopfNr: Knochen des Kopfes;
  *  ab: Sekunde, bei der bruell und jubel einsetzen, wenn die Bewegung mit einer Verbeugung beginnt und das Gesicht erst danach zu sehen ist */
 export const HELD = {
-  HE_WarPriest: { ton: .98 }, HE_StormMage: { stand: ['ready3', 'ready'] },
+  HE_WarPriest: { ton: .98, zauber: ['victory', 'castw'] }, HE_StormMage: { stand: ['ready3', 'ready'] },
   HE_BladeDancer: { ab: .7 },
   HE_Warlord: { ton: .98, bruell: ['ready3', 'ready'], jubel: ['ready3', 'ready'] }, HE_Shaman: { ton: .98, bruell: ['ready2', 'ready'], jubel: ['ready2', 'ready'] },
   HE_Huntress: { zauber: ['victory', 'cast'] }, HE_MothSeer: { zauber: ['ult', 'cast'], stand: ['victory2', 'idle'], jubel: ['ult', 'victory2'] },
