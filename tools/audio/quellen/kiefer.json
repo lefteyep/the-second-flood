@@ -1,0 +1,91 @@
+{
+"auftakt_kiefer": {
+"s": 4.4,
+"quelle": [
+"creepy-incoherent-chanting/chant16",
+"creepy-incoherent-chanting/chant23",
+"eigene Klangerzeugung"
+]
+},
+"kiefer_auf": {
+"s": 3.4,
+"quelle": [
+"battle-at-sea/cannon_hit_wall_no_splash.ogg",
+"scrapes/scrape-4.ogg",
+"scrapes/scrape-8.ogg",
+"eigene Klangerzeugung"
+]
+},
+"kiefer_heulen": {
+"s": 8.0,
+"quelle": [
+"27-metal-audio-samples-sfx/dull_metal_collision_02_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_03_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_04_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_05_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_06_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_07_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_09_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_11_44k_32bit_stereo.wav",
+"battle-at-sea/cannon_hit_wall_no_splash.ogg",
+"creepy-incoherent-chanting/chant16",
+"creepy-incoherent-chanting/chant23",
+"eigene Klangerzeugung"
+]
+},
+"kiefer_jagd": {
+"s": 4.0,
+"quelle": [
+"VSCO-2-CE Giant Drum",
+"creepy-incoherent-chanting/chant16",
+"creepy-incoherent-chanting/chant23",
+"eigene Stimmdatei ack_dunefang_2",
+"eigene Stimmdatei ack_dunefang_4",
+"eigene Stimmdatei attack_dunefang_3",
+"eigene Stimmdatei attack_dunefang_4",
+"eigene Stimmdatei attack_dunefang_5",
+"eigene Stimmdatei attack_dunefang_7",
+"scrapes/scrape-1.ogg",
+"scrapes/scrape-5.ogg",
+"scrapes/scrape-6.ogg",
+"eigene Klangerzeugung"
+]
+},
+"kiefer_zu": {
+"s": 4.2,
+"quelle": [
+"27-metal-audio-samples-sfx/dull_metal_collision_01_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_02_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_03_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_04_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_05_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_06_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_07_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_08_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_09_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_10_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_11_44k_32bit_stereo.wav",
+"battle-at-sea/cannon_hit_wall_no_splash.ogg",
+"eigene Stimmdatei attack_dunefang_10",
+"scrapes/scrape-1.ogg",
+"scrapes/scrape-2.ogg",
+"scrapes/scrape-3.ogg",
+"scrapes/scrape-5.ogg",
+"scrapes/scrape-6.ogg",
+"scrapes/scrape-8.ogg",
+"eigene Klangerzeugung"
+]
+},
+"loop_dune": {
+"s": 16.0,
+"quelle": [
+"eigene Klangerzeugung"
+]
+},
+"loop_sand": {
+"s": 8.0,
+"quelle": [
+"eigene Klangerzeugung"
+]
+}
+}
