@@ -75,7 +75,7 @@ const shadowBase = new THREE.MeshBasicMaterial({ shadowSide: THREE.DoubleSide })
 
 class UnitType {
   constructor(name, gltf, meta) {
-    this.name = name; this.ersatz = ERSATZ[name] || null; this.datei = this.ersatz?.datei || name; this.groesse = this.ersatz?.groesse || 1; this.dummy = !!gltf.dummy; this.hero = name.startsWith('HE_'); this.meta = meta;
+    this.name = name; this.ersatz = ERSATZ[name] || null; this.datei = this.ersatz?.datei || name; this.groesse = this.ersatz?.groesse || meta?.groesse || 1; this.dummy = !!gltf.dummy; this.hero = name.startsWith('HE_'); this.meta = meta;
     const root = gltf.scene; root.updateMatrixWorld(true); let l0 = null, l1 = null, l2 = null;
     root.traverse(o => { if (!o.isSkinnedMesh) return; if (/LOD2/.test(o.name) || /LOD2/.test(o.parent?.name)) l2 ||= o; else if (/LOD1/.test(o.name) || /LOD1/.test(o.parent?.name)) l1 ||= o; else l0 ||= o; });
     if (!l0) throw new Error(name + ': kein Mesh LOD0 mit Knochen'); l1 ||= l0; l2 ||= l1;

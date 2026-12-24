@@ -68,7 +68,14 @@ const FRAG_PARS = `
 const TEAM = `
   #ifdef FW_TEAM
     float fwMask = diffuseColor.a;
-    diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * vFwTeam.rgb * 1.32, fwMask );
+    #ifdef FW_HERO_FILL
+      // cloth that is painted blue would turn red and yellow teams into brown: take the paint's brightness, let the team give the colour
+      float fwTuch = smoothstep( 0.3, 0.7, fwMask ), fwBlau = smoothstep( 0.25, 0.6, vFwTeam.b / max( vFwTeam.r + vFwTeam.g + vFwTeam.b, 0.001 ) );
+      diffuseColor.rgb = mix( diffuseColor.rgb, vec3( max( diffuseColor.r, max( diffuseColor.g, diffuseColor.b ) ) ), fwTuch * ( 1.0 - fwBlau ) );
+      diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * vFwTeam.rgb * mix( 2.2, 1.32, fwBlau ), mix( fwTuch, fwMask, fwBlau ) );
+    #else
+      diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * vFwTeam.rgb * 1.32, fwMask );
+    #endif
     diffuseColor.a = 1.0;
     #ifndef FW_HERO_FILL
     {
@@ -83,7 +90,8 @@ const TEAM = `
   #ifdef FW_HERO_FILL
     // read from afar: with growing distance the cloak gains colour, so near it is the dark wool of the artwork and in battle a clear blue shape
     float fwFar = smoothstep( FW_HERO_FAR.x, FW_HERO_FAR.y, length( vViewPosition ) );
-    diffuseColor.rgb *= 1.0 + 2.8 * fwFar * smoothstep( 0.3, 0.7, fwMask );
+    diffuseColor.rgb *= 1.0 + ( 1.4 + 3.2 * ( 1.0 - smoothstep( 0.03, 0.10, average( diffuseColor.rgb ) ) ) ) * fwFar * smoothstep( 0.3, 0.7, fwMask );   // dark cloth gains more than bright cloth
+    diffuseColor.rgb *= mix( 1.0, min( 1.0, 0.10 / max( dot( diffuseColor.rgb, vec3( 0.21, 0.72, 0.07 ) ), 0.001 ) ), fwTuch * ( 1.0 - fwBlau ) );   // red, green and yellow never glow
   #endif
   #ifdef FW_GRADIENT
     diffuseColor.rgb *= mix( FW_GRADIENT, 1.10, smoothstep( 0.02, 0.78, vFwMisc.x ) );
@@ -101,7 +109,7 @@ const RIM = `
       #endif
     #ifdef FW_HERO_FILL
       // soft warm light from the camera side, only for heroes: lifts them out of the shade, hardly visible in the sun
-      outgoingLight += diffuseColor.rgb * vec3( 1.0, 0.94, 0.86 ) * FW_HERO_FILL * ( 0.25 + 0.75 * saturate( dot( normal, geometryViewDir ) ) ) * ( 1.0 - 0.6 * saturate( average( outgoingLight ) / max( average( diffuseColor.rgb ), 0.01 ) * 0.5 ) );
+      outgoingLight += diffuseColor.rgb * vec3( 1.0, 0.94, 0.86 ) * FW_HERO_FILL * ( 1.0 + 1.3 * fwFar ) * ( 0.25 + 0.75 * saturate( dot( normal, geometryViewDir ) ) ) * ( 1.0 - 0.6 * saturate( average( outgoingLight ) / max( average( diffuseColor.rgb ), 0.01 ) * 0.5 ) );
     #endif
     vec3 fwWN = transformNormalByInverseViewMatrix( normal, viewMatrix );
     float fwNV = 1.0 - saturate( dot( normal, geometryViewDir ) );
@@ -125,7 +133,11 @@ const RIM = `
       outgoingLight += fwRimCol * fwRim * FW_RIM * ( FW_RIM_LOW + ( 1.0 - FW_RIM_LOW ) * saturate( average( diffuseColor.rgb ) * 3.0 ) );
     #endif
     outgoingLight += vFwTint * vFwMisc.z * ( 0.10 + 1.15 * fwNV * fwNV );
-    outgoingLight += vec3( 1.0, 0.88, 0.72 ) * vFwTeam.a * ( 0.05 + 0.55 * fwNV );
+    #ifdef FW_HERO_FILL
+      outgoingLight += vec3( 1.0, 0.88, 0.72 ) * vFwTeam.a * ( 0.02 + 0.32 * fwNV ) * ( 1.0 - 0.75 * fwMask );   // heroes are hit all the time in a crowd: a weaker flash keeps their team colour visible
+    #else
+      outgoingLight += vec3( 1.0, 0.88, 0.72 ) * vFwTeam.a * ( 0.05 + 0.55 * fwNV );
+    #endif
     outgoingLight *= vFwMisc.w;
   }
 `;
@@ -217,8 +229,8 @@ export function createUnitMaterial({ map, normalMap, ormMap, emissiveMap, unifor
   if (emissiveMap) { m.emissiveMap = emissiveMap; m.emissive.set(0xffffff); m.emissiveIntensity = 2.4; }
   m.envMapIntensity = 1.15;
   m.defines = { ...m.defines, FW_TEAM: '', FW_WRAP: '0.34', FW_RIM: hero ? '0.80' : '0.72', FW_RIM_WIDE: hero ? '0.45' : '0.40', FW_RIM_LOW: hero ? '0.02' : '0.35', FW_BOOST: hero ? '1.42' : '1.36', FW_GRADIENT: hero ? '0.80' : '0.52' };
-  if (hero) { m.defines.FW_HERO_FILL = '0.75'; m.defines.FW_HERO_FAR = 'vec2( 11.0, 24.0 )'; }
-  if (FLAECHE) Object.assign(m.defines, { FW_WRAP: '0.22', FW_RIM: hero ? '0.42' : '1.20', FW_RIM_LOW: hero ? '0.02' : '0.50', FW_RIM_WIDE: hero ? '0.45' : '0.50', FW_GRADIENT: hero ? '0.80' : '0.36', FW_BOOST: hero ? '1.46' : '1.40' });
+  if (hero) { m.defines.FW_HERO_FILL = '0.75'; m.defines.FW_HERO_FAR = 'vec2( 9.0, 17.0 )'; }
+  if (FLAECHE) Object.assign(m.defines, { FW_WRAP: '0.22', FW_RIM: hero ? '( 0.42 + 1.50 * fwFar )' : '1.20', FW_RIM_LOW: hero ? '( 0.02 + 0.38 * fwFar )' : '0.50', FW_RIM_WIDE: hero ? '0.45' : '0.50', FW_GRADIENT: hero ? '0.80' : '0.36', FW_BOOST: hero ? '1.46' : '1.40' });
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, uniforms); patchFragment(s);
     s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_begin>', () => sparLicht(FLAECHE ? .22 : .34));
@@ -233,6 +245,10 @@ export function createUnitMaterial({ map, normalMap, ormMap, emissiveMap, unifor
         diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * ( 0.24 + 0.56 * diffuseColor.rgb / max( hell, 0.02 ) ), hohl * 0.8 );
         diffuseColor.rgb = mix( diffuseColor.rgb, vec3( dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ) ), 0.16 * fwMask );
         diffuseColor.rgb *= mix( 0.86, 0.66, fwMe ) * mix( min( 1.0, 0.62 / max( hell, 0.02 ) ), 1.0, fwMe );   // helle Bemalung leuchtet nicht mehr
+        #ifdef FW_HERO_FILL
+          // heroes in a crowd: with growing distance the steel of shoulders and chest gets lighter, the lower body only a little (13.5 m = normal zoom)
+          diffuseColor.rgb *= 1.0 + fwMe * fwFar * mix( 0.35, 1.9, smoothstep( 0.56, 0.68, vFwMisc.x ) ) * ( 1.0 - smoothstep( 0.20, 0.50, hell ) );   // steel that is already bright stays as it is
+        #endif
         metalnessFactor = fwMe * 0.62; roughnessFactor = clamp( roughnessFactor * 0.8 + 0.16, 0.34, 1.0 ); }`)
       // Glanz auf feinen Kanten beruhigen
       .replace('#include <lights_physical_fragment>', `{ vec3 dn = max( abs( dFdx( normal ) ), abs( dFdy( normal ) ) ); roughnessFactor = min( 1.0, sqrt( roughnessFactor * roughnessFactor + min( dot( dn, dn ) * 0.35, 0.20 ) ) ); }
