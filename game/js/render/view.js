@@ -82,6 +82,7 @@ export async function createView(canvas, { quality = 'high', standins = false } 
       const names = [...csv(u).filter(r => !races || races.includes(r.Race)).map(r => r.Name), ...csv(h).filter(r => heroes ? heroes.includes(r.Name) : !races || races.includes(r.Race)).map(r => r.Name)];
       for (const n of [...names]) names.push(...(DAZU[n] || []));
       const spaeter = csv(u).filter(r => +r.Tier >= 2).sort((a, b) => a.Tier - b.Tier).flatMap(r => [r.Name, ...(DAZU[r.Name] || [])]);      // ab Kasernenstufe 2, frühestens nach zwei Minuten
+      spaetHelden = csv(h).filter(r => (!races || races.includes(r.Race)) && !names.includes(r.Name)).flatMap(r => [r.Name, ...(DAZU[r.Name] || [])]);      // zweite Helden: ihre Shader entstehen schon beim Laden
       const part = [0, 0, 0], tell = l => onProgress(Math.min(1, part[0] * .45 + part[1] * .2 + part[2] * .35), l);
       if (!menu) crowd.behalte(names.filter(n => !spaeter.includes(n))); const jobs = [];
       const want = corners || ['Human', 'Human', 'Human', 'Human'], key = want.join() + '|' + [...new Set([...want, ...(races || [])])].sort().join() + (karte ? '|' + karte : ''); let boden = null;
@@ -114,8 +115,8 @@ export async function createView(canvas, { quality = 'high', standins = false } 
       view.setMatch(s, slot); if (!arena) { warm(); aufgebaut = s; return true; }
       view.resize(); place(0); arena.setSize(320, 180, camera.fov);
       try {
-        umwelt?.vorwaermen(); flut?.vorwaermen(); hud.begin(W, H, dpr); for (const p of s.players || []) if (p) hud.hero(-999, -999, 9, { hp: 1, maxHp: 1, mana: 0, maxMana: 1, level: 1 }, 1, barColor[p.team], p.name, false); hud.draw(renderer);
-        await waerme({ renderer, scene, camera, zeichne: () => arena.render(camera, 0, cam.at()), schon: warmes, weiter, fortschritt: onProgress, vorher: () => arena.raw.werferVorab?.() }); crowd.vorab();
+        crowd.fassungen([...crowd.rest, ...spaetHelden]); umwelt?.vorwaermen(); flut?.vorwaermen(); hud.begin(W, H, dpr); for (const p of s.players || []) if (p) hud.hero(-999, -999, 9, { hp: 1, maxHp: 1, mana: 0, maxMana: 1, level: 1 }, 1, barColor[p.team], p.name, false); hud.draw(renderer);
+        await waerme({ renderer, scene, camera, zeichne: () => arena.render(camera, 0, cam.at()), schon: warmes, weiter, fortschritt: onProgress, vorher: () => arena.raw.werferVorab?.() }); crowd.vorab(); crowd.fassungenFertig();
       } catch (e) { console.warn('Vorwärmen: ', e); } finally { sizes(); }
       if (!weiter()) return false; arena.render(camera, 0, cam.at()); await fertig(renderer); aufgebaut = s; return weiter();
     },
@@ -197,7 +198,7 @@ export async function createView(canvas, { quality = 'high', standins = false } 
       if (buildings?.group) umwelt.stoffe(buildings.group, 'bau'); for (const t of crowd.types.values()) umwelt.stoff(t.material, 'figur'); if (vfx) { vfx.onLight = umwelt.licht; vfx.ohneLampen?.(); }
     } catch (e) { console.error('Umwelt: ', e); umwelt = null; if (vfx) vfx.onLight = null; }
   }
-  let aufgebaut = null; const warmes = new WeakSet();
+  let aufgebaut = null, spaetHelden = []; const warmes = new WeakSet();
   // ---------- Die zweite Flut ----------
   let ganz = 0;                                             // Sekunden, seit die Welle die Kamera genommen hat; 0 = noch nicht
   function auftakt(weg) { const A = view.auftakt(); return !A ? weg : [...A.weg, ...weg.slice(A.ab).map(q => ({ ...q, t: q.t + A.plus }))]; }

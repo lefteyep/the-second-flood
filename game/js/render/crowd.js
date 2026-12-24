@@ -126,6 +126,11 @@ class UnitType {
   dispose() { this.layers.forEach(l => l.dispose()); this.material.dispose(); this.umrissStoff?.dispose(); this.depth.dispose(); this.bones.dispose(); this.geo.forEach(g => g.dispose()); for (const k of ['map', 'normalMap', 'roughnessMap', 'emissiveMap']) this.material[k]?.dispose(); }
 }
 
+// Shader-Fassung einer Figur: h Held, l mit Leuchtbild, d doppelseitig, f Federn. Die Fassungen der Figuren, die erst im Lauf der Partie laden, entstehen schon hinter dem Ladebild (crowd.fassungen),
+// sonst hält ihr erstes Bild die Partie rund 50 ms an. tests/render/fassungen.mjs vergleicht die beiden Listen mit den Dateien.
+export const LEUCHTET = /^(BH_.*|EL_(RootRam|ThornWeaver)|OR_(Berserker|Ogre)|SU_FireTotem|UN_(CoffinThrower|CryptColossus|GraveGhoul|Necromancer)|HE_(Gaoler|GraveKing|Mourner|StormMage|Warlord|MothSeer|Nara|Tarek|WarPriest))$/;
+export const DOPPELT = /^(BH_(AmberCaller|Axeman|HornArcher|MaskWarrior|OxRider)|DF_(HyenaWarrior|SaltCaller|TuskThrower|WolfBlade)|HE_(Hekka|Iva|Rauk|MothSeer|Nara|Tarek|WarPriest)|HU_Cannon)$/;
+const kennung = (name, l, d) => (name.startsWith('HE_') ? 'h' : '') + (l ? 'l' : '') + (d ? 'd' : '') + (name.startsWith('HU_') ? 'f' : '');
 const ERSTE = { HU_: 'HU_Footman', OR_: 'OR_Warrior', EL_: 'EL_BarkGuard', UN_: 'UN_GraveGuard', BH_: 'BH_MaskWarrior', TS_: 'TS_ShieldSoldier', DF_: 'DF_HyenaWarrior' };      // der Fußsoldat jedes Volks, springt ein, solange eine Figur noch lädt
 const WAR = 4;      // so lange bleibt nach dem letzten Schlag die Kampfhaltung (s)
 const row = (c, t) => { let u = t / c.dur; u = c.loop ? u - Math.floor(u) : u < 0 ? 0 : u > 1 ? 1 : u; return c.start + u * c.frames; };
@@ -155,6 +160,7 @@ export function createCrowd({ scene, renderer = null, camera = null, heightAt, b
   const loader = gltfLoader(), dateien = new Map();      // Figuren, die mehrere Einheiten zeigen, liegen nur einmal im Speicher
   const vorrat = new Map(), ausVorrat = f => { const b = vorrat.get(f); vorrat.delete(f); return b && entpackt(new Response(b)).then(d => loader.parseAsync(d, base)).catch(() => loader.loadAsync(base + f + '.glb')); };      // vorgeholte, noch gepackte Dateien
   const marken = /[?&]marken\b/.test(location.search) ? createMarken(scene) : null;   // Warndreieck über geliehenen Figuren, nur zum Prüfen
+  const proben = new Map(), weiss = new THREE.DataTexture(new Uint8Array(4), 1, 1); weiss.colorSpace = THREE.SRGBColorSpace; weiss.needsUpdate = true;
   let stamp = 0, lodPx = 125;
   const PL = new Float32Array(20), M = new THREE.Matrix4(), LI = new Float32Array(5), sicht = [], nah = (a, b) => a.fern - b.fern; let sonne = null;
   const dress = t => { t.material.envMap = crowd.env; t.material.envMapIntensity = crowd.env ? crowd.envK : 1.15; t.material.needsUpdate = true; };
@@ -235,6 +241,19 @@ export function createCrowd({ scene, renderer = null, camera = null, heightAt, b
     rest: [],
     /** holt die Dateien einer Figur schon in den Arbeitsspeicher, ohne sie auszupacken oder auf die Karte zu legen: später geht das Laden dann schnell */
     async vorholen(name) { const f = ERSATZ[name]?.datei || FILES[name] || name; if (loading.has(name) || dateien.has(f) || vorrat.has(f)) return; try { const r = await fetch(base + f + '.glb', { priority: 'low' }); if (r.ok) vorrat.set(f, await r.arrayBuffer()); } catch { /* lädt später wie immer */ } },
+    /** vor dem Vorwärmen: für jede Fassung, die später kommt und noch niemand trägt, ein leeres Netz mit diesem Werkstoff. Es wird hinter dem Ladebild einmal gezeichnet und bleibt danach unsichtbar */
+    fassungen(namen) {
+      const da = new Set([...types].filter(([, t]) => !t.dummy).map(([n, t]) => kennung(n, !!t.material.emissiveMap, t.material.side === THREE.DoubleSide)));
+      for (const n of namen) {
+        const l = LEUCHTET.test(n), d = DOPPELT.test(n), k = kennung(n, l, d); if (da.has(k) || proben.has(k)) continue;
+        const held = n.startsWith('HE_'), v = [...types].find(([m, t]) => !t.dummy && t.hero === held && m.slice(0, 3) === n.slice(0, 3)) || [...types].find(([, t]) => !t.dummy && t.hero === held); if (!v) continue;
+        const t = v[1], a = t.material, s = createUnitMaterial({ map: a.map, normalMap: a.normalMap, ormMap: a.roughnessMap, emissiveMap: l ? weiss : null, uniforms: t.uniforms, roughness: a.roughness, metalness: a.metalness, doubleSided: d, hero: held, federn: n.startsWith('HU_') ? 1.3 : 0 });
+        crowd.stoff?.(s); const p = { material: s }; if (crowd.env) dress(p);
+        const m = new THREE.Mesh((t.layers.find(x => x.da && !x.mesh.castShadow) || t.layers[0]).mesh.geometry, s); m.name = 'probe-' + k; m.renderOrder = VORN; m.frustumCulled = false; m.matrixAutoUpdate = false; m.visible = false; m.receiveShadow = true; group.add(m); proben.set(k, m);
+      }
+    },
+    /** nach dem Vorwärmen: die leeren Netze gehen, ihre Werkstoffe bleiben ohne Bilder zurück und halten nur das fertige Programm fest */
+    fassungenFertig() { for (const m of proben.values()) if (m.parent) { m.removeFromParent(); const s = m.material; s.map = s.normalMap = s.roughnessMap = s.metalnessMap = s.aoMap = null; m.geometry = new THREE.BufferGeometry(); } },
     /** noch hinter dem Ladebild: der kleine Shader zum Hochladen soll nicht erst mitten in der Partie entstehen */
     vorab() { const t = types.values().next().value; if (t && renderer) anlegen(t.layers.find(da)); },
     /** kleidet den Werkstoff jeder neuen Figur ein (Zauberlicht der Umwelt), gesetzt von view.js */

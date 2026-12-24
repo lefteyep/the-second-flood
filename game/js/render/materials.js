@@ -231,9 +231,9 @@ export function createUnitMaterial({ map, normalMap, ormMap, emissiveMap, unifor
   m.defines = { ...m.defines, FW_TEAM: '', FW_WRAP: '0.34', FW_RIM: hero ? '0.80' : '0.72', FW_RIM_WIDE: hero ? '0.45' : '0.40', FW_RIM_LOW: hero ? '0.02' : '0.35', FW_BOOST: hero ? '1.42' : '1.36', FW_GRADIENT: hero ? '0.80' : '0.52' };
   if (hero) { m.defines.FW_HERO_FILL = '0.75'; m.defines.FW_HERO_FAR = 'vec2( 9.0, 17.0 )'; }
   if (FLAECHE) Object.assign(m.defines, { FW_WRAP: '0.22', FW_RIM: hero ? '( 0.42 + 1.50 * fwFar )' : '1.20', FW_RIM_LOW: hero ? '( 0.02 + 0.38 * fwFar )' : '0.50', FW_RIM_WIDE: hero ? '0.45' : '0.50', FW_GRADIENT: hero ? '0.80' : '0.36', FW_BOOST: hero ? '1.46' : '1.40' });
-  if (federn && !hero) m.defines.FW_FEDERN = f(federn);
+  if (federn && !hero) { m.defines.FW_FEDERN = 'uFedern'; uniforms = { ...uniforms, uFedern: { value: federn } }; }   // Stärke als Wert, nicht als eigene Fassung: alle Steelcrown-Soldaten teilen sich ein Programm
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, uniforms); patchFragment(s);
+    Object.assign(s.uniforms, uniforms); patchFragment(s); if (uniforms.uFedern) s.fragmentShader = 'uniform float uFedern;\n' + s.fragmentShader;
     s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_begin>', () => sparLicht(FLAECHE ? .22 : .34));
     // Kerzen flackern: uGlut = (Zeit, Stärke). Stärke 0 lässt das Leuchten unverändert; alle Helden teilen sich dasselbe Programm. Oberhalb der Schultern (Augenglut) ruhiger.
     if (hero) s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n uniform vec2 uGlut;').replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
