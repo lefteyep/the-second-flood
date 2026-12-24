@@ -5,7 +5,7 @@ import { packbar } from './kompakt.js';
 
 const ART = { premultiplyAlpha: 'none', colorSpaceConversion: 'none' };   // Alpha ist Teammaske, Normalen sind keine Farben: nichts umrechnen
 // Entpackte Bilder sind groß (4096 mal 4096 sind 64 MB): nur wenige zugleich im Speicher
-let frei = 8; const warten = []; const nimm = () => frei > 0 ? (frei--, Promise.resolve()) : new Promise(r => { warten.push(r); setTimeout(() => { const i = warten.indexOf(r); if (i < 0) return; warten.splice(i, 1); frei--; console.warn('Bilder: kein Platz wurde frei, es geht ohne weiter'); r(); }, 60000); }), gib = () => { const r = warten.shift(); if (r && frei >= 0) r(); else { if (r) warten.unshift(r); frei++; } };
+let frei = 8, zuletzt = 0; const warten = []; const nimm = () => frei > 0 ? (frei--, Promise.resolve()) : new Promise(r => { warten.push(r); const uhr = () => { const i = warten.indexOf(r); if (i < 0) return; if (performance.now() - zuletzt < 60000) return setTimeout(uhr, 5000); warten.splice(i, 1); frei--; console.warn('Bilder: kein Platz wurde frei, es geht ohne weiter'); r(); }; setTimeout(uhr, 60000); }), gib = () => { zuletzt = performance.now(); const r = warten.shift(); if (r && frei >= 0) r(); else { if (r) warten.unshift(r); frei++; } };
 const holen = async url => { const r = await fetch(url, { signal: AbortSignal.timeout?.(60000) }); if (!r.ok) throw new Error('Bild fehlt: ' + url); return r.blob(); };
 
 export async function bitmap(blob, kippen = false) { return createImageBitmap(blob, kippen ? { ...ART, imageOrientation: 'flipY' } : ART); }
