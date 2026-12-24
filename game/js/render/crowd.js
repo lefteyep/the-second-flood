@@ -125,6 +125,7 @@ class UnitType {
   dispose() { this.layers.forEach(l => l.dispose()); this.material.dispose(); this.umrissStoff?.dispose(); this.depth.dispose(); this.bones.dispose(); this.geo.forEach(g => g.dispose()); for (const k of ['map', 'normalMap', 'roughnessMap', 'emissiveMap']) this.material[k]?.dispose(); }
 }
 
+const ERSTE = { HU_: 'HU_Footman', OR_: 'OR_Warrior', EL_: 'EL_BarkGuard', UN_: 'UN_GraveGuard', BH_: 'BH_MaskWarrior', TS_: 'TS_ShieldSoldier', DF_: 'DF_HyenaWarrior' };      // der Fußsoldat jedes Volks, springt ein, solange eine Figur noch lädt
 const WAR = 4;      // so lange bleibt nach dem letzten Schlag die Kampfhaltung (s)
 const row = (c, t) => { let u = t / c.dur; u = c.loop ? u - Math.floor(u) : u < 0 ? 0 : u > 1 ? 1 : u; return c.start + u * c.frames; };
 const hash = i => { const x = Math.imul(i ^ 0x9e3779b9, 0x85ebca6b); return ((x ^ (x >>> 13)) >>> 0) / 4294967296; };
@@ -199,7 +200,7 @@ export function createCrowd({ scene, renderer = null, camera = null, heightAt, b
           const [gl, r] = await dateien.get(f); g = gl; meta = r[name] || r;
         } catch (e) { dateien.delete(ERSATZ[name]?.datei || FILES[name] || name); if (!/404|fetch|load/i.test(e.message)) console.warn(name + ': ' + e.message); }
         let old = types.get(name);
-        if (g) { try { await (g.fwVor ||= inStuecken(vorbereiten(g, meta))); const t = new UnitType(name, g, meta); crowd.stoff?.(t.material); if (istSanft()) { if (crowd.env) dress(t); await gepackt(); await hochladen(t).catch(e => console.warn('Hochladen ' + name + ': ' + e.message)); old = types.get(name); } t.layers.forEach(l => group.add(l.mesh)); types.set(name, t); if (crowd.env) dress(t); if (old) { swapType(old, t); old.dispose(); } return t; } catch (e) { console.warn('Modell ' + name + ' unbrauchbar: ' + e.message); } }
+        if (g) { try { await (g.fwVor ||= inStuecken(vorbereiten(g, meta))); const t = new UnitType(name, g, meta); crowd.stoff?.(t.material); if (istSanft()) { if (crowd.env) dress(t); await gepackt(); await hochladen(t).catch(e => console.warn('Hochladen ' + name + ': ' + e.message)); old = types.get(name); } t.layers.forEach(l => group.add(l.mesh)); types.set(name, t); if (crowd.env) dress(t); zurueck(name, t); if (old) { swapType(old, t); old.dispose(); } return t; } catch (e) { console.warn('Modell ' + name + ' unbrauchbar: ' + e.message); } }
         crowd.missing.push(name); return old || dummy(name);
       })();
       loading.set(name, p); return p;
@@ -290,7 +291,15 @@ export function createCrowd({ scene, renderer = null, camera = null, heightAt, b
   };
   const A = { alpha: 1, dt: 0, sim: null, cx: 0, cy: 0, cz: 0, px: 1 };
   function release(r) { r.u = null; pool.push(r); }
-  function swapType(a, b) { const f = r => { if (r.t !== a) return; r.t = b; r.a = b.clips[r.a.name] || b.idle; if (r.end) r.end = b.clips[r.end.name] || b.death; r.b = null; r.blend = 0; }; recs.forEach(f); corpses.forEach(f); }
+  function umziehen(r, b) { r.scale *= b.groesse / r.t.groesse; r.t = b; r.a = b.clips[r.a.name] || b.idle; if (r.end) r.end = b.clips[r.end.name] || b.death; r.b = null; r.blend = 0; r.gait = r.pose = r.last = null; }
+  function swapType(a, b) { const f = r => { if (r.t === a) umziehen(r, b); }; recs.forEach(f); corpses.forEach(f); }
+  /** Figur noch unterwegs: solange eine schon geladene DESSELBEN Volks zeigen, beim Helden den ersten Helden des Spielers. null, wenn keine da ist */
+  function leihe(u, sim) {
+    const gut = t => t && !t.dummy ? t : null; if (u.kind === 'hero') return gut(types.get(sim?.players?.[u.slot]?.hero));
+    const volk = u.type.slice(0, 3); let l = gut(types.get(ERSTE[volk])); if (!l) for (const [n, t] of types) if (n.startsWith(volk) && gut(t)) { l = t; break; } return l;
+  }
+  /** die eigene Figur ist da: alle, die ihretwegen eine geliehene zeigen, ziehen um */
+  function zurueck(name, b) { const w = r => { if (r.leih === name) { umziehen(r, b); r.leih = null; } }; recs.forEach(w); corpses.forEach(w); }
   function sweep(r) { if (r.stamp !== stamp) { recs.delete(r.id); release(r); } }
   function startCast(r, key, tele) { const c = key === 'R' ? r.t.ult : r.t.clips?.['cast' + String(key).toLowerCase()] || r.t.cast; r.play(c, .07); r.act = 2; r.e = 0; const hit = c.dur * c.hit; r.hitAt = Math.max(tele, .12); r.ta = Math.max(0, hit - r.hitAt * 2.2); r.t0 = r.ta; r.r1 = (hit - r.ta) / r.hitAt; r.r2 = 1.15; r.hitT = hit; }
   const pickOf = (l, x) => l[Math.floor(x * l.length) % l.length];
@@ -319,8 +328,8 @@ export function createCrowd({ scene, renderer = null, camera = null, heightAt, b
   function each(u) {
     let r = recs.get(u.id); const dt = A.dt, al = A.alpha; crowd.stats.units++; const sim = A.sim;
     if (!r) {
-      let t = types.get(WECHSEL[u.type] && u.id % 3 === 0 && types.has(WECHSEL[u.type]) ? WECHSEL[u.type] : u.type); if (!t) { t = dummy(u.type); crowd.loadType(u.type); }
-      r = (pool.pop() || new Rec()).reset(u.id, t, u); recs.set(u.id, r);
+      let t = types.get(WECHSEL[u.type] && u.id % 3 === 0 && types.has(WECHSEL[u.type]) ? WECHSEL[u.type] : u.type), leih = null; if (!t || t.dummy) { crowd.loadType(u.type); leih = leihe(u, sim); t = leih || t || dummy(u.type); }
+      r = (pool.pop() || new Rec()).reset(u.id, t, u); r.leih = leih ? u.type : null; recs.set(u.id, r);
     }
     r.stamp = stamp; r.u = u; r.age += dt;
     const nx = u.px + (u.x - u.px) * al, nz = u.pz + (u.z - u.pz) * al; r.x = nx + r.dx; r.z = nz + r.dz; r.y = heightAt(nx, nz) + sprung(r, u, dt);
