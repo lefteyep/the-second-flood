@@ -135,7 +135,7 @@ for (const [k, q] of Object.entries(J.teile)) { const g = new THREE.BufferGeomet
 const root = new THREE.Group(), dreh = new THREE.Group(), fest = new THREE.Group(), lands = [0, 1, 2, 3].map(() => new THREE.Group()); root.rotation.y = Math.PI / 2; root.add(dreh, fest); welt.add(root); lands.forEach((g, i) => { g.rotation.y = i * Math.PI / 2; root.add(g); });
 let seed = 5; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, gears = [], M4 = new THREE.Matrix4();
 for (const [k, v] of Object.entries(J.orte)) {
-  const [g, n] = k.split('|'); if (/^(Brunnenstein|Nadel)/.test(n)) continue; const ganz = V(Float32Array, v), grp = J.teile[n].g;
+  const [g, n] = k.split('|'); if (/^(Brunnenstein|Nadel|Zahnrad)/.test(n)) continue; /* keine Räder im Spiel */ const ganz = V(Float32Array, v), grp = J.teile[n].g;
   // Viele Teile werden nach Ort in Felder geteilt, damit die Grafikkarte nur zeichnet, was im Bild liegt
   const felder = new Map(), schwer = ganz.length / 12 * GEO[n].index.count / 3 > 9000 && !n.startsWith('Zahnrad'), FG = 20;
   for (let i = 0; i < ganz.length; i += 12) { const q = schwer ? Math.floor(ganz[i + 3] / FG + .5) + ',' + Math.floor(ganz[i + 11] / FG + .5) : ''; if (!felder.has(q)) felder.set(q, []); felder.get(q).push(i); }

@@ -66,7 +66,8 @@ export class Pool {
     this.buf = new THREE.InstancedInterleavedBuffer(this.d, this.stride, 1); this.buf.setUsage(THREE.DynamicDrawUsage);
     let o = 0, decl = ''; for (const [n, s] of layout) { g.setAttribute(n, new THREE.InterleavedBufferAttribute(this.buf, s, o)); decl += `attribute ${['', 'float', 'vec2', 'vec3', 'vec4'][s]} ${n};\n`; o += s; }
     g.instanceCount = live ? 0 : capacity;
-    const m = this.material = new THREE.ShaderMaterial({ uniforms: { uT: clock, uArm: arms, uGain: gain, ...uniforms }, vertexShader: decl + GLSL + vert, fragmentShader: 'uniform float uGain;\n' + GLSL + frag.replace(/\}\s*$/, ' gl_FragColor.rgb *= uGain; }'), transparent, depthWrite, depthTest, side });
+    // Mit MSAA liest die Karte Varyings am Rand etwas außerhalb der Fläche: 1. - y wird dort negativ, pow() davon ist NaN und damit ein schwarzer Punkt. Deshalb hier für alle Effekte: Basis nie unter 0, Farbe nie unter 0.
+    const m = this.material = new THREE.ShaderMaterial({ uniforms: { uT: clock, uArm: arms, uGain: gain, ...uniforms }, vertexShader: decl + GLSL + vert, fragmentShader: '#define pow(a, b) pow(max(a, 0.), b)\nuniform float uGain;\n' + GLSL + frag.replace(/\}\s*$/, ' gl_FragColor.rgb = max(gl_FragColor.rgb * uGain, 0.); }'), transparent, depthWrite, depthTest, side });
     if (blending === 'premul') { m.blending = THREE.CustomBlending; m.blendSrc = THREE.OneFactor; m.blendDst = THREE.OneMinusSrcAlphaFactor; m.blendSrcAlpha = THREE.ZeroFactor; m.blendDstAlpha = THREE.OneFactor; }
     else if (blending === 'light') { m.blending = THREE.CustomBlending; m.blendSrc = THREE.DstColorFactor; m.blendDst = THREE.OneFactor; m.blendSrcAlpha = THREE.ZeroFactor; m.blendDstAlpha = THREE.OneFactor; }
     this.mesh = new THREE.Mesh(g, m); this.mesh.name = 'vfx:' + name; this.mesh.frustumCulled = false; this.mesh.renderOrder = order; this.mesh.visible = false; this.mesh.matrixAutoUpdate = false;

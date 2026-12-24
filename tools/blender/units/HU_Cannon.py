@@ -1,4 +1,4 @@
-"""HU_Cannon: the falcon gun.  A bronze mortar whose muzzle is a screaming falcon head (sculpted: brow, cere, hooked beak, tongue, layered hackles), on an iron-bound block carriage with spoked wheels.
+"""HU_Cannon: the falcon gun.  A bronze mortar whose muzzle is a screaming falcon head (sculpted: brow, cere, hooked beak, tongue, layered hackles), on an iron-bound block carriage on two oak sled runners (no wheels: the crew drags it).
 Crew: the gunner with the burning linstock (left), the loader with the rammer (right).  Bones: gun > barrel, wheel.L, wheel.R, jaw; a_* gunner, b_* loader."""
 import sys, os; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 import numpy as np
@@ -142,12 +142,18 @@ def ornate(q, E, r, y0, hv, rep):
 def ball(c, r, mat):
     p = am.lathe([(.001, -r), (r * .5, -r * .866), (r * .866, -r * .5), (r, 0), (r * .866, r * .5), (r * .5, r * .866), (.001, r)], 'gun', 'shot', n=6, c=c, mat=mat); return p
 def wheel(C, S, s, wood, iron, gold):
-    "eight-spoked wheel: felloes, riveted iron tyre with side flanges, dished hub plate with bolts"
-    c = AX + A(WX * s, 0, 0); R = R_W; w = .085; b = 'wheel.' + S; F = frame(X, Z); P = lambda a, r, o=0.: c + X * o + (F[:, 0] * np.cos(a) + F[:, 1] * np.sin(a)) * r; N = 18
-    fl = am.lathe([(R * .80, -w * .40), (R * .90, -w * .40), (R * .90, w * .40), (R * .80, w * .40), (R * .80, -w * .40)], b, 'felloe', n=N, c=c, axis=X, mat=wood, hi_n=96); [fl.line([P(a, R * .78, s * w * .41), P(a, R * .92, s * w * .41)], .005, -.003) for a in np.arange(8) * np.pi / 4]; C.add(fl)
-    ty = am.lathe([(R * .885, -w * .52), (R * .975, -w * .54), (R, -w * .46), (R, w * .46), (R * .975, w * .54), (R * .885, w * .52)], b, 'tyre', n=N, c=c, axis=X, mat=iron, hi_n=96, dens=1.05); ty.dots(np.array([P(a, R * .935, o * w * .53) for a in (np.arange(16) + .5) / 16 * 2 * np.pi for o in (-1, 1)]), .012, .008, iron); C.add(ty)
-    for i in range(8): a = (i + .5) / 8 * 2 * np.pi; C.add(hard.bar([P(a, R * .16), P(a, R * .45), P(a, R * .82)], np.array([.068, .050, .060]) * R, b, 'spoke', n=4, k=2, mat=wood, flat=.86, up=X, squash=.5))
-    hb = am.lathe([(R * .16, -.075 * s), (R * .245, -.040 * s), (R * .250, .046 * s), (R * .205, .056 * s), (R * .165, .060 * s), (R * .160, .110 * s), (R * .175, .116 * s), (R * .170, .140 * s), (R * .105, .148 * s), (R * .090, .158 * s), (.001, .162 * s)], b, 'hub', n=9, c=c, axis=X, mat=iron, hi_n=72, dens=1.1); hb.dots(np.array([P(a, R * .215, s * .054) for a in np.arange(8) * np.pi / 4]), .011, .007, iron); hb.region(lambda q: (np.linalg.norm(q - c - A(s * .155, 0, 0), axis=1) < R * .10).astype(float), gold, h=.002); hb.region(lambda q: (np.abs((q - c)[:, 0] * s - .086) < .022).astype(float), wood); C.add(hb)
+    "sled runner on the old wheel bone: curved oak beam with iron shoe, two raked posts, saddle block at the axle, iron straps"
+    x = WX * s; b = 'wheel.' + S; Q = lambda y, z, o=0.: A(x + o * s, y, z); c = AX + A(x, 0, 0)
+    run = [Q(.74, .115), Q(.50, .085), Q(.15, .078), Q(-.25, .080), Q(-.52, .105), Q(-.72, .200), Q(-.83, .345), Q(-.80, .455)]
+    beam = hard.bar(run, [.050, .062, .066, .066, .064, .058, .048, .034], b, 'runner', n=8, k=9, mat=wood, flat=.86, up=X, squash=.5, dens=1.1); C.add(beam)
+    C.add(hard.bar([p + A(0, -.012 if p[1] < -.6 else 0, -.052) for p in run[:7]], [.030, .040, .042, .042, .040, .034, .022], b, 'shoe', n=6, k=8, mat=iron, flat=.5, up=X, squash=.5))
+    for y0, y1 in ((-.34, -.075), (.42, .085)): C.add(hard.bar([Q(y0, .10), Q((y0 + y1) / 2, .30), Q(y1, .53)], [.052, .046, .054], b, 'post', n=5, k=2, mat=wood, flat=.86, up=X, squash=.5))
+    C.add(hard.bar([Q(-.36, .245), Q(.44, .245)], [.030, .030], b, 'tie', n=5, k=2, mat=iron, flat=.6, up=X, squash=.5))
+    C.add(hard.bar([Q(-.17, .555), Q(.20, .555)], [.082, .082], b, 'saddle', n=5, k=2, mat=wood, flat=.9, up=X, squash=.5))
+    for y in (-.11, .14): C.add(hard.bar([Q(y - .022, .555), Q(y + .022, .555)], [.094, .094], b, 'strap', n=6, k=1, mat=iron, flat=.9, up=X, squash=.5))
+    for y in (-.44, .56): C.add(hard.bar([Q(y - .03, .088), Q(y + .03, .088)], [.078, .078], b, 'strap', n=6, k=1, mat=iron, flat=.9, up=X, squash=.5))
+    C.add(ball_at(Q(-.79, .475), .048, b, gold))
+def ball_at(c, r, b, mat): return am.lathe([(.001, -r), (r * .5, -r * .866), (r * .866, -r * .5), (r, 0), (r * .866, r * .5), (r * .5, r * .866), (.001, r)], b, 'knob', n=6, c=c, mat=mat)
 
 # ------------------------------------------------------------------ the crew
 def man(name, draft, kind):
@@ -224,11 +230,11 @@ def clips(C):
     D = 1.3; kw = dict(walk=2.2, kind='walk', attack=D, lean=14, death_s=0) if False else dict(walk=2.2, kind='walk', attack=D, lean=14)
     a = moves.make(multi.view(C, C.a), 'hu_gunner', **kw); b = moves.make(multi.view(C, C.b), 'hu_loader', death='back', **kw); b['death'] = late(b['death'], 4)
     b['walk'] = half(b['walk'])                                                                                                # out of step with the gunner
-    m = lambda n, k, d, **q: multi.merge(C, multi.machine(C, k, d, n=len(a[n].Q), **q), [a[n], b[n]]); w = a['walk']; T = (len(w.Q) - 1) / 30; turn = round(np.degrees(w.speed * T / R_W) / 45) * 45; W2 = lambda v: {'wheel.L': (v, 0, 0), 'wheel.R': (v, 0, 0)}
+    m = lambda n, k, d, **q: multi.merge(C, multi.machine(C, k, d, n=len(a[n].Q), **q), [a[n], b[n]]); w = a['walk']; T = (len(w.Q) - 1) / 30; turn = round(np.degrees(w.speed * T / R_W) / 45) * 45; W2 = lambda v: {'wheel.L': (0, 0, 0), 'wheel.R': (0, 0, 0)}
     jog = {T * k / 8: {**W2(turn * k / 8), 'gun@': (.004 * np.sin(k * np.pi / 2), 0, .007 * (k % 2)), 'gun': (.7 * np.sin(k * np.pi / 2), .8 * np.sin(k * np.pi / 4), 0), 'barrel': (1.1 * np.sin(k * np.pi / 2 - .9), 0, 0)} for k in range(9)}
     h = .4 * D; deg = lambda m_: np.degrees(m_ / R_W); out = {'idle': m('idle', {0: {'barrel': (0, 0, 0)}, 1.0: {'barrel': (.6, 0, 0)}, 2.0: {'barrel': (0, 0, 0)}}, 2.), 'walk': m('walk', jog, T, speed=w.speed),
         'attack': m('attack', {h - .10: {'gun@': (0, 0, 0), 'gun': (0, 0, 0), 'barrel': (0, 0, 0), **W2(0)}, h - .012: {'gun@': (0, 0, 0), 'barrel': (1.5, 0, 0), 'gun': (0, 0, 0), **W2(0)}, h + .055: {'gun@': (0, -.30, .055), 'gun': (-7, 0, 0), 'barrel': (-9, 0, 0), **W2(-deg(.30))}, h + .13: {'gun@': (0, -.40, .012), 'gun': (-3, 0, 0), 'barrel': (-4, 0, 0), **W2(-deg(.40))}, h + .20: {'gun@': (0, -.41, 0), 'gun': (1.2, 0, 0), 'barrel': (2.5, 0, 0), **W2(-deg(.41))}, h + .30: {'gun@': (0, -.39, 0), 'gun': (0, 0, 0), 'barrel': (-.8, 0, 0), **W2(-deg(.39))}, h + .40: {'gun@': (0, -.36, 0), 'barrel': (0, 0, 0), **W2(-deg(.36))}, D: {'gun@': (0, 0, 0), **W2(0)}}, D),
-        'death': m('death', {.15: {'gun': (0, 0, 0), 'gun@': (0, 0, 0), 'barrel': (0, 0, 0), 'wheel.R': (0, 0, 0)}, .45: {'gun': (3, -5, 0), 'gun@': (0, -.05, .02), 'barrel': (-4, 0, 0), 'wheel.R': (-10, 8, 0)}, .75: {'gun': (5, -13, 4), 'gun@': (-.03, -.08, -.05), 'barrel': (22, 0, 0), 'wheel.R': (-14, 26, 0)}, .86: {'gun': (4, -11.5, 4), 'gun@': (-.03, -.08, -.035), 'barrel': (18, 0, 0), 'wheel.R': (-14, 23, 0)}, 1.0: {'gun': (5, -13, 4), 'gun@': (-.03, -.08, -.05), 'barrel': (22, 0, 0), 'wheel.R': (-14, 26, 0)}}, 1.2)}
+        'death': m('death', {.15: {'gun': (0, 0, 0), 'gun@': (0, 0, 0), 'barrel': (0, 0, 0), 'wheel.R': (0, 0, 0)}, .45: {'gun': (3, -5, 0), 'gun@': (0, -.05, .02), 'barrel': (-4, 0, 0), 'wheel.R': (-3, 6, 0)}, .75: {'gun': (5, -13, 4), 'gun@': (-.03, -.08, -.05), 'barrel': (22, 0, 0), 'wheel.R': (-4, 13, 0)}, .86: {'gun': (4, -11.5, 4), 'gun@': (-.03, -.08, -.035), 'barrel': (18, 0, 0), 'wheel.R': (-4, 11, 0)}, 1.0: {'gun': (5, -13, 4), 'gun@': (-.03, -.08, -.05), 'barrel': (22, 0, 0), 'wheel.R': (-4, 13, 0)}}, 1.2)}
     # the torch flickers
     from kit.anim import _arc, q_from; i, ip = C.rig.names.index('a_flame'), C.rig.names.index('a_prop.R')
     for n, cl_ in out.items():

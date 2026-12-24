@@ -134,7 +134,7 @@ function createFlames(scene, time, n) {
         if ( vG > .5 ) { vec2 q = vec2( vU.x, vU.y * 2. - 1. ); float f = .82 + .18 * fwN( vec3( t * 5., vU.z, 0. ) ); float g = max( exp( - dot( q, q ) * 4.5 ) - .012, 0. ); gl_FragColor = vec4( vec3( 1., .36, .07 ) * g * .50 * f, 0. ); return; }
         float y = vU.y, x = vU.x; x += ( fwN( vec3( vU.z * 9., y * 2.2 - t * 2.1, t * .5 ) ) - .5 ) * 1.1 * y;
         float n = fwN( vec3( x * 2.3 + vU.z * 31., y * 2.6 - t * 2.9, t * .55 ) ) * .62 + fwN( vec3( x * 5.4, y * 5.6 - t * 4.6, vU.z * 5. ) ) * .38;
-        float w = mix( .74, .10, pow( y, .8 ) ) * smoothstep( -.02, .12, y + .02 ); float d = 1. - abs( x ) / max( w, .02 );
+        float w = mix( .74, .10, pow( max( y, 0. ), .8 ) ) * smoothstep( -.02, .12, y + .02 ); float d = 1. - abs( x ) / max( w, .02 );
         float h = d * 1.05 + ( n - .5 ) * 1.9 * ( .35 + y ) - y * .55; float a = smoothstep( .02, .20, h ); if ( a < .01 ) discard;
         float c = smoothstep( .05, .95, h + .18 - y * .35 ); vec3 col = mix( vec3( .85, .10, .012 ), vec3( 1.9, .62, .075 ), smoothstep( 0., .45, c ) ); col = mix( col, vec3( 3.1, 2.1, .85 ), smoothstep( .42, 1., c ) );
         gl_FragColor = vec4( col * a, a * .55 ); }` });
@@ -172,7 +172,7 @@ function createShield(scene, time) {
   const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -5, blending: THREE.AdditiveBlending, uniforms: { uTime: time },
     vertexShader: 'attribute vec2 iK; varying vec2 vU, vK; void main(){ vU = position.xz; vK = iK; gl_Position = projectionMatrix * viewMatrix * instanceMatrix * vec4(position,1.); }',
     fragmentShader: `uniform float uTime; varying vec2 vU, vK; ${NOISE} void main(){ float r = length( vU ), a = atan( vU.y, vU.x ), n = fwN( vec3( vU * 5., uTime * .35 + vK.y ) );
-      float saum = exp( - pow( ( r - .90 ) * 70., 2. ) ), hof = smoothstep( .62, .90, r ) * smoothstep( .99, .90, r ) * .22, lauf = pow( .5 + .5 * sin( a * 3. - uTime * .7 + vK.y ), 6. );
+      float sr = ( r - .90 ) * 70., saum = exp( - sr * sr ), hof = smoothstep( .62, .90, r ) * smoothstep( .99, .90, r ) * .22, lauf = pow( .5 + .5 * sin( a * 3. - uTime * .7 + vK.y ), 6. );
       gl_FragColor = vec4( vec3( 1., .66, .24 ) * ( saum * ( .20 + .38 * lauf ) + hof * .6 * ( .35 + n ) ) * vK.x, 1. ); }` });
   const mesh = new THREE.InstancedMesh(g, m, MAX); mesh.frustumCulled = false; mesh.count = 0; mesh.renderOrder = 2; scene.add(mesh); return { mesh, at };
 }
