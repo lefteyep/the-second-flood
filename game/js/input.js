@@ -47,7 +47,7 @@ export function createInput(app, { canvas, view, sim, session, hud, me, data }) 
   }
   // ---------- Fähigkeiten
   function castKey(k, click) {
-    const u = hero(); if (!u) return hud.toast(DENIED.dead); const a = ability(data, rec().hero, k, 1); if (!a) return; if (a.passive) return hud.toast(DENIED.passive);
+    const u = hero(); if (!u) return sim.barracks.some(b => b.slot === me && b.alive) ? hud.toast(DENIED.dead) : undefined; const a = ability(data, rec().hero, k, 1); if (!a) return; if (a.passive) return hud.toast(DENIED.passive);
     const no = sim.canCast(u, k); if (no && !soon(u, k, no)) return deny({ cd: 'cooldown', stun: 'stunned' }[no] ?? no);
     if (!a.range) return fire(k, u.x, u.z, null);
     if (mode) api.setMode(null); aiming = k; aimHeld = !click && settings.cast === 'hold'; document.body.classList.add('ziel-a'); preview();

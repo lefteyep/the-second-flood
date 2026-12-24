@@ -3,7 +3,7 @@
 import { gepackt, kompakt } from './kompakt.js';
 import * as THREE from 'three';
 import { gltfLoader } from './gltf.js';
-import { createUnitMaterial, createUnitDepthMaterial, TEAM_CLOTH } from './materials.js';
+import { createUnitMaterial, createUnitDepthMaterial, createUnitOutlineMaterial, TEAM_CLOTH } from './materials.js';
 import { onTurntable } from '../shared/map.js';
 import { dummyModel } from './dummy.js';
 import { schattenNetz, kurz } from './schattennetz.js';
@@ -93,11 +93,12 @@ class UnitType {
     this.tris = this.geo.map(g => (g.index ? g.index.count : g.attributes.position.count) / 3);
     const cap = this.hero ? 24 : CAP, netze = new Map(), dunkel = g => { if (!netze.has(g)) netze.set(g, schattenNetz(g)); return netze.get(g); }; for (const g of new Set(this.geo)) kurz(g);
     this.layers = [new Layer(l0.geometry, this.material, cap), new Layer(l1.geometry, this.material, cap), new Layer(dunkel(l2.geometry), shadowBase, cap, true, this.depth), ...(this.fine ? [new Layer(l2.geometry, this.material, cap)] : [])];
-    // Feine Figur: beliebig viele Stufen mit bekannter Abweichung (extras.fehlerMm, in mm). Gewählt wird nach Bildpunkten, nicht nach fester Entfernung
-    const f = []; root.traverse(o => { const e = o.isSkinnedMesh ? o.userData.fehlerMm ?? o.geometry.userData.fehlerMm : undefined; if (e !== undefined && e < 100) f.push({ geo: o.geometry, err: e / 1000, tri: o.geometry.index.count / 3 }); });
+    // Feine Figur: beliebig viele Stufen mit bekannter Abweichung (extras.fehlerMm, in mm; ab 100 nur für den Schatten, tools/fehlermm.mjs schreibt sie). Gewählt wird nach Bildpunkten, nicht nach fester Entfernung
+    const f = []; root.traverse(o => { const e = o.isSkinnedMesh ? o.userData.fehlerMm ?? o.geometry.userData.fehlerMm : undefined; if (e !== undefined) f.push({ geo: o.geometry, err: e < 100 ? e / 1000 : Infinity, tri: o.geometry.index.count / 3 }); });
     this.lod = null; if (f.length > 1) { f.sort((a, b) => b.tri - a.tri); for (const x of f) { kurz(x.geo); x.bild = new Layer(x.geo, this.material, cap); x.schatten = new Layer(x.tri < 2e4 ? dunkel(x.geo) : x.geo, shadowBase, cap, true, this.depth); } this.lod = f; this.sh = f.length - 1; if (!meta.doppelseitig) this.material.side = THREE.FrontSide; this.layers = f.flatMap(x => [x.bild, x.schatten]); }
+    if (this.hero) { this.umrissStoff = createUnitOutlineMaterial(this.uniforms); const g = this.lod ? this.lod.findLast(x => x.err < Infinity).geo : l1.geometry; this.umriss = new Layer(g, this.umrissStoff, cap); this.umriss.mesh.renderOrder = 20; this.umriss.mesh.receiveShadow = false; this.layers.push(this.umriss); }
   }
-  dispose() { this.layers.forEach(l => l.dispose()); this.material.dispose(); this.depth.dispose(); this.bones.dispose(); this.geo.forEach(g => g.dispose()); for (const k of ['map', 'normalMap', 'roughnessMap', 'emissiveMap']) this.material[k]?.dispose(); }
+  dispose() { this.layers.forEach(l => l.dispose()); this.material.dispose(); this.umrissStoff?.dispose(); this.depth.dispose(); this.bones.dispose(); this.geo.forEach(g => g.dispose()); for (const k of ['map', 'normalMap', 'roughnessMap', 'emissiveMap']) this.material[k]?.dispose(); }
 }
 
 const WAR = 4;      // so lange bleibt nach dem letzten Schlag die Kampfhaltung (s)
@@ -190,7 +191,7 @@ export function createCrowd({ scene, heightAt, base = new URL('../../assets/unit
       for (const t of types.values()) { for (const l of t.layers) l.n = 0; }
       crowd.stats.units = 0;
       { const F = crowd.fein, B = F.jetzt = F.budget * (F.ohneBild ? 1 : Math.min(1, Math.pow(1080 / pxH, 1.65))); F.tol = Math.min(16, Math.max(F.fehlerPx, F.bild > B ? F.tol * Math.min(1.5, F.bild / B) : F.bild < B * .75 ? F.tol * .985 : F.tol));      // zu viel: sofort gröber, Platz frei: langsam feiner
-        for (const t of types.values()) if (t.lod) { const n = t.shN || 0; let k = 0; while (k + 1 < t.lod.length && (t.lod[k].tri > F.schattenMax || t.lod[k].tri * F.nS > F.budgetSchatten)) k++; if (k > t.sh || k + 1 < t.sh || !n) t.sh = n ? k : t.lod.length - 1; if (F.festSchatten >= 0) t.sh = Math.min(F.festSchatten, t.lod.length - 1); } }
+        for (const t of types.values()) if (t.lod) { const n = t.shN || 0; let k = 0; if (t.lod.at(-1).err === Infinity && F.schattenMax < 1e4) k = t.lod.length - 1; while (k + 1 < t.lod.length && (t.lod[k].tri > F.schattenMax || t.lod[k].tri * F.nS > F.budgetSchatten)) k++; if (k > t.sh || k + 1 < t.sh || !n) t.sh = n ? k : t.lod.length - 1; if (F.festSchatten >= 0) t.sh = Math.min(F.festSchatten, t.lod.length - 1); } }
       if (sim) sim.units.forEach(each);
       recs.forEach(sweep);
       const c = bridgeTurn ? Math.cos(bridgeTurn) : 1, s = bridgeTurn ? Math.sin(bridgeTurn) : 0, br = sim?.bridge;
@@ -298,8 +299,8 @@ export function createCrowd({ scene, heightAt, base = new URL('../../assets/unit
     const col = TEAM_CLOTH[r.team], ra = row(r.a, r.ta), rb = r.b && r.blend > 0 ? row(r.b, r.tb) : 0, bl = r.blend * r.blend * (3 - 2 * r.blend);
     const q = r.hold > 0 && r.shiver ? Math.sin(stamp * 2.6) * r.shiver : 0, wx = x + r.ox + r.hx * q, wz = z + r.oz + r.hz * q; if (r.dead >= 0) px *= .6;      // Zittern im Augenblick des schweren Schlags
     const lod = t.lod ? stufe(t, px / t.height * sc) : t.fine ? L[px >= lodPx * 2.4 ? 0 : px >= lodPx * .72 ? 1 : 3] : L[px >= (t.hero ? lodPx * .55 : lodPx) ? 0 : 1], sh = t.lod ? t.lod[t.sh].schatten : L[2], yaw = r.yaw + r.look;
-    for (let pass = r.vis ? 0 : 1; pass < 2; pass++) {
-      const l = pass ? sh : lod; if (l.n >= l.cap) continue; if (!pass && !l.n) l.mesh.renderOrder = VORN + Math.min(r.fern, 300) * .003; const o = l.n++ * STRIDE, D = l.data;
+    for (let pass = r.vis ? 0 : 1; pass < (r.vis && t.umriss && r.dead < 0 ? 3 : 2); pass++) {
+      const l = pass === 2 ? t.umriss : pass ? sh : lod; if (l.n >= l.cap) continue; if (!pass && !l.n) l.mesh.renderOrder = VORN + Math.min(r.fern, 300) * .003; const o = l.n++ * STRIDE, D = l.data;
       D[o] = wx; D[o + 1] = y; D[o + 2] = wz; D[o + 3] = yaw; D[o + 4] = ra; D[o + 5] = rb; D[o + 6] = bl; D[o + 7] = sc;
       D[o + 8] = col.r; D[o + 9] = col.g; D[o + 10] = col.b; D[o + 11] = r.flash; D[o + 12] = r.tint; D[o + 13] = r.tintS; D[o + 14] = r.tone; D[o + 15] = dark; D[o + 16] = r.bx; D[o + 17] = r.bz; D[o + 18] = r.tw; D[o + 19] = r.taumel;
     }

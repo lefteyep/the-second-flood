@@ -64,7 +64,7 @@ export function createHud(app, { sim, data, me, session, view }) {
   let zt = 0; function toast(t, schlecht = false) { set(zuruf, t); cls(zuruf, 'schlecht', schlecht); zuruf.classList.add('an'); clearTimeout(zt); zt = setTimeout(() => zuruf.classList.remove('an'), 1700); }
   const queue = []; let busy = 0;
   function announce(t, sub = '', { bad = false, prio = 1 } = {}) { queue.push({ t, sub, bad, prio }); queue.sort((a, b) => b.prio - a.prio); if (queue.length > 3) queue.length = 3; if (!busy) step(); }
-  function step() { const a = queue.shift(); if (!a) { ansage.style.visibility = 'hidden'; busy = 0; return; } aT.textContent = a.t; aP.textContent = a.sub; ansage.style.visibility = ''; ansage.className = 'ansage' + (a.bad ? ' schlecht' : ''); void ansage.offsetWidth; ansage.classList.add('kommt'); busy = setTimeout(() => { ansage.classList.add('geht'); busy = setTimeout(step, 420); }, queue.length ? 1500 : 2500); }
+  function step() { const a = queue.shift(); if (!a) { mitte.classList.remove('weg'); ansage.style.visibility = 'hidden'; busy = 0; return; } mitte.classList.add('weg'); aT.textContent = a.t; aP.textContent = a.sub; ansage.style.visibility = ''; ansage.className = 'ansage' + (a.bad ? ' schlecht' : ''); void ansage.offsetWidth; ansage.classList.add('kommt'); busy = setTimeout(() => { ansage.classList.add('geht'); busy = setTimeout(step, 420); }, queue.length ? 1500 : 2500); }
   function alarm() { rand.classList.add('an'); setTimeout(() => rand.classList.remove('an'), 250); }
   let lastSpot = null; const spot = (x, z) => { if (Number.isFinite(x)) lastSpot = { x, z }; };
   function ping(x, z, color) { mini.ping(x, z, color); view.orderMarker?.(x, z, 'cast'); spot(x, z); app.sound?.('ping', x, z); }

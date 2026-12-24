@@ -54,9 +54,9 @@ if (!C.__fw) {
 const lin = hex => new THREE.Color(hex);           // three wandelt sRGB -> linear
 export const TEAM_LINEAR = TEAM_COLORS.map(lin);
 // Stofffarbe: etwas tiefer als die Anzeigefarbe, damit Falten und Licht sichtbar bleiben (nicht "Plastik")
-// Gelb bleibt heller und satter als die anderen, sonst wird es oliv und verschwindet neben grüner Orc-Haut
-const CLOTH_TONE = [[0.66, 0.62], [0.66, 0.62], [0.66, 0.62], [0.92, 0.72]];
-export const TEAM_CLOTH = TEAM_COLORS.map((h, i) => { const c = lin(h), l = { h: 0, s: 0, l: 0 }; c.getHSL(l, THREE.SRGBColorSpace); const [ks, kl] = CLOTH_TONE[i] || CLOTH_TONE[0]; return c.setHSL(l.h, l.s * ks, l.l * kl, THREE.SRGBColorSpace); });
+// Gelb wird zu Ocker verschoben: reines Gelb sieht mit dunkler Mähne nach Wespe aus, abgedunkeltes Gelb wird oliv und verschwindet neben grüner Orc-Haut
+const CLOTH_TONE = [[0.66, 0.62], [0.70, 0.56], [0.66, 0.62], [0.66, 0.60, -0.024]];
+export const TEAM_CLOTH = TEAM_COLORS.map((h, i) => { const c = lin(h), l = { h: 0, s: 0, l: 0 }; c.getHSL(l, THREE.SRGBColorSpace); const [ks, kl, dh = 0] = CLOTH_TONE[i] || CLOTH_TONE[0]; return c.setHSL(l.h + dh, l.s * ks, l.l * kl, THREE.SRGBColorSpace); });
 // Leuchtfarbe für Ringe und Balken
 export const TEAM_GLOW = TEAM_COLORS.map(h => { const c = lin(h), l = { h: 0, s: 0, l: 0 }; c.getHSL(l, THREE.SRGBColorSpace); return c.setHSL(l.h, Math.min(1, l.s * 1.15), Math.min(0.62, l.l * 1.05), THREE.SRGBColorSpace); });
 
@@ -233,6 +233,23 @@ export function createUnitMaterial({ map, normalMap, ormMap, emissiveMap, unifor
   m.customProgramCacheKey = () => hero ? 'fwUnitHero' : 'fwUnit';
   return m;
 }
+// Umriss eines Helden hinter Pfeilern, Bäumen und Mauern: gezeichnet wird nur, was mindestens 1,3 m hinter dem sichtbaren Bild liegt, so scheint der Held nie durch sich selbst.
+// Größter Wert statt Mischen: übereinander liegende Flächen werden nicht heller
+export function createUnitOutlineMaterial(uniforms) {
+  const m = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, depthFunc: THREE.GreaterDepth, fog: false, blending: THREE.CustomBlending, blendEquation: THREE.MaxEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor });
+  m.defines = { FW_DEPTH: '' };
+  m.onBeforeCompile = s => {
+    Object.assign(s.uniforms, uniforms);
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + CROWD_PARS + 'varying vec3 vUm; varying vec3 vUn; varying vec3 vUv0;')
+      .replace('#include <begin_vertex>', 'fwSkin( position, normal ); vec3 transformed = fwPos;')
+      .replace('#include <project_vertex>', '#include <project_vertex>\n vec4 nah = projectionMatrix * vec4( mvPosition.xyz * ( 1.0 - 1.3 / length( mvPosition.xyz ) ), 1.0 ); gl_Position.z = nah.z / nah.w * gl_Position.w; vUm = iC.rgb; vUn = ( viewMatrix * vec4( fwNor, 0.0 ) ).xyz; vUv0 = -mvPosition.xyz;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n varying vec3 vUm; varying vec3 vUn; varying vec3 vUv0;')
+      .replace('#include <opaque_fragment>', 'float kante = 1.0 - abs( dot( normalize( vUn ), normalize( vUv0 ) ) ); gl_FragColor = vec4( ( vUm * 2.1 + 0.04 ) * ( 0.65 + 1.4 * kante * kante ), 1.0 );');
+  };
+  m.customProgramCacheKey = () => 'fwUnitOutline';
+  return m;
+}
+
 export function createUnitDepthMaterial(uniforms) {
   const m = new THREE.MeshDepthMaterial();
   m.defines = { FW_DEPTH: '' };
