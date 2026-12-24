@@ -65,7 +65,7 @@ export function createBild(R, { sun, U, NOISE, TON, lite = false }) {
       if(uBe!=1.){ k*=uBe; k=mix(k,.6+.5*(1.-exp(-(max(k,.6)-.6)/.5)),step(.6,k)); }
       k=s(k); vec3 gl=lies(a,la,v)*.35+lies(b,lb,v)*.35+lies(c,lc,v)*.45; k+=gl*.55*(1.-min(k,1.)*.5); float r=length((v-.5)*vec2(1.7,1.6));
       if(uTo>.5) k=farbton(k,r); else { k*=1.04; k*=1.-.26*(1.-min(k,1.)); k*=1.+vec3(-.030,0.,.035)*(1.-min(dot(k,vec3(.333))*2.2,1.)); k*=vec3(1.035,1.,.955); float l=dot(k,vec3(.333)); k=l+(k-l)*1.04; k*=1.-.30*smoothstep(.55,1.15,r); } gl_FragColor=vec4(k,1.); }`,
-    { g: main.g, gra: raum.g, la: bl[0].a.l, lb: bl[1].a.l, lc: bl[2].a.l, t: w(main.texture), ti: w(main.depthTexture), ra: w(raum.texture), a: w(bl[0].a.texture), b: w(bl[1].a.texture), c: w(bl[2].a.texture), uKo: U.kontur, uTo: U.ton, fx: U.fx, an: U.an, nf, vf, wx: w(new THREE.Vector4()), wy: w(new THREE.Vector4()), wz: w(new THREE.Vector4()), uBe: U.belichtung || w(1), uHi: U.himmel || w(0), uDa: uDampf, uDk: uDampfK });
+    { g: main.g, gra: raum.g, la: bl[0].a.l, lb: bl[1].a.l, lc: bl[2].a.l, t: w(main.texture), ti: w(main.depthTexture), ra: w(raum.texture), a: w(bl[0].a.texture), b: w(bl[1].a.texture), c: w(bl[2].a.texture), uKo: U.kontur, uTo: U.ton, fx: U.fx, an: U.an, nf, vf, wx: w(new THREE.Vector4()), wy: w(new THREE.Vector4()), wz: w(new THREE.Vector4()), uBe: U.belichtung || w(1), uDa: uDampf, uDk: uDampfK, uHi: U.himmel || w(0) });
 
   const qs = new THREE.Scene(), qc = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); quad.frustumCulled = false; qs.add(quad);
   const draw = (m, t) => { quad.material = m; R.setRenderTarget(t); R.render(qs, qc); };
