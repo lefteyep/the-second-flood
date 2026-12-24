@@ -20,13 +20,20 @@ void main(){ ivec2 g=textureSize(t,stufe)-1, o=ivec2(gl_FragCoord.xy)*4; vec4 m=
   uvec4 a=uvec4(q0), b=uvec4(q1); aus.x=64u|a.r<<7|b.r<<14|a.g<<21|(b.g&15u)<<28; aus.y=b.g>>4|a.b<<3|b.b<<10|a.a<<17|b.a<<24|uint(p0)<<31;
   aus.z=uint(p1)|uint(idx[0])<<1; for(int i=1;i<8;i++) aus.z|=uint(idx[i])<<uint(4*i); aus.w=0u; for(int i=8;i<16;i++) aus.w|=uint(idx[i])<<uint(4*(i-8)); }`;
 
+// Einmal je Farbart prüfen: dieselbe Stelle aus dem alten und dem gepackten Bild lesen. Weicht sie ab, packt diese Karte nichts mehr.
+const PS = `precision highp float; uniform sampler2D t; uniform vec2 g; layout(location=0) out vec4 aus; void main(){ vec2 p=floor(g*.5)-32.+gl_FragCoord.xy; aus=textureLod(t,p/g,0.); }`;
+const geprueft = {}; let aus = false;
+function pruefe(R, alt, neu, w, h) {
+  const m = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: 'void main(){ gl_Position=vec4(position.xy,0.,1.); }', fragmentShader: PS, uniforms: { t: { value: null }, g: { value: new THREE.Vector2(w, h) } }, depthTest: false, depthWrite: false, blending: THREE.NoBlending, toneMapped: false }), q = werk.s.children[0], rt = new THREE.WebGLRenderTarget(64, 64, { depthBuffer: false }), l = [alt, neu].map(t => { m.uniforms.t.value = t; q.material = m; R.setRenderTarget(rt); R.render(werk.s, werk.c); const d = new Uint8Array(16384); R.readRenderTargetPixels(rt, 0, 0, 64, 64, d); return d; });
+  q.material = werk.m; m.dispose(); rt.dispose(); let f = 0; for (let i = 0; i < 16384; i++) f += Math.abs(l[0][i] - l[1][i]); return f / 16384;
+}
 let werk = null, karte = null; export const kompaktMit = R => { karte = R; }; const NEIN = /[?&]roh\b/.test(globalThis.location?.search || '');
 export const speicher = { vorher: 0, nachher: 0, bilder: 0 };
 /** t = fertig geladenes THREE.Texture; gibt das gepackte Bild zurück und räumt das alte weg. gross = kleinste Kantenlänge, ab der sich Packen lohnt */
 export function kompakt(R, t, gross = 512) {
   R ||= karte; if (!R || !t) return t;
   const w = t.image?.width, h = t.image?.height;
-  if (NEIN || !w || t.isCompressedTexture || w % 4 || h % 4 || Math.min(w, h) < gross || !R.extensions.has('EXT_texture_compression_bptc')) return t;
+  if (NEIN || aus || !w || t.isCompressedTexture || w % 4 || h % 4 || Math.min(w, h) < gross || !R.extensions.has('EXT_texture_compression_bptc')) return t;
   if (!werk) { const m = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: 'void main(){ gl_Position=vec4(position.xy,0.,1.); }', fragmentShader: FS, uniforms: { t: { value: null }, stufe: { value: 0 }, srgb: { value: false } }, depthTest: false, depthWrite: false, blending: THREE.NoBlending, toneMapped: false }), q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m); q.frustumCulled = false; const s = new THREE.Scene(); s.add(q); werk = { m, s, c: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1) }; }
   const vor = R.getRenderTarget(), an = t.anisotropy, mips = []; let out = null;
   try {
@@ -38,6 +45,7 @@ export function kompakt(R, t, gross = 512) {
     }
     out = new THREE.CompressedTexture(mips, w, h, THREE.RGBA_BPTC_Format, THREE.UnsignedByteType, t.mapping, t.wrapS, t.wrapT, t.magFilter, THREE.LinearMipmapLinearFilter, an, t.colorSpace);
     out.name = t.name; out.channel = t.channel; out.repeat.copy(t.repeat); out.offset.copy(t.offset); out.needsUpdate = true; R.initTexture(out); for (const m of mips) m.data = null;   // liegt jetzt auf der Karte
+    if (!geprueft[t.colorSpace]) { geprueft[t.colorSpace] = true; const f = speicher.fehler = pruefe(R, t, out, w, h); if (!(f < 6)) { aus = true; out.dispose(); throw new Error('Karte packt falsch, Abweichung ' + f); } }
     speicher.vorher += w * h * 4 * 4 / 3; speicher.nachher += w * h * 4 / 3; speicher.bilder++;
   } catch (e) { console.warn('Bild nicht gepackt:', e.message); t.anisotropy = an; out = null; }
   R.setRenderTarget(vor); werk.m.uniforms.t.value = null; if (!out) return t; t.dispose(); t.image?.close?.(); return out;

@@ -60,7 +60,8 @@ await test('lobby', async () => {
   assert.deepEqual(a.lobby.state.room.slots.map(s => s.name), ['T0', 'T1', 'T2', 'T3']);
   assert(!a.lobby.start().ok); assert.match(a.lobby.state.room.blockedText, /bereit/); assert.equal(b.lobby.setSettings({ teamSize: 3 }), false);
   a.lobby.setSettings({ teamSize: 2 }); w.run(500); b.lobby.setSlot(10); b.lobby.setRace('Orc'); b.lobby.setHero('HE_Shaman'); b.lobby.setHero('HE_Captain'); b.lobby.sendChat('Hallo <b>'); w.run(500);
-  const s = c.lobby.state.room.slots.find(s => s.name === 'T1'); assert.equal(s.slot, 10); assert.equal(s.race, 'Orc'); assert.equal(s.hero, 'HE_Shaman'); assert.equal(c.lobby.state.room.chat[0].text, 'Hallo <b>'); assert.equal(c.lobby.state.room.chat[0].slot, 10);
+  const s = c.lobby.state.room.slots.find(s => s.name === 'T1'); assert.equal(s.slot, 10); assert.equal(s.race, 'Human'); assert.equal(s.hero, 'HE_Captain'); assert.equal(b.lobby.state.room.me.volkFrei, false); d.lobby.setRace('Orc'); w.run(500); { const l = c.lobby.state.room.slots.filter(s => s.team === 3); assert.deepEqual(l.map(s => s.race), ['Orc', 'Orc']); assert(l.every(s => !['HE_Captain', 'HE_StormMage', 'HE_WarPriest'].includes(s.hero))); } // der erste Platz bestimmt das Volk des Teams
+  assert.equal(c.lobby.state.room.chat[0].text, 'Hallo <b>'); assert.equal(c.lobby.state.room.chat[0].slot, 10);
   for (const x of [b, c, d]) x.lobby.setReady(true); w.run(500); a.lobby.setSettings({ ai: 'hard' }); w.run(500); assert(!b.lobby.state.room.me.ready); // Änderung hebt "bereit" auf
   // Gastgeber stürzt ab -> der Nächste übernimmt
   w.kill(a); w.run(12000); assert(b.lobby.state.room.isHost); assert(c.lobby.state.room.slots.find(s => s.isHost).name === 'T1'); assert.equal(c.lobby.state.room.slots.filter(s => s.kind === 'human').length, 3); assert.equal(e.lobby.state.games[0].host, 'T1');
@@ -70,7 +71,7 @@ await test('lobby', async () => {
   // zwei Gastgeber-Abgänge nacheinander, dann Start
   await w.act(b.lobby.leave()); w.run(8000); const host = [a, c].find(x => x.lobby.state.room?.isHost), other = host === a ? c : a; assert(host); w.run(500);
   if (other.lobby.state.room) { other.lobby.setReady(true); w.run(500); } assert(host.lobby.start().ok, host.lobby.state.room.blockedText); w.run(1000); assert.equal(host.lobby.state.room.phase, 'countdown'); host.lobby.cancelStart(); w.run(500); assert.equal(host.lobby.state.room.phase, 'open');
-  r = host.lobby.start(); assert(r.ok, r.text); w.run(4000); assert(host.match && other.match, JSON.stringify([host.lobby.state.room, other.lobby.state, other.lobby.r?.h, host.lobby.r?.h])); assert.equal(host.match.seed, other.match.seed); assert.deepEqual(host.match.players, other.match.players); assert.equal(host.match.players.length, 8);
+  r = host.lobby.start(); assert(r.ok, r.text); w.run(4000); assert(host.match && other.match, JSON.stringify([host.lobby.state.room, other.lobby.state, other.lobby.r?.h, host.lobby.r?.h])); assert.equal(host.match.seed, other.match.seed); assert.deepEqual(host.match.players, other.match.players); assert.equal(host.match.players.length, 8); for (let t = 0; t < 4; t++) { const l = host.match.players.filter(p => Math.floor(p.slot / 3) === t); assert.equal(new Set(l.map(p => p.race)).size, 1); assert.equal(l.filter(p => p.hero).length, 1); }
   r = await w.act(e.lobby.join(code)); assert.equal(r.code, 'running');
   const f = w.add('alt', { version: 'alt' }); await w.act(f.lobby.create({})); w.run(1200); r = await w.act(e.lobby.join(f.lobby.state.room.code)); assert.equal(r.code, 'version'); assert(!e.lobby.state.games.some(g => g.host === 'alt'));
 });

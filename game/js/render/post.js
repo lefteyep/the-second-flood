@@ -1,14 +1,15 @@
 // Bild: HDR mit Kantenglättung -> Umgebungsschatten -> dezentes Leuchten -> ACES, Farbstimmung, Schärfe, Vignette.
 import * as THREE from 'three';
+import { createRegler } from './regler.js';
 
 const VS = 'varying vec2 u; void main(){ u = uv; gl_Position = vec4(position.xy, 0., 1.); }';
 const pass = (fs, uniforms, extra) => new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: 'varying vec2 u;\n' + fs, uniforms, depthTest: false, depthWrite: false, toneMapped: false, ...extra });
 const U = v => ({ value: v });
 
 export const QUALITY = {
-  low:    { samples: 2, ao: 0,  bloom: 4, maxDpr: 1,   scale: 0.80, sharpen: 0.60, pixel: 1.4e6 },
-  medium: { samples: 2, ao: 6,  bloom: 5, maxDpr: 1.5, scale: 0.80, sharpen: 0.60, pixel: 2.2e6 },
-  high:   { samples: 4, ao: 11, bloom: 6, maxDpr: 2,   scale: 1.0,  sharpen: 0.50, pixel: 4.2e6 }   // pixel = Rechenauflösung zum Start, danach zählt die gemessene Zeit,
+  low:    { samples: 2, ao: 0,  bloom: 4, maxDpr: 1,   scale: 0.80, sharpen: 0.60, pixel: 1.4e6, decke: 2.4e6 },
+  medium: { samples: 2, ao: 6,  bloom: 5, maxDpr: 1.5, scale: 0.80, sharpen: 0.60, pixel: 2.2e6, decke: 3.8e6 },
+  high:   { samples: 4, ao: 11, bloom: 6, maxDpr: 2,   scale: 1.0,  sharpen: 0.50, pixel: 4.9e6, decke: 6e6 },   // pixel = Rechenauflösung zum Start, danach zählt die gemessene Zeit; decke = mehr nie (Grafikspeicher)
 };
 const STEPS = [1, 0.88, 0.76, 0.66, 0.56];
 
@@ -104,24 +105,15 @@ export function createPost(renderer, { quality = 'high' } = {}) {
     if (q.ao) { const o = { format: THREE.RGFormat, minFilter: THREE.LinearFilter }; aoA = hdr(w / 2, h / 2, o); aoB = hdr(w / 2, h / 2, o); }
     let bw = w, bh = h; for (let i = 0; i < q.bloom; i++) { bw = Math.max(2, bw >> 1); bh = Math.max(2, bh >> 1); chain.push(hdr(bw, bh)); }
   }
-  // selbsttätige Auflösung: hält 60 Bilder pro Sekunde
-  let avg = 16.6, hold = 0, okTime = 0, need = 6, skip = 0;
+  const regler = createRegler(STEPS); // selbsttätige Auflösung, hier ohne Zeitmessung der Karte
   const post = {
     dynamic: true, exposure: 1.00, bloom: 0.40, vignette: 0.34, fade: 1,
     get target() { return main; }, get scale() { return q.scale * STEPS[step]; }, get width() { return rw; }, get height() { return rh; },
-    setQuality(name) { q = QUALITY[name] || QUALITY.high; step = 0; build(); },
-    setSize(w, h) { W = w; H = h; build(); },
+    setQuality(name) { q = QUALITY[name] || QUALITY.high; step = 0; regler.start(0); build(); },
+    setSize(w, h) { if (Math.abs(w * h - W * H) > W * H * .1) { step = 0; regler.start(0); } W = w; H = h; build(); },
     settings() { return q; },
-    /** ms = Abstand zweier Bilder, cpu = eigene Rechenzeit in ms */
-    adapt(ms, cpu) {
-      if (!post.dynamic || !(ms > 0) || ms > 250) { skip = 5; return; }      // Tab war weg
-      if (skip-- > 0) return; skip = 0;
-      avg += (ms - avg) * 0.06; hold += ms / 1000;
-      if (hold < 1.2) return;
-      if (avg > 18.6 && cpu < 12 && step < STEPS.length - 1) { step++; build(); hold = 0; avg = 16.6; okTime = 0; need = Math.min(60, need * 1.8); return; }
-      okTime = avg < 17.4 ? okTime + ms / 1000 : 0;
-      if (okTime > need && step > 0) { step--; build(); hold = 0; okTime = 0; avg = 16.6; }
-    },
+    /** ms = Abstand zweier Bilder */
+    adapt(ms) { if (post.dynamic && regler.melde(ms)) { step = regler.stufe; build(); } },
     render(scene, camera, dest = null) {
       const autoClear = renderer.autoClear; renderer.autoClear = true;
       renderer.setRenderTarget(main); renderer.render(scene, camera);
