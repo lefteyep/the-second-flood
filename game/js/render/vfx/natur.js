@@ -11,15 +11,17 @@ export const TIER = { OCHSE: 0, HYAENE: 1 };
 // wA Ort x z, Alter, Art | wB Richtung, halbe Breite oder Halbmesser, Höhe | wC Länge des Auslaufs, Deckung, Zufall, Anteil der Dauer
 const VERT = /* glsl */`
 varying vec3 vN, vW; varying vec4 vS, vK; varying vec2 vB;
-vec3 profil(float v, float H, float L){ // x = nach vorn, y = hoch: Fuß, hohle Stirn, überhängende Lippe, langer Rücken
-  if (v < .4) { float s = v / .4, i = 1. - s; vec2 p = i*i*i*vec2(.46, 0.) + 3.*i*i*s*vec2(-.10, .02) + 3.*i*s*s*vec2(-.20, .72) + s*s*s*vec2(.34, 1.); return vec3(p * H, 0.); }
-  float s = (v - .4) / .6, i = 1. - s; vec2 p = i*i*i*vec2(.34*H, H) + 3.*i*i*s*vec2(-.10*H, 1.16*H) + 3.*i*s*s*vec2(-.9*H, .10*H) + s*s*s*vec2(-L, 0.); return vec3(p, 0.); }
+vec3 profil(float v, float H, float L){ vec3 z = vec3(0.); // x = nach vorn, y = hoch: Fuß, hohle Stirn, überhängende Lippe, langer Rücken
+  if (v < .4) { float s = v / .4, i = 1. - s; vec2 p = i*i*i*vec2(.46, 0.) + 3.*i*i*s*vec2(-.10, .02) + 3.*i*s*s*vec2(-.20, .72) + s*s*s*vec2(.34, 1.); z = vec3(p * H, 0.); }
+  else { float s = (v - .4) / .6, i = 1. - s; vec2 p = i*i*i*vec2(.34*H, H) + 3.*i*i*s*vec2(-.10*H, 1.16*H) + 3.*i*s*s*vec2(-.9*H, .10*H) + s*s*s*vec2(-L, 0.); z = vec3(p, 0.); }
+  return z; }
 vec3 ort(float u, float v){
-  vec2 c = wA.xy; float H = wB.w, m = wA.w;
-  if (m < .5) { vec2 d = wB.xy, q = vec2(-d.y, d.x); float s = u * 2. - 1., e = 1. - pow(abs(s), 3.5); vec2 b = c + q * s * wB.z * (1. + .05 * sin(uT * 5. + s * 7.)); float n = .74 + .52 * vn(b * .75 - d * uT * 1.3 + wC.z); vec3 p = profil(v, H * e * n + .02, wC.x * (.55 + .45 * e)); vec2 w = b + d * (p.x - .42 * wB.z * s * s); return vec3(w.x, p.y, w.y); }
-  if (m < 1.5) { float a = u * 6.28318; vec2 d = vec2(cos(a), sin(a)); float n = .55 + .9 * vn(d * 2.6 + wC.z + uT * .5); vec3 p = profil(v, H * n + .02, wC.x); float r = max(.05, wB.z * (.95 + .13 * vn(d * 2.1 + wC.z * 1.7) + .05 * vn(d * 7. + wC.z)) + p.x * wB.x); vec2 w = c + d * r; return vec3(w.x, p.y, w.y); }
-  if (m < 2.5) { float a = u * 6.28318; vec2 d = vec2(cos(a), sin(a)); float n = vn(d * 4.5 + wC.z), k = wC.w, h = H * (.45 + 1.1 * n) * 3.6 * k * (1. - k) * 1.1; float r = wB.z * (.35 + .65 * sqrt(k)) * (1. + v * v * (.30 + .5 * k)); vec2 w = c + d * r; return vec3(w.x, v * h - .05, w.y); }
-  vec2 p = vec2(u, v) * 2. - 1.; vec2 d = wB.xy, q = vec2(-d.y, d.x); vec2 w = c + q * p.x * wB.z + d * p.y * (m > 3.5 ? wC.x : wB.z); return vec3(w.x, 0., w.y); }
+  vec2 c = wA.xy; float H = wB.w, m = wA.w; vec3 z = vec3(c.x, 0., c.y); // ein einziges return: sonst meldet Direct3D "möglicherweise nicht gesetzt"
+  if (m < .5) { vec2 d = wB.xy, q = vec2(-d.y, d.x); float s = u * 2. - 1., e = 1. - pow(abs(s), 3.5); vec2 b = c + q * s * wB.z * (1. + .05 * sin(uT * 5. + s * 7.)); float n = .74 + .52 * vn(b * .75 - d * uT * 1.3 + wC.z); vec3 p = profil(v, H * e * n + .02, wC.x * (.55 + .45 * e)); vec2 w = b + d * (p.x - .42 * wB.z * s * s); z = vec3(w.x, p.y, w.y); }
+  else if (m < 1.5) { float a = u * 6.28318; vec2 d = vec2(cos(a), sin(a)); float n = .55 + .9 * vn(d * 2.6 + wC.z + uT * .5); vec3 p = profil(v, H * n + .02, wC.x); float r = max(.05, wB.z * (.95 + .13 * vn(d * 2.1 + wC.z * 1.7) + .05 * vn(d * 7. + wC.z)) + p.x * wB.x); vec2 w = c + d * r; z = vec3(w.x, p.y, w.y); }
+  else if (m < 2.5) { float a = u * 6.28318; vec2 d = vec2(cos(a), sin(a)); float n = vn(d * 4.5 + wC.z), k = wC.w, h = H * (.45 + 1.1 * n) * 3.6 * k * (1. - k) * 1.1; float r = wB.z * (.35 + .65 * sqrt(k)) * (1. + v * v * (.30 + .5 * k)); vec2 w = c + d * r; z = vec3(w.x, v * h - .05, w.y); }
+  else { vec2 p = vec2(u, v) * 2. - 1.; vec2 d = wB.xy, q = vec2(-d.y, d.x); vec2 w = c + q * p.x * wB.z + d * p.y * (m > 3.5 ? wC.x : wB.z); z = vec3(w.x, 0., w.y); }
+  return z; }
 void main(){
   float u = position.x, v = position.y, m = wA.w; vec3 p = ort(u, v); float g = heightAt(p.xz);
   if (m < 2.5) { vec3 a = ort(u + .012, v) - ort(u - .012, v), b = ort(u, min(v + .02, 1.)) - ort(u, max(v - .02, 0.)); vN = normalize(cross(a, b) + vec3(0., 1e-5, 0.)); } else vN = vec3(0., 1., 0.);
