@@ -1,7 +1,9 @@
-// Ton: Klänge im Raum, Schleifen nach Lage, Musik in drei taktgleichen Schichten.
+// Ton: Klänge im Raum, Schleifen nach Lage, Stimmen der Helden und Völker (stimmen.js), Musik je Volk aus Abschnitten in drei taktgleichen Schichten (musik.js).
 // Öffentlich: createAudio() -> { load, unlock, setMatch, setListener, handle, update, ui, feedback, music, setVolume, muted, stats }
 // Zwei Aufrufarten für update: update(sim, dt) nach handle(...)/setListener(...) oder kurz update(events, sim, view).
 import { SOUND, UI, pickAbility, voiceOf, isFemale, deathSound, hitSound, SHOOT, IMPACT, cavalryKind } from './sounds.js';
+import { createVolksmusik } from './musik.js';
+import { createStimmen } from './stimmen.js';
 
 const BASE = new URL('../../assets/audio/', import.meta.url), MAXV = 44;
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, db = v => 10 ** (v / 20), rnd = (a, b) => a + (b - a) * Math.random();
@@ -33,9 +35,10 @@ export function createAudio({ settings } = {}) {
 
   // ---------- Laden: erst Oberfläche und Kampf, dann der Rest im Hintergrund, Helden je nach Schlacht zuerst
   // Veröffentlichte Fassung: alle Geräusche liegen hintereinander in einer Datei (man.pack: Name -> [Start, Länge])
-  let packP = null;
+  const packs = new Map();   // Stimmen liegen in eigenen Paketen je Volk und Held, geladen wird nur, wer mitspielt
   const get = f => fetch(new URL(f, BASE)).then(r => { if (!r.ok) throw new Error(f); return r.arrayBuffer(); });
-  const bytes = f => man?.pack?.[f] ? (packP ??= get('sfx.bin').catch(e => { packP = null; throw e; })).then(b => b.slice(man.pack[f][0], man.pack[f][0] + man.pack[f][1])) : get(f);
+  const pack = n => { let p = packs.get(n); if (!p) packs.set(n, p = get(n).catch(e => { packs.delete(n); throw e; })); return p; };
+  const bytes = f => { const q = man?.pack?.[f]; return q ? pack(q[2] || 'sfx.bin').then(b => b.slice(q[0], q[0] + q[1])) : get(f); };
   const manifest = () => manP ??= fetch(new URL('manifest.json', BASE)).then(r => { if (!r.ok) throw new Error('Ton-Verzeichnis fehlt'); return r.json(); }).then(m => man = m).catch(e => { manP = null; throw e; });
   function file(f, loop) {
     if (buf.has(f)) return Promise.resolve(buf.get(f)); if (pend.has(f)) return pend.get(f);
@@ -50,16 +53,19 @@ export function createAudio({ settings } = {}) {
   function pump() { while (working < 5 && queue.length) { const [f, l] = queue.shift(); if (buf.has(f)) continue; working++; file(f, l).catch(() => {}).finally(() => { working--; pump(); }); } }
   async function load(onProgress) {
     if (!graph()) return; try { await manifest(); } catch (e) { console.warn(e.message); return; }
-    const all = Object.keys(man.sfx), first = all.filter(n => /^(ui_|denied|count)/.test(n)), core = all.filter(n => !first.includes(n) && !/^(HE_|gen_)/.test(n)), rest = all.filter(n => /^(HE_|gen_)/.test(n));
+    const all = Object.keys(man.sfx), first = all.filter(n => /^(ui_|denied|count)/.test(n)), voice = n => man.sfx[n].f[0].startsWith('voice/'), core = all.filter(n => !first.includes(n) && !voice(n) && !/^(HE_|gen_)/.test(n)), rest = all.filter(n => !voice(n) && /^(HE_|gen_)/.test(n));
     want(first); want(core); want(rest); if (wantMusic) music(wantMusic); if (sim) prefer();
     if (onProgress) { const n = [...first, ...core].flatMap(k => man.sfx[k].f); let d = 0; await Promise.all(n.map(async f => { while (!buf.has(f) && !dead && (queue.some(q => q[0] === f) || pend.has(f))) await new Promise(r => setTimeout(r, 60)); onProgress(++d / n.length); })); }
   }
-  function prefer() { const h = new Set(); for (const p of sim?.players || []) if (p?.hero) h.add(p.hero); want(Object.keys(man.sfx).filter(n => [...h].some(x => n.startsWith(x))), true); }
+  function prefer() { // Helden dieser Schlacht zuerst, der eigene ganz vorn; dazu die Rufe der beteiligten Völker
+    const own = sim?.players?.[me], P = (sim?.players || []).filter(p => p && p !== own), h = [...new Set(P.map(p => p.hero).filter(Boolean))], v = [...new Set([own, ...P].filter(Boolean).map(p => String(p.race).toLowerCase()))], all = Object.keys(man.sfx);
+    want(all.filter(n => h.some(x => n.startsWith(x + '_'))), true); want(all.filter(n => v.some(x => n.endsWith('_' + x))), true); if (own?.hero) want(all.filter(n => n.startsWith(own.hero + '_')), true);
+  }
 
   // ---------- eine Stimme abspielen
   /** o: { x, z, vol(dB), prio, rate, bus, at } ohne x: mittig */
   function play(name, o = {}) {
-    if (!ctx || !man || ctx.state !== 'running' || muted) return null; const d = SOUND[name] || SOUND[/_cast$/.test(name) ? '$_cast' : /_hit$/.test(name) ? '$_hit' : '*'], m = man.sfx[name]; if (!m) return null;
+    if (!ctx || !man || ctx.state !== 'running' || muted) return null; const d = SOUND[name] || SOUND[/^HE_\w+_(start|move|attack|q|w|r|kill|die)$/.test(name) ? '$_voice' : /_cast$/.test(name) ? '$_cast' : /_hit$/.test(name) ? '$_hit' : '*'], m = man.sfx[name]; if (!m) return null;
     const now = ctx.currentTime, gap = d.gap ?? .03; if (now - (last.get(name) ?? -9) < gap) { st.dropped++; return null; }
     let g = db((d.vol || 0) + (o.vol || 0)), p = 0, cut = 0, score = (o.prio ?? d.prio ?? 1);
     if (o.x != null) {
@@ -89,39 +95,49 @@ export function createAudio({ settings } = {}) {
   const quiet = () => { for (const k of [...loops.keys()]) loop(k, 0); };
 
   // ---------- Musik
-  let song = null, songId = 0, mood = [1, 0, 0], moodAt = 0;
-  const SONG = { menu: ['menu'], battle: ['battle_1', 'battle_2', 'battle_3'], final: ['final'], win: ['victory'], lose: ['defeat'] }, ALIAS = { victory: 'win', defeat: 'lose', sieg: 'win', niederlage: 'lose' };
+  const volk = createVolksmusik({ ctx: () => ctx, man: () => man, bus: () => bus, file, buf });
+  let song = null, songId = 0;
+  const SONG = { menu: ['menu'], final: ['final'], win: ['human_sieg'], lose: ['defeat'] }, ALIAS = { victory: 'win', defeat: 'lose', sieg: 'win', niederlage: 'lose' };
   async function music(name) {
-    name = ALIAS[name] || name; wantMusic = name; if (!ctx || !man) return; if (song?.name === name) return; const id = ++songId, files = SONG[name];
-    const end = (t) => { if (!song) return; const o = song, n = ctx.currentTime; song = null; o.out.gain.cancelScheduledValues(n); o.out.gain.setTargetAtTime(0, n, t / 3); for (const s of o.src) try { s.stop(n + t * 1.7); } catch { /* aus */ } setTimeout(() => { o.out.disconnect(); if (SONG[o.name] !== files && ['menu', 'win', 'lose'].includes(o.name)) for (const f of SONG[o.name]) if (song?.name !== o.name) buf.delete(man.music[f].f); }, t * 1800); };
+    name = ALIAS[name] || name; wantMusic = name; if (!ctx || !man) return; if (song?.name === name) return; const id = ++songId, race = String(sim?.players?.[me]?.race || 'human').toLowerCase();
+    const files = name === 'win' && man.music[race + '_sieg'] ? [race + '_sieg'] : SONG[name];
+    const end = (t) => { if (!song) return; const o = song, n = ctx.currentTime; song = null; o.out.gain.cancelScheduledValues(n); o.out.gain.setTargetAtTime(0, n, t / 3); for (const s of o.src) try { s.stop(n + t * 1.7); } catch { /* aus */ } setTimeout(() => { o.out.disconnect(); if (['menu', 'win', 'lose', 'final'].includes(o.name) && song?.name !== o.name) for (const f of o.files) buf.delete(man.music[f].f); }, t * 1800); };
+    if (name === 'battle') { end(2.2); if (sim) volk.start(race, { at: () => filmEnd }); return; }   // ohne Schlacht: setMatch holt es nach
+    volk.stop(name === 'win' || name === 'lose' ? .5 : name === 'final' ? 1.6 : 2.2);
     if (!files) return end(1.5); if (name === 'win' || name === 'lose') end(.7);
     let bs; try { bs = await Promise.all(files.map(f => file(man.music[f].f, man.music[f].loop))); } catch (e) { console.warn('Musik fehlt', e?.message || e); return; } if (id !== songId) return;
     end(name === 'final' ? 1.2 : 2.2); const n = ctx.currentTime + .08, out = ctx.createGain(); out.connect(bus.duck); out.gain.setValueAtTime(0, n); out.gain.linearRampToValueAtTime(1, n + (name === 'win' || name === 'lose' ? .02 : name === 'final' ? .5 : 1.2)); const src = [], g = [];
-    bs.forEach((b, i) => { const s = ctx.createBufferSource(), a = ctx.createGain(), l = man.music[files[i]].loop; s.buffer = b; a.gain.value = name === 'battle' ? [1, 0, 0][i] : 1; if (l) { s.loop = true; [s.loopStart, s.loopEnd] = l; } s.connect(a).connect(out); s.start(n, l ? l[0] : 0); src.push(s); g.push(a); });
-    song = { name, src, g, out, t0: n }; mood = [1, 0, 0]; moodAt = 0; if (name === 'win' || name === 'lose') src[0].onended = () => { if (song?.src === src) { song = null; if (wantMusic === name) wantMusic = null; } };
+    bs.forEach((b, i) => { const s = ctx.createBufferSource(), a = ctx.createGain(), l = man.music[files[i]].loop; s.buffer = b;  if (l) { s.loop = true; [s.loopStart, s.loopEnd] = l; } s.connect(a).connect(out); s.start(n, l ? l[0] : 0); src.push(s); g.push(a); });
+    song = { name, src, g, out, files, t0: n }; if (name === 'win' || name === 'lose') src[0].onended = () => { if (song?.src === src) { song = null; if (wantMusic === name) wantMusic = null; } };
   }
-  function blend(h) { // Schichten nur an Taktgrenzen wechseln, mit Trägheit gegen Flattern
-    if (song?.name !== 'battle') return; const n = ctx.currentTime; if (n < moodAt) return; const two = h > (mood[1] ? .16 : .27) ? 1 : 0, three = h > (mood[2] ? .56 : .72) ? 1 : 0, want = [three ? .8 : 1, two, three]; if (want.every((v, i) => v === mood[i])) return;
-    const bar = 240 / 116, t = song.t0 + Math.ceil((n - song.t0 + .05) / bar) * bar; want.forEach((v, i) => { const p = song.g[i].gain; p.cancelScheduledValues(n); p.setTargetAtTime(v, v > mood[i] ? Math.max(n, t - .25) : t, v > mood[i] ? .16 : 1.1); }); mood = want; moodAt = t + bar * (three ? 6 : 3);
+  // ---------- Anflug: eigener Einsatz des Volkes, Schlag auf den Helden bei 4,3 s; Überspringen blendet ihn aus
+  let sting = null, filmEnd = 0;
+  function intro(on) {
+    if (!ctx || !man || !sim) return; const n = ctx.currentTime, race = String(sim.players?.[me]?.race || 'human').toLowerCase(), hero = sim.players?.[me]?.hero, m = man.music[race + '_intro'];
+    if (!on) { if (!filmEnd) return; const early = n < filmEnd - 2; filmEnd = 0; if (sting && early) { sting.g.gain.setTargetAtTime(0, n, .15); try { sting.s.stop(n + 1); } catch { /* aus */ } } if (early) { volk.now(); if (!sting?.said) talk.line(hero, 'start', { prio: 9 }); } clearTimeout(sting?.t); sting = null; return; }
+    if (!m) return; filmEnd = n + 8.2; const me_ = sting = { t: 0 }; file(m.f).then(b => { if (sting !== me_) return; const late = ctx.currentTime - n; if (late > 2.5) return; const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = b; s.connect(g).connect(bus.duck); s.start(0, late); Object.assign(me_, { s, g }); s.onended = () => buf.delete(m.f); }).catch(() => {});
+    me_.t = setTimeout(() => { if (sting === me_) { me_.said = true; talk.line(hero, 'start', { prio: 9 }); } }, 4700);
   }
 
   // ---------- Ereignisse
   const D = () => sim?.data, def = t => D()?.units?.[t] || D()?.heroes?.[t], teamOf = s => Math.floor(s / 3), mine = u => u && u.slot === me;
+  const talk = createStimmen({ play, man: () => man, now: () => ctx.currentTime, dur: n => buf.get(man.sfx[n]?.f[0])?.duration || 1.8, heard: (x, z) => Math.hypot(x - L.x, z - L.z) < L.h * 1.3 });
   let ackAt = 0, alarmAt = 0, hitTok = 6, dieTok = 4;
   function alarm(x, z) { if (!ctx || ctx.currentTime < alarmAt) return; alarmAt = ctx.currentTime + 9; play('alarm'); }
   function handle(events, s = sim, slot = me) {
     if (!events?.length || !ctx || !man) return; if (s !== sim || slot !== me) setMatch(s, slot); const my = teamOf(me), hits = [], hero = sim.players?.[me]?.heroId, U = id => sim.units.get(id);
     for (const e of events) switch (e.type) {
-      case 'swing': { const u = U(e.id); if (!u) break; const big = u.radius >= .85; if (u.kind === 'hero' || big || Math.random() < .22) play('swing', { x: u.x, z: u.z, vol: mine(u) && u.kind === 'hero' ? 2 : big ? 0 : -4, rate: big ? .74 : 1, prio: mine(u) ? 2 : .5 }); if (Math.random() < (u.kind === 'hero' ? .3 : .05)) say(u, 'attack', -4); break; }
+      case 'swing': { const u = U(e.id); if (!u) break; const big = u.radius >= .85; if (u.kind === 'hero' || big || Math.random() < .22) play(big && man.sfx.swing_h ? 'swing_h' : 'swing', { x: u.x, z: u.z, vol: mine(u) && u.kind === 'hero' ? 2 : big ? 0 : -4, prio: mine(u) ? 2 : .5 }); if (u.kind !== 'hero' ? Math.random() < .05 : !talk.fight(u, mine(u)) && Math.random() < .12 && !talk.has(u.type)) say(u, 'attack', -4); break; }
       case 'hit': { if (e.spell || e.dtype === 'Pierce') break; const t = U(e.target), a = U(e.id); if (a && a.melee === false) break; hits.push({ e, a, t, d: (e.x - L.x) ** 2 + (e.z - L.z) ** 2 - (a?.id === hero ? 1e4 : 0) }); break; }
       case 'shoot': { const q = sim.projectiles.get(e.proj), u = U(e.id), k = q?.kind || 'bolt', x = u?.x ?? q?.x, z = u?.z ?? q?.z; if (x != null) play(SHOOT[k] || (/^(fire|magic)/.test(k) ? 'magicshot' : 'bow'), { x, z, prio: u?.id === hero ? 3 : undefined }); break; }
-      case 'impact': play(IMPACT[e.kind] || 'magichit', { x: e.x, z: e.z }); break;
-      case 'death': { const own = e.slot === me; if (e.kind === 'hero' && !e.clone) { play('hero_death', own ? { vol: 2, prio: 9 } : { x: e.x, z: e.z, vol: -4 }); break; } if (e.kind === 'summon' || e.clone) { play('magichit', { x: e.x, z: e.z, rate: .8 }); break; } if (dieTok < 1) break; dieTok--; const [n, r] = deathSound(e, def(e.utype), man.sfx); play(n, { x: e.x, z: e.z, rate: r }); break; }
+      case 'impact': { const w = e.wucht, n = IMPACT[e.kind] || 'magichit'; play(n, { x: e.x, z: e.z, vol: w ? (w.kraft - .4) * 5 : 0 }); if (w && /^(bolthit|axehit)$/.test(n) && (w.stoff === 'schild' || w.stoff === 'stahl')) play(w.stoff === 'schild' ? 'shield' : 'steel', { x: e.x, z: e.z, vol: -6, rate: 1.12, prio: .5 }); break; }
+      case 'death': { const own = e.slot === me; if (e.kind === 'hero' && !e.clone) { talk.killed(e, U(e.killer), own, hero); play('hero_death', own ? { vol: 2, prio: 9 } : { x: e.x, z: e.z, vol: -4 }); break; } if (e.kind === 'summon' || e.clone) { play('magichit', { x: e.x, z: e.z, rate: .8 }); break; } if (dieTok < 1) break; dieTok--; const [n, r] = deathSound(e, def(e.utype), man.sfx); play(n, { x: e.x, z: e.z, rate: r }); break; }
       case 'gold': if (e.slot === me) play('gold', { vol: e.reason === 'kill' ? 0 : 4 }); break;
-      case 'cast': case 'effect': ability(e, e.type === 'cast' ? 'cast' : 'hit', e.id === hero); break;
+      case 'cast': talk.cast(e, e.id === hero); // auch der Zauberklang
+      case 'effect': ability(e, e.type === 'cast' ? 'cast' : 'hit', e.id === hero); break;
       case 'heal': { const t = U(e.target); if (t && e.amount > 25) play('heal', { x: t.x, z: t.z }); break; }
       case 'levelup': { const u = U(e.id); if (e.id === hero) play('levelup'); else if (u) play('levelup', { x: u.x, z: u.z, vol: -9, prio: 1 }); break; }
-      case 'respawn': { const u = U(e.id); if (e.id === hero || mine(u)) play('respawn'); else if (u) play('respawn', { x: u.x, z: u.z, vol: -8, prio: 1 }); break; }
+      case 'respawn': { const u = U(e.id); if (e.id === hero || mine(u)) { play('respawn'); if (u) talk.line(u.type, 'start', { at: .7 }); } else if (u) play('respawn', { x: u.x, z: u.z, vol: -8, prio: 1 }); break; }
       case 'upgrade': if (e.slot === me) play(/^Tier/.test(e.what) ? 'tier_up' : 'purchase'); break;
       case 'bridge': if (e.state === 'warn') play('bridge_warn', { vol: Math.hypot(L.x, L.z) > 55 ? -5 : 0 }); else if (e.state === 'idle') play('bridge_stop', { x: 0, z: 0 }); break;
       case 'center': if (e.team === my) play('center'); else if (centerTeam === my) play('center_lost'); centerTeam = e.team; break;
@@ -135,7 +151,7 @@ export function createAudio({ settings } = {}) {
       case 'denied': if (e.slot === me) play('denied'); break;
       case 'over': heat = 0; quiet(); if (wantMusic !== 'win' && wantMusic !== 'lose') music(e.winner === my ? 'win' : 'lose'); break;
     }
-    hits.sort((a, b) => a.d - b.d); for (const h of hits) { if (hitTok < 1) break; hitTok--; const [n, r, v] = hitSound(h.e, def(h.a?.type), def(h.t?.type)); play(n, { x: h.e.x, z: h.e.z, rate: r, vol: (v || 0) + (h.a?.id === hero ? 3 : 0) + (h.e.crit ? 2 : 0), prio: h.a?.id === hero ? 3 : undefined }); if (h.e.crit) play('flesh', { x: h.e.x, z: h.e.z }); }
+    hits.sort((a, b) => a.d - b.d); for (const h of hits) { if (hitTok < 1) break; hitTok--; const [n, r, v] = hitSound(h.e, def(h.a?.type), def(h.t?.type)); play(n, { x: h.e.x, z: h.e.z, rate: r, vol: (v || 0) + (h.a?.id === hero ? 3 : 0) + (h.e.crit ? 2 : 0) + (h.e.wucht ? (h.e.wucht.kraft - .45) * 5 : 0), prio: h.a?.id === hero ? 3 : undefined }); if (h.e.crit) play('flesh', { x: h.e.x, z: h.e.z }); if (h.t && h.t.kind !== 'hero' && h.t.race && (h.e.wucht ? h.e.wucht.kraft > .5 : h.e.crit) && Math.random() < .3) say(h.t, 'hurt', -3); }
   }
   function ability(e, part, own) {
     const r = pickAbility(e.hero, e.key, part, D()?.abilities?.[e.hero]?.[e.key], man.sfx); if (!r) return; const target = part === 'hit' && !['self', 'dir'].includes(r.at) && e.tx != null, p = part === 'hit' && e.points?.[0], x = p ? p[0] : target ? e.tx : e.x, z = p ? p[1] : target ? e.tz : e.z;
@@ -144,15 +160,16 @@ export function createAudio({ settings } = {}) {
   function say(u, kind, v = 0, center) { const w = voiceOf(u.race || def(u.type)?.Race, man.sfx, kind); if (!w) return; const f = isFemale(u.type) && man.sfx[`ack_${w.id}f`] && u.kind === 'hero'; play(f ? `ack_${w.id}f` : `${kind}_${w.id}`, { ...(center ? {} : { x: u.x, z: u.z }), vol: v, rate: w.rate * (u.radius >= .85 ? .8 : 1) }); }
   function feedback(c, s = sim) { // Antwort auf eigene Befehle
     if (!ctx || !man || !s) return; if (c.t === 'rally') return void play('ui_click'); if (!['move', 'amove', 'attack', 'hold', 'stop'].includes(c.t)) return; const n = ctx.currentTime; if (n < ackAt) return; const P = s.players[me], ids = Array.isArray(c.ids) ? c.ids : null; let u = ids ? s.units.get(ids[0]) : s.units.get(P?.heroId); if (ids && ids.includes(P?.heroId)) u = s.units.get(P.heroId) || u; if (!u && P) u = { race: P.race, type: '', kind: 'soldier', radius: .5 }; if (!u) return;
+    const kind = c.t === 'attack' || c.t === 'amove' ? 'attack' : 'move', d = u.kind === 'hero' && talk.line(u.type, kind, { prio: 8 }); if (d) { ackAt = n + d + rnd(1.5, 4.5); return; } if (talk.busy) return;
     ackAt = n + (Math.random() < .3 ? 2.2 : 1.1); say(u, c.t === 'attack' || c.t === 'amove' ? 'attack' : 'ack', 0, true);
   }
 
   // ---------- je Bild
   function setListener(x, z, h) { L.x = x || 0; L.z = z || 0; L.h = h || 30; }
-  function setMatch(s, slot = -1, view) { sim = s || null; me = slot ?? -1; heat = 0; centerTeam = sim?.center?.team ?? -1; if (view?.cam) setListener(view.cam.x, view.cam.z, view.cam.height); if (!sim) quiet(); else if (man) prefer(); }
+  function setMatch(s, slot = -1, view) { if (s !== sim) { filmEnd = 0; talk.reset(); } sim = s || null; me = slot ?? -1; heat = 0; centerTeam = sim?.center?.team ?? -1; if (view?.cam) setListener(view.cam.x, view.cam.z, view.cam.height); if (!sim) quiet(); else if (man) { prefer(); if (wantMusic === 'battle') music('battle'); } }
   function update(a, b, view) {
     if (!ctx) return; let dt = b; if (Array.isArray(a) || (a == null && typeof b === 'object')) { if (view?.cam) setListener(view.cam.x, view.cam.z, view.cam.height); if (b) handle(a || [], b, me); dt = 0; } else if (a && a !== sim) setMatch(a, me);
-    const n = ctx.currentTime; dt = clamp(n - prevT, 0, .25) || dt || 0; prevT = n; hitTok = Math.min(6, hitTok + dt * 34); dieTok = Math.min(3, dieTok + dt * 7); if (!sim || !man || n < scanAt) return; scanAt = n + .16; scan();
+    volk.tick(); const n = ctx.currentTime; dt = clamp(n - prevT, 0, .25) || dt || 0; prevT = n; hitTok = Math.min(6, hitTok + dt * 34); dieTok = Math.min(3, dieTok + dt * 7); if (!sim || !man || n < scanAt) return; scanAt = n + .16; scan();
   }
   let tick = -1, still = 0;
   function scan() {
@@ -166,17 +183,17 @@ export function createAudio({ settings } = {}) {
     loop('loop_wind', .6 + .4 * c(L.h, 24, 46)); loop('loop_canyon', Math.exp(-(((dc - 31) / 17) ** 2))); loop('loop_water', c(24 - dc, 0, 18)); let fire = 0, fp = 0; const flame = (x, z, g, rr) => { const d = Math.hypot(x - L.x, z - L.z), w = g / (1 + (d / rr) ** 2.5); if (w > fire) { fire = w; fp = (x - L.x) / rr; } };
     for (const b of sim.barracks || []) flame(b.x, b.z, !b.alive ? 1 : b.hp < b.maxHp * .5 ? .85 : .3, 16); for (const z of sim.zones || []) if (/Shaman|fire|feuer|ash|brand|pyro|flam/i.test(z.kind)) flame(z.x, z.z, 2.2, 20); loop('loop_fire', fire, fp);
     loop('loop_bridge', sim.bridge?.state === 'turn' ? clamp(1.25 - dc / 75, .3, 1) : 0, -L.x / 60);
-    const target = clamp(f / 75, 0, 1) * .5 + (own ? ownFight / own : 0) * .3 * Math.min(1, own / 6) + heroHot + (alarmAt > ctx.currentTime ? .25 : 0) + (sim.time > 900 ? .08 : 0); heat += (Math.min(1, target) - heat) * (target > heat ? .09 : .022); blend(heat);
+    const target = clamp(f / 75, 0, 1) * .5 + (own ? ownFight / own : 0) * .3 * Math.min(1, own / 6) + heroHot + (alarmAt > ctx.currentTime ? .25 : 0) + (sim.time > 900 ? .08 : 0); heat += (Math.min(1, target) - heat) * (target > heat ? .09 : .022); volk.heat(heat);
   }
 
   if (globalThis.document) { for (const t of ['pointerdown', 'keydown', 'click']) document.addEventListener(t, unlock, { capture: true, passive: true }); if (globalThis.navigator?.userActivation?.hasBeenActive) unlock(); }
   return {
-    load, unlock, handle, update, music, feedback, setMatch, setListener, play,
+    load, unlock, handle, update, music, intro, feedback, setMatch, setListener, play,
     ui(name) { unlock(); const n = UI[name] || (man?.sfx['ui_' + name] ? 'ui_' + name : name); if (n === 'alarm') alarm(); else play(n); },
     setVolume(v) { Object.assign(vol, v); applyVol(); }, get muted() { return muted; }, set muted(v) { muted = !!v; applyVol(); }, get context() { return ctx; }, get listener() { return L; }, stats: st,
-    /** nur für die Tonprobe: Schichten von Hand mischen */ mix(w) { if (song?.name !== 'battle') return false; const n = ctx.currentTime; w.forEach((v, i) => { song.g[i].gain.cancelScheduledValues(n); song.g[i].gain.setTargetAtTime(v, n, .3); }); mood = [...w]; moodAt = n + 1e6; return true; },
-    get song() { return song && { name: song.name, mood: [...mood], gains: song.g.map(g => g.gain.value) }; }, get loops() { return Object.fromEntries([...loops].map(([k, l]) => [k, +l.g.gain.value.toFixed(3)])); }, get bus() { return bus; }, get ready() { return !!man; },
-    dispose() { if (globalThis.document) for (const t of ['pointerdown', 'keydown', 'click']) document.removeEventListener(t, unlock, { capture: true }); quiet(); songId++; ctx?.close?.(); ctx = null; dead = true; },
+    /** nur für die Tonprobe: Schichten von Hand mischen */ mix(w) { return volk.mix(w); },
+    get song() { return song ? { name: song.name } : volk.state; }, get loops() { return Object.fromEntries([...loops].map(([k, l]) => [k, +l.g.gain.value.toFixed(3)])); }, get bus() { return bus; }, get ready() { return !!man; },
+    dispose() { if (globalThis.document) for (const t of ['pointerdown', 'keydown', 'click']) document.removeEventListener(t, unlock, { capture: true }); quiet(); songId++; volk.stop(0); ctx?.close?.(); ctx = null; dead = true; },
   };
 }
 export default createAudio;

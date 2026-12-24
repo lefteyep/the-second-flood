@@ -8,11 +8,15 @@ const vendor = { name: 'v', setup(b) {
 await esbuild.build({ entryPoints: [G + '/js/main.js'], bundle: true, format: 'esm', outfile: D + '/game.js', plugins: [vendor], charset: 'utf8', legalComments: 'inline', logLevel: 'warning' });
 const files = new Map(), put = (as, buf) => files.set(as, buf);
 put('index.html', fs.readFileSync(G + '/index.html', 'utf8').replace(/<script type="importmap">.*?<\/script>\n/s, '').replace('./js/main.js', './game.js')); put('game.js', fs.readFileSync(D + '/game.js'));
-const walk = d => fs.readdirSync(path.join(G, d), { withFileTypes: true }).forEach(e => { const p = d + '/' + e.name; if (e.isDirectory()) return p === 'assets/audio/sfx' ? 0 : walk(p); if (/\.md$/.test(p) || p === 'assets/audio/manifest.json') return; put(p, fs.readFileSync(path.join(G, p))); });
+const walk = d => fs.readdirSync(path.join(G, d), { withFileTypes: true }).forEach(e => { const p = d + '/' + e.name; if (e.isDirectory()) return p === 'assets/audio/sfx' || p === 'assets/audio/voice' ? 0 : walk(p); if (/\.md$/.test(p) || p === 'assets/audio/manifest.json') return; put(p, fs.readFileSync(path.join(G, p))); });
 ['css', 'data', 'assets'].forEach(walk);
 const man = JSON.parse(fs.readFileSync(G + '/assets/audio/manifest.json')), parts = []; let off = 0; man.pack = {};
 for (const f of fs.readdirSync(G + '/assets/audio/sfx').sort()) { const b = fs.readFileSync(G + '/assets/audio/sfx/' + f); man.pack['sfx/' + f] = [off, b.length]; parts.push(b); off += b.length; }
-put('assets/audio/sfx.bin', Buffer.concat(parts)); put('assets/audio/manifest.json', JSON.stringify(man));
+put('assets/audio/sfx.bin', Buffer.concat(parts));
+const stimmen = new Map(), VD = G + '/assets/audio/voice'; // Stimmen: ein Paket je Volk und je Held, damit nur geladen wird, wer mitspielt
+if (fs.existsSync(VD)) for (const f of fs.readdirSync(VD).sort()) { const n = 'stimmen_' + (/^HE_[A-Za-z]+/.exec(f)?.[0] || f.split('_')[1]) + '.bin', b = fs.readFileSync(VD + '/' + f), q = stimmen.get(n) || stimmen.set(n, { off: 0, parts: [] }).get(n); man.pack['voice/' + f] = [q.off, b.length, n]; q.off += b.length; q.parts.push(b); }
+for (const [n, q] of stimmen) put('assets/audio/' + n, Buffer.concat(q.parts));
+ put('assets/audio/manifest.json', JSON.stringify(man));
 const hf = path.resolve(import.meta.dirname, '../docs/published.json'), old = fs.existsSync(hf) ? JSON.parse(fs.readFileSync(hf)) : {}, now = {}, changed = []; let mb = 0;
 for (const [as, b] of files) { const p = path.join(D, as); fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, b); mb += Buffer.byteLength(b) / 1e6; now[as] = crypto.createHash('sha1').update(b).digest('hex'); if (old[as] !== now[as]) changed.push(as); }
 fs.writeFileSync('/tmp/published-next.json', JSON.stringify(now)); const gone = Object.keys(old).filter(f => !now[f]);

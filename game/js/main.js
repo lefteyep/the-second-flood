@@ -13,7 +13,7 @@ import { AI_NAMES, heroName, raceInfo } from './ui/texts.js';
 const PLAYABLE = ['Human', 'Orc']; // Völker mit fertigen Figuren
 // Bausteine der Oberfläche. ?ui=neu tauscht sie gegen ./ui2 (Entwurf, wartet auf Freigabe).
 const UI = { titleScreen, setupScreen, loadingScreen, endScreen, errorScreen, lobbyScreen, createHud, createTutorial, settingsBox, paintPortraits }, NEU = new URLSearchParams(location.search).get('ui') === 'neu';
-const VERSION = '0.6', mock = window.__fwMock || {}, ui = document.getElementById('ui');
+const VERSION = '0.6.1', mock = window.__fwMock || {}, ui = document.getElementById('ui');
 const LEVEL = ['easy', 'normal', 'hard'];
 let canvas = document.getElementById('spiel'), view = null, screen = null, game = null, audio = null, audioTried = false, raf = 0;
 const sleep = ms => new Promise(r => setTimeout(r, ms)), nextFrame = () => new Promise(r => setTimeout(r, 30));
@@ -36,6 +36,7 @@ function show(name) {
   if (game) endGame(); closeAll(); app.state = name; canvas.style.visibility = 'hidden';
   setScreen(name === 'setup' ? UI.setupScreen(app) : name === 'lobby' ? UI.lobbyScreen(app) : UI.titleScreen(app)); music('menu');
 }
+function film(on) { try { audio?.intro?.(on); } catch (e) { warnOnce('Ton', e); } }
 function music(m) { try { audio?.music?.(m); } catch (e) { warnOnce('Musik', e); } }
 
 // ---------- Ton: erst nach dem ersten Klick erlaubt
@@ -100,8 +101,8 @@ function begin(o, sim, session) {
 function curtain(g, title, sub, cls = '') { const n = h('div.film' + cls, h('div.schrift', h('h2', title), h('p', sub))); ui.append(n); g.hud.el.classList.add('zu'); return () => { n.classList.add('weg'); setTimeout(() => n.remove(), 500); }; }
 function intro(g, u) {
   const p = g.sim.players[g.me], close = curtain(g, heroName(app.data, p.hero), raceInfo(app.data, p.race).name); let on = true;
-  const end = () => { if (!on) return; on = false; close(); for (const t of ['pointerdown', 'keydown', 'wheel']) window.removeEventListener(t, end, true); if (game !== g) return; if (view.filming) view.film(null); g.hud.el.classList.remove('zu'); if (g.o.hints && !g.over) g.tut = UI.createTutorial({ sim: g.sim, me: g.me, input: g.input, hud: g.hud, view, session: g.session }); };
-  for (const t of ['pointerdown', 'keydown', 'wheel']) window.addEventListener(t, end, true); g.off.push(end); view.film('intro', { x: u.x, z: u.z }, end);
+  const end = () => { if (!on) return; on = false; close(); film(false); for (const t of ['pointerdown', 'keydown', 'wheel']) window.removeEventListener(t, end, true); if (game !== g) return; if (view.filming) view.film(null); g.hud.el.classList.remove('zu'); if (g.o.hints && !g.over) g.tut = UI.createTutorial({ sim: g.sim, me: g.me, input: g.input, hud: g.hud, view, session: g.session }); };
+  for (const t of ['pointerdown', 'keydown', 'wheel']) window.addEventListener(t, end, true); g.off.push(end); film(true); view.film('intro', { x: u.x, z: u.z }, end);
 }
 function finale(g, won) {
   closeAll();

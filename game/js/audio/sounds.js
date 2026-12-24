@@ -7,6 +7,11 @@ export const SOUND = {
   cannon: { vol: -2, prio: 3, max: 3, gap: .12, far: 1.7, pitch: 1 }, cannonhit: { vol: -3, prio: 2.6, max: 3, gap: .1, far: 1.5, pitch: 1 }, stomp: { vol: -3, prio: 2.4, max: 3, gap: .12, far: 1.3, pitch: 1 }, magicshot: { vol: -8, prio: .9, max: 4, gap: .05, pitch: 1.2 }, magichit: { vol: -8, prio: .9, max: 4, gap: .05, pitch: 1.2 }, firehit: { vol: -7, prio: .9, max: 4, gap: .06, pitch: 1.2 },
   building_hit: { vol: -7, prio: 1.2, max: 3, gap: .11, far: 1.3, pitch: 1.4 }, building_collapse: { vol: 2, prio: 8, max: 2, gap: .3, far: 3.5, pitch: .3, duck: -7, bus: 'big', wait: true }, tower_shot: { vol: -7, prio: 1.1, max: 3, gap: .09, far: 1.2 },
   die_human: { vol: -9, prio: .9, max: 3, gap: .16, pitch: 1.6 }, die_orc: { vol: -9, prio: .9, max: 3, gap: .16, pitch: 1.6 }, die_beast: { vol: -4, prio: 2, max: 2, gap: .3, far: 1.3 }, roar_beast: { vol: -4, prio: 1.8, max: 1, gap: 1.5 },
+  // Helden sprechen: immer nur einer zugleich und mittig, wenn es der eigene ist
+  $_voice: { vol: 1, prio: 7, max: 1, gap: .3, pitch: 0, jit: .6, bus: 'ui', far: 1.3, wait: true, duck: -4.5 },
+  steel_h: { vol: -5, prio: 2, max: 4, gap: .05, pitch: 1.2, jit: 2, far: 1.15 }, shield_h: { vol: -5, prio: 2, max: 3, gap: .06, pitch: 1.2, jit: 2, far: 1.15 }, flesh_h: { vol: -5, prio: 1.8, max: 3, gap: .06, pitch: 1.2, jit: 2, far: 1.15 }, swing_h: { vol: -5, prio: 1, max: 3, gap: .08, pitch: 1.2 },
+  die_elf: { vol: -9, prio: .9, max: 3, gap: .16, pitch: 1.2 }, die_undead: { vol: -8, prio: .9, max: 3, gap: .16, pitch: 1.2 }, hurt_human: { vol: -11, prio: .7, max: 2, gap: .2, pitch: 1.4 }, hurt_orc: { vol: -11, prio: .7, max: 2, gap: .2, pitch: 1.4 }, hurt_elf: { vol: -11, prio: .7, max: 2, gap: .2, pitch: 1.2 }, hurt_undead: { vol: -11, prio: .7, max: 2, gap: .2, pitch: 1.2 },
+  ack_elf: { vol: -5, prio: 6, max: 1, gap: .3, bus: 'ui' }, ack_undead: { vol: -5, prio: 6, max: 1, gap: .3, bus: 'ui' }, attack_elf: { vol: -8, prio: 2, max: 2, gap: .25 }, attack_undead: { vol: -7, prio: 2, max: 2, gap: .25 },
   ack_human: { vol: -5, prio: 6, max: 1, gap: .3, bus: 'ui' }, ack_orc: { vol: -5, prio: 6, max: 1, gap: .3, bus: 'ui' }, ack_humanf: { vol: -5, prio: 6, max: 1, gap: .3, bus: 'ui' }, ack_orcf: { vol: -5, prio: 6, max: 1, gap: .3, bus: 'ui' }, attack_human: { vol: -7, prio: 2, max: 2, gap: .25 }, attack_orc: { vol: -7, prio: 2, max: 2, gap: .25 },
   $_cast: { vol: -3, prio: 3, max: 2, gap: .06, far: 1.15, pitch: .5 }, $_hit: { vol: -1, prio: 4, max: 3, gap: .07, far: 1.35, pitch: .5 },
   HE_Captain_R_hit: { vol: 0, prio: 5, max: 1, gap: .5, far: 1.6, duck: -4 }, HE_StormMage_R_hit: { vol: 0, prio: 5, max: 3, gap: .15, far: 1.8, duck: -4 }, HE_WarPriest_R_hit: { vol: 0, prio: 5, max: 1, gap: .5, far: 1.6, duck: -5 }, HE_Warlord_R_hit: { vol: 1, prio: 5, max: 2, gap: .3, far: 1.8, duck: -5 }, HE_BladeDancer_R_hit: { vol: -3, prio: 5, max: 4, gap: .09, far: 1.3, pitch: 1.2 }, HE_Shaman_R_hit: { vol: 0, prio: 5, max: 1, gap: .5, far: 1.6, duck: -4 },
@@ -32,7 +37,11 @@ export function deathSound(e, d, sfx) {
   const t = e.utype || ''; if (MACHINE.test(t)) return ['building_hit', .85]; if (BEAST.test(t) && (d?.Radius ?? 1) >= 1.2) return ['die_beast', 1]; const v = voiceOf(e.race, sfx, 'die'); return ['die_' + v.id, v.rate * ((d?.Radius ?? .5) >= .85 ? .78 : 1)];
 }
 export function hitSound(e, a, t) { // [Klang, Tonhöhe, dB]
-  const dt = e.dtype || a?.DamageType || 'Normal', ar = t?.ArmorType || (t?.Mana ? 'Hero' : 'Medium'), big = (a?.Radius ?? .5) >= .85 && !/Cavalry/.test(a?.Role || ''), r = Math.random();
+  const dt = e.dtype || a?.DamageType || 'Normal', ar = t?.ArmorType || (t?.Mana ? 'Hero' : 'Medium'), big = (a?.Radius ?? .5) >= .85 && !/Cavalry/.test(a?.Role || ''), r = Math.random(), w = e.wucht;
+  if (w && dt !== 'Magic') { // der Treffer selbst sagt, was er trifft und wie schwer (Baustein wucht/)
+    if (dt === 'Siege') return ['stomp', 1, 0]; if (w.stoff === 'stein') return ['building_hit', 1, 0]; const h = w.schwer || w.kraft > .62;
+    if (big && w.stoff === 'leder') return ['club', 1, 0]; return [(w.stoff === 'schild' ? r < .85 ? 'shield' : 'steel' : w.stoff === 'stahl' ? r < .85 ? 'steel' : 'flesh' : r < .85 ? 'flesh' : 'steel') + (h ? '_h' : ''), h ? 1.04 - w.kraft * .1 : 1, 0];
+  }
   if (dt === 'Siege') return ['stomp', 1, 0]; if (dt === 'Magic') return ['magichit', 1, 0]; if (big) return ['club', 1, 0]; if (ar === 'Fortified') return [r < .5 ? 'building_hit' : 'steel', 1, -2]; if (ar === 'Heavy' || ar === 'Hero') return [r < .3 ? 'shield' : r < .82 ? 'steel' : 'flesh', 1, 0]; if (ar === 'Light') return [r < .7 ? 'flesh' : 'steel', 1, 0]; return [r < .45 ? 'steel' : r < .6 ? 'shield' : 'flesh', 1, 0];
 }
 export const cavalryKind = (type, d) => /boar|eber/i.test(type) ? 'boars' : /Cavalry/.test(d?.Role || '') || /knight|rider|horse|stag|centaur/i.test(type) ? 'hooves' : null;

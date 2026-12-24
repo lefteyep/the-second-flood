@@ -1,0 +1,608 @@
+{
+"steel_1": {
+"quelle": [
+"eigene Klangerzeugung (sfx.py)",
+"medieval-sound-effects-weapon-impacts/Axe Sabre Blade on Blade.wav",
+"medieval-sound-effects-weapon-impacts/Sabre Norse Sword Blade on Blade.wav"
+],
+"s": 0.65
+},
+"steel_2": {
+"quelle": [
+"eigene Klangerzeugung (sfx.py)",
+"medieval-sound-effects-weapon-impacts/Norse Sword Katana Blade on Blade.wav",
+"medieval-sound-effects-weapon-impacts/Spear Sabre Blade on Blade.wav"
+],
+"s": 0.65
+},
+"steel_3": {
+"quelle": [
+"eigene Klangerzeugung (sfx.py)",
+"medieval-sound-effects-weapon-impacts/Axe Norse Sword Blade on Blade.wav",
+"medieval-sound-effects-weapon-impacts/Sabre Katana Blade on Blade.wav"
+],
+"s": 0.65
+},
+"steel_4": {
+"quelle": [
+"eigene Klangerzeugung (sfx.py)",
+"medieval-sound-effects-weapon-impacts/Seax Norse Sword Blade on Blade.wav",
+"medieval-sound-effects-weapon-impacts/Spear Norse Sword Blade on Blade.wav"
+],
+"s": 0.65
+},
+"steel_5": {
+"quelle": [
+"eigene Klangerzeugung (sfx.py)",
+"medieval-sound-effects-weapon-impacts/Axe Sabre Blade on Blade.wav",
+"medieval-sound-effects-weapon-impacts/Mace Norse Sword Blade.wav"
+],
+"s": 0.65
+},
+"steel_6": {
+"quelle": [
+"eigene Klangerzeugung (sfx.py)",
+"medieval-sound-effects-weapon-impacts/Sabre Norse Sword Blade on Blade.wav",
+"medieval-sound-effects-weapon-impacts/Spear Sabre Blade on Blade.wav"
+],
+"s": 0.65
+},
+"steel_7": {
+"quelle": [
+"eigene Klangerzeugung (sfx.py)",
+"medieval-sound-effects-weapon-impacts/Norse Sword Katana Blade on Blade.wav",
+"medieval-sound-effects-weapon-impacts/Sabre Katana Blade on Blade.wav"
+],
+"s": 0.65
+},
+"steel_8": {
+"quelle": [
+"eigene Klangerzeugung (sfx.py)",
+"medieval-sound-effects-weapon-impacts/Axe Norse Sword Blade on Blade.wav",
+"medieval-sound-effects-weapon-impacts/Spear Norse Sword Blade on Blade.wav"
+],
+"s": 0.65
+},
+"steel_9": {
+"quelle": [
+"eigene Klangerzeugung (sfx.py)",
+"medieval-sound-effects-weapon-impacts/Mace Norse Sword Blade.wav",
+"medieval-sound-effects-weapon-impacts/Seax Norse Sword Blade on Blade.wav"
+],
+"s": 0.65
+},
+"steel_h_1": {
+"quelle": [
+"37-hitspunches/hit19.mp3.flac",
+"eigene Klangerzeugung (sfx.py)",
+"medieval-sound-effects-weapon-impacts/Sabre Norse Sword Blade on Blade.wav",
+"medieval-sound-effects-weapon-impacts/Seax Norse Sword Blade on Blade.wav"
+],
+"s": 0.95
+},
+"steel_h_2": {
+"quelle": [
+"37-hitspunches/hit20.mp3.flac",
+"eigene Klangerzeugung (sfx.py)",
+"medieval-sound-effects-weapon-impacts/Axe Sabre Blade on Blade.wav",
+"medieval-sound-effects-weapon-impacts/Norse Sword Katana Blade on Blade.wav"
+],
+"s": 0.95
+},
+"steel_h_3": {
+"quelle": [
+"37-hitspunches/hit21.mp3.flac",
+"eigene Klangerzeugung (sfx.py)",
+"medieval-sound-effects-weapon-impacts/Axe Norse Sword Blade on Blade.wav",
+"medieval-sound-effects-weapon-impacts/Spear Sabre Blade on Blade.wav"
+],
+"s": 0.95
+},
+"steel_h_4": {
+"quelle": [
+"37-hitspunches/hit22.mp3.flac",
+"eigene Klangerzeugung (sfx.py)",
+"medieval-sound-effects-weapon-impacts/Sabre Katana Blade on Blade.wav",
+"medieval-sound-effects-weapon-impacts/Seax Norse Sword Blade on Blade.wav"
+],
+"s": 0.95
+},
+"steel_h_5": {
+"quelle": [
+"37-hitspunches/hit23.mp3.flac",
+"eigene Klangerzeugung (sfx.py)",
+"medieval-sound-effects-weapon-impacts/Axe Sabre Blade on Blade.wav",
+"medieval-sound-effects-weapon-impacts/Spear Norse Sword Blade on Blade.wav"
+],
+"s": 0.95
+},
+"steel_h_6": {
+"quelle": [
+"37-hitspunches/hit24.mp3.flac",
+"eigene Klangerzeugung (sfx.py)",
+"medieval-sound-effects-weapon-impacts/Mace Norse Sword Blade.wav",
+"medieval-sound-effects-weapon-impacts/Spear Sabre Blade on Blade.wav"
+],
+"s": 0.95
+},
+"shield_1": {
+"quelle": [
+"35-wooden-crackshitsdestructions/impactwood03.mp3.flac",
+"medieval-sound-effects-weapon-impacts/Sabre Norse Sword Blade on Blade.wav",
+"medieval-sound-effects-weapon-impacts/Spear Spear Haft on Haft.wav"
+],
+"s": 0.55
+},
+"shield_2": {
+"quelle": [
+"35-wooden-crackshitsdestructions/impactwood05.mp3.flac",
+"medieval-sound-effects-weapon-impacts/Axe Spear Haft on Haft.wav",
+"medieval-sound-effects-weapon-impacts/Norse Sword Katana Blade on Blade.wav"
+],
+"s": 0.55
+},
+"shield_3": {
+"quelle": [
+"35-wooden-crackshitsdestructions/impactwood07.mp3.flac",
+"medieval-sound-effects-weapon-impacts/Axe Norse Sword Blade on Blade.wav",
+"medieval-sound-effects-weapon-impacts/Mace Spear Haft.wav"
+],
+"s": 0.55
+},
+"shield_4": {
+"quelle": [
+"35-wooden-crackshitsdestructions/impactwood14.mp3.flac",
+"medieval-sound-effects-weapon-impacts/Seax Norse Sword Blade on Blade.wav",
+"medieval-sound-effects-weapon-impacts/Spear Spear Blade on Haft.wav"
+],
+"s": 0.55
+},
+"shield_5": {
+"quelle": [
+"35-wooden-crackshitsdestructions/impactwood23.mp3.flac",
+"medieval-sound-effects-weapon-impacts/Axe Katana Haft on Blade.wav",
+"medieval-sound-effects-weapon-impacts/Axe Sabre Blade on Blade.wav"
+],
+"s": 0.55
+},
+"shield_6": {
+"quelle": [
+"35-wooden-crackshitsdestructions/impactwood24.mp3.flac",
+"medieval-sound-effects-weapon-impacts/Axe Norse Sword Haft on Blade.wav",
+"medieval-sound-effects-weapon-impacts/Spear Sabre Blade on Blade.wav"
+],
+"s": 0.55
+},
+"shield_h_1": {
+"quelle": [
+"35-wooden-crackshitsdestructions/impactwood09.mp3.flac",
+"medieval-sound-effects-weapon-impacts/Axe Norse Sword Blade on Blade.wav",
+"medieval-sound-effects-weapon-impacts/Mace Spear Haft.wav"
+],
+"s": 0.8
+},
+"shield_h_2": {
+"quelle": [
+"35-wooden-crackshitsdestructions/impactwood01.mp3.flac",
+"medieval-sound-effects-weapon-impacts/Seax Norse Sword Blade on Blade.wav",
+"medieval-sound-effects-weapon-impacts/Spear Spear Blade on Haft.wav"
+],
+"s": 0.8
+},
+"shield_h_3": {
+"quelle": [
+"35-wooden-crackshitsdestructions/impactwood08.mp3.flac",
+"medieval-sound-effects-weapon-impacts/Axe Katana Haft on Blade.wav",
+"medieval-sound-effects-weapon-impacts/Axe Sabre Blade on Blade.wav"
+],
+"s": 0.8
+},
+"shield_h_4": {
+"quelle": [
+"35-wooden-crackshitsdestructions/impactwood10.mp3.flac",
+"medieval-sound-effects-weapon-impacts/Axe Norse Sword Haft on Blade.wav",
+"medieval-sound-effects-weapon-impacts/Spear Sabre Blade on Blade.wav"
+],
+"s": 0.8
+},
+"shield_h_5": {
+"quelle": [
+"35-wooden-crackshitsdestructions/impactwood22.mp3.flac",
+"medieval-sound-effects-weapon-impacts/Sabre Katana Blade on Blade.wav",
+"medieval-sound-effects-weapon-impacts/Spear Spear Haft on Haft.wav"
+],
+"s": 0.8
+},
+"flesh_1": {
+"quelle": [
+"37-hitspunches/hit09.mp3.flac",
+"37-hitspunches/hit33.mp3.flac",
+"medieval-sound-effects-weapon-impacts/Sabre Norse Sword Blade on Blade.wav"
+],
+"s": 0.45
+},
+"flesh_2": {
+"quelle": [
+"37-hitspunches/hit13.mp3.flac",
+"37-hitspunches/hit34.mp3.flac",
+"medieval-sound-effects-weapon-impacts/Norse Sword Katana Blade on Blade.wav"
+],
+"s": 0.45
+},
+"flesh_3": {
+"quelle": [
+"37-hitspunches/hit22.mp3.flac",
+"37-hitspunches/hit35.mp3.flac",
+"medieval-sound-effects-weapon-impacts/Axe Norse Sword Blade on Blade.wav"
+],
+"s": 0.45
+},
+"flesh_4": {
+"quelle": [
+"37-hitspunches/hit20.mp3.flac",
+"37-hitspunches/hit25.mp3.flac",
+"medieval-sound-effects-weapon-impacts/Seax Norse Sword Blade on Blade.wav"
+],
+"s": 0.45
+},
+"flesh_5": {
+"quelle": [
+"37-hitspunches/hit21.mp3.flac",
+"37-hitspunches/hit26.mp3.flac",
+"medieval-sound-effects-weapon-impacts/Axe Sabre Blade on Blade.wav"
+],
+"s": 0.45
+},
+"flesh_6": {
+"quelle": [
+"37-hitspunches/hit07.mp3.flac",
+"37-hitspunches/hit31.mp3.flac",
+"medieval-sound-effects-weapon-impacts/Spear Sabre Blade on Blade.wav"
+],
+"s": 0.45
+},
+"flesh_7": {
+"quelle": [
+"37-hitspunches/hit08.mp3.flac",
+"37-hitspunches/hit32.mp3.flac",
+"medieval-sound-effects-weapon-impacts/Sabre Katana Blade on Blade.wav"
+],
+"s": 0.45
+},
+"flesh_h_1": {
+"quelle": [
+"35-wooden-crackshitsdestructions/crack01.mp3.flac",
+"37-hitspunches/hit19.mp3.flac",
+"37-hitspunches/hit21.mp3.flac"
+],
+"s": 0.65
+},
+"flesh_h_2": {
+"quelle": [
+"35-wooden-crackshitsdestructions/crack05.mp3.flac",
+"37-hitspunches/hit24.mp3.flac",
+"37-hitspunches/hit34.mp3.flac"
+],
+"s": 0.65
+},
+"flesh_h_3": {
+"quelle": [
+"35-wooden-crackshitsdestructions/crack06.mp3.flac",
+"37-hitspunches/hit20.mp3.flac",
+"37-hitspunches/hit36.mp3.flac"
+],
+"s": 0.65
+},
+"flesh_h_4": {
+"quelle": [
+"35-wooden-crackshitsdestructions/crack08.mp3.flac",
+"37-hitspunches/hit30.mp3.flac",
+"37-hitspunches/hit35.mp3.flac"
+],
+"s": 0.65
+},
+"flesh_h_5": {
+"quelle": [
+"35-wooden-crackshitsdestructions/crack09.mp3.flac",
+"37-hitspunches/hit33.mp3.flac",
+"37-hitspunches/hit37.mp3.flac"
+],
+"s": 0.65
+},
+"club_1": {
+"quelle": [
+"35-wooden-crackshitsdestructions/impactwood04.mp3.flac",
+"37-hitspunches/hit20.mp3.flac"
+],
+"s": 0.7
+},
+"club_2": {
+"quelle": [
+"35-wooden-crackshitsdestructions/impactwood19.mp3.flac",
+"37-hitspunches/hit21.mp3.flac"
+],
+"s": 0.7
+},
+"club_3": {
+"quelle": [
+"35-wooden-crackshitsdestructions/impactwood05.mp3.flac",
+"37-hitspunches/hit34.mp3.flac"
+],
+"s": 0.7
+},
+"club_4": {
+"quelle": [
+"35-wooden-crackshitsdestructions/impactwood20.mp3.flac",
+"37-hitspunches/hit35.mp3.flac"
+],
+"s": 0.7
+},
+"club_5": {
+"quelle": [
+"35-wooden-crackshitsdestructions/impactwood24.mp3.flac",
+"37-hitspunches/hit33.mp3.flac"
+],
+"s": 0.7
+},
+"axehit_1": {
+"quelle": [
+"35-wooden-crackshitsdestructions/crack02.mp3.flac",
+"37-hitspunches/hit17.mp3.flac",
+"medieval-sound-effects-weapon-impacts/Axe Spear Blade on haft.wav"
+],
+"s": 0.5
+},
+"axehit_2": {
+"quelle": [
+"35-wooden-crackshitsdestructions/crack03.mp3.flac",
+"37-hitspunches/hit28.mp3.flac",
+"medieval-sound-effects-weapon-impacts/Seax Axe Blade on Haft.wav"
+],
+"s": 0.5
+},
+"axehit_3": {
+"quelle": [
+"35-wooden-crackshitsdestructions/crack04.mp3.flac",
+"37-hitspunches/hit29.mp3.flac",
+"medieval-sound-effects-weapon-impacts/Axe Spear Blade on haft.wav"
+],
+"s": 0.5
+},
+"axehit_4": {
+"quelle": [
+"35-wooden-crackshitsdestructions/crack07.mp3.flac",
+"37-hitspunches/hit30.mp3.flac",
+"medieval-sound-effects-weapon-impacts/Seax Axe Blade on Haft.wav"
+],
+"s": 0.5
+},
+"axehit_5": {
+"quelle": [
+"35-wooden-crackshitsdestructions/crack09.mp3.flac",
+"37-hitspunches/hit36.mp3.flac",
+"medieval-sound-effects-weapon-impacts/Axe Spear Blade on haft.wav"
+],
+"s": 0.5
+},
+"bolthit_1": {
+"quelle": [
+"37-hitspunches/hit09.mp3.flac",
+"medieval-sound-effects-weapon-impacts/Spear Spear Blade on Haft.wav"
+],
+"s": 0.38
+},
+"bolthit_2": {
+"quelle": [
+"37-hitspunches/hit10.mp3.flac",
+"medieval-sound-effects-weapon-impacts/Seax Spear Blade on Haft.wav"
+],
+"s": 0.38
+},
+"bolthit_3": {
+"quelle": [
+"37-hitspunches/hit11.mp3.flac",
+"medieval-sound-effects-weapon-impacts/Dagger Spear Blade on Haft.wav"
+],
+"s": 0.38
+},
+"bolthit_4": {
+"quelle": [
+"37-hitspunches/hit12.mp3.flac",
+"medieval-sound-effects-weapon-impacts/Spear Spear Blade on Haft.wav"
+],
+"s": 0.38
+},
+"bolthit_5": {
+"quelle": [
+"37-hitspunches/hit13.mp3.flac",
+"medieval-sound-effects-weapon-impacts/Seax Spear Blade on Haft.wav"
+],
+"s": 0.38
+},
+"bolthit_6": {
+"quelle": [
+"37-hitspunches/hit14.mp3.flac",
+"medieval-sound-effects-weapon-impacts/Dagger Spear Blade on Haft.wav"
+],
+"s": 0.38
+},
+"bow_1": {
+"quelle": [
+"medieval-sound-effects-weapon-textures/Scythian Recurve Shoot.wav",
+"swish-bamboo-stick-weapon-swhoshes/swosh-05.flac"
+],
+"s": 0.42
+},
+"bow_2": {
+"quelle": [
+"medieval-sound-effects-weapon-textures/English Longbow Shoot.wav",
+"swish-bamboo-stick-weapon-swhoshes/swosh-12.flac"
+],
+"s": 0.42
+},
+"bow_3": {
+"quelle": [
+"medieval-sound-effects-weapon-textures/Scythian Recurve Shoot.wav",
+"swish-bamboo-stick-weapon-swhoshes/swosh-20.flac"
+],
+"s": 0.42
+},
+"bow_4": {
+"quelle": [
+"medieval-sound-effects-weapon-textures/English Longbow Shoot.wav",
+"swish-bamboo-stick-weapon-swhoshes/swosh-27.flac"
+],
+"s": 0.42
+},
+"bow_5": {
+"quelle": [
+"medieval-sound-effects-weapon-textures/Crossbow Shoot.wav",
+"swish-bamboo-stick-weapon-swhoshes/swosh-33.flac"
+],
+"s": 0.42
+},
+"swing_h_1": {
+"quelle": [
+"eigene Klangerzeugung (sfx.py)",
+"swish-bamboo-stick-weapon-swhoshes/swosh-07.flac"
+],
+"s": 0.6
+},
+"swing_h_2": {
+"quelle": [
+"eigene Klangerzeugung (sfx.py)",
+"swish-bamboo-stick-weapon-swhoshes/swosh-17.flac"
+],
+"s": 0.6
+},
+"swing_h_3": {
+"quelle": [
+"eigene Klangerzeugung (sfx.py)",
+"swish-bamboo-stick-weapon-swhoshes/swosh-25.flac"
+],
+"s": 0.6
+},
+"swing_h_4": {
+"quelle": [
+"eigene Klangerzeugung (sfx.py)",
+"swish-bamboo-stick-weapon-swhoshes/swosh-35.flac"
+],
+"s": 0.6
+},
+"building_hit_1": {
+"quelle": [
+"35-wooden-crackshitsdestructions/impactwood01.mp3.flac",
+"37-hitspunches/hit19.mp3.flac",
+"battle-at-sea/cannon_hit_wall_no_splash.ogg"
+],
+"s": 0.85
+},
+"building_hit_2": {
+"quelle": [
+"35-wooden-crackshitsdestructions/impactwood08.mp3.flac",
+"37-hitspunches/hit20.mp3.flac",
+"battle-at-sea/cannon_hit_wall_no_splash.ogg"
+],
+"s": 0.85
+},
+"building_hit_3": {
+"quelle": [
+"35-wooden-crackshitsdestructions/impactwood10.mp3.flac",
+"37-hitspunches/hit21.mp3.flac",
+"battle-at-sea/cannon_hit_wall_no_splash.ogg"
+],
+"s": 0.85
+},
+"building_hit_4": {
+"quelle": [
+"35-wooden-crackshitsdestructions/impactwood15.mp3.flac",
+"37-hitspunches/hit22.mp3.flac",
+"battle-at-sea/cannon_hit_wall_no_splash.ogg"
+],
+"s": 0.85
+},
+"building_hit_5": {
+"quelle": [
+"35-wooden-crackshitsdestructions/impactwood25.mp3.flac",
+"37-hitspunches/hit23.mp3.flac",
+"battle-at-sea/cannon_hit_wall_no_splash.ogg"
+],
+"s": 0.85
+},
+"cannon_1": {
+"quelle": [
+"25-cc0-bang-firework-sfx/cannon_02.ogg",
+"battle-at-sea/cannon_fire_1.ogg"
+],
+"s": 1.9
+},
+"cannon_2": {
+"quelle": [
+"25-cc0-bang-firework-sfx/cannon_05.ogg",
+"battle-at-sea/cannon_fire_1.ogg"
+],
+"s": 1.9
+},
+"cannon_3": {
+"quelle": [
+"25-cc0-bang-firework-sfx/cannon_01.ogg",
+"battle-at-sea/cannon_fire_1.ogg"
+],
+"s": 1.9
+},
+"cannon_4": {
+"quelle": [
+"25-cc0-bang-firework-sfx/cannon_03.ogg",
+"battle-at-sea/cannon_fire_1.ogg"
+],
+"s": 1.9
+},
+"cannonhit_1": {
+"quelle": [
+"35-wooden-crackshitsdestructions/impactwood01.mp3.flac",
+"battle-at-sea/cannon_hit_1.ogg",
+"battle-at-sea/cannon_hit_wall_1.ogg"
+],
+"s": 1.8
+},
+"cannonhit_2": {
+"quelle": [
+"35-wooden-crackshitsdestructions/impactwood11.mp3.flac",
+"battle-at-sea/cannon_hit_ship_short.ogg",
+"battle-at-sea/cannon_hit_wall_1.ogg"
+],
+"s": 1.8
+},
+"cannonhit_3": {
+"quelle": [
+"35-wooden-crackshitsdestructions/impactwood22.mp3.flac",
+"battle-at-sea/cannon_hit_1.ogg",
+"battle-at-sea/cannon_hit_wall_1.ogg"
+],
+"s": 1.8
+},
+"cannonhit_4": {
+"quelle": [
+"35-wooden-crackshitsdestructions/impactwood16.mp3.flac",
+"battle-at-sea/cannon_hit_ship_short.ogg",
+"battle-at-sea/cannon_hit_wall_1.ogg"
+],
+"s": 1.8
+},
+"building_collapse": {
+"quelle": [
+"35-wooden-crackshitsdestructions/impactwood01.mp3.flac",
+"35-wooden-crackshitsdestructions/impactwood02.mp3.flac",
+"35-wooden-crackshitsdestructions/impactwood04.mp3.flac",
+"35-wooden-crackshitsdestructions/impactwood05.mp3.flac",
+"35-wooden-crackshitsdestructions/impactwood08.mp3.flac",
+"35-wooden-crackshitsdestructions/impactwood09.mp3.flac",
+"35-wooden-crackshitsdestructions/impactwood19.mp3.flac",
+"35-wooden-crackshitsdestructions/impactwood20.mp3.flac",
+"35-wooden-crackshitsdestructions/impactwood25.mp3.flac",
+"battle-at-sea/cannon_hit_wall_1.ogg",
+"battle-at-sea/ship_destroyed_short.ogg"
+],
+"s": 5.2
+}
+}
