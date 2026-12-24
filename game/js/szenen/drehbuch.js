@@ -18,7 +18,7 @@ export const HELD = {
   HE_Huntress: { zauber: ['victory', 'cast'] }, HE_MothSeer: { zauber: ['ult', 'cast'], stand: ['victory2', 'idle'], jubel: ['ult', 'victory2'] },
   HE_GraveKing: { ton: .9, zauber: ['victory', 'castw'] }, HE_Gaoler: { ton: 1.02, zauber: ['victory', 'castw'], stand: ['ready'] }, HE_Mourner: { ton: .9, zauber: ['ult', 'cast'], jubel: ['ult', 'cast'] },
   HE_Iva: { zauber: ['victory2', 'cast'] }, HE_Anchor: { zauber: ['victory'], stand: ['victory'] },
-  HE_Nara: { kopfNr: 39 }, HE_Rauk: { ton: 1.15, tot: ['death3', 'death'], bruell: ['victory2', 'ready'], jubel: ['victory2', 'ready'] }, HE_Hekka: { bruell: ['victory2', 'ready'], jubel: ['victory2', 'ready'] },
+  HE_Nara: { kopfNr: 39 }, HE_Rauk: { ton: 1.15, tot: ['death3', 'death'], bruell: ['victory2', 'ready'], jubel: ['victory2', 'ready'] }, HE_Varga: { ton: 1.3 }, HE_Hekka: { bruell: ['victory2', 'ready'], jubel: ['victory2', 'ready'] },
 };
 
 /** Stil des Auftritts je Volk. mal = Zeitpunkt des Höhepunkts, dort schlägt auch die Musik des Volkes zu */
