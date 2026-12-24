@@ -138,7 +138,7 @@ export async function createView(canvas, { quality = 'high', standins = false } 
       umwelt?.update(dt, cam.at());
       decorate(alpha, dt); light?.fit(camera);
       const cpu = performance.now() - t0; view.stats.cpu += (cpu - view.stats.cpu) * .1; view.stats.cpuLast = cpu;
-      view.vorBild?.(); if (arena) arena.render(camera, dt, cam.at()); else post.render(scene, camera); if (!film && !(ganz && ganz < 2)) hud.draw(renderer);
+      view.vorBild?.(); if (arena) arena.render(camera, dt, film?.flut && flut?.weit ? { ...cam.at(), d: Math.max(46, shot.d) } : cam.at()); else post.render(scene, camera); if (!film && !(ganz && ganz < 2)) hud.draw(renderer);
       const total = performance.now() - t0; view.stats.submit = total - cpu; const p = arena || post; if (dt > 0) p.adapt(rdt, total);
       const s = view.stats; s.fps += (1000 / Math.max(rdt, 1) - s.fps) * .05; s.calls = renderer.info.render.calls; s.tris = renderer.info.render.triangles; s.scale = p.scale; s.gpu = p.gpu || 0; s.bilder = speicher; s.units = crowd.stats.units; s.drawn = crowd.stats.drawn0 + crowd.stats.drawn1;
     },

@@ -36,7 +36,7 @@ export function createKacheln() {
 }
 
 /** Farben des Wassers, linear: Tiefe, aufgewirbelt, Schaum; Glanz = Stärke des Spiegelbilds */
-const FARBE = `const vec3 TIEF=vec3(.026,.037,.035),LUFT=vec3(.135,.138,.118),SCHAUM=vec3(.71,.745,.755);const float GLANZ=1.7;`;
+const FARBE = `const vec3 TIEF=vec3(.015,.036,.038),LUFT=vec3(.112,.140,.122),SCHAUM=vec3(.71,.745,.755);const float GLANZ=1.7;const vec3 DURCH=vec3(.030,.128,.104);`;
 const LICHT = FARBE + /* glsl */`
 uniform vec3 sonne,sonnenfarbe,oben,horizont;
 vec3 himmel(vec3 r){float h=clamp(r.y,0.,1.);vec3 c=mix(horizont,oben,pow(h,.55));float d=max(dot(r,sonne),0.);return c+sonnenfarbe*(.10*pow(d,6.)+.35*pow(d,60.));}`;
@@ -65,11 +65,21 @@ export function createWasserbild(fluss, kacheln, licht) {
   }
   const mat = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: uni, transparent: true, depthWrite: true, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, premultipliedAlpha: true,
     vertexShader: LESEN + LAUF + FLACH + /* glsl */`
-out vec3 wp;out vec2 pp;out vec4 zz;out float kipp;out float wand;out vec4 gr;out vec2 gn;
+out vec3 wp;out vec2 pp;out vec4 zz;out float kipp;out float wand;out vec4 gr;out vec2 gn;out vec3 li;out vec4 gw;
+uniform highp sampler2DShadow sonnenkarte;uniform mat4 sonnenort;uniform vec4 sonnenwerte;uniform vec3 sonne;
+// Licht je Ecke statt je Bildpunkt: li.x Sonne auf der Oberfläche, li.y Sonne, die durch das Wasser kommt, li.z Himmel im Spiegelbild (0 = dort steht ein Haus)
+float schatten(vec3 P){if(sonnenwerte.x<.5)return 1.;vec3 c=(sonnenort*vec4(P,1.)).xyz;c.z+=sonnenwerte.y;vec2 rand=min(c.xy,1.-c.xy);if(min(rand.x,rand.y)<=0.||c.z>1.)return 1.;
+  float r=sonnenwerte.z,h=.2*(textureLod(sonnenkarte,vec3(c.xy,c.z),0.)+textureLod(sonnenkarte,vec3(c.xy+vec2(r,.4*r),c.z),0.)+textureLod(sonnenkarte,vec3(c.xy+vec2(-.4*r,r),c.z),0.)+textureLod(sonnenkarte,vec3(c.xy-vec2(r,.4*r),c.z),0.)+textureLod(sonnenkarte,vec3(c.xy-vec2(-.4*r,r),c.z),0.));
+  return mix(1.,h,smoothstep(0.,.03,min(rand.x,rand.y)));}
+vec3 beleuchte(vec3 P,float roh){float k=schatten(P),innen=0.,wand=0.,t=1.1,haus=0.;
+  // zur Sonne hin: Wasserberge und Häuser aus den Höhenbildern, auch wo die Schattenkarte nicht hinreicht
+  for(int i=0;i<5;i++){vec3 Q=P+sonne*t;vec2 q=Q.xz/L+.5;if(q.x<0.||q.y<0.||q.x>1.||q.y>1.)break;vec4 w=textureLod(zeig,q,0.);float ho=sonne.y*t,d=w.y>.1?w.x-roh-ho:-9.,e=textureLod(boden,q,0.).x-Q.y;innen+=.55*t*clamp(d*1.5+.3,0.,1.);wand=max(wand,max((d-.25)/t,(e-.3)/t));t*=1.85;}
+  vec3 R=reflect(normalize(P-cameraPosition),vec3(0.,1.,0.));t=1.6;for(int i=0;i<3;i++){vec3 Q=P+R*t;haus=max(haus,smoothstep(-.6,1.2,textureLod(boden,Q.xz/L+.5,0.).x-Q.y));t*=2.3;}
+  return vec3(k*(1.-smoothstep(0.,.2,wand)),k*exp(-innen*.55),1.-haus);}
 vec4 grob(vec2 p,vec4 z,vec2 m,float lod){return mix(textureLod(kl,(p-z.xy)/m,lod),textureLod(kl,(p-z.zw)/m+.37,lod),gewicht);}
-void main(){vec2 p=position.xz;pp=p;vec4 c,n,f,z=vec4(0.);kipp=0.;wand=0.;
+void main(){vec2 p=position.xz;pp=p;vec4 c,n,f,z=vec4(0.);kipp=0.;wand=0.;float roh=0.;
   if(p.y<-L*.5){vec2 a=zufluss(p),b=zufluss(p+vec2(0.,.8));c=vec4(a.x>0.?a.x-1.5:-1.8,a.x,0.,a.y);if(a.x<=0.)c.x=-3.;n=vec4(0.,(b.x-a.x)/.8,0.,a.x>.1&&front(p.x)-p.y<4.?6.:0.);f=vec4(front(p.x)-p.y<9.?1.:.25,1.,.4,front(p.x)-p.y<6.?1.:0.);}
-  else{vec2 q=p/L+.5;c=textureLod(zeig,q,0.);
+  else{vec2 q=p/L+.5;c=textureLod(zeig,q,0.);roh=c.x;
     // an den Kasernen: die Höhe nur vom Wasser daneben nehmen, nie von der Wand
     {float hoch=-9.;vec2 e=vec2(2.2/L,0.);for(int i=0;i<4;i++){vec2 d=i==0?e:i==1?-e:i==2?e.yx:-e.yx;hoch=max(hoch,textureLod(boden,q+d,0.).x);}
       if(max(hoch,textureLod(boden,q,0.).x)>5.){float su=0.,ge=0.;for(int j=-3;j<=3;j++)for(int i=-3;i<=3;i++){vec2 o=q+vec2(i,j)*1.6/L;if(textureLod(boden,o,0.).x>3.6)continue;vec4 t=textureLod(zeig,o,0.);if(t.y<.02)continue;float w=1./(1.+float(i*i+j*j));su+=flach(t.x,t.y,o)*w;ge+=w;}
@@ -89,9 +99,11 @@ void main(){vec2 p=position.xz;pp=p;vec4 c,n,f,z=vec4(0.);kipp=0.;wand=0.;
   // die groben Schaumbilder (23, 31, 61 m) ändern sich langsam: an den Ecken lesen statt in jedem Bildpunkt
   {vec2 g=p.y<-L*.5?p-vec2(0.,(s-50.)*17.):p;g.y-=.8*c.x;float zug2=smoothstep(5.,13.,length(c.zw))*(1.-clamp(f.a,0.,1.));vec4 a=grob(g,z,23.*vec2(1.,1.35),2.8);
    gr=vec4(a.b,grob(g,z,31.*mix(vec2(1.),vec2(.92,1.5),zug2),2.4).b,grob(g,z,61.*vec2(1.,1.35),1.4).b,0.);gn=a.ga;}
-  wp=P;gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);}`,
+  // Dünung (27 m) und die Nähe der Häuser ebenso
+  {bool au=p.y<-L*.5;vec2 g=au?p-vec2(0.,(s-50.)*17.):p;g.y-=.8*(au?c.x:roh);gw=vec4(mix(textureLod(kw,(g-z.xy)/(27.*vec2(1.,1.35)),1.6).xy,textureLod(kw,(g-z.zw)/(27.*vec2(1.,1.35))+.37,1.6).xy,gewicht),au?vec2(0.):textureLod(nahe,p/L+.5,0.).gb);}
+  li=c.y>0.?beleuchte(P,roh):vec3(1.);wp=P;gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);}`,
     fragmentShader: LESEN + LAUF + LICHT + /* glsl */`
-in vec3 wp;in vec2 pp;in vec4 zz;in float kipp;in float wand;in vec4 gr;in vec2 gn;layout(location=0) out vec4 farbe;
+in vec3 wp;in vec2 pp;in vec4 zz;in float kipp;in float wand;in vec4 gr;in vec2 gn;in vec3 li;in vec4 gw;layout(location=0) out vec4 farbe;
 void main(){vec2 p=pp,q=p/L+.5;vec4 c,n,f;bool aussen=p.y<-L*.5;
   if(aussen){vec2 a=zufluss(p);if(a.x<=0.)discard;vec2 b=zufluss(p+vec2(0.,.8)),e=zufluss(p+vec2(.8,0.));float d=front(p.x)-p.y;c=vec4(a.x-1.5,a.x,0.,a.y);n=vec4((e.x-a.x)/.8,(b.x-a.x)/.8,0.,0.);f=vec4(d<9.?1.:1.*exp(-(d-9.)/14.)+.1,1.,.5,d<7.?1.:0.);}
   else{c=texture(zeig,q);if(c.y<=.0)discard;n=texture(neige,q);f=texture(schaum,q);}
@@ -102,13 +114,13 @@ void main(){vec2 p=pp,q=p/L+.5;vec4 c,n,f;bool aussen=p.y<-L*.5;
   vec3 V=normalize(cameraPosition-wp);
   // feine Wellen, von der Strömung mitgenommen; in ruhigen Flächen glatt
   float weit=distance(cameraPosition,wp),fern=1./(1.+pow(weit/130.,2.)),bruch=clamp(f.a,0.,1.);
-  vec4 w0=zieh(kw,pz,zz,27.),w1=dreh(kw,pz,zz,9.,DA),w2=dreh(kw,pz,zz,3.1,DB),l1=zieh(kl,pz,zz,8.5),l2=zieh(kl,pz,zz,2.9);
+  vec4 w1=dreh(kw,pz,zz,9.,DA),w2=dreh(kw,pz,zz,3.1,DB),l1=zieh(kl,pz,zz,8.5),l2=zieh(kl,pz,zz,2.9);
   float ruhig=smoothstep(.34,.70,.6*gr.z+.4*gr.x),rauh=(.10+.022*tempo)*mix(.78,1.2,ruhig)+.7*bruch;
-  vec2 fein=((w0.xy-.5)*1.1+(w1.xy-.5)*1.3+(w2.xy-.5)*1.0*fern)*rauh*smoothstep(0.,.8,h);
+  vec2 fein=((gw.xy-.5)*1.1+(w1.xy-.5)*1.3+(w2.xy-.5)*1.0*fern)*rauh*smoothstep(0.,.8,h);
   // Schaum: in der Strömung zu Streifen gezogen, an der Front und unter dem Sturz geschlossen, sonst nur Fäden
   float zug2=smoothstep(5.,13.,tempo);vec2 lang=mix(vec2(.92,1.75),vec2(1.05,1.),max(bruch,smoothstep(72.,75.,s)));
   float st1=mix(texture(kl,(pz-zz.xy)/(9.*lang)).r,texture(kl,(pz-zz.zw)/(9.*lang)+.37).r,gewicht),st2=gr.y;
-  vec2 nr=aussen?vec2(0.):texture(nahe,q).gb;
+  vec2 nr=gw.zw;
   float dichte=clamp(f.r,0.,1.);dichte=smoothstep(.12,1.,dichte*mix(.18,1.2,smoothstep(.34,.68,st2)));dichte=max(dichte,.85*smoothstep(.15,.8,bruch));dichte*=mix(1.,.42,smoothstep(63.,67.5,s)*step(s,72.));dichte=max(dichte,.5*smoothstep(.45,.06,h)*smoothstep(1.2,4.,tempo)*(1.-offen*smoothstep(71.,73.,s))*step(p.y,110.)*(1.-nr.x));
   // Kasernen: abgerissener Schaumsaum an der Mauer, treibende Schauminseln im Stillwasser dahinter
   vec2 nw=nr*(1.-smoothstep(73.,76.,s));
@@ -123,17 +135,17 @@ void main(){vec2 p=pp,q=p/L+.5;vec4 c,n,f;bool aussen=p.y<-L*.5;
   float F=.028+.972*pow(1.-nv,4.2);
   vec3 R=reflect(-V,N);R.y=abs(R.y);
   // Wolken im Spiegelbild: der Himmel ist hell am Rand und fleckig darüber
-  float wolke=texture(kl,R.xz/(R.y+.35)*.16+.2).b;vec3 sp=himmel(R)*(.70+.75*wolke)*F*GLANZ;
-  vec3 H=normalize(V+sonne);float nh=max(dot(N,H),0.);sp+=sonnenfarbe*(.02+.98*pow(1.-max(dot(V,H),0.),5.))*(1.1*pow(nh,22.)+7.*pow(nh,260.)*fern)*mix(.72,1.05,ruhig);
+  float wolke=texture(kl,R.xz/(R.y+.35)*.16+.2).b;vec3 sp=himmel(R)*(.70+.75*wolke)*F*GLANZ*mix(.28,1.,li.z);
+  vec3 H=normalize(V+sonne);float nh=max(dot(N,H),0.);sp+=sonnenfarbe*(.02+.98*pow(1.-max(dot(V,H),0.),5.))*(1.05*pow(nh,20.)+5.*pow(nh,70.)*ruhig+12.*pow(nh,260.)*fern)*mix(.72,1.05,ruhig)*li.x;
   // trübes Wasser: dunkel in der Tiefe, heller, wo Luft und Schlick aufgewirbelt sind
   vec3 umgebung=mix(horizont,oben,.5+.5*N.y);
   float luft=clamp(f.b*.8+max(n.z,0.)*.35+.25*(gr.z-.4),0.,1.);
   vec3 trueb=mix(TIEF,LUFT,luft);
   float durch=pow(max(dot(-V,sonne)*.5+.5,0.),3.)*smoothstep(0.,.5,n.z+.25*kipp);
-  vec3 koerper=trueb*(umgebung*1.1+sonnenfarbe*(.55*max(dot(N,sonne)*.8+.2,0.)+vec3(.62,1.02,.95)*1.5*durch))*frei;
+  vec3 koerper=trueb*(umgebung*1.1+sonnenfarbe*max(.50+1.9*(dot(N,sonne)-sonne.y),.0)*li.x)*frei+DURCH*sonnenfarbe*li.y*(.075+3.4*durch)*(1.-.5*luft);
   float tief=1.-exp(-h*(.25+.38*(1.-smoothstep(72.,77.,s))+1.1*luft)/max(nv,.35));   // solange die Flut steht, ist das Wasser trüb vom Schlick
   float dick=smoothstep(sch,sch+.45,m);
-  vec3 schaumfarbe=SCHAUM*(umgebung*.62+sonnenfarbe*.62*max(dot(Nf,sonne)*.6+.4,0.)*.92)*mix(.55,1.,dick)*mix(1.,.40+1.2*klump,.9*bruch)*mix(1.,.62+.62*l5.r+.2*l5.b,.8*nah)*frei;
+  vec3 schaumfarbe=SCHAUM*(umgebung*vec3(.50,.56,.64)+sonnenfarbe*.74*max(dot(Nf,sonne)*.72+.28,0.)*li.x+vec3(.10,.17,.16)*sonnenfarbe*li.y*(1.-li.x))*mix(.55,1.,dick)*mix(1.,.40+1.2*klump,.9*bruch)*mix(1.,.62+.62*l5.r+.2*l5.b,.8*nah)*frei;
   float a=tief,fo=decke*smoothstep(.0,.06,h)*mix(mix(.55,.38,locker),.97,dick)*mix(1.,.72+.5*l5.r,nah);
   vec3 k=(koerper*a+sp);k=mix(k,schaumfarbe,fo);
   float al=1.-(1.-a)*(1.-F)*(1.-fo);

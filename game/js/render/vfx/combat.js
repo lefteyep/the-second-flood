@@ -36,6 +36,7 @@ export const EVENTS = {
     else { a.p.one(FX.hit, x, y, z, P.steel, .18, .42, .1, t, Math.random() * 6); a.p.burst(FX.spark, x, y, z, e.kind === 'axe' ? 5 : 3, P.steel, .8, 0, -dx / l, -dz / l, .4, .05, t); if (e.kind === 'axe' || e.kind === 'towerbolt') a.p.burst(FX.dust, x, g + .2, z, 1, P.steel, .7, 0, 0, 0, 1, .2, t); }
   },
   death(a, e) {
+    if (e.flut) return; // wen die Flut holt, der versinkt: keine Lichtsäule und kein Staub über dem Wasser
     const { x, z } = e; if (!a.visible(x, z)) return; const g = H(x, z), t = a.t; if (e.kind === 'summon' || e.clone) { const pal = e.clone ? P.spirit : a.palOf(e.utype, e.team); a.p.burst(FX.wisp, x, g + .7, z, 4, pal, 1, 0, 0, 0, 1, .3, t); a.p.burst(FX.ember, x, g + .6, z, 8, pal, 1, 0, 0, 0, 1, .4, t); a.p.burst(FX.smoke, x, g + .6, z, 2, pal, .7, 0, 0, 0, 1, .2, t); return; }
     if (e.kind === 'hero') { const T = a.teamPal[e.team]; a.d.shock(t, x, z, 5.5, .6, T, 1.4, 1.8); a.s.tubes.add(TUBE.BEAM, t + .1, x, z, 1.1, .5, 11, .9, T, 1.3); a.d.rune(t, x, z, 2.2, 1.6, a.raceP(e.race), 1.4, .5, .15, .6, .5); a.p.burst(FX.ember, x, g + .8, z, 24, T, 1.3, 0, 0, 0, 1, .7, t); a.p.burst(FX.dust, x, g + .2, z, 9, T, 1.4, 0, 0, 0, 1, .5, t); a.p.one(FX.flare, x, g + 1.4, z, T, 1.8, .4, .25, t); a.light(t, x, z, 9, T.mid, 5, .8); a.shake(.2, x, z); return; }
     const big = /Cannon|WarBeast|Siege|Ogre|Knight|Rider|TentOx|HarpoonCrab|Mastodon|WolfBlade/.test(e.utype); const d = big ? .45 : .30; if (!a.spend(.7, big)) return; // Staub, wenn der Körper aufschlägt

@@ -174,7 +174,7 @@ function intro(g, u) {
 function flut(g) {
   if (!view.film || !view.flut || view.filming || document.hidden) return; const u = g.sim.players[g.me], b = g.sim.bById.get(u?.barracksId), close = curtain(g, T('Die zweite Flut'), T('Nichts hält sie auf'), '.flut'); let on = true;
   if (b) view.cam.focus(b.x * .88, b.z * .88 + 3); g.input.enable(false);
-  const end = () => { if (!on) return; on = false; close(); for (const t of ['pointerdown', 'keydown', 'wheel']) window.removeEventListener(t, end, true); if (game !== g) return; if (view.flutfilm) view.film(null); if (!g.over) { g.hud.el.classList.remove('zu'); g.input.enable(true); } };
+  const end = () => { if (!on) return; on = false; close(); for (const t of ['pointerdown', 'keydown', 'wheel']) window.removeEventListener(t, end, true); if (game !== g) return; if (view.flutfilm) view.film(null); if (!g.over) { g.input.enable(true); requestAnimationFrame(() => requestAnimationFrame(() => { if (game === g && !g.over) g.hud.el.classList.remove('zu'); })); } }; // Kamerasprung und Bedienoberfläche nicht in dasselbe Bild
   for (const t of ['pointerdown', 'keydown', 'wheel']) window.addEventListener(t, end, true); g.off.push(end); view.film('flut', null, end);
 }
 function finale(g, won) {

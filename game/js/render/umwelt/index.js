@@ -82,7 +82,7 @@ export function createUmwelt({ renderer: R, scene, quality = 'high' }) {
         if (p.kind === 'cone') return U.stoss({ x: x + dx * rad * .5, z: z + dz * rad * .5, dx, dz, kraft: k, radius: rad * .6, element: el });
         U.stoss({ x: p.self ? x : e.tx ?? x, z: p.self ? z : e.tz ?? z, kraft: k, radius: rad, element: el, sanft });
       } else if (e.type === 'impact') { if (e.kind === 'cannonball') U.stoss({ x, z, kraft: .55, radius: 3, element: 'feuer' }); else if (e.kind === 'fire') U.stoss({ x, z, kraft: .16, radius: 1.2, element: 'feuer' }); else if (e.kind === 'magic' && Math.random() < .3) U.stoss({ x, z, kraft: .11, radius: 1, element: 'sturm' }); }
-      else if (e.type === 'death') { if (e.kind === 'hero') U.stoss({ x, z, kraft: .5, radius: 4, element: 'licht', nach: .3 }); else if (/Cannon|WarBeast|Siege|Ogre|Knight|Rider/.test(e.utype)) U.stoss({ art: 'aufprall', x, z, kraft: .2, radius: 1.6, element: 'staub', nach: .45 }); }
+      else if (e.type === 'death' && !e.flut) { if (e.kind === 'hero') U.stoss({ x, z, kraft: .5, radius: 4, element: 'licht', nach: .3 }); else if (/Cannon|WarBeast|Siege|Ogre|Knight|Rider/.test(e.utype)) U.stoss({ art: 'aufprall', x, z, kraft: .2, radius: 1.6, element: 'staub', nach: .45 }); }
       else if (e.type === 'barracksDown') { U.stoss({ art: 'einsturz', x, z, kraft: 1, radius: 10, element: 'feuer' }); for (let i = 0; i < 5; i++) U.stoss({ x: x + Math.cos(i * 1.26) * 6, z: z + Math.sin(i * 1.26) * 6, kraft: .45, radius: 4, element: i % 2 ? 'staub' : 'feuer', nach: .15 + i * .13 }); }
       else if (e.type === 'bridge' && e.state === 'turn') U.stoss({ x: .5, z: 1, kraft: .5, radius: 12, element: 'staub', sanft: true });
     },

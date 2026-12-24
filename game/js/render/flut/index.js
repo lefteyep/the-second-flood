@@ -20,14 +20,14 @@ export function createFlutbild({ renderer, scene, quality = 'high', stil = {}, b
   const S = { ...STIL, ...stil }; stilSetzen(S);
   const wurzel = new THREE.Group(); wurzel.name = 'flut'; wurzel.visible = false; wurzel.matrixAutoUpdate = false; scene.add(wurzel);
   const karte = backen(renderer), boden = createBoden(renderer), fluss = createFluss(renderer, boden.texture), strom = createStrom(renderer, fluss);
-  const licht = { sonne: uni.uSun, sonnenfarbe: { value: new THREE.Color() }, oben: { value: new THREE.Color(S.himmel[1]) }, horizont: { value: new THREE.Color(S.himmel[0]) } };
+  const licht = { sonne: uni.uSun, sonnenfarbe: { value: new THREE.Color() }, oben: { value: new THREE.Color(S.himmel[1]) }, horizont: { value: new THREE.Color(S.himmel[0]) }, sonnenkarte: { value: null }, sonnenort: { value: new THREE.Matrix4() }, sonnenwerte: { value: new THREE.Vector4() } };
   const kacheln = createKacheln(), wasser = createWasserbild(fluss, kacheln, licht), truemmer = createTruemmer(300, S.truemmer, strom), voegel = createVoegel(S.voegel), weiss = createWeiss(), tropfen = wasser.gischt.geometry.instanceCount, blick = new THREE.Vector3();
   wurzel.add(wasser.flaeche, wasser.gischt, truemmer, voegel, weiss); let salz = 0, bereit = false;
   function vorbereiten() { bauten?.(); boden.neu(scene); fluss.neuerGrund(boden.texture); strom.reset(); truemmer.neu(); fluss.bis(-1); bereit = true; }
   /** Gischt entsteht nur, wo die Kamera hinsieht */
   function schaut(k) { k.getWorldDirection(blick); const steil = Math.max(.25, -blick.y), d = Math.min(260, Math.max(8, k.position.y / steil)), h = d * Math.tan(k.fov * .00873); fluss.blick.set(k.position.x + blick.x * d, k.position.z + blick.z * d, h * k.aspect * 1.25, h / steil * 1.35); }
   const F = {
-    wurzel, stil: S, front: -999, uni, wasser, fluss, boden, strom, ZEIT: FLUT, frontZ, licht: 0, nass: 0, blitz: 0,
+    wurzel, stil: S, front: -999, uni, wasser, fluss, boden, strom, ZEIT: FLUT, frontZ, licht: 0, nass: 0, blitz: 0, schatten: true, weit: true,   // zum Messen: Schattenkarte auf dem Wasser; Schatten im Flutfilm über die ganze Karte (sonst nur um die Spielkamera)
     /** ganz = Sekunden, seit die Welle die Kamera genommen hat (0 = noch nicht) */
     update(s, dt, ganz = 0, kamera = null, at = null) {
       if (s < 0) { wurzel.visible = false; bereit = false; F.front = -999; F.licht = F.nass = 0; umwelt.uFlut.value.set(-999, 0, 0, salz); return; }
@@ -39,7 +39,9 @@ export function createFlutbild({ renderer, scene, quality = 'high', stil = {}, b
       if (s > FLUT.steht) salz = 1; umwelt.uFlut.value.set(fr, .25 * ss(FLUT.stille, FLUT.kante, s) * (fr < 90 ? 1 : 0), s > FLUT.kante + 4 ? 1 - .85 * ss(FLUT.sinkt + 8, 100, s) - .15 * ss(96, 100, s) : 0, salz);
     },
     /** Licht der Arena übernehmen */
-    sonne(l) { const c = l.color, k = l.intensity * LICHT, m = (c.r + c.g + c.b) / 3 * .5; licht.sonnenfarbe.value.setRGB((c.r * .5 + m) * k, (c.g * .5 + m) * k, (c.b * .5 + m) * k); uni.uSonne.value.set(c.r, c.g, c.b).multiplyScalar(l.intensity / 8.6); },
+    sonne(l) { const h = l.shadow, o = h.camera; licht.sonnenkarte.value = h.map?.depthTexture || null; licht.sonnenort.value = h.matrix;   // dieselbe Schattenkarte wie die Arena; die Werte gelten beim Zeichnen
+      licht.sonnenwerte.value.set(F.schatten && h.map?.depthTexture && l.castShadow ? 1 : 0, h.bias - .12 / (o.far - o.near), .45 / Math.max(1, o.right - o.left), 0);
+      const c = l.color, k = l.intensity * LICHT, m = (c.r + c.g + c.b) / 3 * .5; licht.sonnenfarbe.value.setRGB((c.r * .5 + m) * k, (c.g * .5 + m) * k, (c.b * .5 + m) * k); uni.uSonne.value.set(c.r, c.g, c.b).multiplyScalar(l.intensity / 8.6); },
     reset() { salz = 0; F.update(-1, 0); },
     setQuality(n) { const q = STUFE[n] || STUFE.high; wasser.gischt.geometry.instanceCount = Math.round(tropfen * q.gischt); for (const o of truemmer.children) o.count = Math.max(1, Math.round(o.userData.n * q.truemmer)); },
     /** Höhenbild und Rechnung einmal laufen lassen, damit ihre Shader vor dem Spiel gebaut sind (die Netze baut view.vorwaermen) */

@@ -149,6 +149,7 @@ export default {
   "Übersicht": "Scoreboard",
   "Esc": "Esc",
   "Der Turm": "The Tower",
+  "Die Flut": "The Flood",
   "Dein Held ist gefallen": "Your hero has fallen",
   "Erstes Blut": "First blood",
   "Du schlägst als Erster zu": "You strike first",

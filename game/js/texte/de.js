@@ -139,6 +139,7 @@ export default {
   "Esc": "Esc",
   "Du schaust zu": "Du schaust zu",
   "Der Turm": "Der Turm",
+  "Die Flut": "Die Flut",
   "Die Flut steigt: Schüsse schieben Gegner weg": "Die Flut steigt: Schüsse schieben Gegner weg",
   "Ebbe: Treffer ziehen Gegner heran": "Ebbe: Treffer ziehen Gegner heran",
   "Das Lager steht. Neue Truppen kommen von hier.": "Das Lager steht. Neue Truppen kommen von hier.",
