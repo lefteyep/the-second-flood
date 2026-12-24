@@ -131,7 +131,7 @@ const MULDEN = [0, 1, 2, 3].map(() => ({ k: 0, soll: 0, farbe: new THREE.Color('
 const NG = 16 * Math.PI / 180, NADEL = new THREE.Vector3(Math.sin(NG) * Math.SQRT1_2, Math.cos(NG), Math.sin(NG) * Math.SQRT1_2); // Richtung der Nadel auf der Scheibe
 const SUN = new THREE.Vector3(-.66, .62, -.42).normalize(); // links hinten, 38 Grad hoch, wie in der Lichtprobe
 const SUN0 = SUN.clone();
-const sun = new THREE.DirectionalLight(new THREE.Color(1, .80, .555), 8.8); sun.castShadow = true; const SM = LITE ? 2048 : 4096; sun.shadow.mapSize.set(SM, SM); sun.shadow.radius = 2.2; sun.shadow.bias = -.0004; sun.shadow.normalBias = .035;
+const sun = new THREE.DirectionalLight(new THREE.Color(1, .80, .555), HIMMEL.sonne); sun.castShadow = true; const SM = LITE ? 2048 : 4096; sun.shadow.mapSize.set(SM, SM); sun.shadow.radius = 2.2; sun.shadow.bias = -.0004; sun.shadow.normalBias = .035;
 const sky = new THREE.HemisphereLight(new THREE.Color(...HIMMEL.farbe), new THREE.Color(.20, .17, .13), HIMMEL.kraft), spring = new THREE.PointLight(new THREE.Color('#fff0cc'), 5, 9, 2); spring.position.set(0, 1.5, 0); welt.add(sun, sun.target, sky, spring);
 { const s = new THREE.Scene(); s.add(new THREE.Mesh(new THREE.SphereGeometry(20, 32, 16), new THREE.ShaderMaterial({ side: 1, vertexShader: 'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: `varying vec3 d;void main(){vec3 n=normalize(d);vec3 c=mix(vec3(.13,.13,.13),vec3(.42,.52,.68),smoothstep(-.1,.7,n.y));c+=vec3(3.4,2.7,1.9)*pow(max(dot(n,vec3(${SUN.toArray().map(v => v.toFixed(3)).join()})),0.),18.);gl_FragColor=vec4(c,1.);}` })));
   const g = new THREE.PMREMGenerator(R); T.envRT = g.fromScene(s, .04); T.env = T.envRT.texture; g.dispose(); }

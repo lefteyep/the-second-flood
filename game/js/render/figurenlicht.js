@@ -10,6 +10,13 @@ const AUS = typeof location === 'undefined' ? null : /[?&]ohnelicht(?:=(\w+))?/.
 const an = art => !AUS || !!AUS[1] && AUS[1] !== art;
 export const FIGURLICHT = an('figur'), BAULICHT = an('bau'), HIMMELLICHT = !AUS;
 
+// Zwei Stärken, nur andere Zahlen, gleiche Rechenarbeit. ?licht=stark und ?licht=normal wählen zum Vergleichen, sonst gilt VORGABE
+const VORGABE = 'normal', wahl = typeof location === 'undefined' ? null : /[?&]licht=(normal|stark)/.exec(location.search)?.[1];
+const W = {
+  normal: { dunkel: '0.64', hell: '1.40', fuss: '0.84', kante: '3.60, 2.50, 1.45', bauDunkel: '0.84', bauHell: '1.10', bauFuss: '0.62', bauWand: '0.78', bauKante: '1.5', fleck: '.46', himmel: [.44, .485, .60], kraft: 2.85, sonne: 8.8 },
+  stark: { dunkel: '0.52', hell: '1.80', fuss: '0.78', kante: '6.20, 4.10, 2.20', bauDunkel: '0.76', bauHell: '1.08', bauFuss: '0.54', bauWand: '0.74', bauKante: '3.0', fleck: '.62', himmel: [.45, .48, .57], kraft: 2.7, sonne: 10.4 },
+}[wahl || VORGABE];
+
 // Sonne ist das einzige gerichtete Licht der Partie. Nach der Lichtschleife steht in directLight.color ihr Rest hinter dem Schatten
 const SONNE = `
   #if NUM_DIR_LIGHTS > 0
@@ -36,21 +43,21 @@ export function figurLicht(f) {
     reflectedLight.indirectDiffuse *= mix( 0.34, 0.92, fuss ) * mix( mix( 0.92, 0.55, fern ), 1.12, smoothstep( -0.5, 0.8, fwLN.y ) ) * mix( 0.40, 1.0, tief );
     reflectedLight.indirectDiffuse += diffuseColor.rgb * vec3( 0.46, 0.33, 0.22 ) * unten * ( 1.0 - 0.75 * smoothstep( 0.10, 0.85, vFwMisc.x ) ) * tief * 0.8;
     reflectedLight.indirectSpecular *= mix( 0.45, 1.0, fuss ) * mix( 0.6, 1.0, max( fwSoS, smoothstep( 0.0, 0.8, fwLN.y ) ) );
-    fwForm = mix( mix( 0.97, 0.64, fern ), mix( 1.10, 1.40, fern ), smoothstep( -0.70, 0.80, fwSoN ) ) * mix( 0.84, 1.08, smoothstep( 0.0, 0.8, vFwMisc.x ) );
+    fwForm = mix( mix( 0.97, ${W.dunkel}, fern ), mix( 1.10, ${W.hell}, fern ), smoothstep( -0.70, 0.80, fwSoN ) ) * mix( ${W.fuss}, 1.08, smoothstep( 0.0, 0.8, vFwMisc.x ) );
     fwSeite = smoothstep( 0.0, 0.5, dot( normalize( vNormal ), fwSo ) ) * fwSoS * tief;
   }`)
     .replace('#include <common>', '#include <common>\nfloat fwSeite = 0.0, fwForm = 1.0;')
     // ein klarer Verlauf von der Sonnenseite zur Schattenseite über die ganze Figur, auch im Schatten: so malt das Gemälde Körper
     .replace('* FW_BOOST + totalEmissiveRadiance', '* FW_BOOST * fwForm + totalEmissiveRadiance').replace('vec3( 1.0, 0.94, 0.86 ) * FW_HERO_FILL', 'vec3( 1.0, 0.94, 0.86 ) * fwForm * FW_HERO_FILL')
     // die vorhandene ruhige Kante (Himmel und Teamfarbe) wird auf der besonnten Seite warm und kräftiger, sonst schwächer
-    .replace('outgoingLight += fwRimCol * fwRim', 'fwRimCol = mix( fwRimCol * 0.75, vec3( 3.60, 2.50, 1.45 ), 0.90 * fwSeite ); outgoingLight += fwRimCol * fwRim');
+    .replace('outgoingLight += fwRimCol * fwRim', `fwRimCol = mix( fwRimCol * 0.75, vec3( ${W.kante} ), 0.90 * fwSeite ); outgoingLight += fwRimCol * fwRim`);
 }
 
 /** Dunkler Kern des weichen Flecks unter jeder Figur: dort steht sie wirklich auf dem Boden (overlay.js, Art 2) */
-export const FLECK = FIGURLICHT ? '1. - (1. - pow(max(0., 1.-q), 1.4) * .62) * (1. - .46 * smoothstep(.44, .05, q))' : 'pow(max(0., 1.-q), 1.4) * .66';
+export const FLECK = FIGURLICHT ? `1. - (1. - pow(max(0., 1.-q), 1.4) * .62) * (1. - ${W.fleck} * smoothstep(.44, .05, q))` : 'pow(max(0., 1.-q), 1.4) * .66';
 
-/** Himmelslicht der Arena: Schatten im Gemälde sind dunkel und fast neutral, mit dem alten kräftigen Blau wurden sie marineblau */
-export const HIMMEL = HIMMELLICHT ? { farbe: [.44, .485, .60], kraft: 2.55 } : { farbe: [.38, .53, .84], kraft: 2.8 };
+/** Himmelslicht der Arena: Schatten im Gemälde sind dunkel und fast neutral, mit dem alten kräftigen Blau wurden sie marineblau. Nie ganz schwarz: dunkelster Ton ist kühle Holzkohle */
+export const HIMMEL = HIMMELLICHT ? { farbe: W.himmel, kraft: W.kraft, sonne: W.sonne } : { farbe: [.38, .53, .84], kraft: 2.8, sonne: 8.8 };
 
 /** Kasernen und ihre Tücher (arena-modul.js, patch). vFuss = Höhe über dem Fuß des Bauwerks in Metern */
 export function bauLicht(s) {
@@ -65,12 +72,12 @@ export function bauLicht(s) {
   ${SONNE}
     float fuss = smoothstep( -0.2, 3.2, vFuss ), oben = smoothstep( -0.5, 0.8, fwLN.y );
     reflectedLight.directDiffuse *= 1.16 * mix( 0.72, 1.0, smoothstep( 0.0, 0.9, vFuss ) );
-    reflectedLight.indirectDiffuse *= mix( 0.42, 1.0, fuss ) * mix( 0.62, 1.10, oben );
+    reflectedLight.indirectDiffuse *= mix( ${W.bauFuss}, 1.0, fuss ) * mix( ${W.bauWand}, 1.10, oben );
     reflectedLight.indirectDiffuse += diffuseColor.rgb * vec3( 0.46, 0.33, 0.22 ) * smoothstep( 0.35, -0.5, fwLN.y ) * smoothstep( 5.0, 0.6, vFuss ) * smoothstep( 0.0, 0.5, vFuss ) * 0.7 * FW_AO;
     reflectedLight.indirectSpecular *= mix( 0.5, 1.0, fuss );
-    fwForm = mix( 0.74, 1.22, smoothstep( -0.70, 0.80, fwSoN ) );
+    fwForm = mix( ${W.bauDunkel}, ${W.bauHell}, smoothstep( -0.70, 0.80, fwSoN ) );
     vec3 fwV = normalize( vViewPosition );
     float kante = pow( 1.0 - saturate( dot( normalize( vNormal ) * faceDirection, fwV ) ), 3.0 ) * fwSoS * smoothstep( 0.0, 0.5, fwSoN );
-    fwWarm = vec3( 1.10, 0.78, 0.48 ) * kante * 1.5 * ( 0.20 + diffuseColor.rgb );
+    fwWarm = vec3( 1.10, 0.78, 0.48 ) * kante * ${W.bauKante} * ( 0.20 + diffuseColor.rgb );
   }`).replace('#include <common>', '#include <common>\nfloat fwForm = 1.0; vec3 fwWarm = vec3( 0.0 );').replace('#include <opaque_fragment>', 'outgoingLight = outgoingLight * fwForm + fwWarm;\n#include <opaque_fragment>');
 }
