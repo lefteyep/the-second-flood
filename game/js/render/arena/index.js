@@ -39,7 +39,7 @@ export async function createArena({ renderer, scene, quality, corners, races = [
   a.sun.shadow.camera.layers.enable(1);                    // Ebene 1 = nur Schatten (Einheiten)
   a.schattenVon(createSchatten({ R: renderer, scene, sun: a.sun, richtung: a.SUN, lite: quality === 'low' }));
   a.AN.sonne = 0;                                          // der Tag steht still: das Licht bleibt beim Drehen gleich
-  let q = QUALITY[quality], W = 0, H = 0, rw = 0, rh = 0, step = 0, fov = 38, shown = null, tick = 0, warn = 0, blind = 0, fx = 1, q0 = quality, geloescht = false;
+  let q = QUALITY[quality], W = 0, H = 0, rw = 0, rh = 0, step = 0, fov = 38, shown = null, tick = 0, warn = 0, blind = 0, fx = 1, q0 = quality, geloescht = false, warAus = false;
   const regler = createRegler(STEPS), uhr = createUhr(renderer), hoch = a.BILD.hoch;
   let vorrat = 99;   // Stufe, für die Bildpuffer bereitliegen: erst zwei unter der obersten, beim ersten Aufstieg darüber einmal alle
   const mass = i => [W, H].map(v => Math.max(16, Math.round(v * q.scale * STEPS[i])));
@@ -63,7 +63,7 @@ export async function createArena({ renderer, scene, quality, corners, races = [
     setMatch() { sieg = 0; regler.ruhig(); a.sun.color.copy(tag); for (let i = 0; i < 4; i++) a.mulde(i, false); a.neu(); },
     /** Mulde füllt sich, wenn ein Team ausscheidet */
     /** Die zweite Flut zieht auf: k 0..1 Himmel und Licht, nass 0..1 Welle im Bild (spart Raumlicht und Konturen) */
-    flut(k, nass, dt, aus, blitz = 0) { if (aus !== geloescht) { geloescht = aus; a.AN.feuer = q0 === 'low' || aus ? 0 : 1; a.AN.funken = a.AN.feuer; for (const o of flammen) o.visible = !aus; } himmel.material.uniforms.fl.value = k; himmel.material.uniforms.ft.value += dt; a.sun.intensity = hell * (1 - .10 * k); a.sky.intensity = hell2 * (1 + .12 * k + .8 * blitz); himmel.material.uniforms.bl.value = blitz; a.sky.color.copy(oben).lerp(grau, k * .5); if (sieg === 0) a.sun.color.copy(basis.copy(tag).lerp(sturm, k * .35)); a.U.kontur.value = kon * (1 - nass); if (a.U.himmel) a.U.himmel.value = 1 - nass; a.U.fx.value = nass > .5 ? 0 : fx; },
+    flut(k, nass, dt, aus, blitz = 0, front = -999) { const gl = a.U.glut.value; if (front <= -95) { gl.set(-999, 0); warAus = false; } else { warAus ||= aus; gl.x = front; gl.y = aus || !warAus ? 1 : Math.max(0, gl.y - dt / 2.5); } if (aus !== geloescht) { geloescht = aus; a.AN.feuer = q0 === 'low' || aus ? 0 : 1; a.AN.funken = a.AN.feuer; for (const o of flammen) o.visible = !aus; } himmel.material.uniforms.fl.value = k; himmel.material.uniforms.ft.value += dt; a.sun.intensity = hell * (1 - .10 * k); a.sky.intensity = hell2 * (1 + .12 * k + .8 * blitz); himmel.material.uniforms.bl.value = blitz; a.sky.color.copy(oben).lerp(grau, k * .5); if (sieg === 0) a.sun.color.copy(basis.copy(tag).lerp(sturm, k * .35)); a.U.kontur.value = kon * (1 - nass); if (a.U.himmel) a.U.himmel.value = 1 - nass; a.U.fx.value = nass > .5 ? 0 : fx; },
     teamOut(team) { a.mulde(team, true, STUNDE[corners[team]] || '#ffe3b0', teamColors[team]); },
     triumph(team) { for (let i = 0; i < 4; i++) arena.teamOut(i); ziel.set(STUNDE[corners[team]] || '#ffe3b0').lerp(tag, .35); sieg = 1e-3; },
     update(sim, angle, dt) {
@@ -73,6 +73,8 @@ export async function createArena({ renderer, scene, quality, corners, races = [
     },
     /** zeichnet Szene samt Einheiten; at = { x, z, d } */
     render(camera, dt, at) { if (++tick % 2 === 0 || dt === 0) a.schatten(); uhr.an(); a.bild(dt, camera, at); uhr.aus(); },
+    /** Messung des Bildes schon vor render() beginnen, wenn vorher auf der Karte gerechnet wird (Flut); render() beendet sie */
+    messen() { uhr.an(); },
     /** Rechenzeit der Grafikkarte je Bild in ms, 0 = unbekannt */
     get gpu() { return uhr.ms; }, regler,
     /** ms = Abstand zweier Bilder; entscheidet nach der Zeit der Karte (regler.js) */

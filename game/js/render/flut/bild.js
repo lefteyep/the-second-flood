@@ -5,7 +5,7 @@ import { FELD, LAUF, FLACH } from './fluss.js';
 /** Kachelbilder: w = Wellen (Neigung x, Neigung z, Höhe), l = Schaum (Netz, Bläschen, Klumpen), t = Tropfenwolke */
 export function createKacheln() {
   const n = 512; let z = 12345; const rnd = () => (z = (z * 16807) % 2147483647) / 2147483647;
-  const tex = (d, w = n) => { const t = new THREE.DataTexture(d, w, w, THREE.RGBAFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t; };
+  const tex = (d, w = n) => { const t = new THREE.DataTexture(d, w, w, THREE.RGBAFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 2; t.needsUpdate = true; return t; };
   // Wellen: viele Richtungen, spitze Kämme durch waagrechtes Schieben
   const m = 256, W = []; for (let i = 0; i < 54; i++) { const k = 2 + 34 * Math.pow(rnd(), 1.7), a = rnd() * 6.283, x = Math.round(k * Math.cos(a)), y = Math.round(k * Math.sin(a)), l = Math.hypot(x, y); if (l < 1) continue; W.push([x, y, l, 1 / Math.pow(l, 1.15), rnd() * 6.283]); }
   const h = new Float32Array(m * m); for (const [x, y, l, a, p] of W) for (let j = 0; j < m; j++) for (let i = 0; i < m; i++) { const f = (x * i + y * j) / m * 6.28319 + p, s = Math.sin(f); h[j * m + i] += a * (1 - Math.abs(s) * 1.3 + .35 * s); }
@@ -49,13 +49,22 @@ export function createWasserbild(fluss, kacheln, licht) {
   const L = FELD.L, uni = { ...fluss.uni, kw: { value: kacheln.w }, kl: { value: kacheln.l }, kt: { value: kacheln.t }, zeit: { value: 0 }, ...licht };
   // Netz: über der Karte eng, draußen immer weiter
   const linie = (a, b) => { const o = []; let x = -L / 2, d = .8; while (x > a) { x -= d; d = x < -330 || a > -500 ? d * 1.09 : Math.min(d * 1.02, 1.6); o.unshift(Math.max(x, a)); } const n = 520; for (let i = 0; i <= n; i++) o.push(-L / 2 + L * i / n); x = L / 2; d = .8; while (x < b) { x += d; d *= 1.09; o.push(Math.min(x, b)); } return o; };
-  const X = linie(-420, 420), Z = linie(-520, 200), geo = new THREE.BufferGeometry(), po = new Float32Array(X.length * Z.length * 3), ix = new Uint32Array((X.length - 1) * (Z.length - 1) * 6);
+  const X = linie(-420, 420), Z = linie(-520, 200), geo = new THREE.BufferGeometry(), po = new Float32Array(X.length * Z.length * 3);
   Z.forEach((z, j) => X.forEach((x, i) => { const k = (j * X.length + i) * 3; po[k] = x; po[k + 2] = z; }));
-  let k = 0; for (let j = 0; j < Z.length - 1; j++) for (let i = 0; i < X.length - 1; i++) { const a = j * X.length + i, b = a + 1, c = a + X.length, d = c + 1; ix[k++] = a; ix[k++] = c; ix[k++] = b; ix[k++] = b; ix[k++] = c; ix[k++] = d; }
-  geo.setAttribute('position', new THREE.BufferAttribute(po, 3)); geo.setIndex(new THREE.BufferAttribute(ix, 1));
+  geo.setAttribute('position', new THREE.BufferAttribute(po, 3));
+  // In Kacheln geteilt: die Karte rechnet nur die Ecken, die im Bild liegen; alle Kacheln teilen sich dieselben Ecken
+  const FELDER = 48, teile = [];
+  for (let v = 0; v < Z.length - 1; v += FELDER) for (let u = 0; u < X.length - 1; u += FELDER) {
+    const nx = Math.min(FELDER, X.length - 1 - u), nz = Math.min(FELDER, Z.length - 1 - v), ix = new Uint32Array(nx * nz * 6); let k = 0;
+    for (let j = v; j < v + nz; j++) for (let i = u; i < u + nx; i++) { const a = j * X.length + i, b = a + 1, c = a + X.length, d = c + 1; ix[k++] = a; ix[k++] = c; ix[k++] = b; ix[k++] = b; ix[k++] = c; ix[k++] = d; }
+    const g = new THREE.BufferGeometry(), x0 = X[u] - 5, x1 = X[u + nx] + 5, z0 = Z[v] - 5, z1 = Z[v + nz] + 5;   // 5 m Rand: der Kamm eilt seinen Ecken voraus
+    g.setAttribute('position', geo.attributes.position); g.setIndex(new THREE.BufferAttribute(ix, 1));
+    g.boundingBox = new THREE.Box3(new THREE.Vector3(x0, -26, z0), new THREE.Vector3(x1, 14, z1)); g.boundingSphere = g.boundingBox.getBoundingSphere(new THREE.Sphere()); teile.push(g);
+  }
   const mat = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: uni, transparent: true, depthWrite: true, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, premultipliedAlpha: true,
     vertexShader: LESEN + LAUF + FLACH + /* glsl */`
-out vec3 wp;out vec2 pp;out vec4 zz;out float kipp;out float wand;
+out vec3 wp;out vec2 pp;out vec4 zz;out float kipp;out float wand;out vec4 gr;out vec2 gn;
+vec4 grob(vec2 p,vec4 z,vec2 m,float lod){return mix(textureLod(kl,(p-z.xy)/m,lod),textureLod(kl,(p-z.zw)/m+.37,lod),gewicht);}
 void main(){vec2 p=position.xz;pp=p;vec4 c,n,f,z=vec4(0.);kipp=0.;wand=0.;
   if(p.y<-L*.5){vec2 a=zufluss(p),b=zufluss(p+vec2(0.,.8));c=vec4(a.x>0.?a.x-1.5:-1.8,a.x,0.,a.y);if(a.x<=0.)c.x=-3.;n=vec4(0.,(b.x-a.x)/.8,0.,a.x>.1&&front(p.x)-p.y<4.?6.:0.);f=vec4(front(p.x)-p.y<9.?1.:.25,1.,.4,front(p.x)-p.y<6.?1.:0.);}
   else{vec2 q=p/L+.5;c=textureLod(zeig,q,0.);
@@ -75,9 +84,12 @@ void main(){vec2 p=position.xz;pp=p;vec4 c,n,f,z=vec4(0.);kipp=0.;wand=0.;
     float st=smoothstep(2.5,6.,n.a)*smoothstep(12.,7.,front(p.x)-p.y)*step(s,67.5);if(st>0.){vec2 r=normalize(c.zw+vec2(0.,.001));float vor=P.y;vec2 q=clamp((p+r*3.)/L+.5,0.,1.);float fuss=p.y<-L*.5?0.:max(textureLod(zeig,q,0.).x,-1.);float t=clamp((vor-fuss)/max(n.a,1.),0.,1.);
       kipp=st*t;P.xz+=r*st*(2.0*t*t-.6*(1.-t))*(.75+.6*(k+.5));P.y-=st*.3*t*t;}
   }
+  // die groben Schaumbilder (23, 31, 61 m) ändern sich langsam: an den Ecken lesen statt in jedem Bildpunkt
+  {vec2 g=p.y<-L*.5?p-vec2(0.,(s-50.)*17.):p;g.y-=.8*c.x;float zug2=smoothstep(5.,13.,length(c.zw))*(1.-clamp(f.a,0.,1.));vec4 a=grob(g,z,23.*vec2(1.,1.35),2.8);
+   gr=vec4(a.b,grob(g,z,31.*mix(vec2(1.),vec2(.92,1.5),zug2),2.4).b,grob(g,z,61.*vec2(1.,1.35),1.4).b,0.);gn=a.ga;}
   wp=P;gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);}`,
     fragmentShader: LESEN + LAUF + LICHT + /* glsl */`
-in vec3 wp;in vec2 pp;in vec4 zz;in float kipp;in float wand;layout(location=0) out vec4 farbe;
+in vec3 wp;in vec2 pp;in vec4 zz;in float kipp;in float wand;in vec4 gr;in vec2 gn;layout(location=0) out vec4 farbe;
 void main(){vec2 p=pp,q=p/L+.5;vec4 c,n,f;bool aussen=p.y<-L*.5;
   if(aussen){vec2 a=zufluss(p);if(a.x<=0.)discard;vec2 b=zufluss(p+vec2(0.,.8)),e=zufluss(p+vec2(.8,0.));float d=front(p.x)-p.y;c=vec4(a.x-1.5,a.x,0.,a.y);n=vec4((e.x-a.x)/.8,(b.x-a.x)/.8,0.,0.);f=vec4(d<9.?1.:1.*exp(-(d-9.)/14.)+.1,1.,.5,d<7.?1.:0.);}
   else{c=texture(zeig,q);if(c.y<=.0)discard;n=texture(neige,q);f=texture(schaum,q);}
@@ -88,21 +100,22 @@ void main(){vec2 p=pp,q=p/L+.5;vec4 c,n,f;bool aussen=p.y<-L*.5;
   vec3 V=normalize(cameraPosition-wp);
   // feine Wellen, von der Strömung mitgenommen; in ruhigen Flächen glatt
   float weit=distance(cameraPosition,wp),fern=1./(1.+pow(weit/130.,2.)),bruch=clamp(f.a,0.,1.);
-  vec4 w0=zieh(kw,pz,zz,27.),w1=dreh(kw,pz,zz,9.,DA),w2=dreh(kw,pz,zz,3.1,DB),l1=zieh(kl,pz,zz,8.5),l2=zieh(kl,pz,zz,2.9),l3=zieh(kl,pz,zz,23.),l4=zieh(kl,pz,zz,61.);
-  float ruhig=smoothstep(.34,.70,.6*l4.b+.4*l3.b),rauh=(.10+.022*tempo)*mix(.20,1.35,ruhig)+.7*bruch;
+  vec4 w0=zieh(kw,pz,zz,27.),w1=dreh(kw,pz,zz,9.,DA),w2=dreh(kw,pz,zz,3.1,DB),l1=zieh(kl,pz,zz,8.5),l2=zieh(kl,pz,zz,2.9);
+  float ruhig=smoothstep(.34,.70,.6*gr.z+.4*gr.x),rauh=(.10+.022*tempo)*mix(.20,1.35,ruhig)+.7*bruch;
   vec2 fein=((w0.xy-.5)*1.1+(w1.xy-.5)*1.3+(w2.xy-.5)*1.0*fern)*rauh*smoothstep(0.,.8,h);
   // Schaum: in der Strömung zu Streifen gezogen, an der Front und unter dem Sturz geschlossen, sonst nur Fäden
   float zug2=smoothstep(5.,13.,tempo);vec2 lang=mix(vec2(1.),vec2(.92,1.5),zug2*(1.-bruch));
-  float st1=mix(texture(kl,(pz-zz.xy)/(9.*lang)).r,texture(kl,(pz-zz.zw)/(9.*lang)+.37).r,gewicht),st2=mix(texture(kl,(pz-zz.xy)/(31.*lang)).b,texture(kl,(pz-zz.zw)/(31.*lang)+.37).b,gewicht);
-  float dichte=clamp(f.r,0.,1.);dichte=smoothstep(.12,1.,dichte*mix(.18,1.2,smoothstep(.34,.68,st2)));dichte=max(dichte,.85*smoothstep(.15,.8,bruch));dichte*=mix(1.,.42,smoothstep(63.,67.5,s)*step(s,72.));dichte=max(dichte,.12*smoothstep(6.,14.,tempo)*smoothstep(.40,.75,st2)*smoothstep(.4,1.5,h));dichte=max(dichte,.5*smoothstep(.45,.06,h)*smoothstep(1.2,4.,tempo)*(1.-offen*smoothstep(71.,73.,s))*step(p.y,110.)*(aussen?1.:1.-texture(nahe,q).g));
+  float st1=mix(texture(kl,(pz-zz.xy)/(9.*lang)).r,texture(kl,(pz-zz.zw)/(9.*lang)+.37).r,gewicht),st2=gr.y;
+  vec2 nr=aussen?vec2(0.):texture(nahe,q).gb;
+  float dichte=clamp(f.r,0.,1.);dichte=smoothstep(.12,1.,dichte*mix(.18,1.2,smoothstep(.34,.68,st2)));dichte=max(dichte,.85*smoothstep(.15,.8,bruch));dichte*=mix(1.,.42,smoothstep(63.,67.5,s)*step(s,72.));dichte=max(dichte,.12*smoothstep(6.,14.,tempo)*smoothstep(.40,.75,st2)*smoothstep(.4,1.5,h));dichte=max(dichte,.5*smoothstep(.45,.06,h)*smoothstep(1.2,4.,tempo)*(1.-offen*smoothstep(71.,73.,s))*step(p.y,110.)*(1.-nr.x));
   // Kasernen: abgerissener Schaumsaum an der Mauer, treibende Schauminseln im Stillwasser dahinter
-  vec2 nw=aussen?vec2(0.):texture(nahe,q).gb*(1.-smoothstep(73.,76.,s));
-  dichte=max(dichte,.62*smoothstep(.50+.45*l1.b,1.15,nw.x+.35*(l2.b-.5))*smoothstep(.38,.66,.6*l3.b+.4*l1.b));
+  vec2 nw=nr*(1.-smoothstep(73.,76.,s));
+  dichte=max(dichte,.62*smoothstep(.50+.45*l1.b,1.15,nw.x+.35*(l2.b-.5))*smoothstep(.38,.66,.6*gr.x+.4*l1.b));
   dichte=max(dichte,nw.y*smoothstep(.10,.55,f.r)*(1.-bruch));
-  float nah=smoothstep(45.,18.,weit);vec4 l5=zieh(kl,pz,zz,1.15);float klump=.45*l1.b+.33*l2.b+.22*mix(l2.b,l5.b,nah),locker=1.-smoothstep(.10,.55,dichte),m=mix(mix(st1*.46+l1.r*.24+l2.r*.30*fern+.14*(1.-fern),st1*.58+l1.r*.22+st2*.20,locker),klump,.75*bruch);
+  float nah=smoothstep(45.,18.,weit);vec4 l5=vec4(0.);if(weit<45.)l5=zieh(kl,pz,zz,1.15);float klump=.45*l1.b+.33*l2.b+.22*mix(l2.b,l5.b,nah),locker=1.-smoothstep(.10,.55,dichte),m=mix(mix(st1*.46+l1.r*.24+l2.r*.30*fern+.14*(1.-fern),st1*.58+l1.r*.22+st2*.20,locker),klump,.75*bruch);
   float sch=mix(.86,.16,pow(dichte,.8)),kante=.07+.10*(1.-fern)+.09*locker,decke=smoothstep(sch-kante,sch+kante+.08,m)*smoothstep(.01,.10,dichte);
   vec3 N=normalize(vec3(-n.x*.9-fein.x,1.,-n.y*.9-fein.y));
-  vec2 fs=((l3.ga-.5)*1.2*bruch+(l1.ga-.5)*(1.1+1.3*bruch)+(l2.ga-.5)*1.1*fern);vec3 Nf=normalize(mix(N,normalize(vec3(-n.x*.6,1.,-n.y*.6)),.65)-vec3(fs.x,0.,fs.y)*mix(1.2,.55,nah));
+  vec2 fs=((gn-.5)*1.2*bruch+(l1.ga-.5)*(1.1+1.3*bruch)+(l2.ga-.5)*1.1*fern);vec3 Nf=normalize(mix(N,normalize(vec3(-n.x*.6,1.,-n.y*.6)),.65)-vec3(fs.x,0.,fs.y)*mix(1.2,.55,nah));
   if(dot(N,V)<.02)N=normalize(N+V*(.05-dot(N,V)));
   float nv=max(dot(N,V),.02),frei=.62+.38*smoothstep(-.6,.3,n.z);
   float F=.028+.972*pow(1.-nv,4.2);
@@ -112,7 +125,7 @@ void main(){vec2 p=pp,q=p/L+.5;vec4 c,n,f;bool aussen=p.y<-L*.5;
   vec3 H=normalize(V+sonne);float nh=max(dot(N,H),0.);sp+=sonnenfarbe*(.02+.98*pow(1.-max(dot(V,H),0.),5.))*(1.1*pow(nh,22.)+7.*pow(nh,260.)*fern)*mix(.45,1.1,ruhig);
   // trübes Wasser: dunkel in der Tiefe, heller, wo Luft und Schlick aufgewirbelt sind
   vec3 umgebung=mix(horizont,oben,.5+.5*N.y);
-  float luft=clamp(f.b*.8+max(n.z,0.)*.35+.25*(l4.b-.4),0.,1.);
+  float luft=clamp(f.b*.8+max(n.z,0.)*.35+.25*(gr.z-.4),0.,1.);
   vec3 trueb=mix(TIEF,LUFT,luft);
   float durch=pow(max(dot(-V,sonne)*.5+.5,0.),3.)*smoothstep(0.,.5,n.z+.25*kipp);
   vec3 koerper=trueb*(umgebung*1.1+sonnenfarbe*(.55*max(dot(N,sonne)*.8+.2,0.)+vec3(.62,1.02,.95)*1.5*durch))*frei;
@@ -122,11 +135,12 @@ void main(){vec2 p=pp,q=p/L+.5;vec4 c,n,f;bool aussen=p.y<-L*.5;
   float a=tief,fo=decke*smoothstep(.0,.06,h)*mix(mix(.55,.38,locker),.97,dick)*mix(1.,.72+.5*l5.r,nah);
   vec3 k=(koerper*a+sp);k=mix(k,schaumfarbe,fo);
   float al=1.-(1.-a)*(1.-F)*(1.-fo);
+  if(s>67.5){float rand=smoothstep(0.,.14,h);k*=rand;al*=rand;}   // dünne Reste laufen weich aus
   farbe=vec4(k,al);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`.replace('#include <tonemapping_fragment>', '#ifdef TONE_MAPPING\nfarbe.rgb=toneMapping(farbe.rgb);\n#endif').replace('#include <colorspace_fragment>', 'farbe=linearToOutputTexel(farbe);') });
-  const flaeche = new THREE.Mesh(geo, mat); flaeche.frustumCulled = false; flaeche.name = 'flut:fluss'; flaeche.renderOrder = 5;
+  const flaeche = new THREE.Object3D(); flaeche.name = 'flut:fluss'; for (const g of teile) { const m = new THREE.Mesh(g, mat); m.renderOrder = 5; m.matrixAutoUpdate = false; flaeche.add(m); }
 
   const n = fluss.uni.ort.value?.image.width ?? 128, gg = new THREE.InstancedBufferGeometry(); gg.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); gg.setIndex([0, 1, 2, 0, 2, 3]); gg.instanceCount = n * n;
   const gm = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: uni, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, premultipliedAlpha: true,
@@ -142,5 +156,5 @@ farbe.rgb=toneMapping(farbe.rgb);
 #endif
 farbe=linearToOutputTexel(farbe);farbe=vec4(farbe.rgb*a,a);}` });
   const gischt = new THREE.Mesh(gg, gm); gischt.frustumCulled = false; gischt.name = 'flut:gischt'; gischt.renderOrder = 6;
-  return { flaeche, gischt, uni, dispose() { geo.dispose(); gg.dispose(); mat.dispose(); gm.dispose(); } };
+  return { flaeche, gischt, uni, dispose() { geo.dispose(); for (const g of teile) g.dispose(); gg.dispose(); mat.dispose(); gm.dispose(); } };
 }

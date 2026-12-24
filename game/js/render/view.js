@@ -202,7 +202,7 @@ export async function createView(canvas, { quality = 'high', standins = false } 
     if (film?.flut && !film.gestellt) { film.gestellt = 1; film.t = Math.max(film.t, s - flut.ZEIT.stille); weit(true); place(0); }
     const front = flut.frontZ(s); if (!ganz && front > -90 && camera.position.y < 9 && camera.position.z - front < 5) ganz = 1e-3; else if (ganz) ganz += dt;
     const nah = front > -200 && front < 120 ? clamp(1 - Math.abs(camera.position.z - front) / 150, 0, 1) : 0; if (nah > 0) cam.trauma = Math.max(cam.trauma, .10 + .42 * nah * nah);
-    flut.update(s, dt, ganz, camera, cam.at()); arena.flut(flut.licht, flut.nass, dt, s > flut.ZEIT.kante + 6 && s < flut.ZEIT.ende + 1, flut.blitz); flut.sonne(arena.raw.sun); crowd.flut = flut;
+    arena.messen(); flut.update(s, dt, ganz, camera, cam.at()); arena.flut(flut.licht, flut.nass, dt, s > flut.ZEIT.kante + 6 && s < flut.ZEIT.ende + 1, flut.blitz, flut.front); flut.sonne(arena.raw.sun); crowd.flut = flut;
   }
   let lastFrame = 0, menuTicket = 0, portraitQueue = Promise.resolve();
 
