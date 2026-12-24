@@ -43,7 +43,7 @@ export async function schau({ app, ui, lager }) {
     const m = mass(wahl), g = Math.max(m.h, m.b * .8), nah = clamp((1 - ziel.zoom) / .6, 0, 1); return { x: wahl.u.x, z: wahl.u.z, y: m.h * misch(.30, .74, nah), d: g * 3 * ziel.zoom, p: ziel.p };
   }
   function bild(shot) { const y = k.y; shot.x = k.x; shot.z = k.z; shot.h = heightAt(k.x, k.z) * .2 + y; shot.d = k.d; shot.p = k.p; shot.w = k.w; shot.f = k.f; }
-  const kontur = view.arena?.raw?.U?.kontur, konturWert = kontur?.value, luft = () => view.scene.getObjectByName?.('umwelt:luft');
+  const kontur = view.arena?.raw?.U?.kontur, konturWert = kontur?.value, luft = () => ['umwelt:luft', 'umwelt:nebel'].map(n => view.scene.getObjectByName?.(n)).filter(Boolean);
   // Führungs- und Kantenlicht wie in den Auftritten (szenen/regie.js), mit denselben zwei Lampen der Zauber: keine neue Lichtquelle. Scheint die Sonne von vorn, wird sie etwas schwächer
   const R = view.arena?.raw, sonne = R?.sun.intensity, lampen = (view.vfx?.group?.children || []).filter(o => o.isPointLight).slice(0, 2);
   function licht() {
@@ -53,7 +53,7 @@ export async function schau({ app, ui, lager }) {
     lege(lampen[0], seite * .75, 3.1, 3, 1, .93, .86, 8 + 26 * clamp(.5 - vorn, 0, 1)); lege(lampen[1], seite * -2.45, 2.6, 3.2, .62, .78, 1, 30);
   }
   function dunkel() { if (R) R.sun.intensity = sonne; for (const a of lampen) { a.intensity = 0; a.distance = 12; } }
-  function kameraAn() { dunkel(); view.vorBild = licht; view.film(bild); view.crowd.ausblenden = wahl ? r => r.id !== wahl.u.id : null; if (kontur) kontur.value = wahl ? 0 : konturWert; const l = luft(); if (l) l.visible = !wahl; }
+  function kameraAn() { dunkel(); view.vorBild = licht; view.film(bild); view.crowd.ausblenden = wahl ? r => r.id !== wahl.u.id : null; if (kontur) kontur.value = wahl ? 0 : konturWert; for (const l of luft()) l.visible = !wahl; }      // Flocken und Nebelflächen schneiden aus der Nähe durch die Figur
 
   // ---------- Bedienung ----------
   const tab = orte.map(o => h('button', { type: 'button', onclick: () => volk(o) }, h('img', { src: lager?.bild(`assets/ui/icons/emblem_${o.r}.webp`) || `assets/ui/icons/emblem_${o.r}.webp`, alt: '' }), raceInfo(app.data, o.r).name));
