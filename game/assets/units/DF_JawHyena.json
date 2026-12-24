@@ -1,1 +1,72 @@
-{"walkSpeed":1.15,"maxRate":1.8,"hitFrac":0.41,"hit":{"attack":0.3939,"attack2":0.3939,"attack3":0.4,"attack4":0.4222,"cast":0.42},"clips":{"walk":1,"trot":0.5667,"run":0.4667,"run2":0.5,"idle":4,"idle2":5,"idle3":4,"ready":2,"ready2":3,"ready3":3.2,"attack":1.1,"attack2":1.1,"attack3":1.1667,"attack4":1.5,"cast":1.6333,"victory":4,"victory2":4,"hit1":0.4,"hit2":0.4,"hithard":0.9,"block1":0.4667,"block2":0.4667,"death":1.9,"death2":1.7667,"awe":3,"panic":1.6,"brace":2,"swept":2,"swept2":2.3333},"height":1.443,"length":2.031,"width":0.939,"muzzle":[0,0.732,0.861],"verts":[41191,11003,3562],"tris":[41439,8701,2443],"deathLand":{"death":0.8,"death2":0.5333}}
+{
+ "height": 1.478,
+ "length": 2.02,
+ "width": 0.974,
+ "muzzle": [
+  0,
+  0.732,
+  0.861
+ ],
+ "verts": [
+  40818,
+  10766,
+  3454
+ ],
+ "tris": [
+  41440,
+  8702,
+  2459
+ ],
+ "walkSpeed": 1.15,
+ "maxRate": 1.8,
+ "hitFrac": 0.41,
+ "speed": {
+  "walk": 1.15,
+  "trot": 2.5,
+  "run": 4.1,
+  "run2": 3.9,
+  "panic": 5.8
+ },
+ "hit": {
+  "attack": 0.3939,
+  "attack2": 0.3939,
+  "attack3": 0.4,
+  "attack4": 0.4222,
+  "cast": 0.42
+ },
+ "deathLand": {
+  "death": 0.8,
+  "death2": 0.5333
+ },
+ "clips": {
+  "walk": 1,
+  "trot": 0.5667,
+  "run": 0.4667,
+  "run2": 0.5,
+  "idle": 4,
+  "idle2": 5,
+  "idle3": 4,
+  "ready": 2,
+  "ready2": 3,
+  "ready3": 3.2,
+  "attack": 1.1,
+  "attack2": 1.1,
+  "attack3": 1.1667,
+  "attack4": 1.5,
+  "cast": 1.6333,
+  "victory": 4,
+  "victory2": 4,
+  "hit1": 0.4,
+  "hit2": 0.4,
+  "hithard": 0.9,
+  "block1": 0.4667,
+  "block2": 0.4667,
+  "death": 1.9,
+  "death2": 1.7667,
+  "awe": 3,
+  "panic": 1.6,
+  "brace": 2,
+  "swept": 2,
+  "swept2": 2.3333
+ }
+}
