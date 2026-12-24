@@ -20,9 +20,11 @@ export function createKacheln() {
   const NZ = new Float32Array(n * n), KL = new Float32Array(n * n);
   const Z1 = zelle(9, 51), Z2 = zelle(21, 61), Z3 = zelle(48, 71), ld = new Uint8Array(n * n * 4), sm = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
-    const x = i / n, y = j / n, wx = .11 * (N2(x, y) - .5) + .035 * (N3(x, y) - .5), wy = .11 * (N2(x + .37, y + .61) - .5) + .035 * (N3(x + .21, y + .83) - .5), f = fb(x + wx, y + wy);
+    const x = i / n, y = j / n, wx = .20 * (N2(x, y) - .5) + .075 * (N3(x, y) - .5) + .02 * (N4(x, y) - .5), wy = .20 * (N2(x + .37, y + .61) - .5) + .075 * (N3(x + .21, y + .83) - .5) + .02 * (N4(x + .4, y + .7) - .5), f = fb(x + wx, y + wy);
     const a = 1 - sm(0, .34, Z1(x + wx, y + wy)), b = 1 - sm(0, .42, Z2(x + wx * .7, y + wy * .7)), c = 1 - sm(0, .5, Z3(x, y));
-    const netz = Math.min(1, Math.max(a * .95, b * .72 * (.55 + .9 * f)) * (.62 + .75 * f) + .16 * c * f + .28 * sm(.5, .72, f)), k = (j * n + i) * 4;
+    // Fäden reißen ab und werden ungleich dick, dazwischen liegen geschlossene Fetzen: kein gleichmäßiges Netz
+    const riss = sm(.40, .66, .6 * N2(x + .53, y + .19) + .4 * N3(x + .11, y + .47)), riss2 = sm(.38, .70, .5 * N3(x + .71, y + .33) + .5 * N1(x + .2, y + .9)), fetzen = sm(.50, .70, f) * (.55 + .45 * sm(.3, .6, N4(x + wx, y + wy)));
+    const netz = Math.min(1, Math.max(a * a * .9 * riss, b * .62 * riss2 * (.35 + 1.1 * f)) * (.55 + .8 * f) + .14 * c * f + .62 * fetzen), k = (j * n + i) * 4;
     NZ[j * n + i] = netz; ld[k + 2] = (KL[j * n + i] = sm(.24, .76, f)) * 255;
   }
   // r Netz, b Klumpen, g und a Neigung der Schaumdecke (Klumpen und Netz zusammen)
@@ -101,13 +103,13 @@ void main(){vec2 p=pp,q=p/L+.5;vec4 c,n,f;bool aussen=p.y<-L*.5;
   // feine Wellen, von der Strömung mitgenommen; in ruhigen Flächen glatt
   float weit=distance(cameraPosition,wp),fern=1./(1.+pow(weit/130.,2.)),bruch=clamp(f.a,0.,1.);
   vec4 w0=zieh(kw,pz,zz,27.),w1=dreh(kw,pz,zz,9.,DA),w2=dreh(kw,pz,zz,3.1,DB),l1=zieh(kl,pz,zz,8.5),l2=zieh(kl,pz,zz,2.9);
-  float ruhig=smoothstep(.34,.70,.6*gr.z+.4*gr.x),rauh=(.10+.022*tempo)*mix(.20,1.35,ruhig)+.7*bruch;
+  float ruhig=smoothstep(.34,.70,.6*gr.z+.4*gr.x),rauh=(.10+.022*tempo)*mix(.78,1.2,ruhig)+.7*bruch;
   vec2 fein=((w0.xy-.5)*1.1+(w1.xy-.5)*1.3+(w2.xy-.5)*1.0*fern)*rauh*smoothstep(0.,.8,h);
   // Schaum: in der Strömung zu Streifen gezogen, an der Front und unter dem Sturz geschlossen, sonst nur Fäden
-  float zug2=smoothstep(5.,13.,tempo);vec2 lang=mix(vec2(1.),vec2(.92,1.5),zug2*(1.-bruch));
+  float zug2=smoothstep(5.,13.,tempo);vec2 lang=mix(vec2(.92,1.75),vec2(1.05,1.),max(bruch,smoothstep(72.,75.,s)));
   float st1=mix(texture(kl,(pz-zz.xy)/(9.*lang)).r,texture(kl,(pz-zz.zw)/(9.*lang)+.37).r,gewicht),st2=gr.y;
   vec2 nr=aussen?vec2(0.):texture(nahe,q).gb;
-  float dichte=clamp(f.r,0.,1.);dichte=smoothstep(.12,1.,dichte*mix(.18,1.2,smoothstep(.34,.68,st2)));dichte=max(dichte,.85*smoothstep(.15,.8,bruch));dichte*=mix(1.,.42,smoothstep(63.,67.5,s)*step(s,72.));dichte=max(dichte,.12*smoothstep(6.,14.,tempo)*smoothstep(.40,.75,st2)*smoothstep(.4,1.5,h));dichte=max(dichte,.5*smoothstep(.45,.06,h)*smoothstep(1.2,4.,tempo)*(1.-offen*smoothstep(71.,73.,s))*step(p.y,110.)*(1.-nr.x));
+  float dichte=clamp(f.r,0.,1.);dichte=smoothstep(.12,1.,dichte*mix(.18,1.2,smoothstep(.34,.68,st2)));dichte=max(dichte,.85*smoothstep(.15,.8,bruch));dichte*=mix(1.,.42,smoothstep(63.,67.5,s)*step(s,72.));dichte=max(dichte,.5*smoothstep(.45,.06,h)*smoothstep(1.2,4.,tempo)*(1.-offen*smoothstep(71.,73.,s))*step(p.y,110.)*(1.-nr.x));
   // Kasernen: abgerissener Schaumsaum an der Mauer, treibende Schauminseln im Stillwasser dahinter
   vec2 nw=nr*(1.-smoothstep(73.,76.,s));
   dichte=max(dichte,.62*smoothstep(.50+.45*l1.b,1.15,nw.x+.35*(l2.b-.5))*smoothstep(.38,.66,.6*gr.x+.4*l1.b));
@@ -122,14 +124,14 @@ void main(){vec2 p=pp,q=p/L+.5;vec4 c,n,f;bool aussen=p.y<-L*.5;
   vec3 R=reflect(-V,N);R.y=abs(R.y);
   // Wolken im Spiegelbild: der Himmel ist hell am Rand und fleckig darüber
   float wolke=texture(kl,R.xz/(R.y+.35)*.16+.2).b;vec3 sp=himmel(R)*(.70+.75*wolke)*F*GLANZ;
-  vec3 H=normalize(V+sonne);float nh=max(dot(N,H),0.);sp+=sonnenfarbe*(.02+.98*pow(1.-max(dot(V,H),0.),5.))*(1.1*pow(nh,22.)+7.*pow(nh,260.)*fern)*mix(.45,1.1,ruhig);
+  vec3 H=normalize(V+sonne);float nh=max(dot(N,H),0.);sp+=sonnenfarbe*(.02+.98*pow(1.-max(dot(V,H),0.),5.))*(1.1*pow(nh,22.)+7.*pow(nh,260.)*fern)*mix(.72,1.05,ruhig);
   // trübes Wasser: dunkel in der Tiefe, heller, wo Luft und Schlick aufgewirbelt sind
   vec3 umgebung=mix(horizont,oben,.5+.5*N.y);
   float luft=clamp(f.b*.8+max(n.z,0.)*.35+.25*(gr.z-.4),0.,1.);
   vec3 trueb=mix(TIEF,LUFT,luft);
   float durch=pow(max(dot(-V,sonne)*.5+.5,0.),3.)*smoothstep(0.,.5,n.z+.25*kipp);
   vec3 koerper=trueb*(umgebung*1.1+sonnenfarbe*(.55*max(dot(N,sonne)*.8+.2,0.)+vec3(.62,1.02,.95)*1.5*durch))*frei;
-  float tief=1.-exp(-h*(.25+1.1*luft)/max(nv,.35));
+  float tief=1.-exp(-h*(.25+.38*(1.-smoothstep(72.,77.,s))+1.1*luft)/max(nv,.35));   // solange die Flut steht, ist das Wasser trüb vom Schlick
   float dick=smoothstep(sch,sch+.45,m);
   vec3 schaumfarbe=SCHAUM*(umgebung*.62+sonnenfarbe*.62*max(dot(Nf,sonne)*.6+.4,0.)*.92)*mix(.55,1.,dick)*mix(1.,.40+1.2*klump,.9*bruch)*mix(1.,.62+.62*l5.r+.2*l5.b,.8*nah)*frei;
   float a=tief,fo=decke*smoothstep(.0,.06,h)*mix(mix(.55,.38,locker),.97,dick)*mix(1.,.72+.5*l5.r,nah);

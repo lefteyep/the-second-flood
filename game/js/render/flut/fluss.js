@@ -2,6 +2,7 @@
 // Einheiten: Meter, Sekunden. x nach Osten, z nach Süden, y nach oben. s = Sekunden seit dem ersten Zeichen der Flut.
 import * as THREE from 'three';
 import { BODEN } from '../../shared/map.js';
+import { BODEN as GELAENDE } from './boden.js';
 
 export const FELD = { L: 220, N: 384, TAKT: 1 / 60, START: 54.6 };
 const V = 'precision highp float;out vec2 q;void main(){vec2 p=vec2(gl_VertexID&1,gl_VertexID>>1)*2.;q=p;gl_Position=vec4(p*2.-1.,0.,1.);}';
@@ -133,14 +134,18 @@ void main(){vec4 c=texture(zeig,q);vec2 v=c.zw;vec2 e=vec2(1./float(N),0.);
   vec2 gw=vec2(o.x*step(0.,o.y)-w.x*step(0.,w.y)+(o.y<0.?c.x:0.)-(w.y<0.?c.x:0.),u.x-n.x)/(2.*DX);
   if(min(u.y,n.y)<0.)gw.y=(u.y<0.?c.x-n.x:u.x-c.x)/DX*.5;
   float st=length(gw),div=(o.z-w.z+u.w-n.w)/(2.*DX),rot=(o.w-w.w-u.z+n.z)/(2.*DX);
-  vec2 o2=(q-.5)*L;float fleck=smoothstep(-.35,.75,wn(o2.x*.11+1.7*wn(o2.y*.09))+.8*wn(o2.y*.14+1.3*wn(o2.x*.17+4.)));   // Flecken von 6 bis 10 m: Schaum entsteht und vergeht ungleichmäßig
-  float br=.6*smoothstep(.8,1.8,st)*smoothstep(3.,9.,length(v))+smoothstep(3.5,11.,-div)*mix(1.,.25,smoothstep(20.,50.,front((q.x-.5)*L)-(q.y-.5)*L)*step(s,73.))+.12*smoothstep(5.,11.,abs(rot))+.27*fleck*smoothstep(-1.,-1.6,texture(boden,q).x)*smoothstep(30.,3.,front((q.x-.5)*L)-(q.y-.5)*L);
+  vec2 o2=(q-.5)*L;float fleck=smoothstep(-.35,.95,wn(o2.x*.12+1.7*wn(o2.y*.05+s*.12))+.8*wn(o2.y*.065-s*.16+1.5*wn(o2.x*.17+4.))+.35*wn(o2.x*.31+o2.y*.09));   // längliche Flecken von 6 bis 15 m, die langsam wandern: Schaum entsteht und vergeht ungleichmäßig
+  float br=.6*smoothstep(.8,1.8,st)*smoothstep(3.,9.,length(v))+smoothstep(3.5,11.,-div)*mix(1.,.25,smoothstep(20.,50.,front((q.x-.5)*L)-(q.y-.5)*L)*step(s,73.))+.12*smoothstep(5.,11.,abs(rot))+.20*fleck*smoothstep(-1.,-1.6,texture(boden,q).x)*smoothstep(30.,3.,front((q.x-.5)*L)-(q.y-.5)*L);
   vec2 p=(q-.5)*L;float d=front(p.x)-p.y;float vorn=smoothstep(6.,.5,d)*(.55+.45*wn(p.x*.6+s*2.)*wn(p.x*.21-s))*step(-1.,d)*step(s,67.5);br=max(br,vorn);
   vec3 nb=texture(nahe,q).rgb;br+=(.13*nb.g*nb.g+.07*nb.b)*fleck*fleck*(1.-smoothstep(72.,75.,s))*smoothstep(.2,.8,c.y);   // an Mauern schäumt es stoßweise, im Stillwasser treibt der Schaum in Inseln
-  br*=da;
+  // Kanten unter Wasser (Schluchtrand, Brückenseiten): die Strömung reißt dort stoßweise auf, der Schaum treibt als Fahne davon
+  vec2 kb=vec2(texture(boden,q+e.xy).x-texture(boden,q-e.xy).x,texture(boden,q+e.yx).x-texture(boden,q-e.yx).x);
+  float riss=smoothstep(.8,3.,length(kb))*smoothstep(3.,11.,length(v))*(1.-smoothstep(70.,71.5,s))*smoothstep(-.15,.95,wn(o2.x*.24+o2.y*.13+s*.8)+.7*wn(o2.y*.31-o2.x*.10-s*1.1));
+  br*=da*mix(1.,.30+.85*fleck,smoothstep(70.5,72.,s));   // beim Ablaufen brechen die Kanten stückweise, nicht als durchgehende Linie
   float duenn=smoothstep(.0,.35,c.y);
-  float f=a.r*exp(-dt/mix(mix(3.2,6.,nb.b),.7+.7*a.b,smoothstep(.15,.6,a.r)))-dt*(.02+.16*(1.-fleck))+br*dt*2.4*duenn;f*=da;
-  float l=a.b*exp(-dt/1.6)+br*dt*3.;l*=da;
+  float zaeh=mix(mix(.5,2.6,fleck*fleck),1.,smoothstep(70.,72.,s));   // die Welle lässt Schaumfahnen zurück, die je nach Fleck rasch oder langsam zerfallen
+  float f=a.r*exp(-dt/(zaeh*mix(mix(3.2,6.,nb.b),.7+.7*a.b,smoothstep(.15,.6,a.r))))-dt*(.015+.15*(1.-fleck)*(1.-fleck))+(br*2.4+riss*5.)*dt*duenn;f*=da;
+  float l=a.b*exp(-dt/1.6)+(br*3.+riss*2.)*dt;l*=da;
   nass=max(nass*exp(-dt/14.),smoothstep(-.02,.05,c.y));
   aus=vec4(clamp(f,0.,1.25),nass,min(l,1.),mix(a.a,min(br,1.5),.35));}`;
 
@@ -163,11 +168,11 @@ void main(){ivec2 i=ivec2(gl_FragCoord.xy);vec4 P=texelFetch(ort,i,0),W=texelFet
   else{o0=vec4(0.);o1=vec4(0.);}}`;
 
 // Höhenbild der Arena wird Wassergrund: Schlucht nicht tiefer als 7 m, Land außerhalb = flacher Meeresgrund, Randfelsen halb so hoch (das Wasser geht zwischen und über ihnen durch)
-const GRUND = G + /* glsl */`
+const GRUND = G + GELAENDE + /* glsl */`
 uniform sampler2D roh;out vec4 aus;
 void main(){float b=0.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++)b+=max(texture(roh,q+vec2(x,y)*.8/float(N)).x,-9.)*float((2-abs(x))*(2-abs(y)))/16.;vec2 p=(q-.5)*L;float r=max(abs(p.x),abs(p.y));
   if(r>80.){b=b<-4.?-1.5:min(b*.3,p.y<-76.?.35:2.2);b=mix(b,-1.5,smoothstep(94.,100.,r));}
-  if(r<=80.&&b>0.&&b<1.6)b=mix(b,0.,.7)*step(.05,b)+0.;
+  float hg=hoehe(p),auf=b-hg;if(r<=80.&&auf>.05&&auf<1.6)b=hg+.3*auf;   // niedrige Mauern und Steine flach drücken, die Rampen der Sockel aber nicht: sonst läge das Wasser dort unter dem Boden
   aus=vec4(clamp(b,-7.,14.),0.,0.,1.);}`;
 
 // r = Wand oder Zelle direkt daran, g = Nähe zur Wand (1 an der Mauer, 0 ab etwa 4 m), b = Umgebung der Bauten (bis etwa 12 m: hier drehen sich langsame Wirbel)

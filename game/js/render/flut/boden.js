@@ -2,7 +2,9 @@
 //   const b = createBoden(renderer, { n: 512, halb: 110 });  b.neu(scene);  b.texture (R = Höhe in Metern; x -> u, z -> v)
 import * as THREE from 'three';
 import { MAP, barracksPos } from '../../shared/map.js';
-const q = MAP.plateau, BODEN = `float hoehe(vec2 p){ vec2 d=abs(p)-${q.c.toFixed(1)}; float l=(d.x>0.&&d.y>0.)?0.:length(d), t=clamp(1.-(l-${q.r.toFixed(1)})/${q.ramp.toFixed(1)},0.,1.); return ${q.h.toFixed(1)}*t*t*(3.-2.*t); }`;
+const q = MAP.plateau;
+/** Gelände ohne alles, was darauf steht: Sockel der Ecken mit Rampe */
+export const BODEN = `float hoehe(vec2 p){ vec2 d=abs(p)-${q.c.toFixed(1)}; float l=(d.x>0.&&d.y>0.)?0.:length(d), t=clamp(1.-(l-${q.r.toFixed(1)})/${q.ramp.toFixed(1)},0.,1.); return ${q.h.toFixed(1)}*t*t*(3.-2.*t); }`;
 const WEG = /gras|wasser|feuer|licht|werfer|gischt|kette|banner|laub|krone|blatt|busch|himmel|nebel|flut|staub|rauch|kopie|korn|rasen|^Tanne\d$|umriss/i;   // Kleinkram, durch den das Wasser einfach hindurchgeht
 export function createBoden(R, { n = 512, halb = 110, leer = -30, oben = 60, schmal = 3, bau = 4.6 } = {}) {
   const rt = new THREE.WebGLRenderTarget(n, n, { type: THREE.FloatType, format: THREE.RGBAFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false }); rt.texture.name = 'flut:boden';
