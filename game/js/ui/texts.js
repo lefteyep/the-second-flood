@@ -165,7 +165,16 @@ export const SONDERTEXT = {
 export const FLUTTEXT = { zeichen: [T('Die Vögel fliehen nach Süden'), T('Etwas kommt aus dem Norden')], horn: [T('Im Norden bricht das Eis'), T('Bald schweigen die Waffen. Nutzt die Zeit.')], horizont: [T('Eine weiße Linie am Horizont'), T('Die Flut holt jedes Heer. Nur die Kasernen bleiben stehen.')], vorbei: [T('Das Wasser ist fort'), T('Alle beginnen im selben Augenblick neu')] };
 export const BUFFS = { haste: T('Eile'), warcry: T('Kriegsschrei'), weaken: T('Geschwächt'), stun: T('Betäubt'), slow: T('Verlangsamt'), bless: T('Segen'), sanctuary: T('Unverwundbar'), bloodlust: T('Blutrausch'), rudel: T('Ruf des Rudels'), leitochse: T('Leitochse'), schweresee: T('Schwere See'), stampede: T('Ochsensturm'), shieldwall: T('Schildwall') };
 export const STREAK = { 2: T('Doppelschlag'), 3: T('Blutspur'), 4: T('Heldenbrecher'), 5: T('Unaufhaltsam'), 6: T('Schrecken der Brücke'), 7: T('Legende') };
+/** Die ersten Ladebilder eines neuen Spielers: das Wichtigste zuerst */
+export const TIPS_ANFANG = [
+  T('Du gewinnst, wenn alle Kasernen der anderen Teams gefallen sind. Soldaten kommen von allein, du führst sie.'),
+  T('Rechtsklick bewegt deinen Helden. F2 wählt dein ganzes Heer, A und ein Klick lässt es angreifen.'),
+  T('Dein Held lernt seine Fähigkeiten von allein. Du setzt sie mit Q, W und R ein, E wirkt immer.'),
+];
 export const TIPS = [
+  T('Nahe an der eigenen Kaserne heilt dein Held schnell und bekommt Mana zurück.'),
+  T('Taste 5 holt einen gefallenen Helden sofort zurück, wenn dein Gold reicht.'),
+  T('Greife Kasernen mit dem ganzen Heer an. Ihr Turm ist stark gegen einzelne Angreifer.'),
   T('Die Mitte bringt jedem im Team 2,5 Gold pro Sekunde. Dafür braucht ihr dort mehr als die Hälfte der Truppen.'),
   T('Kasernen sind die ersten 5 Minuten unverwundbar. Nutze die Zeit für Gold und Erfahrung.'),
   T('Die Brücke dreht alle 3 Minuten. Wer darauf steht, fährt mit.'),

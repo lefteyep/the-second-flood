@@ -28,7 +28,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)), nextFrame = () => new P
 
 const app = {
   data: null, version: VERSION, lobby: null, state: 'boot',
-  show, quick: () => app.start(app.quickOpts()), tutorial: () => app.start({ ...app.quickOpts(), teamSize: 1, difficulty: 'easy', hints: true }), start, startOnline: (m, l) => startOnline(m, l), leave, pauseMenu,
+  show, quick: () => app.start(app.quickOpts()), tutorial: () => app.start({ ...app.quickOpts(), teamSize: 1, difficulty: 'easy', einfuehrung: true }), start, startOnline: (m, l) => startOnline(m, l), leave, pauseMenu,
   toast(t) { if (game) return game.hud.toast(t); const n = h('div.zuruf.an', { style: { position: 'fixed', bottom: '3rem', zIndex: 70 } }, t); document.body.append(n); setTimeout(() => n.remove(), 3500); },
   sound(name, a, b) { try { audio?.ui?.(name, a, b); } catch (e) { warnOnce('Ton', e); } },
   lastOpts() { const o = store.get('match', {}), d = app.data, race = d.races.includes(o.race) ? o.race : d.races[0]; return { race, hero: d.race[race].heroes.includes(o.hero) ? o.hero : d.race[race].heroes[0], teamSize: [1, 2, 3].includes(o.teamSize) ? o.teamSize : 2, difficulty: LEVEL.includes(o.difficulty) ? o.difficulty : store.get('gelernt', false) ? 'normal' : 'easy', bridge: o.bridge !== false, team: o.team >= 0 && o.team < 4 ? o.team : 0 }; },
@@ -92,7 +92,7 @@ function vorladen(wahl = app.lastOpts()) {
 }
 async function start(opts = {}) {
   const o = { ...app.lastOpts(), ...opts }; store.set('match', { race: o.race, hero: o.hero, teamSize: o.teamSize, difficulty: o.difficulty, bridge: o.bridge, team: o.team });
-  const r = roster(o); return run({ seed: o.seed ?? Math.floor(Math.random() * 2 ** 31), teamSize: o.teamSize, bridge: o.bridge, players: r.players, me: r.me, race: o.race, hints: o.hints ?? settings.hints, manual: o.manual, flut: o.flut ?? (Number(new URLSearchParams(location.search).get('flut')) || undefined), again: () => start(opts) });
+  const r = roster(o); return run({ seed: o.seed ?? Math.floor(Math.random() * 2 ** 31), teamSize: o.teamSize, bridge: o.bridge, players: r.players, me: r.me, race: o.race, hints: o.hints ?? true, einfuehrung: o.einfuehrung, manual: o.manual, flut: o.flut ?? (Number(new URLSearchParams(location.search).get('flut')) || undefined), again: () => start(opts) });
 }
 const startOnline = (m, lobby) => run({ seed: m.seed, teamSize: m.teamSize, bridge: m.bridge, players: m.players, me: m.localSlot, race: m.players.find(p => p.slot === m.localSlot)?.race, lobby, hints: false });
 
@@ -141,7 +141,7 @@ function begin(o, sim, session) {
   const hud = UI.createHud(app, { sim, data: app.data, me: o.me, session, view }), input = createInput(app, { canvas, view, sim, session, hud, me: o.me, data: app.data }); hud.bind(input); ui.prepend(hud.el);
   const g = game = { o, sim, session, hud, input, me: o.me, team: Math.floor(o.me / 3), over: false, out: false, tut: null, last: 0, bad: 0 };
   g.off = [session.onFeedback?.(c => { if (c.x != null && ['move', 'amove', 'rally'].includes(c.t)) { view.orderMarker(c.x, c.z, c.t === 'amove' ? 'attack' : 'move'); if (c.t !== 'rally') hud.orderPing?.(c.x, c.z, c.t === 'amove'); } else if (c.t === 'attack') { const u = sim.units.get(c.target) || sim.barracks.find(b => b.id === c.target); if (u) view.orderMarker(u.x, u.z, 'attack'); } try { audio?.feedback?.(c, sim); } catch (e) { warnOnce('Ton', e); } })];
-  if (o.hints && (o.manual || !view.film || session.online)) g.tut = UI.createTutorial({ sim, me: o.me, input, hud, view, session });
+  if (o.hints && (o.manual || !view.film || session.online)) g.tut = UI.createTutorial({ sim, me: o.me, input, hud, view, session, einfuehrung: o.einfuehrung });
   const u = sim.units.get(sim.players[o.me].heroId); if (u) { input.select([u.id]); view.cam.focus(u.x, u.z, true); }
   try { audio?.setMatch?.(sim, o.me, view); } catch (e) { warnOnce('Ton', e); } music('battle'); app.state = 'game'; publish(); setTimeout(() => game === g && UI.paintPortraits(view, new Set(o.players.map(p => p.hero).filter(Boolean))), 300);
   if (u && !o.manual && view.film && !session.online) intro(g, u);   // online läuft die Partie vom ersten Moment an weiter, da darf keine Kamerafahrt davor stehen
@@ -166,7 +166,7 @@ async function nachladen(g) {
 function curtain(g, title, sub, cls = '', ab) { const n = h('div.film' + cls, ab === undefined ? null : { style: { '--ab': ab + 's' } }, h('div.schrift', h('h2', title), h('p', sub))); ui.append(n); g.hud.el.classList.add('zu'); return () => { n.classList.add('weg'); setTimeout(() => n.remove(), 500); }; }
 function intro(g, u) {
   const p = g.sim.players[g.me], close = curtain(g, heroName(app.data, p.hero), raceInfo(app.data, p.race).name); let on = true; g.imFilm = true;
-  const end = e => { if (!on) return; if (e?.key === 'Escape') { e.preventDefault(); e.stopPropagation(); } on = g.imFilm = false; close(); film(false); for (const t of ['pointerdown', 'keydown', 'wheel']) window.removeEventListener(t, end, true); if (game !== g) return; if (view.filming) view.film(null); regie?.beende(); g.hud.el.classList.remove('zu'); if (g.o.hints && !g.over) g.tut = UI.createTutorial({ sim: g.sim, me: g.me, input: g.input, hud: g.hud, view, session: g.session }); };
+  const end = e => { if (!on) return; if (e?.key === 'Escape') { e.preventDefault(); e.stopPropagation(); } on = g.imFilm = false; close(); film(false); for (const t of ['pointerdown', 'keydown', 'wheel']) window.removeEventListener(t, end, true); if (game !== g) return; if (view.filming) view.film(null); regie?.beende(); g.hud.el.classList.remove('zu'); if (g.o.hints && !g.over) g.tut = UI.createTutorial({ sim: g.sim, me: g.me, input: g.input, hud: g.hud, view, session: g.session, einfuehrung: g.o.einfuehrung }); };
   for (const t of ['pointerdown', 'keydown', 'wheel']) window.addEventListener(t, end, true); g.off.push(end); film(true);
   if (!regie?.auftritt({ sim: g.sim, u, art: 'anfang', fertig: end, vorhang: ab => { document.querySelector('.film')?.style.setProperty('--ab', ab + 's'); } })) view.film('intro', { x: u.x, z: u.z }, end);
 }
@@ -215,7 +215,7 @@ function step(ms, draw = true) {
   try {
     g.session.update(ms); const ev = g.session.takeEvents(); g.input.update(Math.min(.1, ms / 1000)); if (regie) szenen(g, ev); if (draw) view.frame(g.session.alpha, regie ? regie.takt(Math.min(.1, ms / 1000)) : Math.min(.1, ms / 1000), ev);
     try { audio?.update?.(ev, g.sim, view); } catch (e) { warnOnce('Ton', e); }
-    g.hud.update(now, ev); g.tut?.update(now); if (ev.some(e => e.type === 'flut' && e.phase === 'stille')) flut(g); outcome(g, ev); g.bad = 0;
+    g.hud.update(now, ev); g.tut?.update(); if (ev.some(e => e.type === 'flut' && e.phase === 'stille')) flut(g); outcome(g, ev); g.bad = 0;
   } catch (e) { warnOnce('Bild', e); if (++g.bad > 60) { ticket++; endGame(); app.state = 'fehler'; setScreen(UI.errorScreen(app, T('Das Spiel ist stehen geblieben'), T('Tut mir leid, hier ging etwas schief. Starte eine neue Schlacht.'))); } }
 }
 // ---------- Ende

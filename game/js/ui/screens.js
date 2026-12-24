@@ -2,7 +2,7 @@
 import { T } from '../texte/index.js';
 import { h, set, css, img, clear, ASSET, SVG, svg, clock, num, store } from './dom.js';
 import { button, choice, settingsBox, keysBox, fullButton, tip } from './widgets.js';
-import { GAME, raceInfo, heroInfo, heroName, ability, TIPS, LEVELS } from './texts.js';
+import { GAME, raceInfo, heroInfo, heroName, ability, TIPS, TIPS_ANFANG, LEVELS } from './texts.js';
 import { TEAM_COLORS, TEAM_NAMES } from '../shared/map.js';
 export const ICON = n => ASSET + 'icons/' + n + '.webp';
 export const PORTRAIT = id => ASSET + 'art/portrait_' + id + '.webp';
@@ -90,9 +90,9 @@ function optionsPanel(data, o) {
     h('div', h('div.feld', h('h3', T('Drehbrücke')), choice([[true, T('Dreht sich')], [false, T('Bleibt stehen')]], o.bridge, v => { o.bridge = v; say(); }), t3), h('div.feld', h('h3', T('Teamfarbe')), farben, t4)));
 }
 export function loadingScreen(app, o) {
-  const f = h('i'), was = h('div.was'), tp = h('span'), mit = h('div.mitlader'), n0 = Math.floor(Math.random() * TIPS.length); let n = n0; tp.textContent = TIPS[n % TIPS.length];
+  const f = h('i'), was = h('div.was'), tp = h('span'), mit = h('div.mitlader'), tipps = [...(store.get('gelernt', false) ? [] : TIPS_ANFANG), ...[...TIPS].sort(() => Math.random() - .5)]; let n = 0; tp.textContent = tipps[0];
   const el = h('div.bild.laden', h('div.kunst', { style: { backgroundImage: `url(${ASSET}art/${o?.race ? 'volk_' + o.race : 'titel'}.webp), url(${ASSET}art/titel.webp)` } }), h('div.schatten'), h('div.ladetext', h('img.ladelogo', { src: ASSET + '../ui2/marke/logo-laden.webp', alt: GAME.name }), h('h2', T('Die Heere sammeln sich')), h('div.balken', { role: 'progressbar' }, f), was, mit, h('p.rat', h('b', T('Tipp: ')), tp)));
-  const iv = setInterval(() => { tp.textContent = TIPS[++n % TIPS.length]; }, 6500);
+  const iv = setInterval(() => { tp.textContent = tipps[++n % tipps.length]; }, 6500);
   return { el, progress(v, label) { css(f, '--f', Math.max(0, Math.min(1, v)).toFixed(3)); if (label != null) set(was, label); }, others(list) { set(mit, (list || []).map(p => `${p.name} ${p.ready ? T('ist bereit') : Math.round((p.progress || 0) * 100) + ' %'}`).join('     ')); }, dispose: () => clearInterval(iv) };
 }
 /** Tabelle aller Spieler, für Tab-Übersicht und Spielende */

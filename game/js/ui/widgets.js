@@ -3,6 +3,7 @@ import { T, LANG, SPRACHEN, sprache } from '../texte/index.js';
 import { zeiger } from '../zeiger.js';
 import { h, clear, svg } from './dom.js';
 import { settings, change } from './settings.js';
+import { tippsVonVorn } from './tutorial.js';
 let box = null, cur = null, t0 = 0;
 /** el zeigt beim Überfahren fn() -> Array von Knoten. side: 'oben' | 'links' | 'unten' */
 export function tip(el, fn, side = 'oben') {
@@ -42,6 +43,11 @@ export function confirmBox(title, text, yes, onyes) {
 }
 const row = (name, hint, ctl) => h('div.zeile', h('span', name, hint && h('small', hint)), ctl);
 const range = (k, max = 1, min = 0) => h('input', { type: 'range', min, max, step: .05, value: settings[k], 'aria-label': { master: T('Gesamtlautstärke'), music: T('Musik'), sfx: T('Effekte und Stimmen'), camSpeed: T('Tempo der Kamera') }[k] || k, oninput() { change(k, +this.value); } });
+// An, aus oder alles noch einmal; wirkt auch mitten in der Schlacht
+function tippZeile() {
+  const c = choice([[true, T('An')], [false, T('Aus')], ['neu', T('Von vorn')]], settings.tipps, v => { if (v !== 'neu') return change('tipps', v); tippsVonVorn(); c.lastChild.textContent = T('Alle wieder da'); });
+  return row(T('Tipps im Spiel'), T('Kurze Hilfen, jede nur einmal'), c);
+}
 export function settingsBox(onclose) {
   const m = modal(T('Einstellungen'), [
     row(T('Grafik'), T('Niedriger läuft flüssiger'), choice([['low', T('Niedrig')], ['medium', T('Mittel')], ['high', T('Hoch')]], settings.quality, v => change('quality', v))),
@@ -52,7 +58,7 @@ export function settingsBox(onclose) {
     row(T('Tempo der Kamera'), '', range('camSpeed', 2, .3)),
     row(T('Filmszenen'), T('Jede Taste überspringt sie'), choice([['an', T('Alle')], ['rand', T('Anfang und Ende')], ['aus', T('Aus')]], settings.szenen || 'an', v => change('szenen', v))),
     row(T('Sprache'), T('Die Seite lädt dabei neu'), choice(Object.entries(SPRACHEN), LANG, v => v !== LANG && sprache(v))),
-    row(T('Hinweise im Spiel'), T('Sechs kurze Tipps im nächsten Spiel'), choice([[true, T('An')], [false, T('Aus')]], settings.hints, v => change('hints', v))),
+    tippZeile(),
     h('div.enden', button(T('Fertig'), () => m.close(), 'haupt'))], { onclose });
   return m;
 }
