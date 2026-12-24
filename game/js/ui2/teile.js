@@ -7,7 +7,8 @@ export const ALT = new URL('../../assets/ui/', import.meta.url).href;
 export const crest = (data, r) => `${A}symbole/WAPPEN_${raceOf(data, r).crest}.webp`;
 export const faceUrl = id => bildUrl(`art/portrait_${id}.webp`); // dieselben gemalten Köpfe wie in der Heldenwahl
 export const face = (id, big, c = '') => img(faceUrl(id, big), c, `${A}teile/helm.webp`);
-export const icon = n => `${A}symbole/${n}.webp`;
+/** FW_GLEICH: Zeichen, die im fertigen Bau nur einmal liegen (tools/dichter.mjs) */
+export const icon = n => `${globalThis.FW_GLEICH?.includes(n) ? ALT + 'icons' : A + 'symbole'}/${n}.webp`;
 export const skillIcon = (hero, k) => img(icon(hero + '_' + k), '', `${A}teile/platz_matt.webp`);
 /** Größe: 1rem = 10 Punkte der Vorlage (1920 x 1080). Kleine Fenster schrumpfen weniger als das Bild, damit Zahlen lesbar bleiben. */
 export function fit() {

@@ -131,15 +131,24 @@ async function ladeHoch(j) {
   const gl = R.getContext(), T = gl.TEXTURE_2D, S = R.state, zeilen = Math.max(64, Math.floor((istSanft() ? STREIFEN / 4 : STREIFEN) / w)), x = j.quelle = gl.createTexture(); S.activeTexture(gl.TEXTURE0); S.bindTexture(T, x);
   gl.texStorage2D(T, stufen(w, h).length, t.colorSpace === THREE.SRGBColorSpace ? gl.SRGB8_ALPHA8 : gl.RGBA8, w, h);
   for (let y = 0; y < h; y += zeilen) {
-    if (y) { await pause(); if (j.weg || j.R !== karte || gl.isContextLost()) return; }
+    if (y) await pause(); if (BREMSE) await nachkommen(gl); if (j.weg || j.R !== karte || gl.isContextLost()) return;
     S.activeTexture(gl.TEXTURE0); S.bindTexture(T, x); S.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); S.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); S.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE); S.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
     S.pixelStorei(gl.UNPACK_SKIP_ROWS, y); try { gl.texSubImage2D(T, 0, 0, y, w, Math.min(zeilen, h - y), gl.RGBA, gl.UNSIGNED_BYTE, im); } finally { S.pixelStorei(gl.UNPACK_SKIP_ROWS, 0); }
+    if (BREMSE) { zaeune.push([gl, gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0), performance.now()]); gl.flush(); }
   }
   if (istSanft()) { await naechstesBild(); if (j.weg || j.R !== karte || gl.isContextLost()) return; S.activeTexture(gl.TEXTURE0); S.bindTexture(T, x); }
   gl.generateMipmap(T); for (const [k, v] of [[gl.TEXTURE_WRAP_S, 33071], [gl.TEXTURE_WRAP_T, 33071], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR]]) gl.texParameteri(T, k, v);
   const p = R.properties.get(t); if (!t.version) t.needsUpdate = true; p.__webglTexture = x; p.__version = t.version; S.unbindTexture();   // three kennt das Bild jetzt als hochgeladen
 }
 const STREIFEN = 1 << 21;   // Punkte je Streifen
+/** Ein Streifen sind 8 MB. Ist der Grafikprozess gerade beschäftigt (Shader, Packen), läuft die Leitung zu ihm voll, und schon der nächste Streifen hält den Hauptfaden an, bis Platz ist: auf dem PC bis zu 118 ms.
+ *  Darum dürfen höchstens zwei Streifen unterwegs sein, sonst wartet das Laden hier, ohne etwas anzuhalten */
+const zaeune = [], UNTERWEGS = 2, BREMSE = !/[?&]ohneladebremse\b/.test(globalThis.location?.search || '');      // ?ohneladebremse: laden wie bis 0.8.5, zum Vergleichen
+async function nachkommen(gl) {
+  while (zaeune.length >= UNTERWEGS || zaeune.length && zaeune[0][0] !== gl) { const [g, z, t0] = zaeune[0];
+    if (g === gl && z && !gl.isContextLost() && performance.now() - t0 < 2000 && gl.clientWaitSync(z, 0, 0) === gl.TIMEOUT_EXPIRED) { await atem(); continue; }
+    zaeune.shift(); if (z && g === gl) gl.deleteSync(z); }
+}
 /** rechnet alle Stufen und legt sie in einen Puffer auf der Karte. Der Prozessor bekommt die Daten nie und wartet darum auch nicht */
 function* packeTeile(j) {
   const { R, t, w, h, ab } = j, gl = R.getContext(), { u, m, q, s: szene, c } = werk, l = j.stufen = stufen(w >> ab, h >> ab), rt = flaeche(l[0].x, l[0].y), fuenf = werk.da.fuenf ? 4 : 0, teile = istSanft() ? 1 << 16 : Infinity;   // Blöcke je Stück

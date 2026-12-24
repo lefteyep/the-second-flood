@@ -1,7 +1,8 @@
 // Licht je Bildpunkt günstiger, ohne dass man es sieht. Ersetzt beim Import three-Shaderbausteine EINMAL global, gilt also für Arena, Bauten und Figuren.
 //  1. Punktlichter: volle Rechnung nur in Reichweite und auf zugewandten Flächen. Außerhalb war das Ergebnis schon immer genau null.
 //  2. Sonne: abgewandte Flächen fragen die Schattenkarte nicht ab, ganz beschattete Flächen rechnen keinen Glanz.
-//  3. Schatten: erst 8 der 16 Abfragen. Sind alle gleich, ist es Licht oder Schatten; nur an Schattenkanten folgen die übrigen 8.
+//  3. Schatten: erst 8 der 16 Abfragen. Sind alle gleich, ist es Licht oder Schatten; nur an Schattenkanten folgen die übrigen 8. Die Kante ist ein lückenloses Zelt über 7x7 Kartenpunkte;
+//     ihre Weichheit hängt damit am Kartenpunkt, shadow.radius wirkt nur noch mit ?altekante.
 //  4. Kacheln: je 8x8 Punkte der Schattenkarte die geringste Tiefe. Liegt eine Fläche davor, ist sie sicher im Licht, und alle Abfragen entfallen. Ergebnis bitgleich.
 // Zum Messen einzeln abschaltbar: ?sparlicht=aus oder ?sparlicht=verteilt,zellen,kacheln,ecken,dunst (ecken, dunst: Raumlicht in bild/bild.js; zellen: arena/arena-modul.js, nur beim Laden).
 // Dazu createSchatten(): Schattenkarte genau auf den Bildausschnitt, im Raster der Karte verschoben, damit beim Schwenken nichts flimmert.
@@ -15,7 +16,7 @@ const KACHEL = 8;
 // Kein THREE.Texture: three würde sie sonst für jeden Stoff kopieren. So zeigen alle Stoffe auf dieselbe; R.properties kennt die echte Textur
 const kachelTex = { version: 0, isRenderTargetTexture: true };
 
-const C = THREE.ShaderChunk;
+const C = THREE.ShaderChunk, ALT = /[?&]altekante/.test(globalThis.location?.search || '');   // ?altekante: Schattenkante wie bis 0.8.4, zum Vergleichen
 function tausche(chunk, von, nach) { const s = C[chunk], i = s.indexOf(von); if (i < 0) { console.warn('lichtsparen: Stelle fehlt in ' + chunk + ': ' + von.slice(0, 50)); return; } C[chunk] = s.slice(0, i) + nach + s.slice(i + von.length); }
 if (!C.__fwSpar) {
   C.__fwSpar = '';
@@ -42,17 +43,28 @@ if (!C.__fwSpar) {
 #endif`;
   tausche(L, 'getShadow( directionalShadowMap[ i ]', '! fwFrei( vDirectionalShadowCoord[ i ], directionalLightShadow.shadowBias ) ? getShadow( directionalShadowMap[ i ]');
   tausche(L, 'vDirectionalShadowCoord[ i ] ) : 1.0;', 'vDirectionalShadowCoord[ i ] ) : 1.0 : 1.0;');
-  // 16 Abfragen im 4x4-Raster, Schachbrett zuerst: Ecken und Mitte sind je zur Hälfte dabei, auch dünne Schatten (Speere) fallen auf
+  // Früher ein festes 4x4-Raster mit 1,2 bis 1,8 Kartenpunkten Abstand: die Lücken dazwischen gaben nah am Boden feine waagerechte Kammlinien (die Karte liegt längs der Bildbreite)
   const s = C.shadowmap_pars_fragment, a = s.indexOf('shadow = 0.0;\n      for ( int j = 0;'), b = s.indexOf('vec2 fwEdge', a), e = s.indexOf('shadow = mix( 1.0, shadow, fwEdge.x * fwEdge.y );', b);
   if (a < 0 || b < 0 || e < 0) console.warn('lichtsparen: Schattenfilter nicht gefunden');
   else C.shadowmap_pars_fragment = s.slice(0, a) + `
-      #define FW_S( x, y, w ) w * textureLod( shadowMap, vec3( shadowCoord.xy + vec2( x, y ) * radius, shadowCoord.z ), 0.0 )
+${ ALT ? `      #define FW_S( x, y, w ) w * textureLod( shadowMap, vec3( shadowCoord.xy + vec2( x, y ) * radius, shadowCoord.z ), 0.0 )
       shadow = FW_S( -1.5, -1.5, 0.0289 ) + FW_S( 0.5, -1.5, 0.0561 ) + FW_S( -0.5, -0.5, 0.1089 ) + FW_S( 1.5, -0.5, 0.0561 )
              + FW_S( -1.5, 0.5, 0.0561 ) + FW_S( 0.5, 0.5, 0.1089 ) + FW_S( -0.5, 1.5, 0.0561 ) + FW_S( 1.5, 1.5, 0.0289 );
       if ( shadow > 0.0001 && shadow < 0.4999 )
         shadow += FW_S( -0.5, -1.5, 0.0561 ) + FW_S( 1.5, -1.5, 0.0289 ) + FW_S( -1.5, -0.5, 0.0561 ) + FW_S( 0.5, -0.5, 0.1089 )
                 + FW_S( -0.5, 0.5, 0.1089 ) + FW_S( 1.5, 0.5, 0.0561 ) + FW_S( -1.5, 1.5, 0.0289 ) + FW_S( 0.5, 1.5, 0.0561 );
-      else shadow *= 2.0;
+      else shadow *= 2.0;` : `      // Zelt über 7x7 Kartenpunkte aus 16 Abfragen, deren Orte und Gewichte mit der Lage im Kartenpunkt wandern (Castaño, The Witness): lückenlos, daher keine Stufen
+      vec2 fwU = shadowCoord.xy * shadowMapSize + 0.5, fwB = floor( fwU ), fwF = fwU - fwB; fwB = ( fwB - 0.5 ) * texelSize;
+      vec4 fwWx = vec4( 6.0 - 5.0 * fwF.x, 28.0 - 11.0 * fwF.x, 17.0 + 11.0 * fwF.x, 1.0 + 5.0 * fwF.x ), fwWy = vec4( 6.0 - 5.0 * fwF.y, 28.0 - 11.0 * fwF.y, 17.0 + 11.0 * fwF.y, 1.0 + 5.0 * fwF.y );
+      vec4 fwX = fwB.x + ( vec4( 5.0 - 4.0 * fwF.x, 16.0 - 4.0 * fwF.x, 5.0 + 7.0 * fwF.x, fwF.x ) / fwWx + vec4( - 3.0, - 1.0, 1.0, 3.0 ) ) * texelSize.x;
+      vec4 fwY = fwB.y + ( vec4( 5.0 - 4.0 * fwF.y, 16.0 - 4.0 * fwF.y, 5.0 + 7.0 * fwF.y, fwF.y ) / fwWy + vec4( - 3.0, - 1.0, 1.0, 3.0 ) ) * texelSize.y;
+      #define FW_S( i, j ) fwWx[ i ] * fwWy[ j ] * textureLod( shadowMap, vec3( fwX[ i ], fwY[ j ], shadowCoord.z ), 0.0 )
+      // zuerst die vier schweren in der Mitte und die vier Ecken: einig heißt ganz Licht oder ganz Schatten, was dann noch fehlen kann, wiegt höchstens 6 %
+      float fwHalb = ( fwWx.y + fwWx.z ) * ( fwWy.y + fwWy.z ) + ( fwWx.x + fwWx.w ) * ( fwWy.x + fwWy.w );
+      shadow = FW_S( 1, 1 ) + FW_S( 2, 1 ) + FW_S( 1, 2 ) + FW_S( 2, 2 ) + FW_S( 0, 0 ) + FW_S( 3, 0 ) + FW_S( 0, 3 ) + FW_S( 3, 3 );
+      if ( shadow > 0.01 && shadow < fwHalb - 0.01 )
+        shadow = ( shadow + FW_S( 1, 0 ) + FW_S( 2, 0 ) + FW_S( 0, 1 ) + FW_S( 3, 1 ) + FW_S( 0, 2 ) + FW_S( 3, 2 ) + FW_S( 1, 3 ) + FW_S( 2, 3 ) ) / 2704.0;
+      else shadow = step( 1.0, shadow );` }
       vec2 fwEdge = smoothstep( vec2( 0.0 ), vec2( 0.015 ), min( shadowCoord.xy, 1.0 - shadowCoord.xy ) );
       ` + s.slice(e);
 }
@@ -183,7 +195,8 @@ export function createSchatten({ R, scene, sun, richtung, lite = false }) {
 
   // ---------- Kacheln ----------
   const K = N / KACHEL, kachel = createKacheln(R, N); let kachelAn = false;
-  function kacheln(a, c) { const an = SPAR.kacheln && s.radius * 1.5 + 1 <= KACHEL; if (an) kachel.baue(s.map, kachelAn ? Math.max(0, Math.floor(a / KACHEL) - 1) : 0, kachelAn ? Math.min(K, Math.ceil(c / KACHEL) + 1) : K); else if (kachelAn) kachel.leere(); kachelAn = an; }
+  // So weit (Kartenpunkte) greift der Schattenfilter um einen Bildpunkt herum: das Zelt höchstens 4, unabhängig vom Radius. Muss in eine Kachel passen, denn abgedeckt sind nur die acht Nachbarn
+  function kacheln(a, c) { const an = SPAR.kacheln && (ALT ? s.radius * 1.5 + 1 : 4) <= KACHEL; if (an) kachel.baue(s.map, kachelAn ? Math.max(0, Math.floor(a / KACHEL) - 1) : 0, kachelAn ? Math.min(K, Math.ceil(c / KACHEL) + 1) : K); else if (kachelAn) kachel.leere(); kachelAn = an; }
 
   function zeichne(cam, voll) {
     s.updateMatrices(sun); const ziel = R.getRenderTarget(); sammle();
