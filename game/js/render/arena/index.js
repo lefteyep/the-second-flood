@@ -30,7 +30,7 @@ export async function createArena({ renderer, scene, quality, corners, races = [
   const before = new Set(scene.children), ecken = corners.map(r => ECKE[r] || 'menschen'), voelker = [...new Set([...corners, ...races])].filter(r => ECKE[r]);
   for (const r of voelker) if (!ecken.includes(ECKE[r])) ecken.push(ECKE[r]);
   const a = await ladeArena({ R: renderer, scene, lite: quality === 'low', ecken, basis: BASIS, fortschritt: onProgress, packen: (t, n) => kompakt(renderer, t, 512, /_n$/.test(n) ? 'normal' : 'farbe') });
-  const amboss = karte === 'amboss' ? createAmboss(a, { lite: quality === 'low', daten: await ladeAmboss(new URL('../../../assets/amboss/', import.meta.url).href, renderer) }) : null;
+  const amboss = karte === 'amboss' ? createAmboss(a, { lite: quality === 'low', daten: await ladeAmboss(new URL('../../../assets/amboss/', import.meta.url).href, renderer, quality === 'low') }) : null;
   const hafen = karte === 'hafen' ? createHafenBild(a, { lite: quality === 'low' }) : null;
   const hirsch = karte === 'hirsch' ? createHirschBild(a, { lite: quality === 'low', formBytes: await form('hirschform') }) : null;
   const glocke = karte === 'glocke' ? createGlockeBild(a, { lite: quality === 'low', formBytes: await form('koenigform') }) : null;

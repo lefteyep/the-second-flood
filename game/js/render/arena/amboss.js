@@ -27,7 +27,7 @@ function muster(n = 256, zellen = 9) {
 }
 const BILDER = ['bahn', 'arm', 'eisen', 'holz', 'platte'].flatMap(n => [n + '_c', n + '_n']).concat('schlacke');
 /** Formen (netze.json) und gemalte Flächen laden; basis = Ordner assets/amboss/, R = Renderer zum Packen der Bilder */
-export async function ladeAmboss(basis, R) {
+export async function ladeAmboss(basis, R, lite = false) {
   const tl = new THREE.TextureLoader(), T = {}, N = {}, roh = (b, A) => new A(Uint8Array.from(atob(b), c => c.charCodeAt(0)).buffer);
   const [J] = await Promise.all([fetch(basis + 'netze.json').then(r => { if (!r.ok) throw new Error('netze.json ' + r.status); return r.json(); }), ...BILDER.map(n => tl.loadAsync(basis + n + '.webp').then(t => {
     t.colorSpace = n.endsWith('_c') ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; T[n] = kompakt(R, t); }))]);
@@ -35,7 +35,11 @@ export async function ladeAmboss(basis, R) {
     g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(roh(v.n, Int8Array), 3, true)); g.setAttribute('color', new THREE.BufferAttribute(roh(v.c, Uint8Array), 3, true)); g.setAttribute('kante', g.attributes.color); g.setAttribute('uv', new THREE.BufferAttribute(roh(v.u, Float32Array), 2)); g.setIndex(new THREE.BufferAttribute(roh(v.i, v.w ? Uint32Array : Uint16Array), 1)); }
   const G = await fetch(basis + 'magma.json').then(r => { if (!r.ok) throw new Error('magma.json ' + r.status); return r.json(); }), daten = new Uint8Array(await new Response(new Blob([roh(G.d, Uint8Array)]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
   const fluss = T.magma = new THREE.DataArrayTexture(daten, G.n, G.n, G.f); fluss.minFilter = THREE.LinearMipmapLinearFilter; fluss.magFilter = THREE.LinearFilter; fluss.generateMipmaps = true; fluss.needsUpdate = true; // je Zeitpunkt: Höhe (Wurzel), Wärme, Weg der Oberfläche bis zum nächsten
-  return { T, N, G: { ...G, d: null, g: roh(G.g, Uint8Array) } };
+  // Kruste (skripte/platten.py): je Zeitpunkt ein graues Bild, oben Glut (Wurzel), unten Relief; hier zu einer Bildreihe mit zwei Kanälen gepackt
+  const kb = await fetch(basis + 'kruste.bin').then(r => { if (!r.ok) throw new Error('kruste.bin ' + r.status); return r.arrayBuffer(); }), kl = new DataView(kb).getUint32(0, true), Q = JSON.parse(new TextDecoder().decode(new Uint8Array(kb, 4, kl))), m = lite ? Q.m / 2 : Q.m, kd = new Uint8Array(m * m * 2 * Q.f), cv = document.createElement('canvas'); cv.width = m; cv.height = 2 * m;
+  const cx = cv.getContext('2d', { willReadFrequently: true }); let ko = 4 + kl; for (let f = 0; f < Q.f; f++) { const b = await createImageBitmap(new Blob([new Uint8Array(kb, ko, Q.n[f])], { type: 'image/webp' }), { colorSpaceConversion: 'none' }); ko += Q.n[f]; cx.drawImage(b, 0, 0, m, 2 * m); b.close(); const d = cx.getImageData(0, 0, m, 2 * m).data, n = m * m; for (let i = 0, o = f * n * 2; i < n; i++, o += 2) { kd[o] = d[i * 4]; kd[o + 1] = d[(i + n) * 4]; } }
+  const kruste = T.kruste = new THREE.DataArrayTexture(kd, m, m, Q.f); kruste.format = THREE.RGFormat; kruste.minFilter = THREE.LinearMipmapLinearFilter; kruste.magFilter = THREE.LinearFilter; kruste.generateMipmaps = true; kruste.anisotropy = 4; kruste.unpackAlignment = 1; kruste.needsUpdate = true; kruste.onUpdate = () => { kruste.image.data = null; };
+  return { T, N, G: { ...G, d: null, g: roh(G.g, Uint8Array), kl: Q.l, km: m } };
 }
 
 /** Heiße Luft statt blauem Dunst: tauscht in allen Stoffen der Arena die vier Dunstfarben und lässt Rauchfahnen an den Wänden aufsteigen */
@@ -52,11 +56,11 @@ const SCHWADEN = `if(vW.y<-.6&&max(abs(vW.x),abs(vW.z))<66.){ float t_=-vW.y; ve
 
 export function createAmboss(a, { lite = false, daten } = {}) {
   const { T, N, G } = daten;
-  const U = { uFest: { value: 1 }, uZ: { value: new THREE.Vector4(0, 99, 0, 0) }, uM: { value: muster() }, uStrom: { value: T.magma }, uSo: { value: new THREE.Vector2() } }, welt = new THREE.Group(), dreh = new THREE.Group(), eigen = []; // uFest: Deckkraft des Hammers; uZ: Schatten 0..1, Sekunden seit dem Schlag, Hitze 0..1, Sterneisen 0..1; uSo: Versatz des Magmaschattens
+  const U = { uFest: { value: 1 }, uZ: { value: new THREE.Vector4(0, 99, 0, 0) }, uM: { value: muster() }, uStrom: { value: T.magma }, uKr: { value: T.kruste }, uSo: { value: new THREE.Vector2() } }, welt = new THREE.Group(), dreh = new THREE.Group(), eigen = []; // uFest: Deckkraft des Hammers; uZ: Schatten 0..1, Sekunden seit dem Schlag, Hitze 0..1, Sterneisen 0..1; uSo: Versatz des Magmaschattens
   welt.name = 'amboss'; dreh.name = 'amboss-dreh'; a.welt.add(welt); a.dreh.add(dreh); dreh.rotation.y = Math.PI / 2; // Horn zeigt zu Beginn nach Westen
   const merke = x => (eigen.push(x), x);
   // ---------- Stoffe ----------
-  const KOPF = 'varying vec3 vP; uniform float uFest; uniform vec4 uZ; uniform sampler2D uM; uniform highp sampler2DArray uStrom; uniform vec2 uSo;\n';
+  const KOPF = 'varying vec3 vP; uniform float uFest; uniform vec4 uZ; uniform sampler2D uM; uniform highp sampler2DArray uStrom, uKr; uniform vec2 uSo;\n';
   // Gemalte Kachel ohne Naht auf jede Form: die zwei stärksten Achsen der Fläche werden gemischt. vK = gebacken: R blanke Kante, G Kehle, B Höhe
   const KACHEL = `varying vec3 vO,vK; uniform sampler2D kC,kN; float kR=1.; vec3 kW; vec2 kG,kA; uniform float kS,kF;
     void kachelLage(out vec2 a,out vec2 b,out float t){ vec3 n=abs(normalize(vO)); vec3 p=vP*kS; if(n.x>n.y&&n.x>n.z){ a=p.zy; bool y=n.y>n.z; b=y?p.xz:p.xy; t=y?n.y:n.z; t/=n.x; } else if(n.y>n.z){ a=p.xz; bool x=n.x>n.z; b=x?p.zy:p.xy; t=(x?n.x:n.z)/n.y; } else { a=p.xy; bool x=n.x>n.y; b=x?p.zy:p.xz; t=(x?n.x:n.y)/n.z; } t=smoothstep(.55,1.,t)*.5; }
@@ -85,8 +89,8 @@ if (o.naht) s.fragmentShader = s.fragmentShader.replace('#include <roughnessmap_
         gl_FragColor.rgb+=vec3(2.6,.62,.09)*step(.001,k)*(.35+.65*k)*(smoothstep(.34,.10,abs(o-${MASS.kante.toFixed(1)}))+.22*smoothstep(1.6,.0,abs(o-${MASS.kante.toFixed(1)})))*mix(.55,1.,m2.g); // Gefahrenkante: innerhalb trifft der Hammer
         float n=smoothstep(14.,2.,r); gl_FragColor.rgb+=vec3(3.4,.85,.12)*uZ.z*c*n*.55+vec3(.80,.15,.02)*uZ.z*uZ.z*.35*smoothstep(${MASS.kante.toFixed(1)},4.,o)*mix(.4,1.,m1.g); // Hitze nach dem Schlag
         gl_FragColor.rgb+=vec3(2.2,1.0,.36)*exp(-uZ.y*4.)*pow(smoothstep(4.2,.0,abs(r-uZ.y*34.+(m1.g-.5)*7.)),2.)*mix(.35,1.,m2.g); }
-      if(uZ.y<60.&&abs(vP.x)<13.&&abs(vP.z)<13.){ vec2 u=vP.xz/${G.l.toFixed(1)}+.5; float i=min(${G.k.toFixed(4)}*log(1.+uZ.y/${G.k0}),${G.f - 1}.), l=round(i), f=smoothstep(13.,8.,max(abs(vP.x),abs(vP.z))), rd=textureLod(uStrom,vec3(clamp(u+uSo,.03,.97),l),2.).r; gl_FragColor.rgb*=1.-.80*smoothstep(.015,.15,rd)*(1.-smoothstep(46.,60.,uZ.y)); u=clamp(u,.12,.88); // warmer Schein des Magmas: verwischte Wärme aus demselben Strom
-        float w=textureLod(uStrom,vec3(u,l),4.).g*.6+textureLod(uStrom,vec3(u,l),5.).g*.6; gl_FragColor.rgb+=(diffuseColor.rgb*3.2+.012)*vec3(4.6,1.34,.27)*w*w*f; }`), // Druckwelle, Schein
+      if(uZ.y<60.&&abs(vP.x)<13.&&abs(vP.z)<13.){ vec2 u=vP.xz/${G.l.toFixed(1)}+.5; float i=min(${G.k.toFixed(4)}*log(1.+uZ.y/${G.k0.toFixed(3)}),${G.f - 1}.), l=round(i), f=smoothstep(13.,8.,max(abs(vP.x),abs(vP.z))), rd=textureLod(uStrom,vec3(clamp(u+uSo,.03,.97),l),2.).r; gl_FragColor.rgb*=1.-.80*smoothstep(.015,.15,rd)*(1.-smoothstep(46.,60.,uZ.y)); u=clamp(u,.12,.88); // warmer Schein des Magmas: verwischte Wärme aus demselben Strom
+        vec2 uk=clamp(vP.xz/${G.kl.toFixed(1)}+.5,.02,.98); vec3 k5=vec3(uk,l); const float lk=${Math.log2(G.km / 768).toFixed(1)}; float w=textureLod(uKr,k5,4.+lk).r*.18+textureLod(uKr,k5,5.5+lk).r*.55+textureLod(uKr,k5,7.+lk).r*.75; w=pow(w,1.25)*(1.-smoothstep(46.,60.,uZ.y)); gl_FragColor.rgb+=(diffuseColor.rgb*3.4+.006)*vec3(5.2,1.25,.16)*w*f; }`), // Druckwelle, Schein
     eisen: stoff('eisen', platte, RISS, GLUT + 'gl_FragColor.rgb+=vec3(2.4,.50,.06)*smoothstep(.030,.012,ml_*1.3)*smoothstep(-1.4,-6.,vW.y)*(.55+.25*sin(uT*1.3+vW.x));'),
     wand: stoff('wand', { ...platte, color: '#c4a68c', metalness: .30, envMapIntensity: .6 }, RISS),
     kette: stoff('kette', { ...eisen, color: '#d8cbbe', envMapIntensity: 1.5 }, RAND, GLUT + 'gl_FragColor.rgb+=diffuseColor.rgb*vec3(1.25,.92,.70);', KACHEL),
@@ -126,33 +130,33 @@ if (o.naht) s.fragmentShader = s.fragmentShader.replace('#include <roughnessmap_
   netz(N.stern, M.stern, dreh);
 
   // ---------- Magma: quillt nach dem Schlag über den Mittelblock ----------
-  // Der zähe Strom ist vorausberechnet (skripte/magma.py: Block und Bodenfugen als Hindernis, Fließgrenze, Abkühlung) und läuft hier als Höhe und Wärme ab. Kruste und Risse wandern mit
-  const magma = (() => { const n = 144, L = G.l, g = new THREE.PlaneGeometry(L, L, n, n).rotateX(-Math.PI / 2), P = g.attributes.position, hb = new Float32Array(P.count), D = T.magma.image.data, voll = new Uint8Array(P.count), q = (x, z) => { const i = clamp(Math.floor((x / L + .5) * G.n), 0, G.n - 1), j = clamp(Math.floor((z / L + .5) * G.n), 0, G.n - 1); return j * G.n + i; };
+  // Vorausberechnet: der zähe Strom (skripte/strom.py: Höhe, Wärme, Weg) und die Kruste darauf (skripte/platten.py: Schollen treiben, reißen auf, schieben sich übereinander; Glut und Relief). Hier läuft beides ab, zwischen zwei Zeitpunkten mit dem Strom verschoben. Nur Bild, keine Regel
+  const magma = (() => { const n = lite ? 144 : 208, L = G.l, g = new THREE.PlaneGeometry(L, L, n, n).rotateX(-Math.PI / 2), P = g.attributes.position, hb = new Float32Array(P.count), D = T.magma.image.data, voll = new Uint8Array(P.count), q = (x, z) => { const i = clamp(Math.floor((x / L + .5) * G.n), 0, G.n - 1), j = clamp(Math.floor((z / L + .5) * G.n), 0, G.n - 1); return j * G.n + i; };
     const hoch = (x, z) => { const u = (x / L + .5) * G.n - .5, v = (z / L + .5) * G.n - .5, i = clamp(Math.floor(u), 0, G.n - 2), j = clamp(Math.floor(v), 0, G.n - 2), a = clamp(u - i, 0, 1), b = clamp(v - j, 0, 1), k = j * G.n + i; return ((G.g[k] * (1 - a) + G.g[k + 1] * a) * (1 - b) + (G.g[k + G.n] * (1 - a) + G.g[k + G.n + 1] * a) * b) / 255 * 2.5; };
     const nass = new Uint8Array(G.n * G.n); for (let f = 0; f < G.f; f++) for (let k = 0; k < nass.length; k++) if (D[(f * nass.length + k) * 4] > 8) nass[k] = 1;
     for (let i = 0; i < P.count; i++) { const x = P.getX(i), z = P.getZ(i); hb[i] = hoch(x, z); for (let a = -2; a < 3; a++) for (let b = -2; b < 3; b++) if (nass[q(x + a * .13, z + b * .13)]) voll[i] = 1; }
     g.setAttribute('hb', new THREE.BufferAttribute(hb, 1)); const I = g.index.array, J = []; for (let i = 0; i < I.length; i += 3) if (voll[I[i]] || voll[I[i + 1]] || voll[I[i + 2]]) J.push(I[i], I[i + 1], I[i + 2]); g.setIndex(J); g.deleteAttribute('normal'); g.deleteAttribute('uv'); merke(g);
-    const KOPF_M = `precision highp sampler2DArray; uniform sampler2DArray uStrom; uniform vec4 uZ; uniform float uT; float bild(){ return clamp(${G.k.toFixed(4)}*log(1.+min(uZ.y,42.)/${G.k0}),0.,${(G.f - 1).toFixed(1)}-.001); }`;
+    const KOPF_M = `precision highp sampler2DArray; uniform sampler2DArray uStrom, uKr; uniform vec4 uZ; uniform float uT; float bild(){ return clamp(${G.k.toFixed(4)}*log(1.+min(uZ.y,67.)/${G.k0.toFixed(3)}),0.,${(G.f - 1).toFixed(1)}-.001); }`;
     const m = merke(new THREE.ShaderMaterial({ uniforms: { uT: a.U.t, kS: { value: T.schlacke }, uL: { value: a.sun.position.clone().sub(a.sun.target.position).normalize() }, ...U },
-      vertexShader: KOPF_M + `attribute float hb; varying vec3 p,vN,c; varying vec2 b;
-        float H(vec2 u,float i,float s){ float x=mix(textureLod(uStrom,vec3(u,i),0.).r,textureLod(uStrom,vec3(u,i+1.),0.).r,s); return x*x*${G.hm.toFixed(2)}+.30*sqrt(clamp((x-.10)*3.6,0.,1.)); }
-        void main(){ vec2 q=position.xz, u=q/${L.toFixed(1)}+.5; float e=.16, i=floor(bild()), s=fract(bild()), h=H(u,i,s), hx=H(u+vec2(e/${L.toFixed(1)},0.),i,s), hz=H(u+vec2(0.,e/${L.toFixed(1)}),i,s), T_=mix(textureLod(uStrom,vec3(u,i),0.).g,textureLod(uStrom,vec3(u,i+1.),0.).g,s);
-          vec2 g=vec2(hx-h,hz-h)/e; float heiss=0., auf=0.; // Blasen: wölben sich, platzen, geben Glut frei
-          for(int k=0;k<14;k++){ float f=float(k), P_=1.5+fract(f*.618)*1.7, z=uT/P_+f*.37, y=floor(z), t=fract(z); vec2 o=vec2(fract(sin(f*12.9+y*7.1)*437.5),fract(sin(f*78.2+y*3.7)*937.3)); float w=o.x*6.2832, R=.30+.42*fract(o.y*7.7); o=vec2(cos(w),sin(w))*sqrt(o.y)*4.6; vec2 d=q-o; float l=length(d)/R; if(l<1.){ float an=smoothstep(0.,.72,t)*(1.-smoothstep(.78,.86,t)), A=R*.62*an, k2=1.-l*l; auf+=A*sqrt(k2); g-=d/R/R*A/sqrt(max(k2,.12)); heiss=max(heiss,(1.-l)*smoothstep(.55,.80,t)*(1.-smoothstep(.86,1.,t))); } }
-          float lebt=smoothstep(.42,.70,T_)*smoothstep(.06,.18,h); auf*=lebt; b=vec2(heiss*lebt,smoothstep(.2,1.1,hb)); h*=1.-smoothstep(46.,72.,uZ.y); vN=vec3(-g.x,1.,-g.y); vN=mat3(modelMatrix)*vN;
-          float y=hb+h*1.15+auf-.05-.14*(1.-smoothstep(.0,.05,h)); b.y=max(b.y,0.);  vec4 w=modelMatrix*vec4(q.x,y,q.y,1.); p=vec3(q.x,y,q.y); c=cameraPosition-w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
-      fragmentShader: KOPF_M + `varying vec3 p,vN,c; varying vec2 b; uniform vec3 uL; uniform sampler2D uM,kS;
-        void main(){ vec2 u=p.xz/${L.toFixed(1)}+.5; float i=floor(bild()), s=fract(bild()); vec4 A=texture(uStrom,vec3(u,i)), B=texture(uStrom,vec3(u,i+1.)); float T_=mix(A.g,B.g,s); vec2 D=(A.ba*255.-128.)/127.*${G.dm.toFixed(2)};
-          vec3 m0=texture2D(uM,p.xz*.055+.3).rgb, m1=texture2D(uM,p.xz*.31+.7).rgb; vec2 q=p.xz+(m0.gg-vec2(.5,.5))*vec2(3.2,-2.6)+(vec2(m1.g,1.-m1.g)-.5)*vec2(.75,.6), q0=q-D*s, q1=q+D*(1.-s); q0.y+=p.y*.7; q1.y+=p.y*.7; // Muster wandert mit dem Strom, verzogen
-          vec3 v0=texture2D(uM,q0*.082).rgb, v1=texture2D(uM,q1*.082).rgb, v=mix(v0,v1,s), f=mix(texture2D(uM,q0*.29+.37).rgb,texture2D(uM,q1*.29+.37).rgb,s), r=mix(texture2D(kS,q0*.13).rgb,texture2D(kS,q1*.13).rgb,s), z=texture2D(kS,p.xz*.41+p.y*.3).rgb;
-          float n=(m0.g-.5)*1.5+(m1.g-.5)*.7, W=clamp(max(T_*1.10,uZ.w*b.y*(.62+.08*sin(uT*2.3+m0.g*9.)))+b.x*smoothstep(.25,.6,f.g+.25*b.x)*.8+n*.30,0.,1.3), rd=smoothstep(.93,.58,normalize(vN).y)*smoothstep(.55,.12,p.y), w=smoothstep(.20,1.05,W-=rd*.52*(.5+.9*f.g)), spalt=.015+.50*w*w+.10*w*clamp(n*2.,-.8,1.);
-          float g0=smoothstep(spalt*.35,spalt+.07+.10*w,v.r+(f.g-.5)*.34+(z.r-.5)*.10), g1=smoothstep(spalt*.18,spalt*.45+.05,f.r+(z.r-.5)*.12+smoothstep(.75,.25,W+n*.4)*.4), kr=g0*g1*(1.-.85*smoothstep(.92,1.15,W)); // große Schollen und kleine Splitter, Spalten werden mit der Kälte schmaler
-          float haut=(1.-kr)*smoothstep(.30,.62,f.g*.6+z.r*.5+.12*sin(uT*.9+m0.g*20.))*.42, t=clamp(W*(1.-.95*kr)*(1.-haut)+b.x*.12,0.,1.2); // dünne dunklere Haut auf der flüssigen Glut
-          vec2 e=vec2(.014,0.), gr=vec2(texture2D(uM,mix(q0,q1,step(.5,s))*.082+e.xy).r,texture2D(uM,mix(q0,q1,step(.5,s))*.082+e.yx).r)-mix(v0.r,v1.r,step(.5,s)); vec3 N=normalize(normalize(vN)-vec3(gr.x,0.,gr.y)*1.7*kr-vec3(f.g-.5,0.,m1.g-.5)*1.1*kr-vec3(z.r-.5,0.,z.b-.5)*.8*kr);
-          vec3 V=normalize(c), Hh=normalize(uL+V); float l=max(dot(N,uL),0.), gl=pow(max(dot(N,Hh),0.),mix(50.,18.,kr));
-          vec3 k=mix(vec3(.009,.007,.006),vec3(.047,.038,.033),z.r*.7+f.g*.3)*(.55+.8*v.b)*(.30+1.7*l)*mix(.35,1.,kr)*mix(.35,1.,min(1.,v.r*3.))*(1.-.9*smoothstep(.04,.26,t))+vec3(1.,.9,.78)*gl*mix(.05,.05,kr)*(.3+.7*l); // Basalt: dunkel, rau
-          k+=vec3(.75,.045,.003)*smoothstep(.08,.45,t)+vec3(1.55,.36,.020)*smoothstep(.38,.80,t)+vec3(1.25,.95,.17)*smoothstep(.74,1.10,t); // Glutfarben: dunkelrot, orange, gelb
-          k+=vec3(.30,.030,.003)*kr*w*(1.-smoothstep(.0,.30,min(v.r,f.r+.1))); gl_FragColor=vec4(k,1.); }` }));
+      vertexShader: KOPF_M + `attribute float hb; varying vec3 p,vN,c; varying vec3 b;
+        float H(vec2 u,float i,float s){ float x=mix(textureLod(uStrom,vec3(u,i),0.).r,textureLod(uStrom,vec3(u,i+1.),0.).r,s); return x*x*${G.hm.toFixed(2)}*1.25+.34*sqrt(clamp((x-.10)*3.2,0.,1.)); }
+        void main(){ vec2 q=position.xz, u=q/${L.toFixed(1)}+.5; float e=.13, i=floor(bild()), s=fract(bild()), h=H(u,i,s), hx=H(u+vec2(e/${L.toFixed(1)},0.),i,s)-H(u-vec2(e/${L.toFixed(1)},0.),i,s), hz=H(u+vec2(0.,e/${L.toFixed(1)}),i,s)-H(u-vec2(0.,e/${L.toFixed(1)}),i,s), T_=mix(textureLod(uStrom,vec3(u,i),0.).g,textureLod(uStrom,vec3(u,i+1.),0.).g,s);
+          vec2 g=vec2(hx,hz)/(2.*e); float heiss=0., auf=0.; // Blasen: heben die Haut langsam an, platzen, sinken zurück
+          for(int k=0;k<9;k++){ float f=float(k), P_=2.2+fract(f*.618)*2.4, z=uT/P_+f*.37, y=floor(z), t=fract(z); vec2 o=vec2(fract(sin(f*12.9+y*7.1)*437.5),fract(sin(f*78.2+y*3.7)*937.3)); float w=o.x*6.2832, R=.22+.34*fract(o.y*7.7); o=vec2(cos(w),sin(w))*sqrt(o.y)*4.4; vec2 d=q-o; float l=length(d)/R; if(l<1.){ float an=smoothstep(0.,.78,t)*(1.-smoothstep(.80,.93,t)), k2=1.-l*l, A=R*.42*an; auf+=A*k2*k2; g-=4.*A*k2*d/R/R; heiss=max(heiss,(1.-l*l)*smoothstep(.62,.80,t)*(1.-smoothstep(.84,1.,t))); } }
+          float lebt=smoothstep(.55,.85,T_)*smoothstep(.10,.30,h), sink=1.-.35*smoothstep(46.,72.,uZ.y); auf*=lebt; h*=sink; vN=mat3(modelMatrix)*vec3(-g.x*sink,1.,-g.y*sink);
+          float y=hb+h+auf+.02-.05*(1.-sink); b=vec3(heiss*lebt,max(smoothstep(.2,1.1,hb),0.),h); vec4 w=modelMatrix*vec4(q.x,y,q.y,1.); p=vec3(q.x,y,q.y); c=cameraPosition-w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
+      fragmentShader: KOPF_M + `varying vec3 p,vN,c; varying vec3 b; uniform vec3 uL; uniform sampler2D uM,kS;
+        vec3 glut(float w){ float a=w*w; return vec3(1.,mix(.035,.46,smoothstep(.10,1.,w)),mix(.002,.085,smoothstep(.55,1.05,w)))*(a*2.8*smoothstep(.015,.20,w)); } // Farbe nach Hitze: dunkelrot, rot, orange, gelb
+        void main(){ vec2 u=p.xz/${L.toFixed(1)}+.5, v=p.xz/${G.kl.toFixed(1)}+.5; float i=floor(bild()), s=fract(bild()); vec4 A=texture(uStrom,vec3(u,i)); vec2 D=(A.ba*255.-128.)/127.*${G.dm.toFixed(2)}; vec2 B=texture(uStrom,vec3(u,i+1.)).rg; float T_=mix(A.g,B.g,s); float weg=smoothstep(46.,72.,uZ.y); if(mix(A.r,B.r,s)+(texture2D(kS,p.xz*.21).r-.5)*.30*min(1.,weg*6.)<.108+.78*weg) discard; // zuletzt bröckelt die Schlacke vom Rand her weg; // sauberer Rand statt Schnitt durch das Netz
+          vec2 g2=texture2D(kS,(p.xz-D*s)*.42+p.y*.2).rb, w2=(texture2D(uM,p.xz*.62).rg-.5)*.05; // feines Korn, das mitläuft; bricht die Ränder der Risse auf
+          vec3 k0=vec3(v+(w2-D*s)/${G.kl.toFixed(1)},i), k1=vec3(v+(w2+D*(1.-s))/${G.kl.toFixed(1)},i+1.); vec2 a0=texture(uKr,k0).rg, a1=texture(uKr,k1).rg, K=mix(a0,a1,s), q0=a0*a0, q1=a1*a1; K.r=sqrt(sqrt(mix(q0.r*q0.r,q1.r*q1.r,s))); const vec3 e=vec3(${(1.5 / G.km).toFixed(6)},0.,0.);
+          vec2 gr=mix(vec2(texture(uKr,k0+e.xyy).g,texture(uKr,k0+e.yxy).g)-a0.g,vec2(texture(uKr,k1+e.xyy).g,texture(uKr,k1+e.yxy).g)-a1.g,s);
+          float W=K.r*K.r, kr=smoothstep(.27,.46,K.g+(g2.x-.5)*.10)*(1.-smoothstep(.10,.34,W)); float fl=1.-kr, m0=texture2D(uM,p.xz*.047+.2).g, rs=texture2D(kS,(p.xz-D*s)*.125+(w2.yx*1.6)).g; W=max(W,rs*rs*(smoothstep(.10,.75,T_)*(.16+.84*smoothstep(.34,.72,m0))*.36+uZ.w*b.y*(.44+.04*sin(uT*2.3))*smoothstep(.30,.60,m0+.12))*kr)+b.x*(1.-.75*kr)*smoothstep(.30,.62,g2.x+.25*b.x)*.32; W*=1.+(g2.x-.5)*.9*(1.-W)*smoothstep(.0,.6,kr); W=mix(W,W*(.68+.74*smoothstep(.10,.38,K.g+(m0-.5)*.10)),fl*.9); W*=.93+.07*sin(uT*1.7+p.x*2.1+p.z*1.3);
+          vec3 N=normalize(normalize(vN)-vec3(gr.x,0.,gr.y)*mix(1.6,5.2,kr)-vec3(g2.x-.5,0.,g2.y-.5)*.45*kr), V=normalize(c), Hh=normalize(uL+V); float l=max(dot(N,uL),0.), fr=pow(1.-max(dot(N,V),0.),4.);
+          float nah=mix(textureLod(uKr,k0,3.5).r,textureLod(uKr,k1,3.5).r,s), hoehl=smoothstep(.12,.62,K.g); nah*=nah;
+          vec3 k=mix(vec3(.006,.0056,.0062),vec3(.026,.0235,.0225),g2.x*.6+K.g*.5)*(.10+1.75*l+.25*N.y)*mix(.35,1.,hoehl)+vec3(1.,.93,.86)*(pow(max(dot(N,Hh),0.),26.)*.036*(.3+l)+fr*.022)*(.4+.8*g2.y); // Basalt: fast schwarz, junge Haut mit silbrigem Glanz
+          k=k*(1.-.85*smoothstep(.06,.35,W))+vec3(1.,.17,.018)*nah*(.10+.42*max(1.-N.y,0.))*(1.-smoothstep(.1,.5,W)); // Glut der Risse scheint auf die Flanken der Schollen
+          k+=glut(clamp(W,0.,1.05)); k*=mix(.62,1.,smoothstep(.0,.22,b.z)); gl_FragColor=vec4(k,1.); }` }));
     const n_ = new THREE.Mesh(g, m); n_.frustumCulled = false; n_.renderOrder = 3; n_.visible = false; n_.name = 'amboss-magma'; dreh.add(n_); return n_; })();
 
   // ---------- Schlackesee ----------
@@ -216,11 +220,14 @@ if (o.naht) s.fragmentShader = s.fragmentShader.replace('#include <roughnessmap_
 
   // ---------- je Bild ----------
   const SO = a.sun.position.clone().sub(a.sun.target.position).setY(0).normalize(); // Schatten fällt von der Sonne weg: gelesen wird zur Sonne hin
+  // Licht des Magmas auf Figuren und Boden: sechs Einträge in der Feuerliste der Arena, die Lichtkarte (render/lichtkraft) nimmt sie auf; k = Stärke
+  const schein = [[.4, 3.9], [2.9, 4.3], [4.4, 3.8], [1.5, 4.4], [5.5, 4.4], [3.6, 2.2]].map(([w, r], i) => ({ p: dreh, l: new THREE.Vector3(Math.cos(w) * r, -60, Math.sin(w) * r), w: new THREE.Vector3(), art: 0, s: i * 2.4 + 90, k: 0 })); a.FEUER.push(...schein);
   let t = 0, stern = 0; const teile = { magma: true, see: true, hammer: true, staub: true, funken: true, schatten: true, rauch: true, qualm: true, nachbild: true };
   function update(sim, dt) {
     const H = sim?.hammer; if (!H) return; const st = sim.time; t = dt ? clamp(t + dt, st - .05, st + .05) : st; const z = U.uZ.value, seit = H.fiel === undefined ? 99 : Math.max(0, t - H.fiel), bis = H.phase === 'warnung' ? Math.max(0, H.schlag - t) : 99;
     see.visible = teile.see; magma.visible = teile.magma && seit > 0 && seit < 72; z.x = teile.schatten && bis < 90 ? clamp(1 - bis / H.R.warnung, .002, 1) : 0; z.y = Math.min(99, seit); // Schatten bis zum Aufprall
     const ziel = H.phase === 'glut' ? 1 : 0; stern += clamp(ziel - stern, -dt * 1.6, dt * 1.2); if (!dt) stern = ziel; z.w = stern; if (quelle) { const tief = seit < 60 ? glatt(0, .4, seit) * Math.exp(-Math.max(0, seit - 5) * .09) : 0; quelle.position.y = teile.magma ? 3 - 3.9 * Math.min(1, tief * 3) : 3; quelle.color.setRGB(1, .47 - .20 * Math.min(1, tief * 3), .13 - .07 * Math.min(1, tief * 3)); quelle.intensity = Math.max(60 * stern, 1100 * tief); } // Licht liegt unter dem Magma: trifft Figuren warm von unten, der Boden bekommt seinen Schein aus dem Strom
+    { const k = teile.magma && seit > .1 && seit < 40 ? glatt(.1, .8, seit) * Math.exp(-Math.max(0, seit - 4) * .10) : 0; for (const f of schein) { f.k = 2.3 * k; f.l.y = k > .03 ? 1.1 : -60; } }
     z.z = seit < 90 ? Math.max(Math.exp(-seit * .35), H.phase === 'glut' ? .55 : 0, stern * .55) : 0;
     // Hammer: kommt schräg von hinten oben, trifft genau bei sim.hammer.schlag, wird sofort durchscheinend und ist nach unter einer Sekunde weg
     let w = -1; if (bis < MASS.fall) w = 1 - (1 - bis / MASS.fall) ** 2.2; else if (seit < MASS.liegt) w = 0; else if (seit < MASS.liegt + MASS.hebt) w = .55 * ((seit - MASS.liegt) / MASS.hebt) ** 1.7;
