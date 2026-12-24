@@ -680,9 +680,7 @@ export default {
   "Die Mitte ist umkämpft": "The center is contested",
   "Kaserne von {0} ist gefallen": "{0}'s barracks has fallen",
   // Maelis als Priesterin, Texte aus quellstand-10
-  "Priesterin (Magie und Heilung)": "Priestess (Magic and Healing)",
   "Heilt mehrere Verbündete zugleich und schläfert Gegner ein.": "Heals several allies at once and lulls enemies to sleep.",
-  "Silberband": "Silver Ribbon",
   "Ein Band aus Mondlicht springt zu bis zu 5 verletzten Verbündeten und heilt jeden um {a} Leben.": "A ribbon of moonlight leaps between up to 5 wounded allies, healing each for {a} health.",
   "Zweiter Held": "Second Hero",
   "Zweiten Helden zurückholen": "Recall your second hero",
