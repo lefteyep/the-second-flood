@@ -6,9 +6,6 @@ export const ERSATZ = {
   // Kein Notbehelf, sondern Tausch: der Lagerochse trägt das Zelt, der Rammochse (Einheit BH_TentOx) keins, sonst verwechselt man die beiden (regeln/neue-voelker.md)
   SU_Zeltochse: { datei: 'BH_TentOx', groesse: 1 },
   BH_TentOx: { datei: 'BH_Ox', groesse: 1.65 },
-  HE_Anchor: { datei: 'TS_ShieldSoldier', groesse: 1.1 },
-  HE_Haldor: { datei: 'TS_ShieldSoldier', groesse: 1.1 },
-  HE_Batur: { datei: 'BH_MaskWarrior', groesse: 1.2 },
   HE_Varga: { datei: 'DF_HyenaWarrior', groesse: 1.15 },
 };
 /** Einheiten mit zwei Figuren: jede dritte bekommt die andere */
