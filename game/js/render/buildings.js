@@ -254,7 +254,7 @@ export function createBuildings({ scene: parent, quality = 'high', renderer = nu
       const g = sm(.75, 1.7, T); if (g > 0) zeig(jetzt, r, .92 + .08 * g, Math.max(.02, g), 0, 0, .9);
     } else if (r.t < BUILD_T) {
       const u = r.t / BUILD_T, alt = r.from && halle(r, r.from); if (alt && alt !== jetzt && u < .42) { const e = u / .42; zeig(alt, r, 1 - .06 * e * e, 1, .04 * Math.sin(r.t * 80), -e * e * alt.m.h * .8, ton); }
-      const v = sm(.12, .82, u), o = clamp((u - .25) / .75, 0, 1), pop = Math.sin(o * Math.PI * 1.5) * (1 - o); if (v > .01) zeig(jetzt, r, 1 + .04 * pop, 1 + .07 * pop, 0, (v - 1) * jetzt.m.h, ton * (1 + .5 * (1 - v)));
+      const v = sm(.12, .82, u), o = clamp((u - .25) / .75, 0, 1), pop = Math.sin(o * Math.PI * 1.5) * (1 - o); if (v > .01) zeig(jetzt, r, 1 + .04 * pop, (.3 + .7 * v) * (1 + .07 * pop), 0, (v - 1) * jetzt.m.h * .3, ton * (1 + .5 * (1 - v)));   // wächst vom Boden aus; nur hochgeschoben schwebten kleine Dächer und Fahnen allein in der Luft
     } else zeig(jetzt, r, 1, 1, 0, 0, ton);
     return true;
   }
