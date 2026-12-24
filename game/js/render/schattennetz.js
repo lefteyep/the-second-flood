@@ -22,5 +22,15 @@ export function* schattenNetzTeile(geo) {
     if (w === q.n) g.setAttribute(name, new THREE.BufferAttribute(d, q.n, q.a.normalized)); else g.setAttribute(name, new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(d, w), q.n, 0, q.a.normalized)); }
   g.setIndex(new THREE.BufferAttribute(n < 65535 ? Uint16Array.from(out) : out, 1)); return g;
 }
+const NUMMERN = new WeakMap();
+/** Gelenknummern als Bruchteile von 255 (der Shader rechnet zurück). Ganze Zahlen kennt der Shaderbau unter Windows (ANGLE, Direct3D) nicht als Regelfall:
+ *  er übersetzt den Shader dafür ein zweites Mal, und zwar erst beim ersten Zeichnen und am Stück. So stockte das Spiel, wenn eine Figur mit neuer Shaderfassung auftrat */
+export function gelenke(a) {
+  if (!a || a.normalized) return a; let n = NUMMERN.get(a); if (n) return n;
+  if (a.isInterleavedBufferAttribute && a.data.array instanceof Uint8Array) n = new THREE.InterleavedBufferAttribute(a.data, a.itemSize, a.offset, true);
+  else if (!a.isInterleavedBufferAttribute && a.array instanceof Uint8Array) n = new THREE.BufferAttribute(a.array, a.itemSize, true);
+  else { const l = a.count * a.itemSize, d = new Float32Array(l); let m = 0; for (let i = 0; i < l; i++) { const v = a.getComponent(Math.floor(i / a.itemSize), i % a.itemSize); d[i] = v / 255; m = Math.max(m, v); } n = m < 256 ? new THREE.BufferAttribute(Uint8Array.from(d, v => Math.round(v * 255)), a.itemSize, true) : new THREE.BufferAttribute(d, a.itemSize); }
+  NUMMERN.set(a, n); return n;
+}
 /** 16-Bit-Nummern, wo sie reichen: halber Speicher für alle Stufen, die nur die ersten 65.534 Punkte benutzen */
 export function kurz(geo) { const a = geo.index?.array; if (!(a instanceof Uint32Array)) return; let m = 0; for (let i = 0; i < a.length; i++) if (a[i] > m) m = a[i]; if (m < 65535) geo.setIndex(new THREE.BufferAttribute(Uint16Array.from(a), 1)); }

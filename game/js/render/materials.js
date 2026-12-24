@@ -185,7 +185,7 @@ const CROWD_PARS = `
     float y = ( frame + 0.5 ) * uBonesInv.y;
     for ( int k = 0; k < 4; k ++ ) {
       float sw = skinWeight[ k ] * w; if ( sw <= 0.0 ) continue;
-      float x = skinIndex[ k ] * 3.0 + 0.5;
+      float x = floor( skinIndex[ k ] * 255.0 + 0.5 ) * 3.0 + 0.5;      // Bruchteile von 255, siehe gelenke() in schattennetz.js
       r0 += sw * textureLod( uBones, vec2( x * uBonesInv.x, y ), 0.0 );
       r1 += sw * textureLod( uBones, vec2( ( x + 1.0 ) * uBonesInv.x, y ), 0.0 );
       r2 += sw * textureLod( uBones, vec2( ( x + 2.0 ) * uBonesInv.x, y ), 0.0 );

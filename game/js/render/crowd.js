@@ -6,7 +6,7 @@ import { gltfLoader } from './gltf.js';
 import { createUnitMaterial, createUnitDepthMaterial, createUnitOutlineMaterial, TEAM_CLOTH } from './materials.js';
 import { onTurntable } from '../shared/map.js';
 import { dummyModel } from './dummy.js';
-import { schattenNetz, schattenNetzTeile, kurz } from './schattennetz.js';
+import { gelenke, schattenNetz, schattenNetzTeile, kurz } from './schattennetz.js';
 import { amStueck, entpackt, inStuecken, istSanft, naechstesBild } from './luft.js';
 import { ERSATZ, WECHSEL, createMarken } from './ersatz.js';
 import { rest, clipTime, spring, fall, slide } from './wucht/koerper.js';
@@ -61,7 +61,7 @@ const VORN = -2;      // Figuren vor der Arena (0 und höher) zeichnen: Boden hi
 const KEEP = ['position', 'normal', 'uv', 'skinIndex', 'skinWeight'];
 class Layer { // ein Zeichenaufruf
   constructor(geo, material, cap, shadow, depth) {
-    const g = new THREE.InstancedBufferGeometry(); for (const k of KEEP) if (geo.attributes[k] && !(shadow && (k === 'normal' || k === 'uv'))) /* Schatten ohne Normalen: sonst baut three dafür einen zweiten Shader */ g.setAttribute(k, geo.attributes[k]); g.setIndex(geo.index);
+    const g = new THREE.InstancedBufferGeometry(); for (const k of KEEP) if (geo.attributes[k] && !(shadow && (k === 'normal' || k === 'uv'))) /* Schatten ohne Normalen: sonst baut three dafür einen zweiten Shader */ g.setAttribute(k, k === 'skinIndex' ? gelenke(geo.attributes[k]) : geo.attributes[k]); g.setIndex(geo.index);
     this.data = new Float32Array(cap * STRIDE); this.buf = new THREE.InstancedInterleavedBuffer(this.data, STRIDE, 1); this.buf.setUsage(THREE.DynamicDrawUsage);
     ['iA', 'iB', 'iC', 'iD', 'iE'].forEach((k, i) => g.setAttribute(k, new THREE.InterleavedBufferAttribute(this.buf, 4, i * 4)));
     g.instanceCount = 0; this.range = { start: 0, count: 0 }; this.cap = cap; this.n = 0; this.da = true;      // da = liegt auf der Karte und darf gezeichnet werden; feine Figuren legen ihre Stufen erst bei Bedarf hoch
