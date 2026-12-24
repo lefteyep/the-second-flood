@@ -3,7 +3,9 @@
 // datei = Figur, groesse = Maßstab dazu. ?ohnemarken blendet die gelben Platzhalter-Zeichen aus.
 import * as THREE from 'three';
 export const ERSATZ = {
-  SU_Zeltochse: { datei: 'BH_Ox', groesse: 1.65 },
+  // Kein Notbehelf, sondern Tausch: der Lagerochse trägt das Zelt, der Rammochse (Einheit BH_TentOx) keins, sonst verwechselt man die beiden (regeln/neue-voelker.md)
+  SU_Zeltochse: { datei: 'BH_TentOx', groesse: 1 },
+  BH_TentOx: { datei: 'BH_Ox', groesse: 1.65 },
   HE_Anchor: { datei: 'TS_ShieldSoldier', groesse: 1.1 },
 };
 /** Einheiten mit zwei Figuren: jede dritte bekommt die andere */
