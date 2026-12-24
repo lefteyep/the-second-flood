@@ -4,6 +4,7 @@
 // b.pickables (unsichtbare Zylinder, userData.barracksId), b.muzzle(id, vec3, nr) -> Schusspunkt, b.top(id) -> Höhe für Lebensbalken
 // Hauptweg: Bauten des Arena-Bausteins (setArena, arena.halle). Die GLB-Modelle hier unten springen nur ein, wenn die Arena fehlt.
 // Welche Völker es gibt, steht in assets/buildings/index.json; fehlt eins, springt ein anderes ein.
+import { lager } from '../lager.js';
 import * as THREE from 'three';
 import { gltfLoader } from './gltf.js';
 import { heightAt } from '../shared/map.js';
@@ -221,7 +222,7 @@ export function createBuildings({ scene: parent, quality = 'high', renderer = nu
     await Promise.all(list.map(async r => {
       const kit = { race: r }; kits.set(r, kit);
       await Promise.all(STAGES.map(async s => { try { if (index[r].stages.includes(s)) kit[s] = await loadModel(r, s); } catch (e) { console.warn(`Kaserne ${r}_${s}: ${e.message}`); } tell(++done / total); }));
-      try { const f = index[r].flags ? r : have.find(x => index[x].flags); const t = await new THREE.TextureLoader().loadAsync(new URL(`${f}_flags.webp`, DIR).href); t.colorSpace = THREE.NoColorSpace; t.premultiplyAlpha = false; t.anisotropy = 4; kit.flags = flagMesh(t, new THREE.Color(...(index[r].emblem || [.85, .8, .65]))); } catch (e) { console.warn('Fahnen ' + r + ': ' + e.message); }
+      try { const f = index[r].flags ? r : have.find(x => index[x].flags); const t = await new THREE.TextureLoader().loadAsync(lager?.bild(`assets/buildings/${f}_flags.webp`) || new URL(`${f}_flags.webp`, DIR).href); t.colorSpace = THREE.NoColorSpace; t.premultiplyAlpha = false; t.anisotropy = 4; kit.flags = flagMesh(t, new THREE.Color(...(index[r].emblem || [.85, .8, .65]))); } catch (e) { console.warn('Fahnen ' + r + ': ' + e.message); }
       tell(++done / total);
     }));
     warm.done = false; sourcesDirty = true; tell(1);

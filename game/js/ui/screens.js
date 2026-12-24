@@ -1,11 +1,11 @@
 // Titel, Volkswahl, Heldenwahl, Karte, Laden, Spielende
 import { T } from '../texte/index.js';
-import { h, set, css, img, clear, ASSET, SVG, svg, clock, num, store } from './dom.js';
+import { h, set, css, img, clear, ASSET, bildUrl, SVG, svg, clock, num, store } from './dom.js';
 import { button, choice, settingsBox, keysBox, fullButton, tip, wasser } from './widgets.js';
 import { GAME, raceInfo, heroInfo, heroName, ability, TIPS, TIPS_ANFANG, LEVELS } from './texts.js';
 import { TEAM_COLORS, TEAM_NAMES } from '../shared/map.js';
-export const ICON = n => ASSET + 'icons/' + n + '.webp';
-export const PORTRAIT = id => ASSET + 'art/portrait_' + id + '.webp';
+export const ICON = n => bildUrl('icons/' + n + '.webp');
+export const PORTRAIT = id => bildUrl('art/portrait_' + id + '.webp');
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 // Neue Helden ohne eigene Symbole: ein passendes nach der Wirkung
 const LIKE = [[/heil|leben pro/i, 'HE_WarPriest_Q'], [/doppelg|trugbild|spiegel/i, 'HE_BladeDancer_W'], [/unverwund|schild|schutz/i, 'HE_WarPriest_R'], [/totem/i, 'HE_Shaman_Q'], [/beschw|ruft|erweck|tote|skelett|geist/i, 'HE_Shaman_E'], [/mana/i, 'HE_StormMage_E'], [/\beis|frost|kalt|langsam/i, 'HE_StormMage_Q'], [/blitz/i, 'HE_StormMage_W'], [/feuer|brenn|flamm/i, 'HE_Shaman_R'], [/springt|sprung/i, 'HE_BladeDancer_Q'], [/linie|riss|erde|stein/i, 'HE_Warlord_R'], [/tempo|schneller/i, 'HE_Captain_W'], [/ruestung|rüstung|weniger schaden/i, 'HE_Captain_E'], [/chance|doppelt/i, 'HE_BladeDancer_E'], [/rundum|umkreis/i, 'HE_Warlord_Q']];
@@ -36,14 +36,14 @@ export function titleScreen(app) {
   const q = app.quickOpts(); note.textContent = T`${raceInfo(app.data, q.race).name} mit ${heroName(app.data, q.hero)}, ${q.teamSize === 1 ? T('jeder für sich') : q.teamSize + T(' Spieler je Team')}, Computer: ${LEVELS[q.difficulty].toLowerCase()}`;
   const stop = calm() ? null : embers(cv); return { el, dispose: () => stop?.() };
 }
-export function raceArt(r, name) { return h('div.art', { style: { backgroundImage: `url(${ASSET}art/volk_${r}.webp)`, backgroundPosition: ({ Human: '78% 20%', Orc: '26% 20%' })[r] || null, '--schmal': ({ Human: '51% 20%', Orc: '54% 20%' })[r] || 'center 20%' } }); }
+export function raceArt(r, name) { return h('div.art', { style: { backgroundImage: `url(${bildUrl(`art/volk_${r}.webp`)})`, backgroundPosition: ({ Human: '78% 20%', Orc: '26% 20%' })[r] || null, '--schmal': ({ Human: '51% 20%', Orc: '54% 20%' })[r] || 'center 20%' } }); }
 export function raceColumns(data, value, onpick) {
   const el = h('div.voelker', { 'data-n': data.races.length, role: 'radiogroup' });
   const cols = data.races.map(r => {
     const t = raceInfo(data, r), b = h('span.knopf', T('Wählen'));
     const c = h('button.volk', { type: 'button', role: 'radio', style: { background: `radial-gradient(70% 60% at 50% 38%, ${t.tint}, #070a11)` }, onclick() { el.value = r; mark(); onpick(r); }, ondblclick() { onpick(r, true); } },
       raceArt(r), h('div.grund'), h('div.wort', h('h2', t.name), h('p', `${t.passiveName}: ${t.short}`), h('p.leise', t.style), t.ersatz && h('p.leise.ersatz', T('Einige Figuren sind noch Platzhalter')), b)); c.b = b;
-    const probe = new Image(); probe.onerror = () => c.insertBefore(img(ICON('emblem_' + r), 'zeichen', [ICON('up_Racial' + r), ICON('up_Racial')]), c.children[2]); probe.src = `${ASSET}art/volk_${r}.webp`;
+    const probe = new Image(); probe.onerror = () => c.insertBefore(img(ICON('emblem_' + r), 'zeichen', [ICON('up_Racial' + r), ICON('up_Racial')]), c.children[2]); probe.src = `${bildUrl(`art/volk_${r}.webp`)}`;
     tip(b, () => [h('h4', t.passiveName), h('p', t.passive)]); return c;
   });
   const mark = () => cols.forEach((c, i) => { const on = data.races[i] === el.value; c.classList.toggle('an', on); c.setAttribute('aria-checked', on); c.b.classList.toggle('haupt', on); c.b.textContent = on ? T('Gewählt') : T('Wählen'); });
@@ -59,22 +59,22 @@ export function heroPicker(data, race, value, onpick) {
     const i = heroInfo(data, el.value), r = i.row; clear(text).append(h('h2', i.name), h('p', i.text), h('div.werte', h('span', T('Leben'), h('b', r.Health)), h('span', T('Schaden'), h('b', r.Damage)), h('span', T('Mana'), h('b', r.Mana)), h('span', T('Reichweite'), h('b', r.Range > 4 ? T('fern') : T('nah')))), ...['Q', 'W', 'E', 'R'].map(k => abilityRow(data, el.value, k)).filter(Boolean));
     [...cards.children].forEach((c, j) => { c.classList.toggle('an', list[j] === el.value); c.setAttribute('aria-checked', list[j] === el.value); });
   };
-  for (const id of list) { const i = heroInfo(data, id); cards.append(h('button.karte', { type: 'button', role: 'radio', onclick() { el.value = id; draw(); onpick(id); }, ondblclick() { onpick(id, true); } }, h('div.schein', { style: { '--s': raceInfo(data, race).tint } }), img(ASSET + 'art/held_' + id + '.webp', '', [PORTRAIT(id), ICON('up_Hero')]), h('div.unter', h('h3', i.name), h('span', i.role)))); }
+  for (const id of list) { const i = heroInfo(data, id); cards.append(h('button.karte', { type: 'button', role: 'radio', onclick() { el.value = id; draw(); onpick(id); }, ondblclick() { onpick(id, true); } }, h('div.schein', { style: { '--s': raceInfo(data, race).tint } }), img(bildUrl(`art/held_${id}.webp`), '', [PORTRAIT(id), ICON('up_Hero')]), h('div.unter', h('h3', i.name), h('span', i.role)))); }
   el.value = list.includes(value) ? value : list[0]; draw(); return el;
 }
 export function setupScreen(app) {
-  const o = app.lastOpts(), data = app.data; let step = 0; if (!data.races.includes(o.race)) o.race = data.races[0]; if (!data.race[o.race].heroes.includes(o.hero)) o.hero = data.race[o.race].heroes[0];
+  const o = app.lastOpts(); let data = app.data, step = 0; if (!data.races.includes(o.race)) o.race = data.races[0]; if (!data.race[o.race].heroes.includes(o.hero)) o.hero = data.race[o.race].heroes[0];
   const el = h('div.bild.vor'), body = h('div'), NAMES = [T('Volk'), T('Held'), T('Schlacht')], head = h('div.kopfzeile', NAMES.map((n, i) => h('button', { type: 'button', onclick: () => go(i) }, n)));
   const next = button(T('Weiter'), () => step < 2 ? go(step + 1) : app.start(o), 'haupt'), back = button(T('Zurück'), () => step ? go(step - 1) : app.show('title')), fast = button(T('Sofort starten'), () => app.start(o));
   el.append(body, ...wasser(), head, h('div.fusszeile', back, h('div', { style: { display: 'flex', gap: '2rem' } }, fast, next)));
   function go(i) {
     step = i; [...head.children].forEach((b, j) => b.classList.toggle('an', j === i)); clear(body); next.textContent = i === 2 ? T('In die Schlacht') : T('Weiter'); fast.style.display = i === 2 ? 'none' : ''; back.textContent = i ? T('Zurück') : T('Hauptmenü');
     if (i === 0) body.append(raceColumns(data, o.race, (r, dbl) => { if (r !== o.race) { o.race = r; o.hero = data.race[r].heroes[0]; } if (dbl) go(1); }));
-    if (i === 1) body.append(h('div.helden', { style: { backgroundImage: `url(${ASSET}art/volk_${o.race}.webp)`, backgroundColor: raceInfo(data, o.race).tint } }), heroPicker(data, o.race, o.hero, (id, dbl) => { o.hero = id; if (dbl) go(2); }));
+    if (i === 1) body.append(h('div.helden', { style: { backgroundImage: `url(${bildUrl(`art/volk_${o.race}.webp`)})`, backgroundColor: raceInfo(data, o.race).tint } }), heroPicker(data, o.race, o.hero, (id, dbl) => { o.hero = id; if (dbl) go(2); }));
     if (i === 2) body.append(h('div.helden', { style: { backgroundImage: `url(${ASSET}art/titel.webp)` } }), optionsPanel(data, o));
     app.sound?.('klick');
   }
-  go(0); return { el, wahl: o, back: () => (step ? go(step - 1) : app.show('title')), go };
+  go(0); return { el, wahl: o, back: () => (step ? go(step - 1) : app.show('title')), go, voelkerNeu() { data = app.data; if (step === 0) go(0); } };
 }
 function optionsPanel(data, o) {
   const t1 = h('p'), t2 = h('p'), t3 = h('p'), t4 = h('p');
@@ -91,7 +91,7 @@ function optionsPanel(data, o) {
 }
 export function loadingScreen(app, o) {
   const f = h('i'), was = h('div.was'), tp = h('span'), mit = h('div.mitlader'), tipps = [...(store.get('gelernt', false) ? [] : TIPS_ANFANG), ...[...TIPS].sort(() => Math.random() - .5)]; let n = 0; tp.textContent = tipps[0];
-  const el = h('div.bild.laden', h('div.kunst', { style: { backgroundImage: `${o?.race ? `url(${ASSET}art/laden_${o.race}.webp), url(${ASSET}art/volk_${o.race}.webp), ` : ''}url(${ASSET}art/titel.webp)` } }), h('div.schatten'), wasser(), h('div.ladetext', h('img.ladelogo', { src: ASSET + '../ui2/marke/logo-laden.webp', alt: GAME.name }), h('h2', T('Die Heere sammeln sich')), h('div.balken', { role: 'progressbar' }, f), was, mit, h('p.rat', h('b', T('Tipp: ')), tp)));
+  const el = h('div.bild.laden', h('div.kunst', { style: { backgroundImage: `${o?.race ? `url(${bildUrl(`art/laden_${o.race}.webp`)}), url(${bildUrl(`art/volk_${o.race}.webp`)}), ` : ''}url(${ASSET}art/titel.webp)` } }), h('div.schatten'), wasser(), h('div.ladetext', h('img.ladelogo', { src: ASSET + '../ui2/marke/logo-laden.webp', alt: GAME.name }), h('h2', T('Die Heere sammeln sich')), h('div.balken', { role: 'progressbar' }, f), was, mit, h('p.rat', h('b', T('Tipp: ')), tp)));
   const iv = setInterval(() => { tp.textContent = tipps[++n % tipps.length]; }, 6500);
   return { el, progress(v, label) { const x = Math.max(0, Math.min(1, v)); css(f, '--f', x.toFixed(3)); css(el, '--pegel', x.toFixed(2)); if (label != null) set(was, label); }, others(list) { set(mit, (list || []).map(p => `${p.name} ${p.ready ? T('ist bereit') : Math.round((p.progress || 0) * 100) + ' %'}`).join('     ')); }, dispose: () => clearInterval(iv) };
 }

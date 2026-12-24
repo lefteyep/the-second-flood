@@ -1,7 +1,8 @@
 // Ablauf des Spiels: Titel -> Auswahl -> Laden -> Schlacht -> Ergebnis. Hält Simulation, Bild, Ton und Oberfläche zusammen.
 import { T } from './texte/index.js';
 import { eckenVoelker, heldenVerteilen } from './shared/aufstellung.js';
-import { h, store, clear } from './ui/dom.js';
+import { h, store, clear, bildUrl } from './ui/dom.js';
+import { lager } from './lager.js';
 import { settings, onChange, change, touched } from './ui/settings.js';
 import { titleScreen, setupScreen, loadingScreen, endScreen, errorScreen, paintPortraits } from './ui/screens.js';
 import { lobbyScreen } from './ui/lobby.js';
@@ -38,10 +39,21 @@ const app = {
     for (const [u, v] of [[-1, 1], [1, 1], [1, -1], [-1, -1]]) { const dy = -Math.sin(p) + v * t * Math.cos(p), dz = -Math.cos(p) - v * t * Math.sin(p), k = cy / Math.max(.05, -dy); out.push({ x: c.x + u * t * a * k, z: cz + dz * k }); } return out;
   } },
 };
+// ---------- Die drei neuen Völker aus dem Lager (lager.js): Sie erscheinen, sobald ihre Bilder für die Auswahl da sind. Die vier alten Völker warten nie darauf
+const daten = { alt: null, neu: null };
+async function voelkerDazu() {
+  if (!lager || VOELKER_NEU) return; await lager.wahl; const m = await import('./sim/data.js'), d = await m.loadData(datei); d.races = d.races.filter(r => PLAYABLE.includes(r)); daten.alt = app.data; daten.neu = d; volkstasten();
+  if (!game && (app.state === 'title' || app.state === 'setup')) { app.data = d; screen?.voelkerNeu?.(); }
+}
+const ausLager = races => lager ? races.filter(r => PLAYABLE.indexOf(r) > 3) : [];
+/** holt alles, was diese Völker brauchen, vor der Schlacht herüber: Mitten im Spiel soll nichts mehr nachkommen */
+async function volkHolen(races, eilig, sag) { const l = ausLager(races), teil = l.map(() => 0); await Promise.all(l.map((r, i) => lager.gruppe(r, { eilig, stand: f => { teil[i] = f; sag?.(teil.reduce((a, b) => a + b, 0) / l.length); } }))); }
+/** Lager ausgefallen: Von hier an gibt es nur noch die vier alten Völker */
+function ohneLager(e) { console.warn('Neue Völker gehen gerade nicht: ' + e.message); lager.ende(e.message); if (daten.alt) app.data = daten.alt; }
 const warned = new Set(); function warnOnce(k, e) { if (!warned.has(k)) { warned.add(k); console.error(k, e); } }
 function setScreen(s) { hideTip(); screen?.dispose?.(); screen?.el.remove(); screen = s; if (s) ui.append(s.el); }
 function show(name) {
-  if (game) endGame(); closeAll(); app.state = name; canvas.style.visibility = 'hidden';
+  if (game) endGame(); closeAll(); app.state = name; canvas.style.visibility = 'hidden'; if (daten.neu) app.data = name === 'lobby' || lager.tot ? daten.alt : daten.neu;      // online spielen alle mit den vier Völkern, die jeder sicher hat
   setScreen(name === 'setup' ? UI.setupScreen(app) : name === 'lobby' ? UI.lobbyScreen(app) : UI.titleScreen(app)); music('menu'); vorladen();
 }
 function film(on) { try { audio?.intro?.(on); } catch (e) { warnOnce('Ton', e); } }
@@ -84,7 +96,7 @@ function vorladen(wahl = app.lastOpts()) {
     const weiter = () => !ich.aus && !game, sag = f => { ich.stand = f; ich.sag?.(f); };
     ich.fertig = (async () => {
       await davor?.fertig; if (!weiter()) return; try {
-        const { createSim } = await import('./sim/sim.js'); await baueSicht(); if (!weiter()) return; await view.load({ ...ladung(l), mitFlut: mitFlut({}), warmlauf: false, onProgress: f => sag(f * .7) }); if (!weiter()) return;
+        const { createSim } = await import('./sim/sim.js'); await baueSicht(); if (!weiter()) return; const ab = ausLager(ladung(l).races).length ? .3 : 0; await volkHolen(ladung(l).races, false, f => sag(f * ab)); if (!weiter()) return; await view.load({ ...ladung(l), mitFlut: mitFlut({}), warmlauf: false, onProgress: f => sag(ab + f * (.7 - ab)) }); if (!weiter()) return;
         await view.vorwaermen?.(createSim({ data: app.data, seed: 1, teamSize: o.teamSize, bridge: true, players: l }), r.me, { weiter, onProgress: f => sag(.7 + f * .3) }); view.setMatch(null); ich.bereit = true;
       } catch (e) { warnOnce('Vorladen', e); }
     })();
@@ -107,6 +119,10 @@ async function run(o) {
     tell(.02, T('Schlachtfeld wird vorbereitet')); await nextFrame();
     const [simMod, sesMod] = await Promise.all([mock.sim || import('./sim/sim.js'), import('./net/session.js')]); if (stale()) return;
     const { races, heroes, corners } = ladung(o.players);
+    if (ausLager(races).length) try { await Promise.race([steht, volkHolen(races, true, f => { if (!stale()) tell(.02 + f * .2, T('Die Völker sammeln sich')); })]); if (stale()) return; } catch (e) {
+      if (stale()) return; clearInterval(wache); if (vor) { vor.aus = true; await vor.fertig; vor = null; if (stale()) return; } ohneLager(e);
+      if (o.again && !ausLager([o.race]).length) return o.again(); show('setup'); return app.toast(T('Dieses Volk ist gerade nicht zu erreichen. Wähle ein anderes.'));
+    }
     if (vor) { const v = vor; vor = null; if (v.ecken.join() !== corners.join()) v.aus = true; v.sag = f => { if (!stale()) tell(.05 + f * .7, T('Schlachtfeld wird vorbereitet')); }; v.sag(v.stand); await Promise.race([v.fertig, steht]); if (stale()) return; }
     if (mock.view) view ||= await mock.view.createView(canvas, { quality: settings.quality }); else await baueSicht(); if (stale()) return;
     await Promise.race([steht, view.load({ races, heroes, corners, karte: app.data.match.hammer?.an ? 'amboss' : app.data.match.hafen?.an ? 'hafen' : app.data.match.nacht?.an ? 'hirsch' : app.data.match.ochse?.an ? 'ochse' : app.data.match.glocke?.an ? 'glocke' : app.data.match.kiefer?.an ? 'kiefer' : app.data.match.schwinge?.an ? 'falke' : '', mitFlut: mitFlut(o), warmlauf: !view.vorwaermen, onProgress: (f, l) => { if (!stale()) tell(.05 + f * .7, l); } })]); if (stale()) return;
@@ -157,7 +173,7 @@ async function nachladen(g) {
   const vor = (async () => { for (; i < holen.length && game === g; i++) { await C.vorholen?.(holen[i]); await sleep(300); } })();
   while (game === g && !g.over) {
     for (const n of absehbar()) if (!alle.has(n)) { alle.add(n); for (const x of [n, ...(DAZU[n] || [])]) try { await C.loadType(x); } catch (e) { warnOnce('Figur', e); } if (game !== g) return; }
-    if (!bilder && performance.now() - von > 40000) { bilder = true; if (g.sim.T?.hero2) for (const n of helden(g.sim.players[g.me].race)) new Image().src = `assets/ui/art/held_${n}.webp`; }   // Bilder der Heldenwahl
+    if (!bilder && performance.now() - von > 40000) { bilder = true; if (g.sim.T?.hero2) for (const n of helden(g.sim.players[g.me].race)) new Image().src = bildUrl(`art/held_${n}.webp`); }   // Bilder der Heldenwahl
     await sleep(1000);
   }
   await vor;
@@ -252,6 +268,6 @@ const ready = (async () => {
   fit(); publish(); if (NEU) try { Object.assign(UI, await (await import('./ui2/index.js')).open(app)); } catch (e) { console.error('Neue Oberfläche', e); }
   const boot = UI.loadingScreen(app, null); boot.el.querySelector('h2').textContent = ''; setScreen(boot); boot.progress(.3, '');
   try { const m = await import('./sim/data.js'); app.data = await m.loadData(VOELKER_NEU ? datei : undefined); if (new URLSearchParams(location.search).get('karte') === 'amboss') app.data.match.hammer = { ...app.data.match.hammer, an: true }; if (new URLSearchParams(location.search).get('karte') === 'hafen') app.data.match.hafen = { ...app.data.match.hafen, an: true }; if (new URLSearchParams(location.search).get('karte') === 'hirsch') app.data.match.nacht = { ...app.data.match.nacht, an: true }; if (new URLSearchParams(location.search).get('karte') === 'glocke') app.data.match.glocke = { ...app.data.match.glocke, an: true }; if (new URLSearchParams(location.search).get('karte') === 'kiefer') app.data.match.kiefer = { ...app.data.match.kiefer, an: true }; if (new URLSearchParams(location.search).get('karte') === 'falke') app.data.match.schwinge = { ...app.data.match.schwinge, an: true }; if (new URLSearchParams(location.search).get('karte') === 'ochse') app.data.match.ochse = { ...app.data.match.ochse, an: true }; app.data.races = app.data.races.filter(r => PLAYABLE.includes(r)); if (app.data.races.some(r => PLAYABLE.indexOf(r) > 3)) volkstasten(); await Promise.race([document.fonts?.ready, sleep(1500)]); } catch (e) { console.error(e); setScreen(UI.errorScreen(app, T('Das Spiel konnte nicht laden'), T('Eine Datei fehlt. Lade die Seite neu.'))); throw e; }
-  show('title');
+  show('title'); voelkerDazu().catch(e => console.warn('Neue Völker bleiben weg: ' + e.message));
 })(); ready.catch(() => {});
 void clear;

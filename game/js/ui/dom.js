@@ -1,4 +1,5 @@
 // Kleine Helfer für die Oberfläche. Fremde Texte landen nur über textContent im Dokument.
+import { lager } from '../lager.js';
 import { ORT } from '../texte/index.js';
 export function h(tag, props, ...kids) {
   const [name, ...cls] = tag.split('.'), el = document.createElement(name || 'div');
@@ -23,6 +24,8 @@ export const clock = s => { s = Math.max(0, Math.floor(s)); return Math.floor(s 
 export const num = n => Math.round(n).toLocaleString(ORT);
 export const dec = n => (Math.round(n * 10) / 10).toLocaleString(ORT);
 export const ASSET = new URL('../../assets/ui/', import.meta.url).href;
+/** Adresse eines Bildes der Oberfläche; Bilder der neuen Völker kommen in der Spielseite aus dem Lager */
+export const bildUrl = n => lager?.bild('assets/ui/' + n) || ASSET + n;
 /** Bild, das bei Fehlen einen Ersatz zeigt (Adresse oder Liste) */
 export function img(src, className, fallback) {
   const i = h('img', { className: className || '', alt: '', draggable: false, decoding: 'async' });

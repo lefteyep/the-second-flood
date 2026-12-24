@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>The Second Flood: figure store</title>
+<meta name="claude:search" content="Stores figure, sound and picture files of the browser game The Second Flood. The game page loads them by itself; there is nothing to do here.">
+<meta name="viewport" content="width=device-width"><style>:root{color-scheme:light dark}body{font:16px/1.5 system-ui;margin:24px}</style></head>
+<body><h1>Figure store</h1><p>This page holds files for the game The Second Flood. The game loads them by itself.</p>
+<script type="module">
+// Gegenstück zu game/js/lager.js: schickt die gewünschten Dateien in Stücken an die Spielseite
+{ const embed = await window.claude?.use?.('embed').catch(() => null), da = new Set(), N = 196608;
+  const text = b => { if (b.toBase64) return b.toBase64(); let s = ''; for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode(...b.subarray(i, i + 32768)); return btoa(s); };
+  const eine = async ([nr, name]) => { try {
+      if (!/^[0-9a-f]{24}\.bin$/.test(name)) throw new Error('bad name'); const r = await fetch('f/' + name); if (!r.ok) throw new Error('status ' + r.status); const b = new Uint8Array(await r.arrayBuffer()), parts = Math.max(1, Math.ceil(b.length / N));
+      for (let i = 0; i < parts; i++) { embed.emit({ nr, i, parts, size: b.length, d: text(b.subarray(i * N, i * N + N)) }); await new Promise(r => setTimeout(r)); }
+    } catch (e) { embed.emit({ nr, error: String(e) }); } };
+  const los = v => { for (const w of v?.want ?? []) if (!da.has(w[0])) { da.add(w[0]); eine(w); } };
+  if (embed) { los(embed.input?.()); embed.onInput?.(los); embed.emit({ ready: true }); } }
+</script></body></html>

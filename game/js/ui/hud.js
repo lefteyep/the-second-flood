@@ -1,6 +1,6 @@
 // Spielansicht: alles, was über dem 3D-Bild liegt. Liest nur den Stand der Simulation.
 import { T } from '../texte/index.js';
-import { h, set, cls, css, attr, clear, img, clock, num, dec, svg, ASSET } from './dom.js';
+import { h, set, cls, css, attr, clear, img, clock, num, dec, svg, ASSET, bildUrl } from './dom.js';
 import { tip, hideTip, refreshTip, button, fullButton, modal, wasser } from './widgets.js';
 import { ICON, PORTRAIT, statTable, abIcon } from './screens.js';
 import { createMinimap } from './minimap.js';
@@ -71,7 +71,7 @@ export function createHud(app, { sim, data, me, session, view }) {
   const ab2 = sim.T?.hero2At ?? 300; function kaufe(b, c) { session.submit(c); b.classList.remove('gekauft'); void b.offsetWidth; b.classList.add('gekauft'); }
   // Welcher zweite Held? Die Schlacht läuft weiter
   function waehle(b) {
-    const m = modal(T('Wähle deinen zweiten Helden'), h('div.heldkauf', data.race[race].heroes.filter(id => id !== P().hero).map(id => { const i = heroInfo(data, id); return h('button.karte', { type: 'button', onclick() { m.close(); kaufe(b, { t: 'buy', item: 'Hero2', hero: id }); } }, h('div.schein', { style: { '--s': raceInfo(data, race).tint } }), img(ASSET + 'art/held_' + id + '.webp', '', [PORTRAIT(id), ICON('up_Hero')]), h('div.unter', h('h3', i.name), h('span', i.role), h('p', i.text))); })));
+    const m = modal(T('Wähle deinen zweiten Helden'), h('div.heldkauf', data.race[race].heroes.filter(id => id !== P().hero).map(id => { const i = heroInfo(data, id); return h('button.karte', { type: 'button', onclick() { m.close(); kaufe(b, { t: 'buy', item: 'Hero2', hero: id }); } }, h('div.schein', { style: { '--s': raceInfo(data, race).tint } }), img(bildUrl(`art/held_${id}.webp`), '', [PORTRAIT(id), ICON('up_Hero')]), h('div.unter', h('h3', i.name), h('span', i.role), h('p', i.text))); })));
   }
   // ---------- Verbündete, Meldungen
   const freunde = h('div.freunde.fest', sim.players.filter(p => p && p.team === myTeam && p.slot !== me).map(p => { const n = h('span'), l = bar('leben'), t = h('span'), b = h('button.freund', { type: 'button', onclick: () => { const u = sim.units.get(p.heroId), q = u || sim.barracks.find(x => x.slot === p.slot); if (q) view.cam.focus(q.x, q.z); } }, img(p.hero ? PORTRAIT(p.hero) : ICON('up_Tier' + p.race), '', ICON('up_Hero')), h('div', h('span', n, t), l.el)); b.p = p; b.l = l; b.t = t; n.textContent = p.name; tip(b, () => [h('h4', p.name), h('p', `${p.hero ? heroName(data, p.hero) : T('Nur Heer')}, ${raceInfo(data, p.race).name}`)], 'unten'); return b; }));

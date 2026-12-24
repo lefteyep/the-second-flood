@@ -1,0 +1,17 @@
+// Teilt einen fertigen Bau mit allen sieben Völkern (FW_ALLE=1 sh tools/bauen.sh <bau>) in Spielseite und Lager:
+//   node tools/lager.mjs <bau> <spielseite, neu> <lager, neu> <kennung der lagerseite>
+// Die Spielseite enthält alles für die vier alten Völker und eine Liste (Datei, Länge, SHA-256, Gruppe) der ausgelagerten Dateien; game/js/lager.js holt sie. Im Lager heißen die Dateien nach ihrer Prüfsumme:
+// Ein Lager darf also Dateien für mehrere Spielfassungen zugleich enthalten, und eine alte Spielseite bekommt nie eine neue Datei untergeschoben.
+import fs from 'node:fs'; import path from 'node:path'; import crypto from 'node:crypto';
+const [,, B, S, L, slug] = process.argv; if (!slug || !/^[0-9a-f-]{36}$/.test(slug)) throw new Error('Aufruf: node tools/lager.mjs <bau> <spielseite> <lager> <kennung>'); for (const d of [S, L]) if (fs.existsSync(d)) throw new Error(d + ' gibt es schon');
+const HELD = { Bronzehorn: ['Tarek', 'Nara', 'Outrider', 'AxeChief'], Tideshell: ['Iva', 'Anchor', 'Harpooner', 'AnchorBearer'], Dunefang: ['Rauk', 'Hekka', 'HammerWolf', 'SkullHyena'] }, KURZ = { BH: 'Bronzehorn', TS: 'Tideshell', DF: 'Dunefang' }, LAND = { bronzehorn: 'Bronzehorn', see: 'Tideshell', tideshell: 'Tideshell', duene: 'Dunefang', dunefang: 'Dunefang', duenefang: 'Dunefang' };
+const volk = p => { let m; if ((m = /(?:^|\/|_)HE_([A-Za-z]+)/.exec(p))) return Object.keys(HELD).find(r => HELD[r].includes(m[1])); if ((m = /^assets\/units\/(?:voll\/)?(BH|TS|DF)_/.exec(p))) return KURZ[m[1]]; if ((m = /^assets\/buildings\/(Bronzehorn|Tideshell|Dunefang)_/.exec(p))) return m[1];
+  if ((m = /^assets\/arena\/(?:bau_|land_)?([a-z]+)[_.]/.exec(p))) return LAND[m[1]]; if ((m = /^assets\/audio\/.*?(bronzehorn|tideshell|dunefang)/.exec(p))) return LAND[m[1]]; if ((m = /^assets\/ui\/.*?(bronzehorn|tideshell|dunefang)/i.exec(p))) return LAND[m[1].toLowerCase()]; };
+const alle = []; (function geh(d) { for (const e of fs.readdirSync(path.join(B, d), { withFileTypes: true })) e.isDirectory() ? geh(path.join(d, e.name)) : alle.push(path.join(d, e.name)); })('.');
+const liste = {}, gr = {}; fs.mkdirSync(path.join(L, 'f'), { recursive: true }); let ns = 0, bs = 0, bl = 0; const namen = new Set();
+for (const p of alle.sort()) { const v = volk(p), b = fs.readFileSync(path.join(B, p)); if (!v) { const z = path.join(S, p); fs.mkdirSync(path.dirname(z), { recursive: true }); if (p !== 'game.js') fs.writeFileSync(z, b); ns++; bs += b.length; continue; }
+  const h = crypto.createHash('sha256').update(b).digest('hex'), n = h.slice(0, 24) + '.bin', g = p.startsWith('assets/ui/') ? 'wahl' : v; liste[p] = [n, b.length, h, g]; if (!namen.has(n)) { namen.add(n); fs.writeFileSync(path.join(L, 'f', n), b); bl += b.length; } (gr[g] ||= [0, 0])[0]++; gr[g][1] += b.length; }
+const kopf = `globalThis.FW_LAGER = ${JSON.stringify({ slug, liste })};\n`; fs.writeFileSync(path.join(S, 'game.js'), kopf + fs.readFileSync(path.join(B, 'game.js'), 'utf8')); bs += Buffer.byteLength(kopf);
+fs.copyFileSync(path.join(import.meta.dirname, 'lager-seite.html'), path.join(L, 'index.html'));
+for (const [g, [n, b]] of Object.entries(gr)) console.log(g.padEnd(12), n, 'Dateien', (b / 1e6).toFixed(1), 'MB'); console.log('Spielseite', ns, 'Dateien', bs, 'Bytes', ns > 512 || bs > 268435456 ? 'PASST NICHT' : 'passt'); console.log('Lager', namen.size + 1, 'Dateien', bl, 'Bytes', namen.size > 511 || bl > 268e6 ? 'PASST NICHT' : 'passt');
+if (!['wahl', ...Object.keys(HELD)].every(g => gr[g])) throw new Error('Eine Gruppe ist leer');

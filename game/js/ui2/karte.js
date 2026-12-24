@@ -8,7 +8,7 @@ import { istHirsch, hirsch } from '../ui/karte-hirsch.js';
 import { istGlocke, grab, glocke } from '../ui/karte-glocke.js';
 import { istKiefer, wueste, kiefer } from '../ui/karte-kiefer.js';
 import { istFalke, falke } from '../ui/karte-falke.js';
-import { ALT } from './teile.js';
+import { bildUrl } from '../ui/dom.js';
 const S = 512, half = MAP.half, K = S / (2 * half), P = v => (v + half) * K, C = S / 2;
 export function createMap(canvas, { onMove, onOrder, onPing, mode }) {
   const g = canvas.getContext('2d'), pings = []; let drag = false, art = null;
@@ -18,7 +18,7 @@ export function createMap(canvas, { onMove, onOrder, onPing, mode }) {
     const w = c.createRadialGradient(C, C, 16 * K, C, C, 46 * K); w.addColorStop(0, '#15394a'); w.addColorStop(.8, '#0f2a38'); w.addColorStop(1, '#0a161d'); c.fillStyle = w; c.beginPath(); c.arc(C, C, MAP.canyonOuter * K, 0, 7); c.fill();
   } paint();
   /** Je Ecke ein Viertel aus dem Bild ihres Volks (tools/karte.mjs). Lädt nur die Völker der Partie; fehlt ein Bild, gilt das der Menschen */
-  const lade = n => new Promise(ok => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(n === 'human' ? null : lade('human')); im.src = `${ALT}karte-${n}.webp`; });
+  const lade = n => new Promise(ok => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(n === 'human' ? null : lade('human')); im.src = bildUrl(`karte-${n}.webp`); });
   async function grund(sim) {
     const v = CORNERS.map((_, t) => (sim.players[t * 3]?.race || 'Human').toLowerCase()), k = v.join(); if (k === ecken) return; ecken = k;
     const b = Object.fromEntries(await Promise.all([...new Set(v)].map(async n => [n, await lade(n)]))); if (k !== ecken) return;
