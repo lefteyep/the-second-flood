@@ -181,7 +181,7 @@ export async function createView(canvas, { quality = 'high', standins = false } 
   async function umgebung(ecken) {
     try {
       umwelt ||= (await import('./umwelt/index.js')).createUmwelt({ renderer, scene, quality: q }); if (umweltFuer !== arena) { umweltFuer = arena; umwelt.arena(arena, ecken); }
-      if (buildings?.group) umwelt.stoffe(buildings.group, 'bau'); for (const t of crowd.types.values()) umwelt.stoff(t.material, 'figur'); if (vfx) vfx.onLight = umwelt.licht;
+      if (buildings?.group) umwelt.stoffe(buildings.group, 'bau'); for (const t of crowd.types.values()) umwelt.stoff(t.material, 'figur'); if (vfx) { vfx.onLight = umwelt.licht; vfx.ohneLampen?.(); }
     } catch (e) { console.error('Umwelt: ', e); umwelt = null; if (vfx) vfx.onLight = null; }
   }
   let aufgebaut = null; const warmes = new WeakSet();

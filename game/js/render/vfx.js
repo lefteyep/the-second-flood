@@ -114,6 +114,8 @@ export function createVfx({ scene, camera, quality = 'high', shake = null, muzzl
     handle,
     /** Empfänger für Lichtblitze (Umwelt): (x, z, reichweite, farbe, stärke, dauer, verzögerung) */
     onLight: null,
+    /** Lampen entfernen, wenn die Umwelt das Zauberlicht übernimmt: sie blieben dunkel, kosteten aber in jedem Bildpunkt. Vor dem Vorwärmen rufen */
+    ohneLampen() { for (const b of lamps) b.l.removeFromParent(); lamps.length = 0; },
     /** Art, Palette und Reichweite einer Fähigkeit */
     artVon: (hero, key, sim) => spec(hero, key, sim),
     update(sim, alpha = 1, time = 0, dt = 0) {

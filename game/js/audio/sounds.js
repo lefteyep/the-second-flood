@@ -1,6 +1,7 @@
 // Tabellen: Lautstärke (dB), Vorrang, Höchstzahl gleichzeitiger Stimmen, Mindestabstand (s), Musikabsenkung (dB).
 // Neue Helden und Völker brauchen hier nichts: pickAbility, voiceOf, deathSound und hitSound wählen nach Text, Schadensart und Rolle.
 export const SOUND = {
+  hammer: { vol: -3, prio: 2, max: 4, gap: .06, pitch: 1.2, jit: 2, far: 1.2 }, kettenkeule: { vol: -4, prio: 2, max: 4, gap: .06, pitch: 1.4, jit: 2, far: 1.15 }, kettenschwung: { vol: -6, prio: .6, max: 4, gap: .06, pitch: 1.6 },
   '*': { vol: 0, prio: 2, max: 3, gap: .05 },
   steel: { vol: -8, prio: 1, max: 8, gap: .022, pitch: 1.6, jit: 2.5 }, shield: { vol: -7, prio: 1, max: 5, gap: .035, pitch: 1.4, jit: 2 }, flesh: { vol: -6, prio: .9, max: 5, gap: .03, pitch: 1.6, jit: 2 }, club: { vol: -4, prio: 1.4, max: 3, gap: .06, pitch: 1.2 },
   swing: { vol: -7, prio: .5, max: 5, gap: .04, pitch: 2 }, bow: { vol: -8, prio: .8, max: 5, gap: .035, pitch: 1.4, jit: 2 }, bolthit: { vol: -9, prio: .7, max: 5, gap: .03, pitch: 1.6, jit: 2 }, axethrow: { vol: -6, prio: .8, max: 4, gap: .05, pitch: 1.6 }, axehit: { vol: -8, prio: .9, max: 5, gap: .035, pitch: 1.4 },
@@ -36,8 +37,11 @@ const MACHINE = /cannon|catapult|ballista|wagon|golem|machine|engine|ram$|tower|
 export function deathSound(e, d, sfx) {
   const t = e.utype || ''; if (MACHINE.test(t)) return ['building_hit', .85]; if (BEAST.test(t) && (d?.Radius ?? 1) >= 1.2) return ['die_beast', 1]; const v = voiceOf(e.race, sfx, 'die'); return ['die_' + v.id, v.rate * ((d?.Radius ?? .5) >= .85 ? .78 : 1)];
 }
+// Spalte Weapon in units.csv / heroes.csv: Hammer oder ChainMace. [Treffer, Schwung]; ohne Eintrag gilt die Auswahl nach Rüstung
+export const WEAPON = { Hammer: ['hammer', 'swing_h'], ChainMace: ['kettenkeule', 'kettenschwung'] };
 export function hitSound(e, a, t) { // [Klang, Tonhöhe, dB]
-  const dt = e.dtype || a?.DamageType || 'Normal', ar = t?.ArmorType || (t?.Mana ? 'Hero' : 'Medium'), big = (a?.Radius ?? .5) >= .85 && !/Cavalry/.test(a?.Role || ''), r = Math.random(), w = e.wucht;
+  const dt = e.dtype || a?.DamageType || 'Normal', ar = t?.ArmorType || (t?.Mana ? 'Hero' : 'Medium'), big = (a?.Radius ?? .5) >= .85 && !/Cavalry/.test(a?.Role || ''), r = Math.random(), w = e.wucht, own = WEAPON[a?.Weapon];
+  if (own && dt !== 'Magic' && dt !== 'Siege' && ar !== 'Fortified' && w?.stoff !== 'stein') return [own[0], 1, 0];
   if (w && dt !== 'Magic') { // der Treffer selbst sagt, was er trifft und wie schwer (Baustein wucht/)
     if (dt === 'Siege') return ['stomp', 1, 0]; if (w.stoff === 'stein') return ['building_hit', 1, 0]; const h = w.schwer || w.kraft > .62;
     if (big && w.stoff === 'leder') return ['club', 1, 0]; return [(w.stoff === 'schild' ? r < .85 ? 'shield' : 'steel' : w.stoff === 'stahl' ? r < .85 ? 'steel' : 'flesh' : r < .85 ? 'flesh' : 'steel') + (h ? '_h' : ''), h ? 1.04 - w.kraft * .1 : 1, 0];

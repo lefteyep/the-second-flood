@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { ladeArena } from './arena-modul.js';
 import { QUALITY } from '../post.js';
+import { createSchatten } from '../lichtsparen.js';
 import { createUhr } from '../uhr.js';
 import { createRegler } from '../regler.js';
 
@@ -19,6 +20,7 @@ export async function createArena({ renderer, scene, quality, corners, races = [
   const a = await ladeArena({ R: renderer, scene, lite: quality === 'low', ecken, basis: BASIS, fortschritt: onProgress });
   const added = scene.children.filter(c => !before.has(c));
   a.sun.shadow.camera.layers.enable(1);                    // Ebene 1 = nur Schatten (Einheiten)
+  a.schattenVon(createSchatten({ R: renderer, scene, sun: a.sun, richtung: a.SUN, lite: quality === 'low' }));
   a.AN.sonne = 0;                                          // der Tag steht still: das Licht bleibt beim Drehen gleich
   let q = QUALITY[quality], W = 0, H = 0, rw = 0, rh = 0, step = 0, fov = 38, shown = null, tick = 0, warn = 0, blind = 0;
   const regler = createRegler(STEPS), uhr = createUhr(renderer), hoch = a.BILD.hoch;

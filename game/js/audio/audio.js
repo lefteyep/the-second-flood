@@ -1,7 +1,7 @@
 // Ton: Klänge im Raum, Schleifen nach Lage, Stimmen der Helden und Völker (stimmen.js), Musik je Volk aus Abschnitten in drei taktgleichen Schichten (musik.js).
 // Öffentlich: createAudio() -> { load, unlock, setMatch, setListener, handle, update, ui, feedback, music, setVolume, muted, stats }
 // Zwei Aufrufarten für update: update(sim, dt) nach handle(...)/setListener(...) oder kurz update(events, sim, view).
-import { SOUND, UI, pickAbility, voiceOf, isFemale, deathSound, hitSound, SHOOT, IMPACT, cavalryKind } from './sounds.js';
+import { SOUND, WEAPON, UI, pickAbility, voiceOf, isFemale, deathSound, hitSound, SHOOT, IMPACT, cavalryKind } from './sounds.js';
 import { createVolksmusik } from './musik.js';
 import { createStimmen } from './stimmen.js';
 
@@ -127,7 +127,7 @@ export function createAudio({ settings } = {}) {
   function handle(events, s = sim, slot = me) {
     if (!events?.length || !ctx || !man) return; if (s !== sim || slot !== me) setMatch(s, slot); const my = teamOf(me), hits = [], hero = sim.players?.[me]?.heroId, U = id => sim.units.get(id);
     for (const e of events) switch (e.type) {
-      case 'swing': { const u = U(e.id); if (!u) break; const big = u.radius >= .85; if (u.kind === 'hero' || big || Math.random() < .22) play(big && man.sfx.swing_h ? 'swing_h' : 'swing', { x: u.x, z: u.z, vol: mine(u) && u.kind === 'hero' ? 2 : big ? 0 : -4, prio: mine(u) ? 2 : .5 }); if (u.kind !== 'hero' ? Math.random() < .05 : !talk.fight(u, mine(u)) && Math.random() < .12 && !talk.has(u.type)) say(u, 'attack', -4); break; }
+      case 'swing': { const u = U(e.id); if (!u) break; const big = u.radius >= .85; if (u.kind === 'hero' || big || Math.random() < .22) play(WEAPON[def(u.type)?.Weapon]?.[1] || (big && man.sfx.swing_h ? 'swing_h' : 'swing'), { x: u.x, z: u.z, vol: mine(u) && u.kind === 'hero' ? 2 : big ? 0 : -4, prio: mine(u) ? 2 : .5 }); if (u.kind !== 'hero' ? Math.random() < .05 : !talk.fight(u, mine(u)) && Math.random() < .12 && !talk.has(u.type)) say(u, 'attack', -4); break; }
       case 'hit': { if (e.spell || e.dtype === 'Pierce') break; const t = U(e.target), a = U(e.id); if (a && a.melee === false) break; hits.push({ e, a, t, d: (e.x - L.x) ** 2 + (e.z - L.z) ** 2 - (a?.id === hero ? 1e4 : 0) }); break; }
       case 'shoot': { const q = sim.projectiles.get(e.proj), u = U(e.id), k = q?.kind || 'bolt', x = u?.x ?? q?.x, z = u?.z ?? q?.z; if (x != null) play(SHOOT[k] || (/^(fire|magic)/.test(k) ? 'magicshot' : 'bow'), { x, z, prio: u?.id === hero ? 3 : undefined }); break; }
       case 'impact': { const w = e.wucht, n = IMPACT[e.kind] || 'magichit'; play(n, { x: e.x, z: e.z, vol: w ? (w.kraft - .4) * 5 : 0 }); if (w && /^(bolthit|axehit)$/.test(n) && (w.stoff === 'schild' || w.stoff === 'stahl')) play(w.stoff === 'schild' ? 'shield' : 'steel', { x: e.x, z: e.z, vol: -6, rate: 1.12, prio: .5 }); break; }
