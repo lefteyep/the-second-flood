@@ -13,6 +13,7 @@ s = um(s, 'Tiefe zuletzt', 'd.position.y = -30; welt.add(d);', 'd.position.y = -
 s = um(s, 'Netze benennen', 'g.setIndex(new THREE.BufferAttribute(V(Uint32Array, q.i), 1));', 'g.name = k; g.setIndex(new THREE.BufferAttribute(V(Uint32Array, q.i), 1));');
 s = um(s, 'Ordnen', '// Alles wieder freigeben:', 'SCHNELL.ordne(R, welt); { const l = [...BILD.stoffe]; welt.traverse(o => { if (o.material) l.push(o.material); }); SCHNELL.binde(l); }\n// Alles wieder freigeben:');
 s = um(s, 'Dunst nur wo sichtbar', 'float n=fb(q+fb(q*.7+5.)*1.3); gl_FragColor=', "float n=fb(q+fb(q*.7+5.)*1.3); ${SCHNELL.AN.schichten ? 'if(n<.425) discard;' : ''} gl_FragColor=");
+if (x.includes('schnell.js')) { fs.writeFileSync(F, s); console.log('schnelles Zeichnen im Baustein eingebaut'); process.exit(); } // Spiel und Kasernen sind schon angeschlossen
 x = um(x, 'Himmel zuletzt', 'himmel.renderOrder = -10;', 'himmel.renderOrder = SCHNELL.AN.ordnung ? SCHNELL.STUFE.himmel : -10;');
 x = um(x, 'Einfuhr', "import { ladeArena } from './arena-modul.js';", "import { ladeArena } from './arena-modul.js';\nimport * as SCHNELL from './schnell.js';");
 // Kasernen: Rauschen aus der Tafel, Schutzsaum als Ring, Bodenfleck ohne leere Punkte

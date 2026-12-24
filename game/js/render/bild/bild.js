@@ -51,7 +51,7 @@ export function createBild(R, { sun, U, NOISE, TON, lite = false }) {
   // Der einzige Durchgang in voller innerer Auflösung
   const KREIS = i => { const a = i * .3927 + .2, r = i & 1 ? 2.3 : 1.1; return `ivec2(floor(gl_FragCoord.xy+vec2(${(Math.cos(a) * r).toFixed(5)},${(Math.sin(a) * r).toFixed(5)})))`; }, GEGEN = i => KREIS(i).replace('xy+vec2(', 'xy-vec2(');
   const linie = l => l.map(i => `d=(roh(${KREIS(i)})+roh(${GEGEN(i)})-2.*m)*zz; a+=max(-d,0.); b+=max(d,0.);`).join(' ');
-  const mOut = pass(`uniform sampler2D t,a,b,c; uniform highp sampler2D ti,ra; uniform ivec2 g,gra; uniform vec4 la,lb,lc; ${LIES} uniform float uKo,uTo,fx; uniform vec2 nf; uniform vec4 an,wy; ${ORT} ${TON} ${HOL('hol', 'ra', 'vec3', 'b')}
+  const mOut = pass(`uniform sampler2D t,a,b,c; uniform highp sampler2D ti,ra; uniform ivec2 g,gra; uniform vec4 la,lb,lc; ${LIES} uniform float uKo,uTo,fx; uniform vec2 nf; uniform vec4 an,wx,wy,wz; uniform float uBe,uHi; ${ORT} ${TON} ${HOL('hol', 'ra', 'vec3', 'b')}
     float roh(ivec2 q){ return texelFetch(ti,clamp(q,ivec2(0),g-1),0).r; }
     // Flächen ohne Kante sind nach dem äußeren Ring fertig
     vec2 kontur(float m,float z){ float zz=z*z*.5,a=0.,b=0.,d; ${linie([1, 3, 5, 7])} if(a+b>.012){ ${linie([0, 2, 4, 6])} } a*=.125; b*=.125; return vec2(smoothstep(.02,.50,a),smoothstep(.01,.12,b)*(1.-smoothstep(.15,.6,b))); }
@@ -59,9 +59,12 @@ export function createBild(R, { sun, U, NOISE, TON, lite = false }) {
     void main(){ ivec2 i=ivec2(gl_FragCoord.xy); vec3 k=texelFetch(t,i,0).rgb; float m=texelFetch(ti,i,0).r, z=nf.x*nf.y/(nf.y-m*(nf.y-nf.x)), y=dot(wy,vec4(punkt(v,z),1.));
       if(fx>.5){ vec3 r=hol(v,z); float hell=smoothstep(.75,1.6,max(k.r,max(k.g,k.b))), ao=mix(1.,r.x,smoothstep(-7.,-2.,y)*(1.-hell)*an.x); k*=mix(vec3(ao),vec3(1.),vec3(.10,.03,.0)*(1.-ao)); k*=mix(vec3(1.),vec3(.60,.70,.86),r.z*(1.-hell)*.60*an.z); k+=vec3(1.,.76,.47)*r.y*(1.-.6*r.z)*.40*an.y; }
       float st=uKo*smoothstep(75.,30.,z)*smoothstep(-6.,-1.5,y)*(1.-smoothstep(.9,1.8,max(k.r,k.g))); if(st>.002){ vec2 e=kontur(m,z)*st; k*=1.-.52*e.x; k*=1.+.26*e.y*(1.-e.x); }
+      // Himmelslicht über der Arena: links kühl, rechts warm, kräftige Farben bleiben, in den Höfen schwächer
+      if(uHi>0.){ vec4 P=vec4(punkt(v,z),1.); vec2 q=vec2(dot(wx,P),dot(wz,P)); float st=uHi*mix(1.,.35,smoothstep(18.,46.,max(abs(q.x),abs(q.y)))), mx=max(k.r,max(k.g,k.b)), sa=(mx-min(k.r,min(k.g,k.b)))/(mx+.01); k*=mix(vec3(1.),mix(vec3(.83,.98,1.19),vec3(1.25,1.01,.72),smoothstep(-17.,17.,q.x*.9-q.y*.42)),st*(1.-.75*smoothstep(.45,.85,sa))); }
+      if(uBe!=1.){ k*=uBe; k=mix(k,.6+.5*(1.-exp(-(max(k,.6)-.6)/.5)),step(.6,k)); }
       k=s(k); vec3 gl=lies(a,la,v)*.35+lies(b,lb,v)*.35+lies(c,lc,v)*.45; k+=gl*.55*(1.-min(k,1.)*.5); float r=length((v-.5)*vec2(1.7,1.6));
       if(uTo>.5) k=farbton(k,r); else { k*=1.04; k*=1.-.26*(1.-min(k,1.)); k*=1.+vec3(-.030,0.,.035)*(1.-min(dot(k,vec3(.333))*2.2,1.)); k*=vec3(1.035,1.,.955); float l=dot(k,vec3(.333)); k=l+(k-l)*1.04; k*=1.-.30*smoothstep(.55,1.15,r); } gl_FragColor=vec4(k,1.); }`,
-    { g: main.g, gra: raum.g, la: bl[0].a.l, lb: bl[1].a.l, lc: bl[2].a.l, t: w(main.texture), ti: w(main.depthTexture), ra: w(raum.texture), a: w(bl[0].a.texture), b: w(bl[1].a.texture), c: w(bl[2].a.texture), uKo: U.kontur, uTo: U.ton, fx: U.fx, an: U.an, nf, vf, wy: w(new THREE.Vector4()) });
+    { g: main.g, gra: raum.g, la: bl[0].a.l, lb: bl[1].a.l, lc: bl[2].a.l, t: w(main.texture), ti: w(main.depthTexture), ra: w(raum.texture), a: w(bl[0].a.texture), b: w(bl[1].a.texture), c: w(bl[2].a.texture), uKo: U.kontur, uTo: U.ton, fx: U.fx, an: U.an, nf, vf, wx: w(new THREE.Vector4()), wy: w(new THREE.Vector4()), wz: w(new THREE.Vector4()), uBe: U.belichtung || w(1), uHi: U.himmel || w(0) });
 
   const qs = new THREE.Scene(), qc = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); quad.frustumCulled = false; qs.add(quad);
   const draw = (m, t) => { quad.material = m; R.setRenderTarget(t); R.render(qs, qc); };
@@ -82,7 +85,7 @@ export function createBild(R, { sun, U, NOISE, TON, lite = false }) {
         draw(mTief, tief); mEcke.uniforms.ph.value = .5 / t; draw(mEcke, ecke[0]); const x = mWisch.uniforms; x.g.value = ecke[0].g.value; x.t.value = ecke[0].texture; x.r.value.set(1, 0); draw(mWisch, ecke[1]);
         mDunst.uniforms.sch.value = sun.shadow.map.depthTexture; draw(mDunst, dunst[0]); x.g.value = dunst[0].g.value; x.t.value = dunst[0].texture; draw(mWisch, dunst[1]); x.t.value = dunst[1].texture; x.r.value.set(0, 1); draw(mWisch, dunst[0]); draw(mRaum, raum);
       }
-      mOut.uniforms.wy.value.set(e[1], e[5], e[9], e[13]); draw(mOut, hoch.ziel || aus); hoch.zeige(aus);
+      mOut.uniforms.wx.value.set(e[0], e[4], e[8], e[12]); mOut.uniforms.wy.value.set(e[1], e[5], e[9], e[13]); mOut.uniforms.wz.value.set(e[2], e[6], e[10], e[14]); draw(mOut, hoch.ziel || aus); hoch.zeige(aus);
     },
     dispose() { main.depthTexture.dispose(); for (const t of ziele) t.dispose(); for (const m of [mTief, mEcke, mDunst, mWisch, mRaum, mHell, mWeich, mKlein, mOut]) m.dispose(); quad.geometry.dispose(); hoch.dispose(); },
   };

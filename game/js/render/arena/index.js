@@ -5,6 +5,7 @@ import { ladeArena } from './arena-modul.js';
 import * as SCHNELL from './schnell.js';
 import { QUALITY } from '../post.js';
 import { createSchatten } from '../lichtsparen.js';
+import { kompakt } from '../kompakt.js';
 import { createUhr } from '../uhr.js';
 import { createRegler } from '../regler.js';
 
@@ -18,7 +19,7 @@ const STEPS = [1, .92, .84, .76, .71, .66, .6, .56, .52, .5];   // feine Stufen 
 export async function createArena({ renderer, scene, quality, corners, races = [], teamColors, onProgress = () => {} }) {
   const before = new Set(scene.children), ecken = corners.map(r => ECKE[r] || 'menschen'), voelker = [...new Set([...corners, ...races])].filter(r => ECKE[r]);
   for (const r of voelker) if (!ecken.includes(ECKE[r])) ecken.push(ECKE[r]);
-  const a = await ladeArena({ R: renderer, scene, lite: quality === 'low', ecken, basis: BASIS, fortschritt: onProgress });
+  const a = await ladeArena({ R: renderer, scene, lite: quality === 'low', ecken, basis: BASIS, fortschritt: onProgress, packen: (t, n) => kompakt(renderer, t, 512, /_n$/.test(n) ? 'normal' : 'farbe') });
   const added = scene.children.filter(c => !before.has(c));
   a.sun.shadow.camera.layers.enable(1);                    // Ebene 1 = nur Schatten (Einheiten)
   a.schattenVon(createSchatten({ R: renderer, scene, sun: a.sun, richtung: a.SUN, lite: quality === 'low' }));
