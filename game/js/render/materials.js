@@ -91,7 +91,7 @@ const TEAM = `
     // read from afar: with growing distance the cloak gains colour, so near it is the dark wool of the artwork and in battle a clear blue shape
     float fwFar = smoothstep( FW_HERO_FAR.x, FW_HERO_FAR.y, length( vViewPosition ) );
     diffuseColor.rgb *= 1.0 + ( 1.4 + 3.2 * ( 1.0 - smoothstep( 0.03, 0.10, average( diffuseColor.rgb ) ) ) ) * fwFar * smoothstep( 0.3, 0.7, fwMask );   // dark cloth gains more than bright cloth
-    diffuseColor.rgb *= mix( 1.0, min( 1.0, 0.10 / max( dot( diffuseColor.rgb, vec3( 0.21, 0.72, 0.07 ) ), 0.001 ) ), fwTuch * ( 1.0 - fwBlau ) );   // red, green and yellow never glow
+    diffuseColor.rgb *= mix( 1.0, min( 1.0, 0.055 / max( dot( diffuseColor.rgb, vec3( 0.21, 0.72, 0.07 ) ), 0.001 ) ), fwTuch * ( 1.0 - fwBlau ) );   // red, green and yellow never glow
   #endif
   #ifdef FW_GRADIENT
     diffuseColor.rgb *= mix( FW_GRADIENT, 1.10, smoothstep( 0.02, 0.78, vFwMisc.x ) );
