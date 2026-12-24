@@ -11,7 +11,7 @@ import * as THREE from 'three';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
 // Diese vollen Modelle gibt es (Dateigröße in MB). Yrsa (HE_Captain) und Nara stehen nicht darin: ihre Kampfdateien haben selbst 301.000 und 247.000 Dreiecke
-export const VOLL = { HE_Anchor: 3.0, HE_Batur: 6.0, HE_Haldor: 4.1, HE_BladeDancer: 5.5, HE_Gaoler: 4.0, HE_GraveKing: 4.0, HE_Hekka: 7.0, HE_Huntress: 3.7, HE_Iva: 4.4, HE_MothSeer: 4.1, HE_Mourner: 4.3, HE_Rauk: 6.8, HE_Shaman: 7.1, HE_StormMage: 3.4, HE_Tarek: 5.9, HE_Varga: 5.4, HE_WarPriest: 3.6, HE_Warden: 4.3, HE_Warlord: 6.4, OR_Warrior: 6.1 };
+export const VOLL = { HE_Anchor: 3.0, HE_Batur: 6.0, HE_Haldor: 4.1, HE_BladeDancer: 5.5, HE_Gaoler: 4.0, HE_GraveKing: 4.0, HE_Hekka: 7.0, HE_Huntress: 3.7, HE_Iva: 4.4, HE_MothSeer: 4.1, HE_Mourner: 4.3, HE_Rauk: 6.8, HE_Shaman: 7.0, HE_StormMage: 3.4, HE_Tarek: 5.9, HE_Varga: 5.4, HE_WarPriest: 3.6, HE_Warden: 4.3, HE_Warlord: 6.4 };
 const BASIS = new URL('../../assets/units/voll/', import.meta.url).href, STUECK = 768 * 1024, HOECHSTENS = 2;
 const NAME = { POSITION: 'position', NORMAL: 'normal', TEXCOORD_0: 'uv', JOINTS_0: 'skinIndex', WEIGHTS_0: 'skinWeight' }, TEILE = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 }, BYTES = { 5120: 1, 5121: 1, 5122: 2, 5123: 2, 5125: 4, 5126: 4 };
 
