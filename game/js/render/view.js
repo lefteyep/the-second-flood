@@ -123,7 +123,7 @@ export async function createView(canvas, { quality = 'high', standins = false } 
         const D = arena.raw.BILD.durchgaenge, durch = Promise.all([false, true].map(schirm => uebersetzt(renderer, D.filter(d => d[1] === schirm).map(d => flaeche(d[0])), { schirm, weiter })));      // die Nachbearbeitung liegt in keiner Szene, waerme() findet sie nicht
         await waerme({ renderer, scene, camera, zeichne: () => arena.render(camera, 0, cam.at()), schon: warmes, weiter, fortschritt: onProgress, vorher: async () => { await durch; await arena.raw.werferVorab?.(); } }); crowd.vorab(); crowd.fassungenFertig(); flut?.ruhen();
       } catch (e) { console.warn('Vorwärmen: ', e); } finally { sizes(); }
-      if (!weiter()) return false; arena.render(camera, 0, cam.at()); await fertig(renderer); aufgebaut = s; return weiter();
+      if (!weiter()) return false; try { arena.render(camera, 0, cam.at()); } catch (e) { console.warn('Vorwärmen, erstes Bild:', e); } await fertig(renderer); aufgebaut = s; return weiter();
     },
     setMatch(s, slot) {
       if (s && s === aufgebaut) { aufgebaut = null; return; } aufgebaut = null;   // steht schon seit dem Vorwärmen

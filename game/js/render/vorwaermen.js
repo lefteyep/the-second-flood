@@ -60,8 +60,9 @@ export async function waerme({ renderer: R, scene, camera, zeichne, schon = new 
   } catch (e) { console.warn('Vorwärmen, Übersetzen:', e); } finally { R.setRenderTarget(alt); rt.dispose(); }
   await gepackt(); if (!weiter()) return 0;   // das Packen lief neben dem Übersetzen weiter; gezeichnet wird erst mit fertigen Bildern
   // Bilder einzeln hochladen und dazwischen Luft lassen: mehrere große in einem Zug halten sonst das Menü an, hinter dem vorgeladen wird
-  const bilder = new Set(); for (const o of neu) for (const x of [o.material].flat()) for (const t of [...Object.values(x), ...Object.values(x.uniforms || {}).map(u => u?.value)]) if (t?.isTexture && !t.isRenderTargetTexture && t.version > 0 && t.image?.width >= 512) bilder.add(t);
-  for (const t of bilder) { if (!weiter()) return 0; try { R.initTexture(t); } catch (e) { console.warn('Vorwärmen, Bild:', e); } await new Promise(r => setTimeout(r)); }
+  const bilder = new Set(); for (const o of neu) for (const x of [o.material].flat()) for (const t of [...Object.values(x), ...Object.values(x.uniforms || {}).map(u => u?.value)]) if (t?.isTexture && !t.isRenderTargetTexture && t.version > 0) bilder.add(t);
+  // Ein kaputtes Bild darf die Partie nicht aufhalten: Mit version 0 lässt three es aus und nimmt sein leeres Bild, sonst würfe es bei jedem Zeichnen wieder
+  let klein = 0; for (const t of bilder) { if (!weiter()) return 0; try { R.initTexture(t); } catch (e) { console.warn('Vorwärmen, Bild fehlt:', t.name || t.uuid, e); t.version = 0; } if (t.image?.width >= 512 || !(++klein % 16)) await new Promise(r => setTimeout(r)); }
   try { await vorher?.(); } catch (e) { console.warn('Vorwärmen, Schattennetze:', e); }
   // 2. Jedes Netz einmal wirklich zeichnen. Gleiche Stoffe nebeneinander, damit je Gruppe wenig Neues dazukommt
   neu.sort((a, b) => ([a.material].flat()[0].id - [b.material].flat()[0].id) || a.id - b.id);

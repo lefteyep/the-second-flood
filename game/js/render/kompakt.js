@@ -100,6 +100,8 @@ export function kompakt(R, t, gross = 512, art = 'farbe') {
   const out = new THREE.CompressedTexture([], w >> ab, h >> ab, nrm ? THREE.RED_GREEN_RGTC2_Format : THREE.RGBA_BPTC_Format, THREE.UnsignedByteType, t.mapping, t.wrapS, t.wrapT, t.magFilter, THREE.LinearMipmapLinearFilter, t.anisotropy, t.colorSpace);   // version bleibt 0: three lädt selbst nichts hoch
   out.name = t.name; out.channel = t.channel; out.repeat.copy(t.repeat); out.offset.copy(t.offset); const j = { R, t, out, w, h, ab, nrm, weg: false, tex: null };
   out.addEventListener('dispose', () => { j.weg = true; if (j.tex) { R.getContext().deleteTexture(j.tex); j.tex = null; } R.properties.remove(out); });
+  // needsUpdate hieße für three: neu hochladen. Das Original ist nach dem Packen aber weg, und der Start bräche ab. Gemeint ist immer eine andere Kachelung, die geht ohne Hochladen
+  Object.defineProperty(out, 'needsUpdate', { set(v) { if (v && j.tex) { const gl = R.getContext(); R.state.activeTexture(gl.TEXTURE0); R.state.bindTexture(gl.TEXTURE_2D, j.tex); kachelung(R, out); R.state.unbindTexture(); } } });
   schlange.push(j); starte(); return out;
 }
 // Kommt ein Bild in dem Augenblick, in dem die letzte Runde endet, hat sie es nicht mehr gesehen: dann beginnt sofort eine neue. Jede Runde nimmt jedes Bild genau einmal, darum endet das immer
@@ -175,11 +177,16 @@ async function fuelle(j, pruefen) {
   speicher.vorher += w * h * 4 * 4 / 3; speicher.nachher += (w >> j.ab) * (h >> j.ab) * 4 / 3; speicher.bilder++;
 }
 const WICKEL = { [THREE.RepeatWrapping]: 10497, [THREE.ClampToEdgeWrapping]: 33071, [THREE.MirroredRepeatWrapping]: 33648 };
+/** Kachelung und Filter für das gerade gebundene Bild */
+function kachelung(R, out) {
+  const gl = R.getContext(), T = gl.TEXTURE_2D, a = R.extensions.get('EXT_texture_filter_anisotropic');
+  for (const [k, v] of [[gl.TEXTURE_WRAP_S, WICKEL[out.wrapS]], [gl.TEXTURE_WRAP_T, WICKEL[out.wrapT]], [gl.TEXTURE_MAG_FILTER, out.magFilter === THREE.NearestFilter ? gl.NEAREST : gl.LINEAR], [gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR]]) gl.texParameteri(T, k, v);
+  if (a && out.anisotropy > 1) gl.texParameterf(T, a.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(out.anisotropy, R.capabilities.getMaxAnisotropy()));
+}
 /** legt den Platz für out auf der Karte an und lässt ihn gebunden */
 function neuesBild(j, format, stufen) {
-  const { R, out } = j, gl = R.getContext(), T = gl.TEXTURE_2D, a = R.extensions.get('EXT_texture_filter_anisotropic'); if (j.tex) gl.deleteTexture(j.tex); const x = j.tex = gl.createTexture(); R.state.activeTexture(gl.TEXTURE0); R.state.bindTexture(T, x); gl.texStorage2D(T, stufen, format, j.w >> j.ab, j.h >> j.ab);
-  for (const [k, v] of [[gl.TEXTURE_WRAP_S, WICKEL[out.wrapS]], [gl.TEXTURE_WRAP_T, WICKEL[out.wrapT]], [gl.TEXTURE_MAG_FILTER, out.magFilter === THREE.NearestFilter ? gl.NEAREST : gl.LINEAR], [gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR]]) gl.texParameteri(T, k, v);
-  if (a && out.anisotropy > 1) gl.texParameterf(T, a.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(out.anisotropy, R.capabilities.getMaxAnisotropy())); R.properties.get(out).__webglTexture = x;
+  const { R, out } = j, gl = R.getContext(), T = gl.TEXTURE_2D; if (j.tex) gl.deleteTexture(j.tex); const x = j.tex = gl.createTexture(); R.state.activeTexture(gl.TEXTURE0); R.state.bindTexture(T, x); gl.texStorage2D(T, stufen, format, j.w >> j.ab, j.h >> j.ab);
+  kachelung(R, out); R.properties.get(out).__webglTexture = x;
 }
 /** Ersatz, wenn die Karte falsch packt: das ungepackte Original, bei Bedarf gedreht, unter demselben Namen */
 function roh(j) {
