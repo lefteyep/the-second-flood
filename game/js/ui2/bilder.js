@@ -1,4 +1,5 @@
 // Titel, Volkswahl, Laden, Spielende der neuen Oberfläche
+import { zeiger } from '../zeiger.js';
 import { h, set, css, clock } from '../ui/dom.js';
 import { button, choice, modal, tip, keysBox, toggleFullscreen, hideTip } from '../ui/widgets.js';
 import { settings, change } from '../ui/settings.js';
@@ -52,7 +53,7 @@ export function settingsBox(app, onclose) {
   const m = modal('Einstellungen', [
     row('Grafik', 'Niedriger läuft flüssiger', choice([['low', 'Niedrig'], ['medium', 'Mittel'], ['high', 'Hoch']], settings.quality, v => change('quality', v))), row('Größe der Oberfläche', '', slider('uiSize', 'Größe der Oberfläche', 1.3, .8, true)),
     row('Lautstärke', '', slider('master', 'Lautstärke')), row('Musik', '', slider('music', 'Musik')), row('Effekte und Stimmen', '', slider('sfx', 'Effekte und Stimmen')),
-    row('Fähigkeiten auslösen', '', choice([['hold', 'Halten, loslassen'], ['click', 'Taste, dann Klick']], settings.cast, v => change('cast', v))), row('Kamera am Bildrand', '', choice([[true, 'An'], [false, 'Aus']], settings.edgePan, v => change('edgePan', v))), row('Tempo der Kamera', '', slider('camSpeed', 'Tempo der Kamera', 2, .3)),
+    row('Fähigkeiten auslösen', '', choice([['hold', 'Halten, loslassen'], ['click', 'Taste, dann Klick']], settings.cast, v => change('cast', v))), row('Kamera am Bildrand', '', choice([[true, 'An'], [false, 'Aus']], settings.edgePan, v => change('edgePan', v))), row('Maus im Vollbild festhalten', { gefangen: 'Sie bleibt auf diesem Bildschirm', verboten: 'Diese Seite erlaubt es nicht, die Kamera fährt am Rand trotzdem' }[zeiger().stand] || 'Sie bleibt auf diesem Bildschirm, Esc gibt sie frei', choice([[true, 'An'], [false, 'Aus']], settings.fang !== false, v => change('fang', v))), row('Tempo der Kamera', '', slider('camSpeed', 'Tempo der Kamera', 2, .3)),
     row('Tipps im nächsten Spiel', '', choice([[true, 'An'], [false, 'Aus']], settings.hints, v => change('hints', v))),
     h('div.enden', link('Steuerung', () => keysBox()), button('Fertig', () => m.close(), 'haupt'), link('Vollbild', () => toggleFullscreen(app?.toast)))], { onclose, c: 'breit' }); return m;
 }

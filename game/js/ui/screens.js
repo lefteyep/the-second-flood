@@ -99,8 +99,8 @@ export function statTable(sim, data, me) {
   const rows = []; let team = -1;
   for (const p of (Array.isArray(sim.players) ? sim.players : Object.values(sim.players)).filter(Boolean).sort((a, b) => a.slot - b.slot)) {
     const b = sim.barracks.find(x => x.slot === p.slot), u = sim.units.get(p.heroId);
-    rows.push(h('tr' + (p.slot === me ? '.ich' : '') + (p.team !== team ? '.neu' : '') + (!b?.alive ? '.weg' : ''), { style: { '--c': TEAM_COLORS[p.team] } }, h('td', p.team !== team ? 'Team ' + TEAM_NAMES[p.team] : ''), h('td', img(PORTRAIT(p.hero), '', ICON('up_Hero')), p.name + (p.slot === me && p.name !== 'Du' ? ' (du)' : '')),
-      h('td', u?.level ?? p.heroLevel ?? '–'), h('td', num(p.kills || 0)), h('td', num(p.heroKills || 0)), h('td', num(p.deaths || 0)), h('td', num(p.goldEarned || 0)), h('td', p.tier ?? 0), h('td', b?.alive ? Math.round(b.hp / b.maxHp * 100) + ' %' : 'gefallen'))); team = p.team;
+    rows.push(h('tr' + (p.slot === me ? '.ich' : '') + (p.team !== team ? '.neu' : '') + (!b?.alive ? '.weg' : ''), { style: { '--c': TEAM_COLORS[p.team] } }, h('td', p.team !== team ? 'Team ' + TEAM_NAMES[p.team] : ''), h('td', img(p.hero ? PORTRAIT(p.hero) : ICON('up_Tier'), '', ICON('up_Hero')), p.name + (p.slot === me && p.name !== 'Du' ? ' (du)' : '')),
+      h('td', p.hero ? u?.level ?? p.heroLevel ?? '–' : 'nur Heer'), h('td', num(p.kills || 0)), h('td', num(p.heroKills || 0)), h('td', num(p.deaths || 0)), h('td', num(p.goldEarned || 0)), h('td', p.tier ?? 0), h('td', b?.alive ? Math.round(b.hp / b.maxHp * 100) + ' %' : 'gefallen'))); team = p.team;
   }
   return h('table', h('thead', h('tr', ['', '', 'Heldenstufe', 'Besiegte Truppen', 'Besiegte Helden', 'Eigene Tode', 'Gold gesamt', 'Kasernenstufe', 'Kaserne'].map(t => h('th', t)))), h('tbody', rows));
 }

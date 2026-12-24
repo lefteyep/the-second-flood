@@ -54,7 +54,7 @@ export function createAudio({ settings } = {}) {
     want(first); want(core); want(rest); if (wantMusic) music(wantMusic); if (sim) prefer();
     if (onProgress) { const n = [...first, ...core].flatMap(k => man.sfx[k].f); let d = 0; await Promise.all(n.map(async f => { while (!buf.has(f) && !dead && (queue.some(q => q[0] === f) || pend.has(f))) await new Promise(r => setTimeout(r, 60)); onProgress(++d / n.length); })); }
   }
-  function prefer() { const h = new Set(); for (const p of sim?.players || []) if (p) h.add(p.hero); want(Object.keys(man.sfx).filter(n => [...h].some(x => n.startsWith(x))), true); }
+  function prefer() { const h = new Set(); for (const p of sim?.players || []) if (p?.hero) h.add(p.hero); want(Object.keys(man.sfx).filter(n => [...h].some(x => n.startsWith(x))), true); }
 
   // ---------- eine Stimme abspielen
   /** o: { x, z, vol(dB), prio, rate, bus, at } ohne x: mittig */

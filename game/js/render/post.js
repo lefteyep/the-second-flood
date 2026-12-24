@@ -6,9 +6,9 @@ const pass = (fs, uniforms, extra) => new THREE.ShaderMaterial({ vertexShader: V
 const U = v => ({ value: v });
 
 export const QUALITY = {
-  low:    { samples: 2, ao: 0,  bloom: 4, maxDpr: 1,   scale: 0.80, sharpen: 0.45 },
-  medium: { samples: 2, ao: 6,  bloom: 5, maxDpr: 1,   scale: 0.92, sharpen: 0.34 },
-  high:   { samples: 4, ao: 11, bloom: 6, maxDpr: 1.5, scale: 1.0,  sharpen: 0.26 },
+  low:    { samples: 2, ao: 0,  bloom: 4, maxDpr: 1,   scale: 0.80, sharpen: 0.60, pixel: 1.4e6 },
+  medium: { samples: 2, ao: 6,  bloom: 5, maxDpr: 1.5, scale: 0.80, sharpen: 0.60, pixel: 2.2e6 },
+  high:   { samples: 4, ao: 11, bloom: 6, maxDpr: 2,   scale: 1.0,  sharpen: 0.50, pixel: 4.2e6 }   // pixel = Rechenauflösung zum Start, danach zählt die gemessene Zeit,
 };
 const STEPS = [1, 0.88, 0.76, 0.66, 0.56];
 
@@ -136,7 +136,7 @@ export function createPost(renderer, { quality = 'high' } = {}) {
       for (let i = chain.length - 1; i > 0; i--) { const d = up.uniforms; d.t.value = chain[i].texture; d.px.value.set(1 / chain[i].width, 1 / chain[i].height); d.k.value = 0.62; draw(up, chain[i - 1]); }
       renderer.autoClear = true;
       const c = final.uniforms; c.t.value = main.texture; c.tBloom.value = chain[0].texture; c.tAO.value = q.ao ? aoA.texture : white; c.aoOn.value = q.ao ? 1 : 0;
-      c.px.value.set(1 / rw, 1 / rh); c.bloom.value = post.bloom; c.exposure.value = post.exposure; c.sharpen.value = q.sharpen; c.vignette.value = post.vignette; c.fade.value = post.fade;
+      c.px.value.set(1 / rw, 1 / rh); c.bloom.value = post.bloom; c.exposure.value = post.exposure; c.sharpen.value = q.sharpen * .55; c.vignette.value = post.vignette; c.fade.value = post.fade;
       draw(final, dest);
       renderer.autoClear = autoClear;
     },

@@ -9,6 +9,7 @@ import { filmAt, introPath, endPath } from './film.js';
 import { MAP, heightAt, barracksPos, OBSTACLES, onArm, TEAM_COLORS } from '../shared/map.js';
 import { createLighting, createEnvironment } from './lighting.js';
 import { createPost, QUALITY } from './post.js';
+import { kompaktMit, speicher } from './kompakt.js';
 import { createCrowd } from './crowd.js';
 import { createGround, createHud, SHAPE, barColor } from './overlay.js';
 import { TEAM_GLOW, applyLight } from './materials.js';
@@ -20,7 +21,7 @@ const csv = t => { const [h, ...r] = t.trim().split(/\r?\n/).map(l => l.split(',
 
 export async function createView(canvas, { quality = 'high', standins = false } = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, depth: false, stencil: false, powerPreference: 'high-performance' });
-  renderer.toneMapping = THREE.NoToneMapping; renderer.info.autoReset = false; renderer.setClearColor(0x0a0d12, 1);
+  kompaktMit(renderer); renderer.toneMapping = THREE.NoToneMapping; renderer.info.autoReset = false; renderer.setClearColor(0x0a0d12, 1);
   const scene = new THREE.Scene(); scene.matrixWorldAutoUpdate = true;
   const camera = new THREE.PerspectiveCamera(38, 16 / 9, 1, 260);
   let light = null, arena = null;      // arena = neue Welt samt Licht und Bildnachbearbeitung; light nur im Ersatzfall
@@ -117,7 +118,7 @@ export async function createView(canvas, { quality = 'high', standins = false } 
       const cpu = performance.now() - t0; view.stats.cpu += (cpu - view.stats.cpu) * .1; view.stats.cpuLast = cpu;
       if (arena) arena.render(camera, dt, cam.at()); else post.render(scene, camera); if (!film) hud.draw(renderer);
       const total = performance.now() - t0; view.stats.submit = total - cpu; const p = arena || post; if (dt > 0) p.adapt(rdt, total);
-      const s = view.stats; s.fps += (1000 / Math.max(rdt, 1) - s.fps) * .05; s.calls = renderer.info.render.calls; s.tris = renderer.info.render.triangles; s.scale = p.scale; s.units = crowd.stats.units; s.drawn = crowd.stats.drawn0 + crowd.stats.drawn1;
+      const s = view.stats; s.fps += (1000 / Math.max(rdt, 1) - s.fps) * .05; s.calls = renderer.info.render.calls; s.tris = renderer.info.render.triangles; s.scale = p.scale; s.gpu = p.gpu || 0; s.bilder = speicher; s.units = crowd.stats.units; s.drawn = crowd.stats.drawn0 + crowd.stats.drawn1;
     },
     /** Bildschirmpunkt (CSS-Pixel relativ zur Leinwand) -> Welt */
     pick(px, py) {

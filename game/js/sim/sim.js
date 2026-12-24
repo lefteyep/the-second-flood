@@ -36,17 +36,17 @@ class Sim {
 
   // ---------- Aufbau ----------
   addPlayer(d) {
-    const team = Math.floor(d.slot / 3), index = d.slot % 3, race = this.data.race[d.race] ? d.race : this.data.races[0], hero = this.data.heroes[d.hero]?.Race === race ? d.hero : this.data.race[race].heroes[0], M = this.M;
+    const team = Math.floor(d.slot / 3), index = d.slot % 3, race = this.data.race[d.race] ? d.race : this.data.races[0], hero = d.hero === null ? null : this.data.heroes[d.hero]?.Race === race ? d.hero : this.data.race[race].heroes[0], M = this.M;
     const hpf = M.barracksHealthBySize?.[this.teamSize] ?? 1; this.baseHp = M.barracksHealthByTier.map(v => Math.round(v * hpf)); const pos = barracksPos(team, index), b = { id: this.nextId++, kind: 'barracks', slot: d.slot, team, race, x: pos.x, z: pos.z, hp: this.baseHp[0], maxHp: this.baseHp[0], tier: 0, alive: true, dead: false, invulnerable: true, radius: MAP.barracksRadius, towerAt: 0, att: 0, lastHit: -99 };
     this.barracks.push(b); this.teamOut[team] = false;
-    this.players[d.slot] = { slot: d.slot, team, index, race, hero, name: d.name ?? '', ai: d.ai ?? null, persona: d.persona ?? null, gold: M.startGold, tier: 0, weapon: 0, armor: 0, racial: 0, items: 0, kills: 0, deaths: 0, heroKills: 0, goldEarned: 0, streak: 0, lost: 0, spent: { Tier: 0, Weapon: 0, Armor: 0, Racial: 0, HeroItem: 0 },
+    this.players[d.slot] = { slot: d.slot, team, index, race, hero, name: d.name ?? '', ai: d.ai ?? null, persona: d.persona ?? null, gold: hero ? M.startGold : Math.max(0, M.startGold - M.heroCost), tier: 0, weapon: 0, armor: 0, racial: 0, items: 0, kills: 0, deaths: 0, heroKills: 0, goldEarned: 0, streak: 0, lost: 0, spent: { Tier: 0, Weapon: 0, Armor: 0, Racial: 0, HeroItem: 0 },
       unitCount: 0, unitCap: this.cap, heroId: 0, heroAlive: false, heroRespawnAt: 0, heroBought: false, heroLevel: 1, heroXp: 0, barracksId: b.id, alive: true, costs: {}, nextTierUnit: null, rally: null, spec: racialSpec(this.data, race), scale: Math.sqrt(this.data.tuning.raceBySize?.[this.teamSize]?.[race] ?? 1), stats: { damage: 0, hero: 0, heroDamage: 0, barracksDamage: 0, heal: 0 } };
     this.refreshCosts(this.players[d.slot]);
   }
   refreshCosts(p) {
     const U = this.data.upgrades, R = this.data.race[p.race], b = this.barracks.find(b => b.id === p.barracksId);
-    p.costs = { Tier: p.tier < 5 && b.alive ? upgradeCost(U['Tier' + (p.tier + 1)], 0) : null, Weapon: upgradeCost(U.Weapon, p.weapon), Armor: upgradeCost(U.Armor, p.armor), Racial: upgradeCost(R.racial, p.racial), HeroItem: upgradeCost(U.HeroItem, p.items),
-      Hero: !p.alive || p.heroAlive ? null : p.heroBought ? this.T.buybackBase + this.T.buybackPerLevel * p.heroLevel : this.M.heroCost };
+    p.costs = { Tier: p.tier < 5 && b.alive ? upgradeCost(U['Tier' + (p.tier + 1)], 0) : null, Weapon: upgradeCost(U.Weapon, p.weapon), Armor: upgradeCost(U.Armor, p.armor), Racial: upgradeCost(R.racial, p.racial), HeroItem: p.hero ? upgradeCost(U.HeroItem, p.items) : null,
+      Hero: !p.hero || !p.alive || p.heroAlive ? null : p.heroBought ? this.T.buybackBase + this.T.buybackPerLevel * p.heroLevel : this.M.heroCost };
     p.nextTierUnit = p.tier < 5 ? R.units[p.tier + 1] ?? null : null;
   }
   base(kind, type, p, x, z, def) {
@@ -430,7 +430,7 @@ class Sim {
   tick(cmds) {
     this.events = []; if (this.over) { for (const u of this.list) { u.px = u.x; u.pz = u.z; } return; }
     this.tickCount++; this.time = this.tickCount / 20; const now = this.time, M = this.M, T = this.T, L = this.list;
-    if (this.tickCount === 1) { this.bById = new Map(this.barracks.map(b => [b.id, b])); for (const p of this.players) if (p) { if (T.heroAutoBuy && p.gold >= M.heroCost) this.buy(p, 'Hero'); for (let i = 0; i < T.openingUnits; i++) { const q = this.spawnPos(p, i); this.addSoldier(p, this.data.race[p.race].units[0], q.x, q.z); } } }
+    if (this.tickCount === 1) { this.bById = new Map(this.barracks.map(b => [b.id, b])); for (const p of this.players) if (p) { if (T.heroAutoBuy && p.hero && p.gold >= M.heroCost) this.buy(p, 'Hero'); for (let i = 0; i < T.openingUnits; i++) { const q = this.spawnPos(p, i); this.addSoldier(p, this.data.race[p.race].units[0], q.x, q.z); } } }
     for (const u of L) { u.px = u.x; u.pz = u.z; u.attPrev = u.att; u.att = 0; u.occPrev = u.occ; u.occ = 0; }
     this.updateBridge(); this.economy(); if (this.over) return; this.buildGrid();
     if (cmds) for (const c of cmds) if (c) this.command(c, false);

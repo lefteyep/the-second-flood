@@ -1,4 +1,5 @@
 // Ablauf des Spiels: Titel -> Auswahl -> Laden -> Schlacht -> Ergebnis. Hält Simulation, Bild, Ton und Oberfläche zusammen.
+import { eckenVoelker, heldenVerteilen } from './shared/aufstellung.js';
 import { h, store, clear } from './ui/dom.js';
 import { settings, onChange, change, touched } from './ui/settings.js';
 import { titleScreen, setupScreen, loadingScreen, endScreen, errorScreen, paintPortraits } from './ui/screens.js';
@@ -12,7 +13,7 @@ import { AI_NAMES, heroName, raceInfo } from './ui/texts.js';
 const PLAYABLE = ['Human', 'Orc']; // Völker mit fertigen Figuren
 // Bausteine der Oberfläche. ?ui=neu tauscht sie gegen ./ui2 (Entwurf, wartet auf Freigabe).
 const UI = { titleScreen, setupScreen, loadingScreen, endScreen, errorScreen, lobbyScreen, createHud, createTutorial, settingsBox, paintPortraits }, NEU = new URLSearchParams(location.search).get('ui') === 'neu';
-const VERSION = '0.5', mock = window.__fwMock || {}, ui = document.getElementById('ui');
+const VERSION = '0.6', mock = window.__fwMock || {}, ui = document.getElementById('ui');
 const LEVEL = ['easy', 'normal', 'hard'];
 let canvas = document.getElementById('spiel'), view = null, screen = null, game = null, audio = null, audioTried = false, raf = 0;
 const sleep = ms => new Promise(r => setTimeout(r, ms)), nextFrame = () => new Promise(r => setTimeout(r, 30));
@@ -49,13 +50,10 @@ onChange((k, v) => { if (k === 'quality') view?.setQuality?.(v); if (['master', 
 
 // ---------- Spiel vorbereiten
 function roster(o) {
-  const d = app.data, names = [...AI_NAMES].sort(() => Math.random() - .5), out = [], me = o.team * 3;
-  for (let t = 0; t < 4; t++) { const used = new Set(t === o.team ? [o.hero] : []); for (let i = 0; i < o.teamSize; i++) {
-    const slot = t * 3 + i; if (slot === me) { out.push({ slot, race: o.race, hero: o.hero, name: o.name || store.get('name', '') || 'Du', ai: o.auto ? o.difficulty : null }); continue; }
-    // jedes andere Team bekommt möglichst ein anderes Volk
-    const race = o.races?.[slot] || d.races[(d.races.indexOf(o.race) + (t - o.team + 4) % 4 + i + (i ? Math.floor(Math.random() * d.races.length) : 0)) % d.races.length], free = d.race[race].heroes.filter(x => !used.has(x)), pool = free.length ? free : d.race[race].heroes, hero = pool[Math.floor(Math.random() * pool.length)]; used.add(hero);
-    out.push({ slot, race, hero, name: names.pop(), ai: o.difficulty });
-  } }
+  const d = app.data, names = [...AI_NAMES].sort(() => Math.random() - .5), me = o.team * 3, zufall = n => Math.floor(Math.random() * n), plaetze = [], fest = { [o.team]: o.race };
+  for (let t = 0; t < 4; t++) { if (o.races?.[t * 3] && t !== o.team) fest[t] = o.races[t * 3]; for (let i = 0; i < o.teamSize; i++) plaetze.push({ slot: t * 3 + i, held: t * 3 + i === me ? o.hero : null }); }
+  const ecken = eckenVoelker(d.races, fest, zufall), helden = heldenVerteilen(plaetze, ecken, r => d.race[r].heroes, zufall);
+  const out = plaetze.map(({ slot }) => slot === me ? { slot, race: o.race, hero: o.hero, name: o.name || store.get('name', '') || 'Du', ai: o.auto ? o.difficulty : null } : { slot, race: ecken[Math.floor(slot / 3)], hero: helden[slot], name: names.pop(), ai: o.difficulty });
   return { players: out, me };
 }
 async function start(opts = {}) {
@@ -72,7 +70,7 @@ async function run(o) {
     tell(.02, 'Schlachtfeld wird vorbereitet'); await nextFrame();
     const [simMod, sesMod, viewMod] = await Promise.all([mock.sim || import('./sim/sim.js'), import('./net/session.js'), mock.view || import('./render/view.js')]); if (stale()) return;
     if (!view) { try { view = await viewMod.createView(canvas, { quality: settings.quality }); } catch (e) { console.error(e); const n = canvas.cloneNode(); canvas.replaceWith(n); canvas = n; throw new Error('grafik'); } }
-    const races = [...new Set(o.players.map(p => p.race))], heroes = [...new Set(o.players.map(p => p.hero))];
+    const races = [...new Set(o.players.map(p => p.race))], heroes = [...new Set(o.players.map(p => p.hero).filter(Boolean))];
     const corners = [0, 1, 2, 3].map(t => o.players.find(p => Math.floor(p.slot / 3) === t)?.race || 'Human');
     await view.load({ races, heroes, corners, onProgress: (f, l) => { if (!stale()) tell(.05 + f * .9, l); } }); if (stale()) return;
     const sim = simMod.createSim({ data: app.data, seed: o.seed, teamSize: o.teamSize, bridge: o.bridge, players: o.players });
@@ -93,7 +91,7 @@ function begin(o, sim, session) {
   g.off = [session.onFeedback?.(c => { if (c.x != null && ['move', 'amove', 'rally'].includes(c.t)) { view.orderMarker(c.x, c.z, c.t === 'amove' ? 'attack' : 'move'); if (c.t !== 'rally') hud.orderPing?.(c.x, c.z, c.t === 'amove'); } else if (c.t === 'attack') { const u = sim.units.get(c.target) || sim.barracks.find(b => b.id === c.target); if (u) view.orderMarker(u.x, u.z, 'attack'); } try { audio?.feedback?.(c, sim); } catch (e) { warnOnce('Ton', e); } })];
   if (o.hints && (o.manual || !view.film)) g.tut = UI.createTutorial({ sim, me: o.me, input, hud, view, session });
   const u = sim.units.get(sim.players[o.me].heroId); if (u) { input.select([u.id]); view.cam.focus(u.x, u.z, true); }
-  try { audio?.setMatch?.(sim, o.me, view); } catch (e) { warnOnce('Ton', e); } music('battle'); app.state = 'game'; publish(); setTimeout(() => game === g && UI.paintPortraits(view, new Set(o.players.map(p => p.hero))), 300);
+  try { audio?.setMatch?.(sim, o.me, view); } catch (e) { warnOnce('Ton', e); } music('battle'); app.state = 'game'; publish(); setTimeout(() => game === g && UI.paintPortraits(view, new Set(o.players.map(p => p.hero).filter(Boolean))), 300);
   if (u && !o.manual && view.film) intro(g, u);
   canvas.focus({ preventScroll: true }); cancelAnimationFrame(raf); g.last = performance.now(); if (!o.manual) raf = requestAnimationFrame(loop); else step(16);
 }

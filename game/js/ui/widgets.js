@@ -1,4 +1,5 @@
 // Tooltip, Fenster, Schalter: überall gleich.
+import { zeiger } from '../zeiger.js';
 import { h, clear, svg } from './dom.js';
 import { settings, change } from './settings.js';
 let box = null, cur = null, t0 = 0;
@@ -46,6 +47,7 @@ export function settingsBox(onclose) {
     row('Gesamtlautstärke', '', range('master')), row('Musik', '', range('music')), row('Effekte und Stimmen', '', range('sfx')),
     row('Fähigkeiten auslösen', 'Wie Q, W, E und R wirken', choice([['hold', 'Halten, loslassen'], ['click', 'Taste, dann Klick']], settings.cast, v => change('cast', v))),
     row('Kamera am Bildrand', 'Maus an den Rand schiebt das Bild', choice([[true, 'An'], [false, 'Aus']], settings.edgePan, v => change('edgePan', v))),
+    row('Maus im Vollbild festhalten', zeiger().stand === 'verboten' ? 'Diese Seite erlaubt es nicht. Am Rand fährt die Kamera trotzdem weiter' : 'Sie bleibt auf diesem Bildschirm, Esc gibt sie frei', choice([[true, 'An'], [false, 'Aus']], settings.fang !== false, v => change('fang', v))),
     row('Tempo der Kamera', '', range('camSpeed', 2, .3)),
     row('Hinweise im Spiel', 'Sechs kurze Tipps im nächsten Spiel', choice([[true, 'An'], [false, 'Aus']], settings.hints, v => change('hints', v))),
     h('div.enden', button('Fertig', () => m.close(), 'haupt'))], { onclose });

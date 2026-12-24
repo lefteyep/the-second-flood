@@ -13,6 +13,7 @@
 // ecken = Volk je Team in der Reihenfolge Blau, Rot, Grün, Gelb.
 // arena.schatten() rufen, wenn sich Figuren bewegt haben (reicht jedes zweite Bild). arena.nebel(material) gibt eigenen Stoffen den Dunst der Schlucht.
 import * as THREE from 'three';
+import { kompakt } from '../kompakt.js';
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 export const ladeBinaer = async (n, basis = 'a/') => Uint8Array.from(atob((await (await fetch(`${basis}${n}.json`)).json())[0]), c => c.charCodeAt(0)).buffer;
 export async function ladeArena({ R, scene, lite: LITE = false, ecken = ['menschen', 'menschen', 'menschen', 'menschen'], basis = 'a/', fortschritt = () => {} }) {
@@ -29,7 +30,7 @@ float h3(vec3 p){ p=fract(p*.3183099+.1); p*=17.; return fract(p.x*p.y*p.z*(p.x+
 float vn(vec3 x){ vec3 i=floor(x),f=fract(x); f=f*f*(3.-2.*f); return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z); }
 float fb(vec3 p){ return vn(p)*.5+vn(p*2.03+7.)*.28+vn(p*4.1+3.)*.15+vn(p*8.2)*.07; }`;
 const FOGC = c => `vec3(${col(c).toArray().map(v => v.toFixed(4)).join()})`;
-const FOG = `if(vW.y<1.5){ float w=fb(vW*.11+vec3(uT*.03,0.,uT*.02)); float f=smoothstep(-6.,-25.,vW.y+(w-.5)*8.); vec3 fc=mix(${FOGC('#33424d')},${FOGC('#141f28')},smoothstep(-10.,-26.,vW.y)); fc=mix(fc,${FOGC('#7b909c')},smoothstep(.54,.80,w)*.5); fc=mix(fc,${FOGC('#8b9ba0')}*(.75+.5*w),smoothstep(66.,96.,max(abs(vW.x),abs(vW.z)))*.85); f=max(f,smoothstep(80.,125.,max(abs(vW.x),abs(vW.z)))*.9); gl_FragColor.rgb=mix(gl_FragColor.rgb,fc,f); }`;
+const FOG = `if(vW.y<-1.9||(vW.y<1.5&&max(abs(vW.x),abs(vW.z))>65.9)){ float w=fb(vW*.11+vec3(uT*.03,0.,uT*.02)); float f=smoothstep(-6.,-25.,vW.y+(w-.5)*8.); vec3 fc=mix(${FOGC('#33424d')},${FOGC('#141f28')},smoothstep(-10.,-26.,vW.y)); fc=mix(fc,${FOGC('#7b909c')},smoothstep(.54,.80,w)*.5); fc=mix(fc,${FOGC('#8b9ba0')}*(.75+.5*w),smoothstep(66.,96.,max(abs(vW.x),abs(vW.z)))*.85); f=max(f,smoothstep(80.,125.,max(abs(vW.x),abs(vW.z)))*.9); gl_FragColor.rgb=mix(gl_FragColor.rgb,fc,f); }`;
 const WEH = 'float bw=(1.-uv.y); vec4 bq=modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.); float bp=bq.x*1.3+bq.z*.9; transformed.y+=bw*bw*(.10+.09*sin(uT*1.9+bp-bw*3.5)+.035*sin(uT*4.3+bp*2.+uv.x*4.-bw*6.));'; 
 // Dünne Linie an echten Kanten und Farbton des Bildes (aus dem Look-Versuch auf der Grafikkarte)
 const KONTUR = `float roh(vec2 o,vec2 px){ return texture2D(tiefe,v+o*px).r; }
@@ -75,7 +76,7 @@ ${o.fahne ? WEH : ''}\n#include <project_vertex>
 const TEX = ['disc_c', 'disc_n', 'disc_e', 'arm_c', 'arm_n', ...new Set(ecken.slice(0, 4).flatMap(v => [`land_${v}_c`, `land_${v}_n`])), 'stein_c', 'stein_n', 'fels_c', 'fels_n', 'metall_c', 'metall_n', 'zahn_c', 'zahn_n', 'bronze_c', 'bronze_n', 'laub', 'flamme', 'balken_c', 'balken_n', 'quader_c', 'quader_n', ...(ecken.includes('menschen') ? ['feder_c', 'feder_n'] : []), ...(ecken.includes('orcs') ? ['platte_c', 'platte_n', 'loch_c', 'loch_n', 'loch_e', 'strebe_c', 'strebe_n'] : []), ...(ecken.includes('untote') ? ['schiefer_c', 'schiefer_n'] : []), ...(ecken.includes('elfen') ? ['birke_c', 'birke_n', 'kupfer', 'schnitt', 'elf1_c', 'elf1_n', 'elf1_x', 'elf2_c', 'elf2_n', 'elf2_x', 'elf3_c', 'elf3_n', 'elf3_x'] : []), 'banner', 'team_x', 'ao_disc', 'ao_arm', 'ao_land', 'gl_disc', 'gl_arm', 'gl_land'], T = {};
 let done = 0; const tick = () => fortschritt(++done / (TEX.length + 2));
 const SRGB = /_c$|laub|banner|loch_e|kupfer|schnitt/, tl = new THREE.TextureLoader();
-const loadT = n => tl.loadAsync(`${basis}${n}.webp`).then(t => { t.colorSpace = SRGB.test(n) ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 8; if (/^zahn|^bronze|^quader/.test(n)) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.generateMipmaps = true; T[n] = t; tick(); });
+const loadT = n => tl.loadAsync(`${basis}${n}.webp`).then(t => { t.colorSpace = SRGB.test(n) ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 8; if (/^zahn|^bronze|^quader/.test(n)) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.generateMipmaps = true; T[n] = kompakt(R, t); tick(); });
 // Binärdaten liegen als Base64 in JSON, weil die Seite .bin und .glb nicht zuverlässig ausliefert
 const [J, BUF] = await Promise.all([fetch(basis + 'daten.json').then(r => r.json()).then(r => (tick(), r)), ladeBinaer('netze', basis).then(r => (tick(), r)), ...TEX.map(loadT)]);
 
@@ -146,7 +147,7 @@ for (const [k, v] of Object.entries(J.orte)) {
   else { const m = mk(); (g === 'dreh' ? dreh : fest).add(m); if (n.startsWith('Zahnrad')) gears.push({ m, base: Array.from({ length: c }, (_, i) => { const x = new THREE.Matrix4(); m.getMatrixAt(i, x); return x; }), r: n === 'ZahnradG' ? 1 : n === 'ZahnradM' ? 1 : -2.6 }); }
   }
 }
-const floor = (n, p, y = 0) => { const m = new THREE.Mesh(GEO[n], MAT['boden_' + n]); m.receiveShadow = true; m.position.y = y; p.add(m); return m; };
+const floor = (n, p, y = 0) => { const m = new THREE.Mesh(GEO[n], MAT['boden_' + n]); m.receiveShadow = true; m.position.y = y; m.renderOrder = 2; p.add(m); return m; };
 floor('disc', dreh); for (let i = 0; i < 4; i++) floor('arm', dreh, -.012).rotation.y = Math.PI / 4 + i * Math.PI / 2;
 lands.forEach((L, i) => { floor('land', L).material = MAT['boden_land_' + ecken[TEAM[i]]]; });
 { // Tiefe und Dunstschichten
@@ -212,7 +213,7 @@ const FN = 60, EN = 16, funken = punkte(FN * EN, { ort: { value: Array.from({ le
 const FL = FEUER.filter(f => f.art < 2);
 function teilchen() { staub.visible = funken.visible = !!(U.fx.value && AN.funken); staub.material.uniforms.z.value.set(C.x, 0, C.z); FL.sort((a, b) => a.d - b.d); const o = funken.material.uniforms.ort.value; for (let i = 0; i < FN; i++) { const f = FL[i]; if (f && f.d < 40) o[i].set(f.w.x, f.w.y - 1., f.w.z, f.art); else o[i].set(0, -99, 0, 0); } }
 // ---------- Nachbearbeitung: Leuchten, Tonkurve, Randabdunklung ----------
-const HF = { type: THREE.HalfFloatType, depthBuffer: false }, main = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: LITE ? 2 : 4, depthTexture: new THREE.DepthTexture(4, 4, THREE.UnsignedIntType) }), bl = [4, 8, 16].map(d => ({ d, a: new THREE.WebGLRenderTarget(4, 4, HF), b: new THREE.WebGLRenderTarget(4, 4, HF) }));
+const HF = { type: THREE.HalfFloatType, depthBuffer: false }, main = new THREE.WebGLRenderTarget(4, 4, { format: THREE.RGBFormat, type: THREE.UnsignedInt101111Type, samples: LITE ? 2 : 4, depthTexture: new THREE.DepthTexture(4, 4, THREE.UnsignedIntType) }), bl = [4, 8, 16].map(d => ({ d, a: new THREE.WebGLRenderTarget(4, 4, HF), b: new THREE.WebGLRenderTarget(4, 4, HF) }));
 const qs = new THREE.Scene(), qc = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); quad.frustumCulled = false; qs.add(quad); const VS = 'varying vec2 v; void main(){ v=uv; gl_Position=vec4(position.xy,0.,1.); }', pass = (f, u) => new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: 'varying vec2 v;' + f, uniforms: u, depthTest: false, depthWrite: false });
 const mBright = pass('uniform sampler2D t; uniform vec2 p; void main(){ vec3 c=vec3(0.); for(int x=-1;x<2;x++)for(int y=-1;y<2;y++)c+=min(texture2D(t,v+vec2(x,y)*p).rgb,vec3(6.)); c/=9.; gl_FragColor=vec4(max(c-.62,0.)*1.5,1.); }', { t: { value: null }, p: { value: new THREE.Vector2() } }), mBlur = pass('uniform sampler2D t; uniform vec2 p; void main(){ vec3 c=texture2D(t,v).rgb*.2; float s=.2; for(int i=1;i<6;i++){ float w=.2*exp(-float(i*i)/9.); c+=(texture2D(t,v+p*float(i)).rgb+texture2D(t,v-p*float(i)).rgb)*w; s+=2.*w; } gl_FragColor=vec4(c/s,1.); }', { t: { value: null }, p: { value: new THREE.Vector2() } });
 // Halbe Auflösung: r = Eckenschatten, g = Sonnenstrahlen im Dunst, b = Tiefe
@@ -224,20 +225,20 @@ const mRaum = pass(`${ORT} uniform highp sampler2DShadow sch; uniform mat4 sm; u
     for(int i=0;i<${LITE ? 10 : 20};i++){ float k=(float(i)+ign)/${LITE ? 10 : 20}., a=(float(i)+ign)*2.39996; float R=1.15*k*k+.05; vec2 o=vec2(cos(a),sin(a))*R*ph/-P.z; vec3 w=ort(v+o*vec2(p.y/p.x>1.?1.:p.x/p.y,1.))-P; float L=length(w)+1e-4; ao+=max(dot(w,n)/L-.12,0.)*smoothstep(1.5,.2,L); }
     ao=clamp(1.-ao*${LITE ? '.30' : '.15'},0.,1.);
     vec3 W=(iv*vec4(P,1.)).xyz, E=iv[3].xyz, D=W-E; float h=clamp((9.-E.y)/D.y,0.,1.); vec3 S=E+D*h, T=(W-S)/${LITE ? 8 : 18}.; float g=0.; for(int i=0;i<${LITE ? 8 : 18};i++){ vec3 q=S+T*(float(i)+ign); vec4 c=sm*vec4(q,1.); vec3 z=c.xyz/c.w; float lit=any(lessThan(z.xy,vec2(0.)))||any(greaterThan(z.xy,vec2(1.)))?1.:texture(sch,vec3(z.xy,z.z-.0006)); g+=lit*(.02+.98*smoothstep(1.,-9.,q.y))*(.15+1.7*vn(q*.35+vec3(uT*.12,0.,uT*.07)))*smoothstep(62.,46.,length(q.xz)); }
-    gl_FragColor=vec4(ao,g/${LITE ? 8 : 18}.*min(length(W-S),22.)*.055,-P.z,1.); }`, { ...VP, sch: { value: null }, sm: { value: sun.shadow.matrix }, ph: { value: 1 }, p: { value: new THREE.Vector2() } });
-const mWisch = pass('uniform sampler2D t; uniform vec2 p; void main(){ vec4 m=texture2D(t,v); vec3 s=vec3(m.rg,1.)*.25; for(int i=1;i<5;i++) for(int j=-1;j<2;j+=2){ vec4 q=texture2D(t,v+p*float(i*j)); float w=.22*exp(-float(i*i)/10.)*exp(-abs(q.b-m.b)*6.); s+=vec3(q.rg,1.)*w; } gl_FragColor=vec4(s.rg/s.b,m.b,1.); }', { t: { value: null }, p: { value: new THREE.Vector2() } });
+    vec2 wq=W.xz+vec2(W.y*1.06,W.y*.68); gl_FragColor=vec4(ao,g/${LITE ? 8 : 18}.*min(length(W-S),22.)*.055,-P.z,smoothstep(.40,.62,fb(vec3(wq*.040+vec2(uT*.022,uT*.012),2.)))); }`, { ...VP, sch: { value: null }, sm: { value: sun.shadow.matrix }, ph: { value: 1 }, p: { value: new THREE.Vector2() } });
+const mWisch = pass('uniform sampler2D t; uniform vec2 p; void main(){ vec4 m=texture2D(t,v); vec3 s=vec3(m.rg,1.)*.25; for(int i=1;i<5;i++) for(int j=-1;j<2;j+=2){ vec4 q=texture2D(t,v+p*float(i*j)); float w=.22*exp(-float(i*i)/10.)*exp(-abs(q.b-m.b)*6.); s+=vec3(q.rg,1.)*w; } gl_FragColor=vec4(s.rg/s.b,m.b,m.a); }', { t: { value: null }, p: { value: new THREE.Vector2() } });
 const mOut = pass(`uniform sampler2D t,a,b,c,ra; uniform float uKo,uTo; uniform vec2 px; uniform vec2 rp; uniform float uT,fx; uniform vec4 an; ${ORT} ${NOISE} ${KONTUR} ${TON}
-  vec2 hol(float z){ vec2 q=v/rp-.5, f=fract(q); q=(floor(q)+.5)*rp; vec3 s=vec3(0.); for(int i=0;i<4;i++){ vec2 o=vec2(i&1,i>>1); vec4 k=texture2D(ra,q+o*rp); float w=mix(1.-f.x,f.x,o.x)*mix(1.-f.y,f.y,o.y)*(.02+exp(-abs(k.b-z)*5.)); s+=vec3(k.rg,1.)*w; } return s.xy/s.z; }
-  vec3 raumlicht(vec3 k){ vec3 P=ort(v), W=(iv*vec4(P,1.)).xyz; vec2 r=hol(-P.z); float hell=smoothstep(.75,1.6,max(k.r,max(k.g,k.b))), tief=smoothstep(-7.,-2.,W.y);
-    float ao=mix(1.,r.x,tief*(1.-hell)*an.x); k*=mix(vec3(ao),vec3(1.),vec3(.10,.03,.0)*(1.-ao)); vec2 q=W.xz+vec2(W.y*1.06,W.y*.68);
-    float wo=smoothstep(.40,.62,fb(vec3(q*.040+vec2(uT*.022,uT*.012),2.))); k*=mix(vec3(1.),vec3(.60,.70,.86),wo*(1.-hell)*.60*an.z);
+  vec3 hol(float z){ vec2 q=v/rp-.5, f=fract(q); q=(floor(q)+.5)*rp; vec4 s=vec4(0.); for(int i=0;i<4;i++){ vec2 o=vec2(i&1,i>>1); vec4 k=texture2D(ra,q+o*rp); float w=mix(1.-f.x,f.x,o.x)*mix(1.-f.y,f.y,o.y)*(.02+exp(-abs(k.b-z)*5.)); s+=vec4(k.rg,k.a,1.)*w; } return s.xyz/s.w; }
+  vec3 raumlicht(vec3 k){ vec3 P=ort(v), W=(iv*vec4(P,1.)).xyz; vec3 r=hol(-P.z); float hell=smoothstep(.75,1.6,max(k.r,max(k.g,k.b))), tief=smoothstep(-7.,-2.,W.y);
+    float ao=mix(1.,r.x,tief*(1.-hell)*an.x); k*=mix(vec3(ao),vec3(1.),vec3(.10,.03,.0)*(1.-ao));
+    float wo=r.z; k*=mix(vec3(1.),vec3(.60,.70,.86),wo*(1.-hell)*.60*an.z);
     return k+vec3(1.,.76,.47)*r.y*(1.-.6*wo)*.40*an.y; }
   vec3 s(vec3 x){ return mix(x*12.92,1.055*pow(max(x,vec3(1e-5)),vec3(1./2.4))-.055,step(.0031308,x)); }
   void main(){ vec3 k=texture2D(t,v).rgb; if(fx>.5) k=raumlicht(k); if(uKo>0.){ float z=-ort(v).z; vec2 e=kontur(px,z)*uKo*smoothstep(75.,30.,z)*smoothstep(-6.,-1.5,(iv*vec4(ort(v),1.)).y)*(1.-smoothstep(.9,1.8,max(k.r,k.g))); k*=1.-.52*e.x; k*=1.+.26*e.y*(1.-e.x); } k=s(k); vec3 g=texture2D(a,v).rgb*.35+texture2D(b,v).rgb*.35+texture2D(c,v).rgb*.45; k+=g*.55*(1.-min(k,1.)*.5); float r=length((v-.5)*vec2(1.7,1.6)); if(uTo>.5) k=farbton(k,r); else { k*=1.04; k*=1.-.26*(1.-min(k,1.)); k*=1.+vec3(-.030,0.,.035)*(1.-min(dot(k,vec3(.333))*2.2,1.)); k*=vec3(1.035,1.,.955); float l=dot(k,vec3(.333)); k=l+(k-l)*1.04; k*=1.-.30*smoothstep(.55,1.15,r); } gl_FragColor=vec4(k,1.); }`, { ...VP, uKo: U.kontur, uTo: U.ton, px: { value: new THREE.Vector2() }, ra: { value: raum[0].texture }, rp: { value: new THREE.Vector2() }, t: { value: main.texture }, a: { value: bl[0].a.texture }, b: { value: bl[1].a.texture }, c: { value: bl[2].a.texture } });
-const draw = (m, t) => { quad.material = m; R.setRenderTarget(t); R.render(qs, qc); };
+const ZIEL = { t: null }; const draw = (m, t) => { quad.material = m; R.setRenderTarget(t); R.render(qs, qc); };
 function post(cam) { mBright.uniforms.t.value = main.texture; mBright.uniforms.p.value.set(1.3 / main.width, 1.3 / main.height); let src = null; for (const q of bl) { if (!src) draw(mBright, q.a); else { mBlur.uniforms.t.value = src; mBlur.uniforms.p.value.set(0, 0); draw(mBlur, q.a); } for (const [x, y, A, B] of [[1, 0, q.a, q.b], [0, 1, q.b, q.a]]) { mBlur.uniforms.t.value = A.texture; mBlur.uniforms.p.value.set(x / q.a.width, y / q.a.height); draw(mBlur, B); } src = q.a.texture; }
   if (U.fx.value) { const r = raum[0], q = mRaum.uniforms; VP.ip.value.copy(cam.projectionMatrixInverse); VP.iv.value.copy(cam.matrixWorld); q.sch.value = sun.shadow.map.depthTexture; q.p.value.set(1 / r.width, 1 / r.height); q.ph.value = .5 / Math.tan(cam.fov * Math.PI / 360); draw(mRaum, r); for (const [x, y, A, B] of [[1, 0, raum[0], raum[1]], [0, 1, raum[1], raum[0]]]) { mWisch.uniforms.t.value = A.texture; mWisch.uniforms.p.value.set(x / r.width, y / r.height); draw(mWisch, B); } mOut.uniforms.rp.value.set(1 / r.width, 1 / r.height); }
-  mOut.uniforms.px.value.set(1 / main.width, 1 / main.height); draw(mOut, null); }
+  mOut.uniforms.px.value.set(1 / main.width, 1 / main.height); draw(mOut, ZIEL.t); }
 // ---------- Größe, Schatten, Brücke, Bild ----------
 let dirty = true, last = '', seiten = 16 / 9;
 function groesse(W, H, fov = 38) { seiten = W / H; main.setSize(W, H); raum.forEach(q => q.setSize(W >> 1, H >> 1)); U.px.value = H / (2 * Math.tan(fov * Math.PI / 360)); bl.forEach(q => { q.a.setSize(W / q.d | 0, H / q.d | 0); q.b.setSize(W / q.d | 0, H / q.d | 0); }); dirty = true; }
@@ -250,5 +251,5 @@ function bild(dt, cam, ort) { U.t.value += dt; muldenlicht(dt); C.x = ort.x; C.z
 // Alles wieder freigeben: Lichter, Netze, Texturen, Zwischenbilder. Danach darf ladeArena neu aufgerufen werden, auch mit anderen Völkern
 function weg() { welt.removeFromParent(); welt.traverse(o => { if (o.isInstancedMesh) o.dispose(); o.geometry?.dispose(); for (const m of [o.material].flat()) m?.dispose(); }); sun.shadow.dispose(); for (const l of Object.values(GEO)) l.dispose(); for (const m of Object.values(MAT)) m.dispose(); for (const t of Object.values(T)) t?.dispose?.();
   main.depthTexture.dispose(); for (const t of [main, ...raum, ...bl.flatMap(q => [q.a, q.b])]) t.dispose(); for (const m of [mBright, mBlur, mRaum, mWisch, mOut]) m.dispose(); quad.geometry.dispose(); welt.clear(); }
-return { weg, welt, root, dreh, fest, lands, sun, sky, SUN, U, AN, T, FEUER, NOISE, groesse, winkel, warnung: v => { U.warn.value = v; }, schatten: () => { R.shadowMap.needsUpdate = true; }, mulde, baue, neu: () => { dirty = true; }, nebel: patch, bild };
+return { weg, welt, root, dreh, fest, lands, sun, sky, SUN, U, AN, T, FEUER, NOISE, groesse, winkel, warnung: v => { U.warn.value = v; }, schatten: () => { R.shadowMap.needsUpdate = true; }, mulde, baue, neu: () => { dirty = true; }, ZIEL, nebel: patch, bild };
 }

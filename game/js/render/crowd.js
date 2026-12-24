@@ -1,5 +1,6 @@
 // Menge: jede Einheitenart = eine Bewegungstextur + je ein Zeichenaufruf für LOD0, LOD1 und Schatten.
 // Pro Bild entsteht kein Speichermüll: alle Datensätze sind wiederverwendet.
+import { kompakt } from './kompakt.js';
 import * as THREE from 'three';
 import { gltfLoader } from './gltf.js';
 import { createUnitMaterial, createUnitDepthMaterial, TEAM_CLOTH } from './materials.js';
@@ -79,7 +80,7 @@ class UnitType {
     const box = new THREE.Box3().setFromObject(root); this.height = meta.height || Math.max(.5, box.max.y); this.radius = Math.max(this.height * .75, .9);
     this.walkSpeed = meta.walkSpeed || c.walk?.clip?.userData?.speed || 2; this.maxRate = meta.maxRate || 9; this.hitFrac = meta.hitFrac || .4; this.muzzle = meta.muzzle || [0, this.height * .7, .5];
     const src = Array.isArray(l0.material) ? l0.material[0] : l0.material;
-    for (const t of [src.map, src.normalMap, src.roughnessMap, src.emissiveMap]) if (t) t.anisotropy = 4;
+    { const neu = new Map(); for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap']) { const t = src[k]; if (!t) continue; t.anisotropy = 4; if (!neu.has(t)) neu.set(t, kompakt(null, t)); src[k] = neu.get(t); } }
     this.uniforms = { uBones: { value: b.texture }, uBonesInv: { value: b.inv }, uUnitH: { value: this.height } };
     this.material = createUnitMaterial({ map: src.map, normalMap: src.normalMap, ormMap: src.roughnessMap || src.metalnessMap, emissiveMap: src.emissiveMap, uniforms: this.uniforms, roughness: src.roughness, metalness: src.metalness, doubleSided: src.side === THREE.DoubleSide, hero: this.hero });
     if (src.normalScale) this.material.normalScale.copy(src.normalScale);

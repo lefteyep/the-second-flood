@@ -4,12 +4,14 @@ import { settings } from './ui/settings.js';
 import { topModal, toggleFullscreen } from './ui/widgets.js';
 import { ability, DENIED } from './ui/texts.js';
 import { heightAt } from './shared/map.js';
+import { zeiger } from './zeiger.js';
 const CAST = { KeyQ: 'Q', KeyW: 'W', KeyE: 'E', KeyR: 'R' }, KEEP = new Set(['F1', 'F2', 'F3', 'F10', 'Tab', 'Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Slash', 'Quote', 'Backspace']);
 const PITCH = Math.sin(56 * Math.PI / 180);
 export function createInput(app, { canvas, view, sim, session, hud, me, data }) {
   const P = () => sim.players[me], team = P()?.team ?? 0, selection = new Set(), groups = {}, keys = new Set(), off = [], box = h('div.rahmenwahl'); document.body.append(box);
-  let mx = innerWidth / 2, my = innerHeight / 2, inside = false, mode = null, aiming = null, aimHeld = false, down = null, right = null, mid = null, lastClick = { t: 0, x: 0, y: 0, id: null }, lastKey = { k: '', t: 0 }, inspect = null, rally = false, enabled = true, queued = null, jumped = null, camT = 0, wasAlive = true, heroSel = false, pickT = 0, hoverId = null;
+  let mx = innerWidth / 2, my = innerHeight / 2, inside = false, mode = null, aiming = null, aimHeld = false, down = null, right = null, mid = null, lastClick = { t: 0, x: 0, y: 0, id: null }, lastKey = { k: '', t: 0 }, inspect = null, rally = false, enabled = true, queued = null, jumped = null, camT = 0, aussen = null, spur = [0, 0], fahrt = 0, wasAlive = true, heroSel = false, pickT = 0, hoverId = null;
   const on = (t, n, f, o) => { t.addEventListener(n, f, o); off.push(() => t.removeEventListener(n, f, o)); };
+  const voll = () => !!document.fullscreenElement, maus = zeiger(); maus.binde(canvas, () => settings.fang !== false && voll() && enabled && !topModal() && !document.body.classList.contains('touch'), t => hud.toast(t));
   const hero = () => { const p = P(); return p?.heroAlive ? sim.units.get(p.heroId) : null; }, xy = e => { const r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
   const mine = id => { const u = sim.units.get(id); return u && u.slot === me && !u.fixed; };
   const pick = (x, y) => { try { return view.pick(x, y); } catch { return null; } };
@@ -22,7 +24,7 @@ export function createInput(app, { canvas, view, sim, session, hud, me, data }) 
     selection, get mode() { return mode; }, get aiming() { return aiming; }, get inspect() { return inspect; }, get rally() { return rally; },
     setMode(m) { cancelAim(); mode = m; document.body.classList.toggle('ziel-a', m === 'attack'); document.body.classList.toggle('ziel-m', m === 'move' || m === 'ping'); },
     select, selectHero, selectAll, castKey, orderGround, filterType, enable(b) { enabled = b; if (!b) { keys.clear(); cancelAim(); api.setMode(null); drop(); } }, update, stats: { move: 0, amove: 0, cast: 0, select: 0 },
-    dispose() { off.forEach(f => f()); box.remove(); document.body.classList.remove('ziel-a', 'ziel-m'); },
+    dispose() { maus.los(); off.forEach(f => f()); box.remove(); document.body.classList.remove('ziel-a', 'ziel-m'); },
   };
   function select(ids, add) { if (!add) selection.clear(); for (const i of ids) selection.add(i); inspect = null; rally = false; heroSel = false; view.setSelection([...selection]); }
   function selectHero() { const u = hero(); if (!u) { hud.toast(DENIED.dead); return; } if (dbl('hero') || !onScreen(u)) look(u.x, u.z); select([u.id]); app.sound?.('wahl', u); }
@@ -71,8 +73,14 @@ export function createInput(app, { canvas, view, sim, session, hud, me, data }) 
     if (mid) { const s = mpp(); camT = performance.now(); view.cam.pan(-(mx - mid.x) * s, -(my - mid.y) * s / PITCH); mid = { x: mx, y: my }; }
     if (down && Math.hypot(mx - down.x, my - down.y) > 7) { const x = Math.min(mx, down.x), y = Math.min(my, down.y); box.style.cssText = `display:block;left:${x}px;top:${y}px;width:${Math.abs(mx - down.x)}px;height:${Math.abs(my - down.y)}px`; }
   });
-  on(window, 'pointermove', e => { if (e.pointerType !== 'touch') { inside = true; if (e.target !== canvas) { mx = e.clientX; my = e.clientY; } } });
-  on(document.documentElement, 'pointerleave', () => { inside = false; }); on(window, 'blur', () => { inside = false; keys.clear(); if (aimHeld) cancelAim(); drop(); });
+  on(window, 'pointermove', e => { if (e.pointerType !== 'touch') { inside = true; aussen = null; if (e.movementX || e.movementY) spur = [e.movementX, e.movementY]; if (e.target !== canvas) { mx = e.clientX; my = e.clientY; } } });
+  // Rutscht die Maus über den Rand hinaus (zweiter Bildschirm, Rahmen der Seite), fährt die Kamera in diese Richtung weiter
+  on(document.documentElement, 'pointerleave', e => {
+    inside = false; if (e.pointerType === 'touch' || maus.gefangen) return; const W = innerWidth, H = innerHeight, x = e.clientX, y = e.clientY, r = 3; let dx = x <= r ? -1 : x >= W - 1 - r ? 1 : 0, dz = y <= r ? -1 : y >= H - 1 - r ? 1 : 0;
+    if (!dx && !dz) { const [a, b] = spur, tx = a < 0 ? x / -a : a > 0 ? (W - x) / a : 1e9, ty = b < 0 ? y / -b : b > 0 ? (H - y) / b : 1e9; if (tx < ty) dx = Math.sign(a); else dz = Math.sign(b); }   // schnelle Bewegung: der letzte Punkt liegt noch im Bild
+    aussen = { dx, dz, t: performance.now() };
+  });
+  on(window, 'blur', () => { inside = false; aussen = null; keys.clear(); if (aimHeld) cancelAim(); drop(); });
   on(canvas, 'pointerup', e => {
     if (e.pointerType === 'touch') return touchUp(e); if (e.button === 1) mid = null; if (e.button === 2) right = null; if (e.button !== 0 || !down) return; const d = down; drop();
     if (Math.hypot(mx - d.x, my - d.y) > 7) { let ids = view.unitsInRect(d.x, d.y, mx, my).filter(mine); const sold = ids.filter(i => sim.units.get(i).kind !== 'hero'); void sold; if (!ids.length && d.add) return; api.stats.select++; if (d.add) select(ids, true); else if (ids.length) select(ids); return; }
@@ -120,8 +128,14 @@ export function createInput(app, { canvas, view, sim, session, hud, me, data }) 
   // ---------- je Bild
   function update(dt) {
     let dx = 0, dz = 0; if (keys.has('ArrowLeft')) dx--; if (keys.has('ArrowRight')) dx++; if (keys.has('ArrowUp')) dz--; if (keys.has('ArrowDown')) dz++;
-    if (enabled && settings.edgePan && inside && !topModal() && !mid && document.hasFocus()) { const m = 5; if (mx <= m) dx--; if (mx >= innerWidth - m - 1) dx++; if (my <= m) dz--; if (my >= innerHeight - m - 1) dz++; }
-    if ((dx || dz) && enabled) { const v = 36 * settings.camSpeed * dt * (view.cam.height || 30) / 30 / Math.hypot(dx, dz); view.cam.pan(dx * v, dz * v); camT = performance.now(); }
+    maus.pruefe(); const V = voll();
+    if (enabled && settings.edgePan && !topModal() && !mid && (V || document.hasFocus())) {
+      if (inside) { const m = V ? 6 : 12; if (mx <= m) dx--; if (mx >= innerWidth - m - 1) dx++; if (my <= m) dz--; if (my >= innerHeight - m - 1) dz++; }
+      else if (aussen && (V || performance.now() - aussen.t < 1500)) { dx += aussen.dx; dz += aussen.dz; }        // im Fenster nur kurz, dort will man auch an die Reiter
+      dx = Math.sign(dx); dz = Math.sign(dz);
+    }
+    fahrt = dx || dz ? Math.min(1, fahrt + dt * 6) : 0;                                                         // weich anfahren
+    if ((dx || dz) && enabled) { const v = 36 * settings.camSpeed * dt * (.35 + .65 * (view.cam.height || 30) / 30) * (.35 + .65 * fahrt) / Math.hypot(dx, dz); view.cam.pan(dx * v, dz * v); camT = performance.now(); }
     const n = performance.now(), hu = hero();
     if (queued) { if (!hu || n > queued.until) queued = null; else if (!sim.canCast(hu, queued.k)) send(queued.k, queued.x, queued.z, queued.target); }
     if (hu && selection.has(hu.id)) heroSel = true;
