@@ -95,7 +95,7 @@ Zeilen in units.csv (Stufe 0 bis 5), heroes.csv, abilities.csv, upgrades.csv (`R
 
 ## Buff-ids
 Zeitlich: `stun`, `slow`, `root`, `silence`, `poison`, `haste` (Sammelruf), `warcry`, `weaken`, `bloodlust`, `sanctuary` (unverwundbar), `shield`, `regen`, `undying` (Ahnengeist: 5 s mit 35 % Leben; läuft er ab, bekommt niemand Gold), `dance` (Tanz der tausend Schnitte), `raised`.
-Elfen: `thorns` (Dornenhaut), `taunt` (muss den Hüter angreifen), `heartwood` (Herz des Waldes), `resin` (Harzschicht), `invis`, `mark` (Eulenmal), `swarm`, `cocoon`, `blind`, `sleep` (Schaden weckt).
+Elfen: `thorns` (Dornenhaut), `taunt` (muss den Hüter angreifen), `heartwood` (Herz des Waldes), `resin` (Harzschicht), `invis`, `mark` (Dämmermal), `swarm`, `cocoon`, `blind`, `sleep` (Schaden weckt).
 Untote: `leash` (Fessel; der Buff trägt `ax`,`az`,`r` für Anker und Radius), `buried` (unter der Erde, Figur ausblenden), `lure` (wird angelockt), `graverot`, `fog`, `command`.
 Auren (ohne Ereignis, laufen 0,8 s nach): `steadfast`, `manaflow`, `bless`, `ancestor`; unbekannte Helden: `aura_<Held>`.
 

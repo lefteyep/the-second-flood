@@ -4,10 +4,12 @@ import { T } from '../texte/index.js';
 import { dec } from './dom.js';
 export const GAME = { name: 'The Second Flood' };
 const WORDS = { Schildstoss: 'Schildstoß', Fusssoldat: 'Fußsoldat', groesste: 'größte', groesser: 'größer', gross: 'groß', Stoss: 'Stoß', stoss: 'stoß', heisst: 'heißt', heiss: 'heiß', schiesst: 'schießt', reisst: 'reißt', Fuss: 'Fuß', weiss: 'weiß', Strasse: 'Straße' };
-export function de(s) {
+/** Schlüssel eines Datentextes in de.js und en.js */
+export function schluessel(s) {
   s = String(s ?? ''); for (const k in WORDS) s = s.split(k).join(WORDS[k]);
-  return T(s.replace(/(^|[^aeoqAEOQ])ue(?!ll)/g, '$1ü').replace(/ae/g, 'ä').replace(/oe/g, 'ö').replace(/\bUe/g, 'Ü').replace(/\bAe/g, 'Ä').replace(/\bOe/g, 'Ö').replace(/(\d)\.(\d)/g, '$1,$2'));
+  return s.replace(/(^|[^aeoqAEOQ])ue(?!ll)/g, '$1ü').replace(/ae/g, 'ä').replace(/oe/g, 'ö').replace(/\bUe/g, 'Ü').replace(/\bAe/g, 'Ä').replace(/\bOe/g, 'Ö').replace(/(\d)\.(\d)/g, '$1,$2');
 }
+export const de = s => T(schluessel(s));
 export const RACES = {
   Human: { name: T('Menschen'), short: T('schützt vor Fernkämpfern'), passive: T('Fußsoldaten halten den Schild hoch und nehmen 20 % weniger Fernkampfschaden.'), style: T('Standfest. Stark in geschlossener Front.'), tint: '#2a4f96' },
   Orc: { name: T('Orcs'), short: T('schneller, wenn verwundet'), passive: T('Unter halbem Leben schlagen Orcs 20 % schneller zu.'), style: T('Wild. Stark im Ansturm und in langen Kämpfen.'), tint: '#8f2a18' },
@@ -28,7 +30,7 @@ export const HEROES = {
 // {a} Wert der Stufe, {r} Radius, {w} Reichweite
 const AB = {
   HE_Captain_Q: T('{a} Schaden vor dem Helden. Getroffene sind 0,8 Sekunden betäubt.'),
-  HE_Captain_W: T('Verbündete im Umkreis von {r} m laufen 6 Sekunden lang 20 % schneller und machen 11 % mehr Schaden.'),
+  HE_Captain_W: T('Verbündete im Umkreis von {r} m laufen 6 Sekunden lang 20 % schneller und machen 10 % mehr Schaden.'),
   HE_Captain_E: T('Verbündete im Umkreis von {r} m haben {a} mehr Rüstung.'),
   HE_Captain_R: T('Stürmt bis zu {w} m durch die Reihen. {a} Schaden an allen auf dem Weg.'),
   HE_StormMage_Q: T('{a} Schaden im Kreis. Getroffene sind 3 Sekunden lang 30 % langsamer.'),
@@ -74,8 +76,8 @@ export function shopRow(data, p, what) {
   if (what === 'Hero') return { name: T('Held rufen'), price, icon: 'up_Hero', text: heroName(data, p.hero) + T(' betritt das Schlachtfeld.'), more: T('Der Held bleibt für das ganze Spiel. Fällt er, kommt er nach kurzer Zeit wieder.'), level: 0 };
   if (what === 'Tier') { const next = p.nextTierUnit && unitName(data, p.nextTierUnit), siege = data?.units?.[p.nextTierUnit]?.Role === 'Siege';
     return { name: price == null ? T('Kaserne voll ausgebaut') : T`Stufe ${n + 1}: ${next || T('neue Einheit')}`, price, icon: 'up_Tier', level: n, max: 5, text: price == null ? T('Mehr geht nicht.') : siege ? T`Alle ${data.match?.siegeInterval ?? 36} Sekunden kommt zusätzlich: ${next}.` : T`Mit jeder Welle kommt jetzt auch: ${next || T('eine stärkere Einheit')}.`, more: T('Die Kaserne wird größer und hält mehr aus.') }; }
-  if (what === 'Racial') { const r = raceInfo(data, p.race), row = u['Racial' + p.race]; return { name: price == null ? r.passiveName : `${r.passiveName} ${n + 1}`, price, icon: 'up_Racial' + p.race, level: n, max: row?.MaxLevel || 3, text: T('Je Stufe: ') + de(row?.EffectPerLevel || '') .replace(/(\d)%/g, '$1 %') + '.', more: r.passive }; }
-  if (what === 'HeroItem') { const it = ITEMS[Math.min(n, 5)]; return { name: price == null ? T('Alle Gegenstände') : it[0], price, icon: price == null ? 'up_HeroItem' : it[1], level: n, max: 6, text: T('Der Held wird um 20 % stärker.'), more: T('Ein Gegenstand für den Helden. Es gibt sechs Plätze.') }; }
+  if (what === 'Racial') { const r = raceInfo(data, p.race), row = u['Racial' + p.race]; return { name: price == null ? r.passiveName : `${r.passiveName} ${n + 1}`, price, icon: 'up_Racial' + p.race, level: n, max: row?.MaxLevel || 3, text: T('Je Stufe: ') + de(row?.EffectPerLevel || '') .replace(/(\d)%/g, '$1' + T(' %')) + '.', more: r.passive }; }
+  if (what === 'HeroItem') { const it = ITEMS[Math.min(n, 5)]; return { name: price == null ? T('Alle Gegenstände') : it[0], price, icon: price == null ? 'up_HeroItem' : it[1], level: n, max: 6, text: T('Der Held wird um 20 % stärker, eigene Soldaten in seiner Nähe machen 8 % mehr Schaden.'), more: T('Ein Gegenstand für den Helden. Es gibt sechs Plätze.') }; }
   const w = what === 'Weapon'; return { name: price == null ? (w ? T('Waffen') : T('Rüstung')) : `${w ? T('Waffen') : T('Rüstung')} ${n + 1}`, price, icon: 'up_' + what, level: n, max: u[what]?.MaxLevel || 9, text: w ? T('Alle Soldaten machen 11 % mehr Schaden.') : T('Neue Soldaten haben 9 % mehr Leben.'), more: w ? T('Wirkt sofort, auch bei Soldaten, die schon kämpfen.') : T('Wirkt bei allen Soldaten, die ab jetzt kommen.') };
 }
 export const DENIED = { gold: T('Nicht genug Gold'), mana: T('Nicht genug Mana'), cooldown: T('Noch nicht bereit'), max: T('Schon voll ausgebaut'), dead: T('Dein Held ist gefallen'), range: T('Zu weit weg'), level: T('Noch nicht gelernt'), passive: T('Diese Fähigkeit wirkt von allein'), hero: T('Dir fehlt noch der Held'), invulnerable: T('Die Kaserne ist noch geschützt'), stunned: T('Dein Held ist betäubt'), target: T('Hier gibt es kein Ziel'), barracks: T('Deine Kaserne steht nicht mehr') };
@@ -93,5 +95,12 @@ export const TIPS = [
   T('Fällt deine Kaserne, kämpft dein Held weiter. Verloren ist erst, wenn alle Kasernen im Team gefallen sind.'),
   T('Soldaten ohne Befehl ziehen von selbst zur Mitte und dann zum nächsten Gegner.'),
 ];
-export const AI_NAMES = ['Hartwin', 'Isolde', 'Ragnar', 'Mechthild', 'Volkmar', 'Gerlind', 'Osric', 'Thyra', 'Baldur', 'Sigrun', 'Eckhart', 'Wulfhild', 'Dragan', 'Freya', 'Konrad', 'Runa'];
+// Namen der Computerspieler je Volk
+const NAMEN = {
+  Human: ['Hartwin', 'Isolde', 'Mechthild', 'Volkmar', 'Gerlind', 'Osric', 'Eckhart', 'Konrad', 'Runa', 'Aldric', 'Hedda', 'Walram'],
+  Orc: ['Urgash', 'Morgra', 'Drazhul', 'Skarn', 'Yagga', 'Brokk', 'Ruzga', 'Tharg', 'Vashka', 'Gromul', 'Zugrat', 'Harka'],
+  Elf: ['Ithriel', 'Saelis', 'Vaedrin', 'Nyssa', 'Orelen', 'Lirath', 'Caeron', 'Ysmere', 'Thalanor', 'Elowen', 'Merisel', 'Aurien'],
+  Undead: ['Mordrec', 'Vesna', 'Ansgar', 'Sabine', 'Corvin', 'Ulrike', 'Nerasch', 'Oswin', 'Leichart', 'Irmgard', 'Veit', 'Radomir'],
+};
+export const aiNames = race => [...(NAMEN[race] || NAMEN.Human)];
 export const LEVELS = { easy: T('Leicht'), normal: T('Mittel'), hard: T('Schwer') };

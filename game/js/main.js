@@ -9,7 +9,7 @@ import { createHud } from './ui/hud.js';
 import { createInput } from './input.js';
 import { createTutorial } from './ui/tutorial.js';
 import { modal, button, settingsBox, keysBox, confirmBox, closeAll, topModal, toggleFullscreen, hideTip } from './ui/widgets.js';
-import { AI_NAMES, heroName, raceInfo } from './ui/texts.js';
+import { aiNames, heroName, raceInfo } from './ui/texts.js';
 
 const PLAYABLE = ['Human', 'Orc']; // Völker mit fertigen Figuren
 // Bausteine der Oberfläche. ?ui=neu tauscht sie gegen ./ui2 (Entwurf, wartet auf Freigabe).
@@ -53,10 +53,10 @@ onChange((k, v) => { if (k === 'quality') view?.setQuality?.(v); if (['master', 
 // ---------- Spiel vorbereiten
 for (const t of ['click', 'keyup']) document.addEventListener(t, () => { if (screen?.wahl) vorladen(screen.wahl); });   // jede Änderung der Auswahl
 function roster(o) {
-  const d = app.data, names = [...AI_NAMES].sort(() => Math.random() - .5), me = o.team * 3, zufall = n => Math.floor(Math.random() * n), plaetze = [], fest = { [o.team]: o.race };
+  const d = app.data, vorrat = {}, name = r => (vorrat[r] ||= aiNames(r).sort(() => Math.random() - .5)).pop(), me = o.team * 3, zufall = n => Math.floor(Math.random() * n), plaetze = [], fest = { [o.team]: o.race };
   for (let t = 0; t < 4; t++) { if (o.races?.[t * 3] && t !== o.team) fest[t] = o.races[t * 3]; for (let i = 0; i < o.teamSize; i++) plaetze.push({ slot: t * 3 + i, held: t * 3 + i === me ? o.hero : null }); }
   const v = !o.manual && !o.races && vor?.o.race === o.race && vor.o.team === o.team ? vor : null, ecken = v?.ecken || eckenVoelker(d.races, fest, zufall), helden = v && v.o.hero === o.hero && v.o.teamSize === o.teamSize ? v.helden : heldenVerteilen(plaetze, ecken, r => d.race[r].heroes, zufall);
-  const out = plaetze.map(({ slot }) => slot === me ? { slot, race: o.race, hero: o.hero, name: o.name || store.get('name', '') || T('Du'), ai: o.auto ? o.difficulty : null } : { slot, race: ecken[Math.floor(slot / 3)], hero: helden[slot], name: names.pop(), ai: o.difficulty });
+  const out = plaetze.map(({ slot }) => slot === me ? { slot, race: o.race, hero: o.hero, name: o.name || store.get('name', '') || T('Du'), ai: o.auto ? o.difficulty : null } : { slot, race: ecken[Math.floor(slot / 3)], hero: helden[slot], name: name(ecken[Math.floor(slot / 3)]), ai: o.difficulty });
   return { players: out, me, ecken, helden };
 }
 const ladung = l => ({ races: [...new Set(l.map(p => p.race))], heroes: [...new Set(l.map(p => p.hero).filter(Boolean))], corners: [0, 1, 2, 3].map(t => l.find(p => Math.floor(p.slot / 3) === t)?.race || 'Human') });
@@ -114,6 +114,8 @@ async function run(o) {
 }
 // Die Bedienoberfläche ist während der Kamerafahrt versteckt. Der Browser malt sie sonst erst danach zum ersten Mal, mitten im Spiel, und hält das Bild an.
 // Darum steht sie hier ein paar Bilder lang fertig unter dem Ladebild. Das Ladebild ist dabei ganz leicht durchsichtig, sonst lässt der Browser alles darunter weg.
+// Esc außerhalb der Schlacht: erst das oberste Fenster zu, dann einen Schritt zurück
+window.addEventListener('keydown', e => { if (e.key !== 'Escape' || e.repeat || game || e.defaultPrevented) return; const m = topModal(); if (m) { if (m.closable) m.close(); } else if (screen?.back) screen.back(); else return; e.preventDefault(); });
 async function bedienungZeigen(laden) {
   const g = game; if (!g || g.o.manual) return nextFrame(); const el = g.hud.el, zu = el.classList.contains('zu'); g.vor = !g.session.online;
   try {

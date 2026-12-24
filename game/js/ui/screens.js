@@ -56,7 +56,7 @@ export function abilityRow(data, hero, k) {
 export function heroPicker(data, race, value, onpick) {
   const el = h('div.heldwahl'), cards = h('div.karten', { role: 'radiogroup' }), text = h('div.heldtext.tafel'), list = data.race[race].heroes; el.append(cards, text);
   const draw = () => {
-    const i = heroInfo(data, el.value), r = i.row; clear(text).append(h('h2', i.name), h('p', i.text), h('div.werte', h('span', T('Leben'), h('b', r.Health)), h('span', T('Schaden'), h('b', r.Damage)), h('span', T('Mana'), h('b', r.Mana)), h('span', T('Reichweite'), h('b', r.Range > 4 ? 'fern' : 'nah'))), ...['Q', 'W', 'E', 'R'].map(k => abilityRow(data, el.value, k)).filter(Boolean));
+    const i = heroInfo(data, el.value), r = i.row; clear(text).append(h('h2', i.name), h('p', i.text), h('div.werte', h('span', T('Leben'), h('b', r.Health)), h('span', T('Schaden'), h('b', r.Damage)), h('span', T('Mana'), h('b', r.Mana)), h('span', T('Reichweite'), h('b', r.Range > 4 ? T('fern') : T('nah')))), ...['Q', 'W', 'E', 'R'].map(k => abilityRow(data, el.value, k)).filter(Boolean));
     [...cards.children].forEach((c, j) => { c.classList.toggle('an', list[j] === el.value); c.setAttribute('aria-checked', list[j] === el.value); });
   };
   for (const id of list) { const i = heroInfo(data, id); cards.append(h('button.karte', { type: 'button', role: 'radio', onclick() { el.value = id; draw(); onpick(id); }, ondblclick() { onpick(id, true); } }, h('div.schein', { style: { '--s': raceInfo(data, race).tint } }), img(ASSET + 'art/held_' + id + '.webp', '', [PORTRAIT(id), ICON('up_Hero')]), h('div.unter', h('h3', i.name), h('span', i.role)))); }
@@ -100,8 +100,8 @@ export function statTable(sim, data, me) {
   const rows = []; let team = -1;
   for (const p of (Array.isArray(sim.players) ? sim.players : Object.values(sim.players)).filter(Boolean).sort((a, b) => a.slot - b.slot)) {
     const b = sim.barracks.find(x => x.slot === p.slot), u = sim.units.get(p.heroId);
-    rows.push(h('tr' + (p.slot === me ? '.ich' : '') + (p.team !== team ? '.neu' : '') + (!b?.alive ? '.weg' : ''), { style: { '--c': TEAM_COLORS[p.team] } }, h('td', p.team !== team ? T('Team ') + TEAM_NAMES[p.team] : ''), h('td', img(p.hero ? PORTRAIT(p.hero) : ICON('up_Tier'), '', ICON('up_Hero')), p.name + (p.slot === me && p.name !== 'Du' ? ' (du)' : '')),
-      h('td', p.hero ? u?.level ?? p.heroLevel ?? '–' : T('nur Heer')), h('td', num(p.kills || 0)), h('td', num(p.heroKills || 0)), h('td', num(p.deaths || 0)), h('td', num(p.goldEarned || 0)), h('td', p.tier ?? 0), h('td', b?.alive ? Math.round(b.hp / b.maxHp * 100) + ' %' : 'gefallen'))); team = p.team;
+    rows.push(h('tr' + (p.slot === me ? '.ich' : '') + (p.team !== team ? '.neu' : '') + (!b?.alive ? '.weg' : ''), { style: { '--c': TEAM_COLORS[p.team] } }, h('td', p.team !== team ? T('Team ') + TEAM_NAMES[p.team] : ''), h('td', img(p.hero ? PORTRAIT(p.hero) : ICON('up_Tier'), '', ICON('up_Hero')), p.name + (p.slot === me && p.name !== T('Du') ? T(' (du)') : '')),
+      h('td', p.hero ? u?.level ?? p.heroLevel ?? '–' : T('nur Heer')), h('td', num(p.kills || 0)), h('td', num(p.heroKills || 0)), h('td', num(p.deaths || 0)), h('td', num(p.goldEarned || 0)), h('td', p.tier ?? 0), h('td', b?.alive ? Math.round(b.hp / b.maxHp * 100) + ' %' : T('gefallen')))); team = p.team;
   }
   return h('table', h('thead', h('tr', ['', '', T('Heldenstufe'), T('Besiegte Truppen'), T('Besiegte Helden'), T('Eigene Tode'), T('Gold gesamt'), T('Kasernenstufe'), T('Kaserne')].map(t => h('th', t)))), h('tbody', rows));
 }

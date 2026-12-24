@@ -426,4 +426,4 @@ export class NetSession extends BaseSession {
   }
 }
 const DESYNC_TEXT = T('Die Spielstände der Spieler stimmen nicht mehr überein. Das Spiel kann nicht fortgesetzt werden. Bitte startet eine neue Runde.');
-function joinNames(a) { return a.length < 2 ? a[0] ?? '' : a.slice(0, -1).join(', ') + ' und ' + a[a.length - 1]; }
+function joinNames(a) { return a.length < 2 ? a[0] ?? '' : a.slice(0, -1).join(', ') + T(' und ') + a[a.length - 1]; }

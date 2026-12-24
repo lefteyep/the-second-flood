@@ -31,7 +31,7 @@ export function lobbyScreen(app) {
       clear(foot);
     }
     const l = body.querySelector('.liste'); clear(l); if (!s.games.length) l.append(h('p.leer', T('Gerade ist kein Spiel offen. Eröffne eins und schick den Code an deine Freunde.')));
-    for (const g of s.games) l.append(h('div.raum', h('b.gold', g.code), h('span', T('Spiel von ') + g.host), h('span', g.teamSize === 1 ? T('jeder allein') : g.teamSize + T(' je Team')), h('span', `${g.players} von ${g.max}`), button(g.running ? T('Läuft') : T('Beitreten'), () => lobby.join(g.code), 'klein', { disabled: !g.joinable })));
+    for (const g of s.games) l.append(h('div.raum', h('b.gold', g.code), h('span', T('Spiel von ') + g.host), h('span', g.teamSize === 1 ? T('jeder allein') : g.teamSize + T(' je Team')), h('span', T`${g.players} von ${g.max}`), button(g.running ? T('Läuft') : T('Beitreten'), () => lobby.join(g.code), 'klein', { disabled: !g.joinable })));
   }
   function room(s) {
     const r = s.room; back.textContent = T('Raum verlassen'); const k = 'R' + JSON.stringify([r, s.connected]); if (k === sig) return; const fresh = sig[0] !== 'R', typing = body.querySelector('.tippen'), draft = typing?.value || '', focus = document.activeElement === typing; if (document.activeElement?.tagName === 'SELECT') return; sig = k; void fresh;
@@ -40,7 +40,7 @@ export function lobbyScreen(app) {
       if (p.team !== team) { team = p.team; list.append(h('div.teamkopf', { style: { '--c': TEAM_COLORS[team] } }, h('i'), T('Team ') + TEAM_NAMES[team])); }
       const mine = p.isMe && (r.isHost || !p.ready) && r.phase === 'open';
       list.append(h('div.platz' + (p.isMe ? '.ich' : ''),
-        p.kind === 'human' ? h('span', p.name, p.isHost ? h('small.gold', T('  Gastgeber')) : r.isHost && !p.isMe ? h('small' + (p.ready ? '.gold' : '.leise'), p.ready ? '  bereit' : T('  wählt noch')) : '', p.away ? h('small.schlecht', '  weg') : '') : r.isHost ? sel([['none', T('Frei')], ['easy', T('Computer, leicht')], ['normal', T('Computer, mittel')], ['hard', T('Computer, schwer')]], p.kind === 'ai' ? p.ai : 'none', v => lobby.setSlotAI(p.slot, v)) : h('span.leise', p.kind === 'ai' ? T('Computer, ') + (LEVELS[p.ai] || '').toLowerCase() : T('Frei')),
+        p.kind === 'human' ? h('span', p.name, p.isHost ? h('small.gold', T('  Gastgeber')) : r.isHost && !p.isMe ? h('small' + (p.ready ? '.gold' : '.leise'), p.ready ? T('  bereit') : T('  wählt noch')) : '', p.away ? h('small.schlecht', T('  weg')) : '') : r.isHost ? sel([['none', T('Frei')], ['easy', T('Computer, leicht')], ['normal', T('Computer, mittel')], ['hard', T('Computer, schwer')]], p.kind === 'ai' ? p.ai : 'none', v => lobby.setSlotAI(p.slot, v)) : h('span.leise', p.kind === 'ai' ? T('Computer, ') + (LEVELS[p.ai] || '').toLowerCase() : T('Frei')),
         mine && me.volkFrei !== false ? sel(data.races.map(x => [x, raceInfo(data, x).name]), p.race, v => lobby.setRace(v)) : h('span', p.race ? raceInfo(data, p.race).name : ''), mine ? sel(data.race[p.race].heroes.map(x => [x, heroName(data, x)]), p.hero, v => lobby.setHero(v)) : h('span', p.hero ? heroName(data, p.hero) : ''),
         p.kind === 'human' ? (r.isHost && !p.isMe ? h('button.textknopf', { type: 'button', onclick: () => lobby.kick(p.slot) }, T('Entfernen')) : h('span' + (p.ready ? '.gold' : '.leise'), p.ready ? T('Bereit') : T('wählt noch'))) : p.isMe ? null : h('button.textknopf', { type: 'button', disabled: me.ready && !r.isHost, onclick: () => lobby.setSlot(p.slot) }, T('Hierher'))));
     }

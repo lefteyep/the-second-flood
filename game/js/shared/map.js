@@ -10,6 +10,7 @@ export const MAP = {
   sideRoad: 72, roadHalfWidth: 5,
   plateau: { c: 62, r: 24, ramp: 12, h: 2.5 },
   barracksRadius: 5.5,
+  becken: { d: 15.75, r: 1.45 },   // vier Steinbecken am Rand der Scheibe, mitten zwischen den Armen, drehen mit
 };
 // Team 0 Blau NW, 1 Rot NO, 2 Grün SO, 3 Gelb SW
 export const CORNERS = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
@@ -44,12 +45,29 @@ export function onTurntable(x, z, c, s) { // fährt bei Drehung mit
   const r2 = x * x + z * z;
   return r2 <= MAP.discRadius * MAP.discRadius || (r2 < MAP.canyonOuter * MAP.canyonOuter && onArm(x, z, c, s));
 }
+const BK = MAP.becken.d * Math.sqrt(0.5);
+/** Steht der Punkt in einem der vier Becken? */
+export function imBecken(x, z, c, s, margin = 0) {
+  const u = x * c + z * s, v = -x * s + z * c, du = (u < 0 ? -u : u) - BK, dv = (v < 0 ? -v : v) - BK, r = MAP.becken.r + margin;
+  return du * du + dv * dv < r * r;
+}
+/** schiebt p aus dem Becken heraus, höchstens bis zum Radius innen */
+export function ausBecken(p, c, s, margin, innen) {
+  const u = p.x * c + p.z * s, v = -p.x * s + p.z * c, su = u < 0 ? -1 : 1, sv = v < 0 ? -1 : 1, r = MAP.becken.r + margin; let a = u * su, b = v * sv, da = a - BK, db = b - BK, q = da * da + db * db;
+  if (q >= r * r) return false;
+  if (q < 1e-9) { da = db = -1; q = 2; } q = r / Math.sqrt(q); a = BK + da * q; b = BK + db * q;
+  if (a * a + b * b > innen * innen) { // außen wäre die Schlucht: an den Schnittpunkt von Rand und Becken
+    const D = MAP.becken.d, cos = (innen * innen + D * D - r * r) / (2 * innen * D), h = innen * cos, w = innen * Math.sqrt(1 - cos * cos) * (da > db ? 1 : -1), S = Math.sqrt(0.5); a = (h + w) * S; b = (h - w) * S;
+  }
+  a *= su; b *= sv; p.x = a * c - b * s; p.z = a * s + b * c; return true;
+}
 export function walkable(x, z, c, s, margin = 0) {
   if (x < -MAP.walkHalf || x > MAP.walkHalf || z < -MAP.walkHalf || z > MAP.walkHalf) return false;
   const r2 = x * x + z * z, f = MAP.fountainRadius + margin;
   if (r2 < f * f) return false;
   const inner = MAP.discRadius - margin, outer = MAP.canyonOuter + margin;
   if (r2 > inner * inner && r2 < outer * outer) return onArm(x, z, c, s, margin);
+  if (r2 <= inner * inner && r2 > 121) return !imBecken(x, z, c, s, margin);
   for (const o of OBSTACLES) { const dx = x - o.x, dz = z - o.z, rr = o.r + margin; if (dx * dx + dz * dz < rr * rr) return false; }
   return true;
 }

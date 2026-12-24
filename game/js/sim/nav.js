@@ -1,5 +1,5 @@
 // Wegfindung: 1-m-Raster, zwei Ruhestellungen der Brücke, ein Flussfeld je Ziel (gecacht), Sichtlinien und Kollision mit der Karte.
-import { MAP, OBSTACLES, walkable, onArm } from '../shared/map.js';
+import { MAP, OBSTACLES, walkable, onArm, ausBecken } from '../shared/map.js';
 export const N = 160, H = 80, INF = 65535, FELDER = 240;
 const S2 = Math.sqrt(0.5);
 export const REST = [[S2, S2], [1, 0]]; // cfg 0: Arme in die Ecken, cfg 1: Arme in die Himmelsrichtungen
@@ -117,5 +117,6 @@ export class Nav {
       }
     }
     p.x = x; p.z = z;
+    r2 = x * x + z * z; const inn = MAP.discRadius - m; if (r2 > 121 && r2 < inn * inn + 1e-6) ausBecken(p, c, s, m, inn);
   }
 }

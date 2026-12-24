@@ -37,7 +37,7 @@
 ## C. Einzelfragen
 - **Wiederkehr:** Grabwächter 18 % + 5 % je gekaufter Stufe. Alle anderen untoten Soldaten 5 % je gekaufter Stufe, vorher nichts.
 - **Rüstung kaufen** erhöht das Leben neuer Soldaten, nicht den Rüstungswert. In der Oberfläche „Leben“ anzeigen.
-- **Eulenmal** wirkt nur auf Helden.
+- **Dämmermal** wirkt nur auf Helden.
 - **Stufe 5:** Die normale Welle besteht aus einem Grundsoldaten und einem Soldaten der Stufe 4. Die Belagerungseinheit kommt alle 48 s zusätzlich.
 - **Kasernen:** drei Aussehen für sechs Stufen. Klein für 0 und 1, mittel für 2 und 3, groß für 4 und 5.
 - **Gleichzeitiges Ausscheiden:** Es gewinnt das Team mit mehr Kills, danach das mit mehr verdientem Gold.
