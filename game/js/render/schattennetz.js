@@ -27,7 +27,8 @@ const NUMMERN = new WeakMap();
  *  er übersetzt den Shader dafür ein zweites Mal, und zwar erst beim ersten Zeichnen und am Stück. So stockte das Spiel, wenn eine Figur mit neuer Shaderfassung auftrat */
 export function gelenke(a) {
   if (!a || a.normalized) return a; let n = NUMMERN.get(a); if (n) return n;
-  if (a.isInterleavedBufferAttribute && a.data.array instanceof Uint8Array) n = new THREE.InterleavedBufferAttribute(a.data, a.itemSize, a.offset, true);
+  if (a.isGLBufferAttribute) { if (a.type !== 5121) throw new Error('Gelenknummern: nur Uint8 erwartet, nicht ' + a.type); n = Object.assign(new THREE.GLBufferAttribute(a.buffer, a.type, a.itemSize, a.elementSize, a.count, true), { name: a.name }); }      // volle Modelle der Szenen, liegen schon auf der Karte
+  else if (a.isInterleavedBufferAttribute && a.data.array instanceof Uint8Array) n = new THREE.InterleavedBufferAttribute(a.data, a.itemSize, a.offset, true);
   else if (!a.isInterleavedBufferAttribute && a.array instanceof Uint8Array) n = new THREE.BufferAttribute(a.array, a.itemSize, true);
   else { const l = a.count * a.itemSize, d = new Float32Array(l); let m = 0; for (let i = 0; i < l; i++) { const v = a.getComponent(Math.floor(i / a.itemSize), i % a.itemSize); d[i] = v / 255; m = Math.max(m, v); } n = m < 256 ? new THREE.BufferAttribute(Uint8Array.from(d, v => Math.round(v * 255)), a.itemSize, true) : new THREE.BufferAttribute(d, a.itemSize); }
   NUMMERN.set(a, n); return n;
