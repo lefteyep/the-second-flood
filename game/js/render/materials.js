@@ -223,6 +223,12 @@ function sparLicht(wrap) {
   if (a < 0 || b < 0 || d < b || e < 0) { console.warn('Einheiten: Lichtbaustein geändert, Abkürzung aus'); return '#include <lights_fragment_begin>'; }
   return c.slice(0, b) + 'if ( directLight.visible ) ' + c.slice(b, e) + '( directLight.visible && receiveShadow && dot( geometryNormal, directLight.direction ) > ' + f(-wrap) + ' )' + c.slice(e + '( directLight.visible && receiveShadow )'.length);
 }
+/** Ruhige Umrisse: Bei 4-fach geglätteten Kanten liegt die Pixelmitte oft neben dem Dreieck. Ohne "centroid" werden Normale und Bildstelle dort über den Rand hinaus weitergerechnet, und es stehen helle Punkte an Hörnern, Haaren und Ohren. Zum Vergleichen abschaltbar: ?ohnerand */
+export const RANDRUHE = typeof location === 'undefined' || !/[?&]ohnerand\b/.test(location.search);
+function randRuhe(q, art) {
+  for (const n of ['uv_pars_', 'normal_pars_']) { const k = n + art, t = '#include <' + k + '>'; if (!q.includes(t)) { console.warn('Randruhe: Baustein fehlt: ' + k); continue; } q = q.replace(t, () => THREE.ShaderChunk[k].replace(/\bvarying\b/g, 'centroid varying')); }
+  return q.replace(/^(\s*)varying /gm, '$1centroid varying ');
+}
 /** Gemalte Oberflächen der Figuren (figuren-oberflaeche/). Zum Messen abschaltbar: ?ohneflaeche */
 export const FLAECHE = typeof location === 'undefined' || !/[?&]ohneflaeche\b/.test(location.search);
 export function createUnitMaterial({ map, normalMap, ormMap, emissiveMap, uniforms, roughness = 1, metalness = 1, doubleSided = false, hero = false, federn = 0 }) {
@@ -269,7 +275,7 @@ export function createUnitMaterial({ map, normalMap, ormMap, emissiveMap, unifor
         #endif
         metalnessFactor = fwMe * 0.62; roughnessFactor = clamp( roughnessFactor * 0.8 + 0.16, 0.34, 1.0 ); }`)
       // Glanz auf feinen Kanten beruhigen
-      .replace('#include <lights_physical_fragment>', `{ vec3 dn = max( abs( dFdx( normal ) ), abs( dFdy( normal ) ) ); roughnessFactor = min( 1.0, sqrt( roughnessFactor * roughnessFactor + min( dot( dn, dn ) * 0.35, 0.20 ) ) ); }
+      .replace('#include <lights_physical_fragment>', `{ vec3 dn = max( abs( dFdx( normal ) ), abs( dFdy( normal ) ) ); roughnessFactor = min( 1.0, sqrt( roughnessFactor * roughnessFactor + ${ RANDRUHE ? 'min( dot( dn, dn ), 0.55 )' : 'min( dot( dn, dn ) * 0.35, 0.20 )' } ) ); }
       #include <lights_physical_fragment>`)
       .replace('vec3 fwWN = transformNormalByInverseViewMatrix( normal, viewMatrix );', `vec3 fwWN = transformNormalByInverseViewMatrix( normal, viewMatrix );
       { float ry = transformNormalByInverseViewMatrix( reflect( - geometryViewDir, normal ), viewMatrix ).y, h = smoothstep( 0.30, 0.88, ry ), b = smoothstep( -0.05, -0.75, ry );
@@ -286,6 +292,10 @@ export function createUnitMaterial({ map, normalMap, ormMap, emissiveMap, unifor
       .replace('#include <uv_vertex>', '#include <uv_vertex>\n fwSkin( position, normal );')
       .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = fwNor;')
       .replace('#include <begin_vertex>', 'vec3 transformed = fwPos;');
+    // Streift der Blick die Fläche oder kippt die gemalte Rille vom Betrachter weg, wird der Sonnenglanz riesig und zerfällt in weiße Punkte (Strick, Horn, Haarspitzen): dort läuft er weich aus
+    if (RANDRUHE) s.fragmentShader = s.fragmentShader.replace('#include <aomap_fragment>', `#include <aomap_fragment>
+      reflectedLight.directSpecular *= smoothstep( 0.05, 0.60, min( abs( dot( normalize( vNormal ), geometryViewDir ) ), dot( normal, geometryViewDir ) ) );`);
+    if (RANDRUHE) { s.vertexShader = randRuhe(s.vertexShader, 'vertex'); s.fragmentShader = randRuhe(s.fragmentShader, 'fragment'); }
   };
   m.customProgramCacheKey = () => hero ? 'fwUnitHero' : 'fwUnit';
   return m;
