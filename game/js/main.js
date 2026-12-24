@@ -133,7 +133,13 @@ function begin(o, sim, session) {
   const u = sim.units.get(sim.players[o.me].heroId); if (u) { input.select([u.id]); view.cam.focus(u.x, u.z, true); }
   try { audio?.setMatch?.(sim, o.me, view); } catch (e) { warnOnce('Ton', e); } music('battle'); app.state = 'game'; publish(); setTimeout(() => game === g && UI.paintPortraits(view, new Set(o.players.map(p => p.hero).filter(Boolean))), 300);
   if (u && !o.manual && view.film) intro(g, u);
+  if (!o.manual) nachladen(g);
   canvas.focus({ preventScroll: true }); cancelAnimationFrame(raf); g.last = performance.now(); if (!o.manual) raf = requestAnimationFrame(loop); else step(16);
+}
+// Zweite Helden gibt es ab Minute 5: die übrigen Helden der Völker auf dem Feld kommen nach und nach, einer alle acht Sekunden, damit nichts ruckelt
+async function nachladen(g) {
+  if (!g.sim.T?.hero2 || !view.crowd?.loadType) return; const da = new Set(g.o.players.map(p => p.hero)), l = [...new Set(g.o.players.map(p => p.race))].flatMap(r => app.data.race[r]?.heroes || []).filter(n => !da.has(n)); await sleep(40000);
+  for (const n of l) { if (game !== g) return; try { await view.crowd.loadType(n); } catch (e) { warnOnce('Held', e); } await sleep(8000); }
 }
 // Kamerafahrten: schwarze Balken und eine Zeile Text, die Bedienoberfläche ist solange ausgeblendet
 function curtain(g, title, sub, cls = '') { const n = h('div.film' + cls, h('div.schrift', h('h2', title), h('p', sub))); ui.append(n); g.hud.el.classList.add('zu'); return () => { n.classList.add('weg'); setTimeout(() => n.remove(), 500); }; }

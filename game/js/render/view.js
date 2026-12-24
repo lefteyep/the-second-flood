@@ -232,7 +232,7 @@ export async function createView(canvas, { quality = 'high', standins = false } 
     if (plates < 24) { plate[plates * 2] = vis.x; plate[plates * 2 + 1] = vis.y; plates++; }
     hud.hero(vis.x, vis.y, w, u, r.hpShow, barColor[r.team], sim.players?.[r.slot]?.name, r.slot === localSlot); }
   function aimPreview() {
-    const p = sim.players?.[localSlot], r = p && crowd.get(p.heroId); if (!r) return; const hero = aim.hero || p.hero; let kind = 'area', rad = 0, rng = 0, half = 50 * D2R, self = false;
+    const p = sim.players?.[localSlot], r = p && crowd.get(aim.id ?? p.heroId); if (!r) return; const hero = aim.hero || p.hero; let kind = 'area', rad = 0, rng = 0, half = 50 * D2R, self = false;
     if (sim.data && abilitySpec) { // Form kommt aus derselben Tabelle wie die Wirkung
       const row = sim.data.abilities[hero]?.[aim.key]; if (!row) return; const sp = abilitySpec(sim.data, hero, aim.key); if (!sp || sp.aim === 'passive') return;
       rad = +row.Radius || 0; rng = +row.Range || 0; self = sp.aim === 'self';

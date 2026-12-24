@@ -58,8 +58,8 @@ export function settingsBox(onclose) {
 export const KEYS = [
   [T('Rechtsklick'), T('Gehen oder angreifen')], [T('A, dann Klick'), T('Vorrücken und alles angreifen')], [T('Rahmen ziehen'), T('Truppen auswählen')], [T('Umschalt'), T('Zur Auswahl dazunehmen')],
   [T('Doppelklick'), T('Alle dieser Art im Bild')], ['S', T('Anhalten')], ['H', T('Stellung halten')], ['Q W E R', T('Fähigkeiten des Helden')],
-  [T('1 bis 5'), T('Ausbauen und kaufen')], [T('F1 oder D'), T('Held wählen, zweimal: hinspringen')], [T('F2 oder F'), T('Alle Truppen wählen')], [T('Umschalt + 6 bis 9'), T('Gruppe merken (auch Strg)')],
-  [T('6 bis 9'), T('Gruppe wählen, zweimal: hinspringen')], [T('Leertaste'), T('Zum letzten Ereignis')], [T('Pfeiltasten'), T('Kamera bewegen')], [T('Mausrad'), T('Näher und weiter')],
+  [T('1 bis 6'), T('Ausbauen und kaufen')], [T('F1 oder D'), T('Held wählen, zweimal: hinspringen')], [T('F3'), T('Zweiten Helden wählen')], [T('F2 oder F'), T('Alle Truppen wählen')], [T('Umschalt + 7 bis 9'), T('Gruppe merken (auch Strg)')],
+  [T('7 bis 9'), T('Gruppe wählen, zweimal: hinspringen')], [T('Leertaste'), T('Zum letzten Ereignis')], [T('Pfeiltasten'), T('Kamera bewegen')], [T('Mausrad'), T('Näher und weiter')],
   [T('Mittlere Maustaste'), T('Kamera ziehen')], [T('G, dann Klick'), T('Stelle für das Team markieren')], ['Tab', T('Übersicht aller Spieler')], [T('Esc oder F10'), T('Menü')],
 ];
 export function keysBox(onclose) {

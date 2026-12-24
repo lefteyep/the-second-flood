@@ -13,7 +13,10 @@ export function createInput(app, { canvas, view, sim, session, hud, me, data }) 
   let mx = innerWidth / 2, my = innerHeight / 2, inside = false, mode = null, aiming = null, aimHeld = false, down = null, right = null, mid = null, lastClick = { t: 0, x: 0, y: 0, id: null }, lastKey = { k: '', t: 0 }, inspect = null, rally = false, enabled = true, queued = null, jumped = null, camT = 0, aussen = null, spur = [0, 0], fahrt = 0, wasAlive = true, heroSel = false, pickT = 0, hoverId = null;
   const on = (t, n, f, o) => { t.addEventListener(n, f, o); off.push(() => t.removeEventListener(n, f, o)); };
   const voll = () => !!document.fullscreenElement, maus = zeiger(); maus.binde(canvas, () => settings.fang !== false && voll() && enabled && !topModal() && !document.body.classList.contains('touch'), t => hud.toast(t));
-  const hero = () => { const p = P(); return p?.heroAlive ? sim.units.get(p.heroId) : null; }, xy = e => { const r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  // Bis zu zwei eigene Helden: Anzeige und Q W E R gelten für den aktiven
+  let aktiv = 0; const alle = () => { const p = P(); return p ? p.h2 ? [p, p.h2] : [p] : []; }, rec = () => alle()[aktiv] || P(), lebt = r => r?.heroAlive ? sim.units.get(r.heroId) : null, hero = () => lebt(rec());
+  function setzeHeld(n) { if (n === aktiv || !alle()[n]) return; cancelAim(); queued = null; aktiv = n; wasAlive = !!hero(); }
+  const xy = e => { const r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
   const mine = id => { const u = sim.units.get(id); return u && u.slot === me && !u.fixed; };
   const pick = (x, y) => { try { return view.pick(x, y); } catch { return null; } };
   // Knapp daneben zählt: nächster sichtbarer Gegner im Umkreis von r Bildpunkten um den Mauszeiger
@@ -22,13 +25,13 @@ export function createInput(app, { canvas, view, sim, session, hud, me, data }) 
   const onScreen = u => { const q = view.project(u.x, heightAt(u.x, u.z) + 1, u.z); return q.x > 40 && q.x < innerWidth - 40 && q.y > 40 && q.y < innerHeight - 190; };
   const look = (x, z) => { camT = performance.now(); view.cam.focus(x, z); };
   const api = {
-    selection, get mode() { return mode; }, get aiming() { return aiming; }, get inspect() { return inspect; }, get rally() { return rally; },
+    selection, get held() { return rec(); }, get heldNr() { return aktiv; }, get mode() { return mode; }, get aiming() { return aiming; }, get inspect() { return inspect; }, get rally() { return rally; },
     setMode(m) { cancelAim(); mode = m; document.body.classList.toggle('ziel-a', m === 'attack'); document.body.classList.toggle('ziel-m', m === 'move' || m === 'ping'); },
     select, selectHero, selectAll, castKey, orderGround, filterType, enable(b) { enabled = b; if (!b) { keys.clear(); cancelAim(); api.setMode(null); drop(); } }, update, stats: { move: 0, amove: 0, cast: 0, select: 0 },
     dispose() { maus.los(); off.forEach(f => f()); box.remove(); document.body.classList.remove('ziel-a', 'ziel-m'); },
   };
-  function select(ids, add) { if (!add) selection.clear(); for (const i of ids) selection.add(i); inspect = null; rally = false; heroSel = false; view.setSelection([...selection]); }
-  function selectHero() { const u = hero(); if (!u) { hud.toast(DENIED.dead); return; } if (dbl('hero') || !onScreen(u)) look(u.x, u.z); select([u.id]); app.sound?.('wahl', u); }
+  function select(ids, add) { if (!add) selection.clear(); for (const i of ids) selection.add(i); const H = alle(); if (H.length > 1 && !selection.has(H[aktiv]?.heroId) && selection.has(H[1 - aktiv].heroId)) setzeHeld(1 - aktiv); inspect = null; rally = false; heroSel = false; view.setSelection([...selection]); }
+  function selectHero(n = aktiv) { if (!alle()[n]) return hud.toast(T('Den zweiten Helden kaufst du mit Taste 6')); const u = lebt(alle()[n]); if (!u) { hud.toast(DENIED.dead); return; } setzeHeld(n); if (dbl('hero' + n) || !onScreen(u)) look(u.x, u.z); select([u.id]); app.sound?.('wahl', u); }
   function selectAll() { const ids = []; for (const u of sim.units.values()) if (u.slot === me && !u.fixed) ids.push(u.id); select(ids); if (dbl('all') && ids.length) center(ids); api.stats.select++; }
   function filterType(t, remove) { const k = [...selection].filter(i => (sim.units.get(i)?.type === t) !== !!remove); select(k); }
   function dbl(k) { const n = performance.now(), r = lastKey.k === k && n - lastKey.t < 380; lastKey = { k, t: r ? 0 : n }; return r; }
@@ -44,7 +47,7 @@ export function createInput(app, { canvas, view, sim, session, hud, me, data }) 
   }
   // ---------- Fähigkeiten
   function castKey(k, click) {
-    const p = P(), u = hero(); if (!u) return hud.toast(DENIED.dead); const a = ability(data, p.hero, k, 1); if (!a) return; if (a.passive) return hud.toast(DENIED.passive);
+    const u = hero(); if (!u) return hud.toast(DENIED.dead); const a = ability(data, rec().hero, k, 1); if (!a) return; if (a.passive) return hud.toast(DENIED.passive);
     const no = sim.canCast(u, k); if (no && !soon(u, k, no)) return deny({ cd: 'cooldown', stun: 'stunned' }[no] ?? no);
     if (!a.range) return fire(k, u.x, u.z, null);
     if (mode) api.setMode(null); aiming = k; aimHeld = !click && settings.cast === 'hold'; document.body.classList.add('ziel-a'); preview();
@@ -53,10 +56,10 @@ export function createInput(app, { canvas, view, sim, session, hud, me, data }) 
   // Ein Druck kurz vor Ende von Abklingzeit oder Betäubung geht nicht verloren: er wird gemerkt und beim ersten möglichen Schritt ausgeführt
   function soon(u, k, no) { return no === 'cd' ? u.cd[k] <= .4 : no === 'stun' && u.buffs.every(b => !(b.m?.stun || b.m?.silence) || b.until - sim.time <= .4); }
   function fire(k, x, z, target) { cancelAim(); const u = hero(); if (!u) return; const no = sim.canCast(u, k); if (no && soon(u, k, no)) { queued = { k, x, z, target, until: performance.now() + 700 }; return; } send(k, x, z, target); }
-  function send(k, x, z, target) { queued = null; submit({ t: 'cast', key: k, x, z, target }); api.stats.cast++; }
+  function send(k, x, z, target) { queued = null; submit({ t: 'cast', key: k, x, z, target, ...(P().h2 ? { id: rec().heroId } : {}) }); api.stats.cast++; }
   function fireAt(px, py) { const k = aiming, p = pick(px, py); if (!p) return cancelAim(); const u = p.unitId != null ? null : near(px, py, 14); fire(k, u ? u.x : p.x, u ? u.z : p.z, u?.id ?? p.unitId ?? null); }
   function cancelAim() { if (aiming) { aiming = null; view.aim(null); if (!mode) document.body.classList.remove('ziel-a'); } }
-  function preview() { const p = pick(mx, my); if (p) view.aim({ key: aiming, hero: P().hero, x: p.x, z: p.z }); }
+  function preview() { const p = pick(mx, my); if (p) view.aim({ key: aiming, hero: rec().hero, id: rec().heroId, x: p.x, z: p.z }); }
   // ---------- Maus
   on(canvas, 'contextmenu', e => e.preventDefault()); on(document, 'contextmenu', e => { if (!e.target.closest?.('input')) e.preventDefault(); });
   on(canvas, 'pointerdown', e => {
@@ -114,13 +117,13 @@ export function createInput(app, { canvas, view, sim, session, hud, me, data }) 
     if (!enabled || topModal()) return; if (e.metaKey) return;
     if (c === 'Tab') { if (!e.repeat) hud.overview(true); return; }
     if (c.startsWith('Arrow')) { keys.add(c); return; } if (e.repeat) return;
-    const g = /^Digit([6-9])$/.exec(c); if (g) { const n = g[1]; if (e.shiftKey || e.ctrlKey) { groups[n] = [...selection].filter(mine); hud.toast(groups[n].length ? T`Gruppe ${n} gemerkt` : T('Wähle zuerst Truppen')); } else { const ids = (groups[n] || []).filter(mine); if (!ids.length) return hud.toast(T`Gruppe ${n} ist leer`); select(ids); if (dbl('g' + n)) center(ids); } return; }
-    if (e.ctrlKey || e.altKey) return; const s = /^(?:Digit|Numpad)([1-5])$/.exec(c); if (s) return hud.buy(s[1] - 1);
+    const g = /^Digit([7-9])$/.exec(c); if (g) { const n = g[1]; if (e.shiftKey || e.ctrlKey) { groups[n] = [...selection].filter(mine); hud.toast(groups[n].length ? T`Gruppe ${n} gemerkt` : T('Wähle zuerst Truppen')); } else { const ids = (groups[n] || []).filter(mine); if (!ids.length) return hud.toast(T`Gruppe ${n} ist leer`); select(ids); if (dbl('g' + n)) center(ids); } return; }
+    if (e.ctrlKey || e.altKey) return; const s = /^(?:Digit|Numpad)([1-6])$/.exec(c); if (s) return hud.buy(s[1] - 1);
     if (CAST[c]) return aiming === CAST[c] && !aimHeld ? fireAt(mx, my) : castKey(CAST[c]);
     switch (c) {
       case 'KeyA': return api.setMode('attack'); case 'KeyM': return api.setMode('move'); case 'KeyG': return api.setMode('ping');
       case 'KeyS': { const ids = who(); if (ids) submit({ t: 'stop', ids }); return; } case 'KeyH': { const ids = who(); if (!ids) return; submit({ t: 'hold', ids }); } hud.toast(T('Stellung halten')); return;
-      case 'F1': case 'KeyD': return selectHero(); case 'F2': case 'KeyF': return selectAll(); case 'KeyV': return toggleFullscreen(hud.toast);
+      case 'F1': return selectHero(0); case 'F3': return selectHero(1); case 'KeyD': return selectHero(); case 'F2': case 'KeyF': return selectAll(); case 'KeyV': return toggleFullscreen(hud.toast);
       case 'Space': { const l = hud.lastSpot, q = l && l !== jumped ? l : hero() || l; jumped = l; if (q) look(q.x, q.z); return; } // erst zum Ereignis, beim nächsten Druck zurück zum Helden
       case 'Enter': case 'NumpadEnter': return hud.chat();
     }
@@ -137,6 +140,7 @@ export function createInput(app, { canvas, view, sim, session, hud, me, data }) 
     }
     fahrt = dx || dz ? Math.min(1, fahrt + dt * 6) : 0;                                                         // weich anfahren
     if ((dx || dz) && enabled) { const v = 36 * settings.camSpeed * dt * (.35 + .65 * (view.cam.height || 30) / 30) * (.35 + .65 * fahrt) / Math.hypot(dx, dz); view.cam.pan(dx * v, dz * v); camT = performance.now(); }
+    if (!hero() && lebt(alle()[1 - aktiv])) setzeHeld(1 - aktiv);                                                   // fällt der aktive Held, übernimmt der andere
     const n = performance.now(), hu = hero();
     if (queued) { if (!hu || n > queued.until) queued = null; else if (!sim.canCast(hu, queued.k)) send(queued.k, queued.x, queued.z, queued.target); }
     if (hu && selection.has(hu.id)) heroSel = true;

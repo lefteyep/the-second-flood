@@ -74,13 +74,14 @@ export function shopRow(data, p, what) {
   const u = data?.upgrades || {}, price = p.costs?.[what] ?? null, lvl = { Weapon: p.weapon, Armor: p.armor, Racial: p.racial, HeroItem: p.items, Tier: p.tier }[what];
   const n = Array.isArray(lvl) ? lvl.length : lvl || 0;
   if (what === 'Hero') return { name: T('Held rufen'), price, icon: 'up_Hero', text: heroName(data, p.hero) + T(' betritt das Schlachtfeld.'), more: T('Der Held bleibt für das ganze Spiel. Fällt er, kommt er nach kurzer Zeit wieder.'), level: 0 };
+  if (what === 'Hero2') return { name: p.h2 ? price == null ? heroName(data, p.h2.hero) : T('Zweiten Helden zurückholen') : T('Zweiter Held'), price, icon: 'up_Hero', level: 0, text: p.h2 ? T`${heroName(data, p.h2.hero)} kämpft für dich.` : T('Ein weiterer Held deines Volkes. Du steuerst beide.'), more: p.h2 ? T('Fällt er, kommt er nach kurzer Zeit wieder.') : T('Er beginnt mit gut der halben Stufe deines ersten Helden. F1 und F3 wechseln zwischen beiden.') };
   if (what === 'Tier') { const next = p.nextTierUnit && unitName(data, p.nextTierUnit), siege = data?.units?.[p.nextTierUnit]?.Role === 'Siege';
     return { name: price == null ? T('Kaserne voll ausgebaut') : T`Stufe ${n + 1}: ${next || T('neue Einheit')}`, price, icon: 'up_Tier', level: n, max: 5, text: price == null ? T('Mehr geht nicht.') : siege ? T`Alle ${data.match?.siegeInterval ?? 36} Sekunden kommt zusätzlich: ${next}.` : T`Mit jeder Welle kommt jetzt auch: ${next || T('eine stärkere Einheit')}.`, more: T('Die Kaserne wird größer und hält mehr aus.') }; }
   if (what === 'Racial') { const r = raceInfo(data, p.race), row = u['Racial' + p.race]; return { name: price == null ? r.passiveName : `${r.passiveName} ${n + 1}`, price, icon: 'up_Racial' + p.race, level: n, max: row?.MaxLevel || 3, text: T('Je Stufe: ') + de(row?.EffectPerLevel || '') .replace(/(\d)%/g, '$1' + T(' %')) + '.', more: r.passive }; }
   if (what === 'HeroItem') { const it = ITEMS[Math.min(n, 5)]; return { name: price == null ? T('Alle Gegenstände') : it[0], price, icon: price == null ? 'up_HeroItem' : it[1], level: n, max: 6, text: T('Der Held wird um 20 % stärker, eigene Soldaten in seiner Nähe machen 8 % mehr Schaden.'), more: T('Ein Gegenstand für den Helden. Es gibt sechs Plätze.') }; }
   const w = what === 'Weapon'; return { name: price == null ? (w ? T('Waffen') : T('Rüstung')) : `${w ? T('Waffen') : T('Rüstung')} ${n + 1}`, price, icon: 'up_' + what, level: n, max: u[what]?.MaxLevel || 9, text: w ? T('Alle Soldaten machen 11 % mehr Schaden.') : T('Neue Soldaten haben 9 % mehr Leben.'), more: w ? T('Wirkt sofort, auch bei Soldaten, die schon kämpfen.') : T('Wirkt bei allen Soldaten, die ab jetzt kommen.') };
 }
-export const DENIED = { gold: T('Nicht genug Gold'), mana: T('Nicht genug Mana'), cooldown: T('Noch nicht bereit'), max: T('Schon voll ausgebaut'), dead: T('Dein Held ist gefallen'), range: T('Zu weit weg'), level: T('Noch nicht gelernt'), passive: T('Diese Fähigkeit wirkt von allein'), hero: T('Dir fehlt noch der Held'), invulnerable: T('Die Kaserne ist noch geschützt'), stunned: T('Dein Held ist betäubt'), target: T('Hier gibt es kein Ziel'), barracks: T('Deine Kaserne steht nicht mehr') };
+export const DENIED = { gold: T('Nicht genug Gold'), mana: T('Nicht genug Mana'), cooldown: T('Noch nicht bereit'), max: T('Schon voll ausgebaut'), dead: T('Dein Held ist gefallen'), range: T('Zu weit weg'), level: T('Noch nicht gelernt'), passive: T('Diese Fähigkeit wirkt von allein'), hero: T('Dir fehlt noch der Held'), invulnerable: T('Die Kaserne ist noch geschützt'), stunned: T('Dein Held ist betäubt'), target: T('Hier gibt es kein Ziel'), barracks: T('Deine Kaserne steht nicht mehr'), early: T('Der zweite Held kommt ab Minute 5'), alive: T('Beide Helden kämpfen schon') };
 export const BUFFS = { haste: T('Eile'), warcry: T('Kriegsschrei'), weaken: T('Geschwächt'), stun: T('Betäubt'), slow: T('Verlangsamt'), bless: T('Segen'), sanctuary: T('Unverwundbar'), bloodlust: T('Blutrausch') };
 export const STREAK = { 2: T('Doppelschlag'), 3: T('Blutspur'), 4: T('Heldenbrecher'), 5: T('Unaufhaltsam'), 6: T('Schrecken der Brücke'), 7: T('Legende') };
 export const TIPS = [
@@ -91,7 +92,8 @@ export const TIPS = [
   T('Hellebardiere sind stark gegen Reiter. Achte darauf, was der Gegner schickt.'),
   T('Waffen wirken sofort, Rüstung nur bei neuen Soldaten.'),
   T('Ein besiegter Held bringt viel Gold. Zieh dich zurück, bevor es deiner ist.'),
-  T('Ab Minute 14 heilen Kasernen nicht mehr. Dann entscheidet der letzte Angriff.'),
+  T('Ab Minute 10 heilen Kasernen nicht mehr. Dann fallen sie immer schneller.'),
+  T('Ab Minute 5 kannst du einen zweiten Helden kaufen und beide steuern.'),
   T('Fällt deine Kaserne, kämpft dein Held weiter. Verloren ist erst, wenn alle Kasernen im Team gefallen sind.'),
   T('Soldaten ohne Befehl ziehen von selbst zur Mitte und dann zum nächsten Gegner.'),
 ];

@@ -1,16 +1,16 @@
 // Spielansicht: alles, was über dem 3D-Bild liegt. Liest nur den Stand der Simulation.
 import { T } from '../texte/index.js';
 import { h, set, cls, css, attr, clear, img, clock, num, dec, svg, ASSET } from './dom.js';
-import { tip, hideTip, refreshTip, button, fullButton } from './widgets.js';
+import { tip, hideTip, refreshTip, button, fullButton, modal } from './widgets.js';
 import { ICON, PORTRAIT, statTable, abIcon } from './screens.js';
 import { createMinimap } from './minimap.js';
 import { hiddenFrom } from './sicht.js';
-import { ability, heroName, unitName, shopRow, raceInfo, DENIED, BUFFS, STREAK, ITEMS } from './texts.js';
+import { ability, heroInfo, heroName, unitName, shopRow, raceInfo, DENIED, BUFFS, STREAK, ITEMS } from './texts.js';
 import { TEAM_COLORS, TEAM_NAMES } from '../shared/map.js';
-const KEYS = ['Q', 'W', 'E', 'R'], SHOP = ['Tier', 'Weapon', 'Armor', 'Racial', 'HeroItem'];
+const KEYS = ['Q', 'W', 'E', 'R'], SHOP = ['Tier', 'Weapon', 'Armor', 'Racial', 'HeroItem', 'Hero2'];
 export function createHud(app, { sim, data, me, session, view }) {
-  const P = () => sim.players[me], hero = () => { const p = P(); return p?.heroAlive ? sim.units.get(p.heroId) : null; };
-  const myTeam = P()?.team ?? 0, race = P()?.race, heroId = P()?.hero, hist = [], el = h('div.hud'); let input = null;
+  const P = () => sim.players[me], R = () => input?.held || P(), hero = () => { const r = R(); return r?.heroAlive ? sim.units.get(r.heroId) : null; };   // R: der gerade gezeigte der bis zu zwei Helden
+  const myTeam = P()?.team ?? 0, race = P()?.race, hist = [], el = h('div.hud'); let input = null, heroId = P()?.hero;
   // ---------- Kopfleiste
   const pips = [0, 1, 2, 3].map(t => {
     const bs = sim.barracks.filter(b => b.team === t).sort((a, b) => a.slot - b.slot), box = h('div.pips.fest' + (t === myTeam ? '.eigen' : ''), { style: { '--c': TEAM_COLORS[t] } }); box.list = bs.map(b => { const f = h('i'), p = h('div.pip', f); p.f = f; p.b = b; box.append(p); return p; });
@@ -22,19 +22,25 @@ export function createHud(app, { sim, data, me, session, view }) {
   const mm = h('canvas'), karte = h('div.karteklein.tafel.fest', mm);
   const mini = createMinimap(mm, { onMove: (x, z) => view.cam.focus(x, z), onOrder: (x, z, m) => input?.orderGround(x, z, m), onPing: (x, z) => { ping(x, z); input?.setMode(null); }, mode: () => input?.mode });
   const kn = (s, key, title, text, fn) => tip(h('button.quadrat', { type: 'button', 'aria-label': title, onclick: fn }, svg(s), h('small', key)), () => [h('h4', title, h('span', key)), h('p', text)]);
-  const tasten = h('div.seitentasten.fest', kn('held', 'F1', T('Held'), T('Wählt deinen Helden. Zweimal: Kamera springt hin.'), () => input?.selectHero()), kn('truppen', 'F2', T('Alle Truppen'), T('Wählt alle deine Soldaten und den Helden.'), () => input?.selectAll()), kn('schwert', 'A', T('Angriff'), T('Danach auf den Boden klicken: Die Auswahl rückt vor und greift unterwegs alles an.'), () => input?.setMode('attack')), kn('ping', 'G', T('Zeichen geben'), T('Danach auf Karte oder Boden klicken.'), () => input?.setMode('ping')));
+  const tasten = h('div.seitentasten.fest', kn('held', 'F1', T('Held'), T('Wählt deinen Helden. Zweimal: Kamera springt hin.'), () => input?.selectHero(0)), kn('truppen', 'F2', T('Alle Truppen'), T('Wählt alle deine Soldaten und den Helden.'), () => input?.selectAll()), kn('schwert', 'A', T('Angriff'), T('Danach auf den Boden klicken: Die Auswahl rückt vor und greift unterwegs alles an.'), () => input?.setMode('attack')), kn('ping', 'G', T('Zeichen geben'), T('Danach auf Karte oder Boden klicken.'), () => input?.setMode('ping')));
   // ---------- Held
   const lp = bar('leben'), mp = bar('mana'), stufe = h('span', '1'), stufeBox = h('div.stufe.fest', stufe), wZahl = h('b'), wieder = h('div.wieder', wZahl, h('span', T('bis zur Rückkehr'))), bild = img(PORTRAIT(heroId), '', ICON('up_Hero')), effekte = h('div.effekte');
   const bildnis = h('button.bildnis.fest', { type: 'button', 'aria-label': T('Held wählen'), onclick: () => input?.selectHero() }, bild, wieder, stufeBox);
+  // Der andere Held: kleines Bild in der Ecke, ein Klick wechselt
+  const zBild = img(ICON('up_Hero'), ''), zLeben = bar('leben'), zZahl = h('b'), zTaste = h('kbd'), zweit = h('button.zweit.fest', { type: 'button', onclick: () => input?.selectHero(1 - input.heldNr) }, zBild, zZahl, zTaste, zLeben.el); zweit.hidden = true;
+  tip(zweit, () => { const r = andrer(); return r ? [h('h4', heroName(data, r.hero), h('span', zTaste.textContent)), h('p', T('Wechselt zu diesem Helden. Zweimal: Kamera springt hin.'))] : null; });
+  const andrer = () => { const p = P(); return p?.h2 ? input?.heldNr ? p : p.h2 : null; };
   const at = KEYS.map(k => {
-    const z = h('div.zahl'), d = h('div.dreh'), kost = h('span.kosten'), b = h('button.taste.fest', { type: 'button', onclick: () => input?.castKey(k, true) }, abIcon(data, heroId, k), d, z, h('kbd', k), kost); b.k = k; b.z = z; b.d = d; b.kost = kost; const a = ability(data, heroId, k, 1); b.a = a; attr(b, 'aria-label', a?.name || k); cls(b, 'passiv', a?.passive);
+    const z = h('div.zahl'), d = h('div.dreh'), kost = h('span.kosten'), b = h('button.taste.fest', { type: 'button', onclick: () => input?.castKey(k, true) }, abIcon(data, heroId, k), d, z, h('kbd', k), kost); b.k = k; b.z = z; b.d = d; b.kost = kost; b.pic = b.firstChild;
     tip(b, () => { const u = hero(), l = u?.abilityLevel?.[k] ?? 0, i = ability(data, heroId, k, l || 1); if (!i) return null; const next = i.next && i.now !== i.next; return [h('h4', i.name, h('span', l ? T('Stufe ') + l : k === 'R' ? T('ab Heldenstufe 6') : T('noch nicht gelernt'))), h('p', i.text), next && l && l < (k === 'R' ? 3 : 5) && h('p.leise', T`Nächste Stufe: ${i.next} statt ${i.now}`), h('div.k', i.passive ? h('span', T('Wirkt von allein')) : [h('span', i.mana + T(' Mana')), h('span', i.cooldown + T(' s Pause')), i.range > 0 && h('span', dec(i.range) + T(' m weit'))])]; }); return b;
   });
-  const sachen = Array.from({ length: 6 }, (_, i) => { const s = h('div.sache.fest'); tip(s, () => { const n = count(P().items); return i < n ? [h('h4', ITEMS[i][0]), h('p', T('Der Held ist 20 % stärker.'))] : [h('p', T('Freier Platz. Gegenstände kaufst du rechts mit Taste 5.'))]; }); return s; });
+  const heldText = h('span'); function zeige(id) { heroId = id; bild.src = PORTRAIT(id); set(heldText, heroName(data, id)); ready = {}; for (const b of at) { const a = ability(data, id, b.k, 1), n = abIcon(data, id, b.k); b.a = a; b.pic.replaceWith(n); b.pic = n; attr(b, 'aria-label', a?.name || b.k); cls(b, 'passiv', a?.passive); b.classList.remove('bereit'); } refreshTip(); }
+  let ready = {}; const sachen = Array.from({ length: 6 }, (_, i) => { const s = h('div.sache.fest'); tip(s, () => { const n = count(P().items); return i < n ? [h('h4', ITEMS[i][0]), h('p', T('Der Held ist 20 % stärker.'))] : [h('p', T('Freier Platz. Gegenstände kaufst du rechts mit Taste 5.'))]; }); return s; });
   tip(stufeBox, () => { const u = hero(); return u ? [h('h4', T('Heldenstufe ') + u.level), h('p', u.xpNext ? T`${num(u.xp)} von ${num(u.xpNext)} Erfahrung bis zur nächsten Stufe` : T('Höchste Stufe erreicht'))] : null; });
-  const held = h('div.held.tafel.fest', bildnis, h('div.werteblock', h('div.heldname', h('span', heroName(data, heroId)), effekte), lp.el, mp.el, h('div.unten', at, h('div.sachen', sachen))));
+  const held = h('div.held.tafel.fest', h('div.bildrahmen', bildnis, zweit), h('div.werteblock', h('div.heldname', heldText, effekte), lp.el, mp.el, h('div.unten', at, h('div.sachen', sachen))));
   function bar(c) { const f = h('i'), t = h('span'), g = c === 'leben' ? h('em') : null, e = h('div.' + c, g, f, t); return { el: e, set(v, m) { const x = m > 0 ? Math.max(0, Math.min(1, v / m)).toFixed(3) : 0; css(f, '--f', x); if (g) css(g, '--f', x); set(t, m > 0 ? `${Math.ceil(v)} / ${Math.round(m)}` : ''); cls(e, 'wenig', x < .3); } }; }
   const count = v => (Array.isArray(v) ? v.length : v || 0);
+  zeige(heroId);
   // ---------- Ausbau
   const kTitel = h('span'), kGold = h('span'), truppen = h('span'), waren = SHOP.map((what, i) => {
     const n = h('span.n'), p = h('span.p'), sp = h('i.spar'), pic = img(ICON('up_' + what), '', ICON('up_Racial')), b = h('button.ware', { type: 'button', onclick: () => buy(i) }, h('kbd', i + 1), pic, n, p, sp); Object.assign(b, { what, n, p, sp, pic });
@@ -42,7 +48,12 @@ export function createHud(app, { sim, data, me, session, view }) {
   });
   const ausbau = h('div.laden-tafel.tafel.fest', h('header', kTitel, h('span.gold', img(ICON('gold')), kGold)), waren, h('div.truppenzeile', h('span', T('Truppen')), truppen));
   tip(ausbau.querySelector('header .gold'), () => [h('h4', T('Gold')), h('p', T('Kommt von selbst, durch besiegte Gegner und durch die Mitte.'))]);
-  function buy(i) { const b = waren[i], r = shopRow(data, P(), b.now); if (r.price == null) return toast(DENIED.max, true); if (P().gold < r.price) { app.sound?.('nein'); return toast(T`Dir fehlen ${num(Math.ceil(r.price - P().gold))} Gold`, true); } session.submit({ t: 'buy', item: b.now }); b.classList.remove('gekauft'); void b.offsetWidth; b.classList.add('gekauft'); }
+  function buy(i) { const b = waren[i], r = shopRow(data, P(), b.now), neu = b.now === 'Hero2' && !P().h2; if (r.price == null) return toast(b.now === 'Hero2' && P().h2 ? DENIED.alive : DENIED.max, true); if (neu && sim.time < ab2) return toast(DENIED.early, true); if (P().gold < r.price) { app.sound?.('nein'); return toast(T`Dir fehlen ${num(Math.ceil(r.price - P().gold))} Gold`, true); } if (neu) return waehle(b); kaufe(b, { t: 'buy', item: b.now }); }
+  const ab2 = sim.T?.hero2At ?? 300; function kaufe(b, c) { session.submit(c); b.classList.remove('gekauft'); void b.offsetWidth; b.classList.add('gekauft'); }
+  // Welcher zweite Held? Die Schlacht läuft weiter
+  function waehle(b) {
+    const m = modal(T('Wähle deinen zweiten Helden'), h('div.heldkauf', data.race[race].heroes.filter(id => id !== P().hero).map(id => { const i = heroInfo(data, id); return h('button.karte', { type: 'button', onclick() { m.close(); kaufe(b, { t: 'buy', item: 'Hero2', hero: id }); } }, h('div.schein', { style: { '--s': raceInfo(data, race).tint } }), img(ASSET + 'art/held_' + id + '.webp', '', [PORTRAIT(id), ICON('up_Hero')]), h('div.unter', h('h3', i.name), h('span', i.role), h('p', i.text))); })));
+  }
   // ---------- Verbündete, Meldungen
   const freunde = h('div.freunde.fest', sim.players.filter(p => p && p.team === myTeam && p.slot !== me).map(p => { const n = h('span'), l = bar('leben'), t = h('span'), b = h('button.freund', { type: 'button', onclick: () => { const u = sim.units.get(p.heroId), q = u || sim.barracks.find(x => x.slot === p.slot); if (q) view.cam.focus(q.x, q.z); } }, img(p.hero ? PORTRAIT(p.hero) : ICON('up_Tier'), '', ICON('up_Hero')), h('div', h('span', n, t), l.el)); b.p = p; b.l = l; b.t = t; n.textContent = p.name; tip(b, () => [h('h4', p.name), h('p', `${p.hero ? heroName(data, p.hero) : T('Nur Heer')}, ${raceInfo(data, p.race).name}`)], 'unten'); return b; }));
   const meldungen = h('div.meldungen'), eckig = h('div.eckig.fest', tip(h('button.quadrat', { type: 'button', 'aria-label': T('Übersicht'), onclick: () => overview(!tafel) }, svg('tafel')), () => [h('h4', T('Übersicht'), h('span', 'Tab'))], 'unten'), fullButton(toast), tip(h('button.quadrat', { type: 'button', 'aria-label': T('Menü'), onclick: () => app.pauseMenu() }, svg('menue')), () => [h('h4', T('Menü'), h('span', T('Esc')))], 'unten'));
@@ -65,29 +76,29 @@ export function createHud(app, { sim, data, me, session, view }) {
       const k = e.type;
       if (k === 'death' && e.kind === 'hero') {
         const u = e.killer != null ? sim.units.get(e.killer) : null, kp = typeof e.killer === 'object' ? e.killer : u ? sim.players[u.slot] : null, v = sim.players[e.slot]; if (e.clone || !v) continue; feedKill(kp, v);
-        if (e.slot === me) { announce(T('Dein Held ist gefallen'), kp ? T`Besiegt von ${kp.name}` : '', { bad: true, prio: 2 }); spot(e.x, e.z); }
+        if (e.slot === me) { announce(P().h2 ? T`${heroName(data, e.utype)} ist gefallen` : T('Dein Held ist gefallen'), kp ? T`Besiegt von ${kp.name}` : '', { bad: true, prio: 2 }); spot(e.x, e.z); }
       } else if (k === 'firstBlood') { const p = sim.players[e.slot]; announce(T('Erstes Blut'), p ? (e.slot === me ? T('Du schlägst als Erster zu') : T`${p.name} schlägt als Erster zu`) : '', { prio: 2 }); }
       else if (k === 'streak') { const p = sim.players[e.slot]; if (p && e.count >= 2) announce(STREAK[Math.min(7, e.count)], e.slot === me ? T`Du hast ${e.count} Helden in Folge besiegt` : T`${p.name}: ${e.count} Helden in Folge`, { bad: p.team !== myTeam }); }
-      else if (k === 'bridge') { const s = e.state; if (s === 'warn') { announce(T('Die Brücke dreht sich'), T('In 10 Sekunden wechseln die Wege'), { prio: 1 }); feed('', T('Die Brücke dreht gleich'), '#ffc46a'); } else if (s === 'turn') feed('', T('Die Brücke dreht sich'), '#ffc46a'); }
+      else if (k === 'bridge') { const s = e.state; if (s === 'warn') { announce(T('Die Brücke dreht sich'), T`In ${Math.max(1, Math.round((sim.bridge?.nextAt ?? 10) - sim.time))} Sekunden wechseln die Wege`, { prio: 1 }); feed('', T('Die Brücke dreht gleich'), '#ffc46a'); } else if (s === 'turn') feed('', T('Die Brücke dreht sich'), '#ffc46a'); }
       else if (k === 'barracksHit') { const b = sim.barracks.find(x => x.id === e.id); if (b && b.team === myTeam) { spot(b.x, b.z); if (once('b' + b.id, 14)) { mini.ping(b.x, b.z, '#ff5a40'); alarm(); app.sound?.('alarm', b.x, b.z); b.slot === me ? announce(T('Deine Kaserne wird angegriffen'), T('Leertaste: hinspringen'), { bad: true, prio: 2 }) : feed('haus', T`Kaserne von ${sim.players[b.slot]?.name} wird angegriffen`, '#ffb09c'); } const p = pips[myTeam].list.find(q => q.b === b); if (p) { p.classList.add('alarm'); clearTimeout(p.t); p.t = setTimeout(() => p.classList.remove('alarm'), 2600); } } }
       else if (k === 'barracksDown') { const v = sim.players[e.slot], by = sim.players[e.by]; spot(e.x, e.z); mini.ping(e.x, e.z, TEAM_COLORS[e.team]); feed('haus', e.slot === me ? T('Deine Kaserne ist gefallen') : v ? T`Kaserne von ${v.name} ist gefallen` : T('Eine Kaserne ist gefallen'), TEAM_COLORS[e.team]); announce(e.slot === me ? T('Deine Kaserne ist gefallen') : T('Eine Kaserne ist gefallen'), e.slot === me ? (sim.teamOut?.[myTeam] ? '' : T('Dein Held kämpft weiter')) : T`Team ${TEAM_NAMES[e.team]}${by ? T(', zerstört von ') + by.name : ''}`, { bad: e.team === myTeam, prio: 3 }); }
       else if (k === 'teamOut') announce(T`Team ${TEAM_NAMES[e.team]} ist ausgeschieden`, '', { bad: e.team === myTeam, prio: 3 });
       else if (k === 'center') { if (e.team === myTeam && once('c', 25)) feed('', T('Dein Team hält die Mitte'), '#e2bd6b'); }
-      else if (k === 'finalPhase') announce(T('Die letzte Schlacht'), T('Kasernen heilen nicht mehr'), { prio: 3 });
+      else if (k === 'finalPhase') announce(T('Die letzte Schlacht'), T('Kasernen heilen nicht mehr und fallen immer schneller'), { prio: 3 });
       else if (k === 'burn') { announce(T('Die Kasernen brennen'), data.match?.burnSparesCenter ? T('Haltet die Mitte, dann bleiben eure verschont') : T('Jetzt entscheidet der letzte Angriff'), { bad: true, prio: 4 }); feed('haus', data.match?.burnSparesCenter ? T('Alle Kasernen brennen. Haltet die Mitte!') : T('Alle Kasernen brennen'), '#ffb09c'); }
       else if (k === 'siege' && e.slot === me && once('s', 100)) { const u = sim.units.get(e.id); feed('', T`Verstärkung: ${u ? unitName(data, u.type) : T('Belagerungseinheit')}`, '#e2bd6b'); }
       else if (k === 'levelup') { const u = sim.units.get(e.id); if (u?.slot === me) { feed('', T`Heldenstufe ${e.level}`, '#e2bd6b'); refreshTip(); } }
-      else if (k === 'respawn') { const u = sim.units.get(e.id); if (u?.slot === me && sim.time > 5) { toast(T('Dein Held ist zurück')); spot(u.x, u.z); } }
-      else if (k === 'upgrade' && e.slot === me) refreshTip();
+      else if (k === 'respawn') { const u = sim.units.get(e.id); if (u?.slot === me && sim.time > 5) { toast(P().h2 ? T`${heroName(data, u.type)} ist zurück` : T('Dein Held ist zurück')); spot(u.x, u.z); } }
+      else if (k === 'upgrade' && e.slot === me) { refreshTip(); const q = P().h2; if (e.what === 'Hero2' && q && !zweit.da) { zweit.da = true; toast(T`${heroName(data, q.hero)} kämpft jetzt für dich. Taste F3 wählt ihn.`); const b = sim.units.get(q.heroId); if (b) spot(b.x, b.z); } }
       else if (k === 'denied' && e.slot === me) { toast(DENIED[e.reason] || T('Das geht gerade nicht'), true); app.sound?.('nein'); }
       else if (k === 'ping') ping(e.x, e.z);
     }
   }
   // ---------- laufende Anzeige
-  let last = 0, lastHist = -9, ready = {}, chips = '', notices = new Set();
+  let last = 0, lastHist = -9, chips = '', notices = new Set();
   function update(now, evs) {
     if (evs.length) events(evs);
-    const u = hero(), p = P(); if (!p) return;
+    const rec = R(), u = hero(), p = P(); if (!p) return; if (rec.hero !== heroId) { zeige(rec.hero); last = 0; }
     if (u) for (const b of at) { const cd = u.cd?.[b.k] || 0, m = (typeof u.cdMax === 'object' ? u.cdMax?.[b.k] : 0) || b.a?.cooldown || 1; css(b.d, '--cd', cd > 0 ? Math.min(1, cd / m).toFixed(3) : '0'); set(b.z, cd > 0 ? (cd < 1 ? dec(Math.max(.1, cd)) : Math.ceil(cd)) : ''); if (ready[b.k] && cd <= 0) { b.classList.remove('bereit'); void b.offsetWidth; b.classList.add('bereit'); } ready[b.k] = cd > 0; cls(b, 'laeuft', cd > 0); }
     for (const b of at) cls(b, 'zielt', input?.aiming === b.k);
     if (now - last < 90) return; last = now; cls(el, 'raus', !!sim.teamOut?.[myTeam] && !sim.over);
@@ -95,12 +106,13 @@ export function createHud(app, { sim, data, me, session, view }) {
     for (const t of pips) { let any = false; for (const x of t.list) { any ||= x.b.alive; css(x.f, '--f', x.b.alive ? Math.max(.08, x.b.hp / x.b.maxHp).toFixed(3) : '0'); } cls(t, 'raus', !any); }
     const c = sim.center?.team ?? -1, bonus = data.match?.centerHoldBonusGoldPerSecond; css(mitteI, '--c', c >= 0 ? TEAM_COLORS[c] : '#6b6d74'); if (c === myTeam) { set(mitteText, T('Dein Team hält die Mitte: ')); set(mitteGold, T`+${dec(bonus)} Gold pro Sekunde`); } else { set(mitteText, c >= 0 ? T`Team ${TEAM_NAMES[c]} hält die Mitte` : (sim.center?.share || []).filter(x => x > 0).length > 1 ? T('Die Mitte ist umkämpft') : sim.time < (data.match?.barracksInvulnerableUntil || 0) ? T`Die Mitte ist frei. Kasernen geschützt bis ${clock(data.match.barracksInvulnerableUntil)}` : T('Die Mitte ist frei')); set(mitteGold, ''); }
     // Held
-    cls(held, 'tot', !u); if (u) { lp.set(u.hp, u.maxHp); mp.set(u.mana, u.maxMana); set(stufe, u.level); css(stufeBox, '--f', u.xpNext ? xpShare(u) : 1); buffs(u); } else { lp.set(0, 0); mp.set(0, 0); clear(effekte); set(wZahl, p.heroRespawnAt ? Math.max(0, Math.ceil(p.heroRespawnAt - sim.time)) : ''); }
+    cls(held, 'tot', !u); if (u) { lp.set(u.hp, u.maxHp); mp.set(u.mana, u.maxMana); set(stufe, u.level); css(stufeBox, '--f', u.xpNext ? xpShare(u) : 1); buffs(u); } else { lp.set(0, 0); mp.set(0, 0); clear(effekte); set(wZahl, rec.heroRespawnAt ? Math.max(0, Math.ceil(rec.heroRespawnAt - sim.time)) : ''); }
+    const o = andrer(); zweit.hidden = !o; if (o) { const q = o.heroAlive ? sim.units.get(o.heroId) : null, s = PORTRAIT(o.hero); if (zweit._s !== s) { zweit._s = s; zBild.src = s; attr(zweit, 'aria-label', heroName(data, o.hero)); } set(zTaste, input?.heldNr ? 'F1' : 'F3'); cls(zweit, 'weg', !q); zLeben.set(q ? q.hp : 0, q ? q.maxHp : 1); set(zZahl, !q && o.heroRespawnAt ? Math.max(0, Math.ceil(o.heroRespawnAt - sim.time)) : ''); }
     for (const b of at) { const l = u?.abilityLevel?.[b.k] ?? (u ? 1 : 0), mana = u?.manaCost?.[b.k] ?? b.a?.mana ?? 0; cls(b, 'fern', !l); cls(b, 'ohne', l && u && u.mana < mana); set(b.kost, l && mana ? mana : ''); }
     const n = count(p.items); sachen.forEach((s, i) => { if (i < n && !s.firstChild) s.append(img(ICON(ITEMS[i][1]))); });
     // Ausbau
     const bk = sim.barracks.find(x => x.slot === me); set(kTitel, bk?.alive === false ? T('Kaserne gefallen') : T`Kaserne, Stufe ${p.tier}`); set(kGold, num(Math.floor(p.gold)));
-    for (const b of waren) { b.now = b.what === 'HeroItem' && p.costs?.Hero != null ? 'Hero' : b.what; const r = shopRow(data, p, b.now), ok = r.price != null && p.gold >= r.price; set(b.n, b.now === 'Hero' ? T('Held sofort zurückholen') : r.name); set(b.p, r.price == null ? T('voll') : num(r.price)); cls(b, 'geht', ok); cls(b, 'fertig', r.price == null); css(b.sp, '--f', r.price == null || ok ? 0 : Math.min(1, p.gold / r.price).toFixed(2)); const s = ICON(b.now === 'Hero' ? 'up_Hero' : r.icon); if (b.pic._u !== s) { b.pic._u = s; b.pic.src = s; } }
+    for (const b of waren) { b.now = b.what === 'HeroItem' && p.costs?.Hero != null ? 'Hero' : b.what; const r = shopRow(data, p, b.now), frueh = b.now === 'Hero2' && !p.h2 && r.price != null && sim.time < ab2, ok = r.price != null && p.gold >= r.price && !frueh; set(b.n, b.now === 'Hero' ? T('Held sofort zurückholen') : r.name); set(b.p, frueh ? T`ab ${clock(ab2)}` : r.price == null ? (b.now === 'Hero2' ? '' : T('voll')) : num(r.price)); cls(b, 'geht', ok); cls(b, 'fertig', r.price == null); css(b.sp, '--f', r.price == null || ok ? 0 : Math.min(1, p.gold / r.price).toFixed(2)); const s = ICON(b.now === 'Hero' ? 'up_Hero' : r.icon); if (b.pic._u !== s) { b.pic._u = s; b.pic.src = s; } }
     set(truppen, `${p.unitCount} / ${p.unitCap}`);
     for (const b of freunde.children) { if (!b.p.hero) { const k = sim.barracks.find(x => x.slot === b.p.slot); b.l.set(k?.alive ? k.hp : 0, k?.maxHp || 1); set(b.t, T('Stufe ') + (b.p.tier || 0)); cls(b, 'tot', !k?.alive); continue; } const q = sim.units.get(b.p.heroId), al = b.p.heroAlive && q; b.l.set(al ? q.hp : 0, al ? q.maxHp : 1); set(b.t, al ? q.level : b.p.heroRespawnAt ? Math.max(0, Math.ceil(b.p.heroRespawnAt - sim.time)) + ' s' : ''); cls(b, 'tot', !al); }
     selection(); mini.draw(sim, me, app.view4, innerWidth, innerHeight);
