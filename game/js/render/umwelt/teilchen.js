@@ -22,7 +22,7 @@ export class Loses {
         float heiss=vK==0?exp(-t/pD.w):0.; vC=vec4(pD.rgb,rest); vF=vec3(heiss,.75+.35*sin(a*2.+kipp*2.),hs); vC.rgb*=vK==0?1.:1.; if(vK!=0) vC.rgb*=1.+uLicht(P,vec3(0.,1.,0.),.8)*.45; }`.replace(/uUR_/g, 'uUR').replace('void main', 'uniform vec2 uUR; void main'),
       frag: `varying vec2 vP; varying vec4 vC; varying vec3 vF; flat varying int vK; void main(){ float r=length(vP), a=0.; vec3 c;
         if(vK==0){ float k=vF.x*(.8+.2*sin(uT*14.+vF.z*60.)); a=smoothstep(1.,.45,r); c=mix(vec3(.035,.03,.028),vC.rgb*(1.+2.6*k*k)*smoothstep(1.1,.0,r*.8),smoothstep(.02,.35,k)); a*=mix(.75,1.,k); float s=a*vC.a; gl_FragColor=vec4(c*s,s*mix(1.,.55,k)); }
-        else { float w=atan(vP.y,vP.x); if(vK==1) a=step(r,.72+.22*sin(w*3.+vF.z*30.)+.1*sin(w*5.+vF.z*9.)); else if(vK==2) a=step(abs(vP.x)+abs(vP.y)*.9,.95); else if(vK==3) a=step(abs(vP.y),(1.-vP.x*vP.x)*.95); else a=step(abs(vP.y),(1.-vP.x*vP.x)*(.8+.2*sin(vP.x*26.)));
+        else { float w=atan(vP.y,vP.x); if(vK==1) a=step(r,.74+.09*sin(w*2.+vF.z*30.)+.08*sin(w*5.+vF.z*9.)+.07*sin(w*7.+vF.z*51.)); else if(vK==2) a=step(abs(vP.x)+abs(vP.y)*.9,.95); else if(vK==3) a=step(abs(vP.y),(1.-vP.x*vP.x)*.95); else a=step(abs(vP.y),(1.-vP.x*vP.x)*(.8+.2*sin(vP.x*26.)));
           if(a<.5) discard; c=vC.rgb*vF.y*(vP.y>0.?1.12:.82); if(vK==2) c+=vec3(.5,.7,.9)*smoothstep(.2,0.,abs(vP.x))*.5; if(vK>2) c*=1.-.35*smoothstep(.12,0.,abs(vP.y)); gl_FragColor=vec4(c*vC.a,vC.a); } }` });
   }
   /** Schwall aus n Teilen; auf = Wurf nach oben, weit = nach außen, dx/dz Richtung */

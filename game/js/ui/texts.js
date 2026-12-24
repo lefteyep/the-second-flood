@@ -13,6 +13,8 @@ export const de = s => T(schluessel(s));
 export const RACES = {
   Human: { name: T('Menschen'), short: T('schützt vor Fernkämpfern'), passive: T('Fußsoldaten halten den Schild hoch und nehmen 20 % weniger Fernkampfschaden.'), style: T('Standfest. Stark in geschlossener Front.'), tint: '#2a4f96' },
   Orc: { name: T('Orcs'), short: T('schneller, wenn verwundet'), passive: T('Unter halbem Leben schlagen Orcs 20 % schneller zu.'), style: T('Wild. Stark im Ansturm und in langen Kämpfen.'), tint: '#8f2a18' },
+  Elf: { short: T('weicht Angriffen aus'), passive: T('12 % der normalen Angriffe gehen an einfachen Soldaten vorbei.'), style: T('Flink. Stark aus der Entfernung und mit Hinterhalten.'), tint: '#24505a' },
+  Undead: { short: T('manche Gefallene stehen wieder auf'), passive: T('18 % der gefallenen einfachen Soldaten stehen noch einmal mit 30 % Leben auf.'), style: T('Zäh. Stark, wo viele fallen.'), tint: '#4a3566' },
   Tideshell: { short: T('zäh gegen Fernkämpfer'), passive: T('Schildsoldaten nehmen 15 % weniger Fernkampfschaden.'), style: T('Zäh und langsam. Bei Flut schieben sie Gegner weg, bei Ebbe ziehen sie sie heran.'), tint: '#1f5a63', ersatz: true },
   Bronzehorn: { short: T('mehr Leben, mehr Schaden'), passive: T('Maskenkrieger nehmen 10 % weniger Fernkampfschaden.'), style: T('Immer unterwegs. Ihr Zeltochse zieht mit, und neue Truppen kommen aus seinem Lager.'), tint: '#5b4a2c', ersatz: true },
   Dunefang: { short: T('schneller, wenn verwundet'), passive: T('Unter halbem Leben greifen Dunefang 15 % schneller an.'), style: T('Ein Rudel auf der Jagd. Umzingelte Beute nimmt mehr Schaden.'), tint: '#7a4520', ersatz: true },
@@ -29,6 +31,12 @@ export const HEROES = {
   HE_Warlord: { role: T('Front'), text: T('Geht mitten hinein. Je mehr Gegner um ihn stehen, desto besser.') },
   HE_BladeDancer: { role: T('Heldenjagd'), text: T('Springt Helden an und ist wieder weg, bevor Hilfe kommt.') },
   HE_Shaman: { role: T('Fläche'), text: T('Totems, Feuer und Blutrausch. Stark, wo lange gekämpft wird.') },
+  HE_Warden: { role: T('Front'), text: T('Hält Gegner mit Wurzeln fest und zieht ihre Schläge auf sich.') },
+  HE_Huntress: { role: T('Heldenjagd'), text: T('Jagt Helden aus großer Entfernung und verschwindet wieder.') },
+  HE_MothSeer: { role: T('Magie und Heilung'), text: T('Heilt mehrere Verbündete zugleich und schläfert Gegner ein.') },
+  HE_GraveKing: { role: T('Front'), text: T('Ruft Grabwächter und heilt sich an den Gefallenen.') },
+  HE_Gaoler: { role: T('Heldenjagd'), text: T('Zieht Helden heran und hält sie fest.') },
+  HE_Mourner: { role: T('Fläche und Kontrolle'), text: T('Verwirrt ganze Gruppen mit Nebel und Klage.') },
   HE_Iva: { role: T('Heldenjagd'), text: T('Zieht einzelne Gegner mit der Harpune aus der Reihe.') },
   HE_Anchor: { role: T('Front und Schutz'), text: T('Hält Gegner fest und schützt alle, die hinter ihm stehen.') },
   HE_Tarek: { role: T('Front'), text: T('Der Häuptling geht voran und gibt seinen Leuten Schilde aus Bernstein.') },
@@ -62,6 +70,30 @@ const AB = {
   HE_Shaman_W: T('Verbündete im Kreis greifen 8 Sekunden lang {a} % schneller an.'),
   HE_Shaman_E: T('Gefallene Soldaten kämpfen mit {a} % Chance kurz weiter.'),
   HE_Shaman_R: T('Der Boden brennt 6 Sekunden lang. {a} Schaden je Sekunde.'),
+  HE_Warden_Q: T('{a} Schaden im Kreis. Wurzeln halten Gegner 1,5 Sekunden fest.'),
+  HE_Warden_W: T('Wer den Hüter im Nahkampf trifft, bekommt 6 Sekunden lang {a} % des Schadens zurück.'),
+  HE_Warden_E: T('Nach 6 Sekunden ohne Treffer schützt eine Harzschicht vor {a} Schaden.'),
+  HE_Warden_R: T('Der Hüter wurzelt 5 Sekunden und nimmt {a} % weniger Schaden. Alle Gegner in der Nähe müssen ihn angreifen.'),
+  HE_Huntress_Q: T('Der Pfeil fliegt über Soldaten hinweg und trifft den ersten Helden: {a} Schaden, ab 10 m die Hälfte mehr.'),
+  HE_Huntress_W: T('Weicht zurück und ist {a} Sekunden unsichtbar. Ein Angriff oder Zauber beendet das.'),
+  HE_Huntress_E: T('{a} % mehr Schaden gegen Helden unter halbem Leben.'),
+  HE_Huntress_R: T('Markiert einen Helden 8 Sekunden lang. Er bleibt sichtbar und nimmt von allen {a} % mehr Schaden.'),
+  HE_MothSeer_Q: T('Ein Wirbel aus Dämmerlicht haftet 6 Sekunden am Ziel, {a} Schaden je Sekunde. Stirbt es, zieht er weiter.'),
+  HE_MothSeer_W: T('Ein Band aus Mondlicht springt zu bis zu 5 verletzten Verbündeten und heilt jeden um {a} Leben.'),
+  HE_MothSeer_E: T('Angriffe von Gegnern in der Nähe gehen zu {a} % daneben.'),
+  HE_MothSeer_R: T('Gegner im Kreis schlafen ein: Soldaten 4, Helden 2 Sekunden. Wer geweckt wird, nimmt {a} Schaden.'),
+  HE_GraveKing_Q: T('Ein Grabstein schlägt ein: {a} Schaden. Gegner werden 3 m weggestoßen.'),
+  HE_GraveKing_W: T('Ruft {a} Grabwächter für 20 Sekunden aus dem Boden.'),
+  HE_GraveKing_E: T('Fällt ein verbündeter Soldat in der Nähe, heilt der Held {a} Leben.'),
+  HE_GraveKing_R: T('Ein Trauerzug zieht geradeaus: {a} Schaden an Gegnern. Verbündete heilen die Hälfte davon.'),
+  HE_Gaoler_Q: T('Ein Haken trifft den ersten Gegner auf der Linie, macht {a} Schaden und zieht ihn heran.'),
+  HE_Gaoler_W: T('Kettet einen Helden 4 Sekunden an die Stelle. {a} Schaden, wenn er sich losreißen will.'),
+  HE_Gaoler_E: T('Getroffene Gegner werden 3 Sekunden lang {a} % schlechter geheilt.'),
+  HE_Gaoler_R: T('Zieht einen Helden 1,5 Sekunden unter die Erde und taucht weiter weg mit ihm auf. {a} Schaden.'),
+  HE_Mourner_Q: T('{a} Schaden im Kreis. Getroffene Helden können 2 Sekunden nicht zaubern.'),
+  HE_Mourner_W: T('6 Sekunden Nebel: Fernkämpfer darin treffen nur noch nah, Gegner sind {a} % langsamer.'),
+  HE_Mourner_E: T('Jede vierte Fähigkeit kostet kein Mana und wirkt {a} % stärker.'),
+  HE_Mourner_R: T('Gegner im Kreis gehen auf Selka zu, ohne anzugreifen. Am Ende nehmen sie {a} Schaden.'),
   HE_Iva_Q: T('Die Harpune trifft den ersten Gegner bis {w} m weit, macht {a} Schaden und zieht ihn heran.'),
   HE_Iva_W: T('{a} Schaden an allen Gegnern im Umkreis von {r} m. Stößt sie 1,5 m weg.'),
   HE_Iva_E: T('Nach 6 Sekunden ohne Treffer wächst eine Schale. Sie fängt {a} Schaden ab.'),
@@ -94,7 +126,7 @@ export function heroInfo(data, id) {
 }
 export function ability(data, hero, key, level = 1) {
   const r = data?.abilities?.[hero]?.[key]; if (!r) return null;
-  const passive = !(+r.Cooldown), val = l => +r.Amount1 + (+r.AmountPerLevel || 0) * (Math.max(1, l) - 1);
+  const passive = !(+r.Cooldown), roh = l => +r.Amount1 + (+r.AmountPerLevel || 0) * (Math.max(1, l) - 1), val = hero === 'HE_GraveKing' && key === 'W' ? l => Math.floor(roh(l)) : roh; // ganze Grabwächter
   const fill = (s, l) => s.replace('{a}', dec(val(l))).replace('{r}', dec(+r.Radius)).replace('{w}', dec(+r.Range));
   let tpl = AB[hero + '_' + key];
   if (!tpl) { tpl = de(r.TextDE || r.Effect).replace(/^passiv:\s*/i, ''); tpl = tpl.charAt(0).toUpperCase() + tpl.slice(1); if (!/[.!]$/.test(tpl)) tpl += '.'; if (+r.Amount1 && !tpl.includes('{a}')) tpl += T(' Wert: {a}.'); }
