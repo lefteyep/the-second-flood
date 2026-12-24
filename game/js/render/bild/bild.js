@@ -52,7 +52,7 @@ export function createBild(R, { sun, U, NOISE, TON, lite = false }) {
   // Der einzige Durchgang in voller innerer Auflösung
   const KREIS = i => { const a = i * .3927 + .2, r = i & 1 ? 2.3 : 1.1; return `ivec2(floor(gl_FragCoord.xy+vec2(${(Math.cos(a) * r).toFixed(5)},${(Math.sin(a) * r).toFixed(5)})))`; }, GEGEN = i => KREIS(i).replace('xy+vec2(', 'xy-vec2(');
   const linie = l => l.map(i => `d=(roh(${KREIS(i)})+roh(${GEGEN(i)})-2.*m)*zz; a+=max(-d,0.); b+=max(d,0.);`).join(' ');
-  const mOut = pass(`uniform sampler2D t,a,b,c; uniform highp sampler2D ti,ra; uniform ivec2 g,gra; uniform vec4 la,lb,lc; ${LIES} uniform float uKo,uTo,fx; uniform vec2 nf; uniform vec4 an,wx,wy,wz; uniform float uBe,uHi,uDk; uniform vec4 uDa; ${ORT} ${TON} ${HOL('hol', 'ra', 'vec3', 'b')}
+  const mOut = pass(`uniform sampler2D t,a,b,c; uniform highp sampler2D ti,ra; uniform ivec2 g,gra; uniform vec4 la,lb,lc; ${LIES} uniform float uKo,uTo,fx; uniform vec2 nf; uniform vec4 an,wx,wy,wz; uniform float uDk; uniform vec4 uDa; uniform float uBe,uHi; ${ORT} ${TON} ${HOL('hol', 'ra', 'vec3', 'b')}
     float roh(ivec2 q){ return texelFetch(ti,clamp(q,ivec2(0),g-1),0).r; }
     // Flächen ohne Kante sind nach dem äußeren Ring fertig
     vec2 kontur(float m,float z){ float zz=z*z*.5,a=0.,b=0.,d; ${linie([1, 3, 5, 7])} if(a+b>.012){ ${linie([0, 2, 4, 6])} } a*=.125; b*=.125; return vec2(smoothstep(.02,.50,a),smoothstep(.01,.12,b)*(1.-smoothstep(.15,.6,b))); }
