@@ -60,7 +60,7 @@ export const HIT = {
     forTargets(a, c, u => { const g = H(u.x, u.z), d = Math.hypot(u.x - tx, u.z - tz) / R * .3; a.s.tubes.add(TUBE.BEAM, t + d, u.x, u.z, .42, .30, 3.2, .42, pal, .9); a.p.burst(FX.mote, u.x, g + .5, u.z, 3, pal, 1, d, 0, 0, 1, .4, t); a.d.shock(t + d, u.x, u.z, .95, .35, pal, 1, .4); });
   },
   buff(a, c, x = c.tx, z = c.tz) {
-    const { t, R, pal } = c, y = H(x, z); a.d.shock(t, x, z, R, .55, pal, 1.15, R * .22); a.d.shock(t + .1, x, z, R * .72, .45, pal, .7, R * .15); a.d.rune(t, x, z, Math.min(3, R * .4), .8, pal, 1.4, .8, .08, .4, .4); a.p.one(FX.flare, x, y + 2.6, z, pal, 1.2, .3, .2, t); a.light(t, x, z, R * .8, pal.mid, 2.4, .5); a.s.tubes.add(TUBE.GUST, t, x, z, .8, R * .45, 1.4, .4, pal, 1);
+    const { t, R, pal } = c, y = H(x, z); a.d.shock(t, x, z, R, .55, pal, 1.15, R * .22); a.d.shock(t + .1, x, z, R * .72, .45, pal, .7, R * .15); a.d.rune(t, x, z, Math.min(3, R * .4), .8, pal, 1.4, .8, .08, .4, .4); a.p.one(FX.core, x, y + 2.6, z, pal, 1.1, .4, .2, t); a.light(t, x, z, R * .8, pal.mid, 2.4, .5); a.s.tubes.add(TUBE.GUST, t, x, z, .8, R * .45, 1.4, .4, pal, 1);
     forTargets(a, c, u => { const d = Math.hypot(u.x - x, u.z - z) / R * .3, g = H(u.x, u.z); a.p.one(FX.mote, u.x, g + 1.2, u.z, pal, .34, .26, .55, t + d, 0, 0, 0, 2.4, 0, c.cell ?? 55); a.d.shock(t + d, u.x, u.z, .9, .3, pal, .9, .4); });
   },
   strike(a, c) {
@@ -81,7 +81,7 @@ export const HIT = {
     if (!(n % 4)) a.p.burst(FX.dust, x, y + .2, z, 5, pal, 1, 0, 0, 0, 1, R * .6, t); a.shake(.06, x, z);
   },
   dispel(a, c) {
-    const { t, tx: x, tz: z, R, pal } = c, y = H(x, z); if (pal === P.holy && a.m.bereit) SIEGEL(a, c, x, z, R, 1.2); else a.d.rune(t, x, z, R, .8, pal, 1.25, -.7, .10, .4, .3); a.s.tubes.add(TUBE.BEAM, t, x, z, R * .40, R * .30, 9, .5, pal, .95); a.s.tubes.add(TUBE.BEAM, t, x, z, .8, .3, 11, .42, pal, 1.6); pop(a, t, x, y + .6, z, 1.6, pal, 7); a.d.shock(t, x, z, R, .4, pal, 1.2, R * .3); a.p.burst(FX.mote, x, y + .3, z, 16, pal, 1.2, .03, 0, 0, 1, R * .8, t); a.p.one(FX.flare, x, y + 1.2, z, pal, 2.4, .6, .22, t);
+    const { t, tx: x, tz: z, R, pal } = c, y = H(x, z); if (pal === P.holy && a.m.bereit) SIEGEL(a, c, x, z, R, 1.2); else a.d.rune(t, x, z, R, .8, pal, 1.25, -.7, .10, .4, .3); a.s.tubes.add(TUBE.BEAM, t, x, z, R * .40, R * .30, 9, .5, pal, .95); a.s.tubes.add(TUBE.BEAM, t, x, z, .8, .3, 11, .42, pal, 1.6); pop(a, t, x, y + .6, z, 1.6, pal, 7); a.d.shock(t, x, z, R, .4, pal, 1.2, R * .3); a.p.burst(FX.mote, x, y + .3, z, 16, pal, 1.2, .03, 0, 0, 1, R * .8, t); a.p.one(FX.core, x, y + 1.2, z, pal, 1.5, .6, .22, t);
     forTargets(a, c, u => { const g = H(u.x, u.z); a.p.one(FX.flare, u.x, g + 1.4, u.z, pal, .8, .2, .22, t + .06); a.p.burst(FX.mote, u.x, g + .8, u.z, 2, pal, 1, .06, 0, 0, 1, .3, t); });
   },
   zoneStart() {}, // Flächen laufen über sim.zones
