@@ -24,9 +24,10 @@ test('Brücke dreht, trägt Einheiten mit, niemand steht länger im Abgrund', ()
 });
 
 test('volle Spiele enden, kaum festsitzende Einheiten, Ereignisse vollständig', () => {
+  // Warten vor der drehenden Brücke ist gewollt und zählt nicht als Klemmen
   const E = new Set(); for (const [size, seed] of [[1, 1], [2, 2], [3, 3]]) {
     const s = mk({ size, seed }); let moving = 0, stuck = 0, longest = 0; const ids = new Set();
-    while (!s.over && s.time < 3000) { s.tick([]); for (const e of s.events) { E.add(e.type); if (e.type === 'spawn') ids.add(e.id); if (e.type === 'death') assert.ok(ids.delete(e.id)); } for (const u of s.units.values()) { assert.ok(Number.isFinite(u.x) && Number.isFinite(u.hp)); if (u.want) { moving++; if (u.stuck > 2) stuck++; longest = Math.max(longest, u.stuck); } } }
+    while (!s.over && s.time < 3000) { s.tick([]); for (const e of s.events) { E.add(e.type); if (e.type === 'spawn') ids.add(e.id); if (e.type === 'death') assert.ok(ids.delete(e.id)); } for (const u of s.units.values()) { assert.ok(Number.isFinite(u.x) && Number.isFinite(u.hp)); if (u.want) { moving++; if (u.stuck > 2 && s.bridge.state === 'idle') stuck++; longest = Math.max(longest, u.stuck); } } }
     assert.ok(s.over, 'kein Ende'); assert.ok(s.winner >= 0); assert.ok(stuck / moving < 0.01, `klemmt ${stuck}/${moving}, längste ${longest.toFixed(1)}`);
     s.tick([]); assert.equal(s.events.length, 0);
   }
@@ -109,6 +110,8 @@ test('Sprünge fliegen über die Schlucht und enden auf festem Boden; Wegstoßen
 
 test('Steuerung reagiert im selben Tick; Befehle, Ablehnungen, Kauf', () => {
   const s = mk({ size: 1, players: human() }); s.tick([]); const p = s.players[0], h = s.units.get(p.heroId); for (let i = 0; i < 20; i++) s.tick([]);
+  // Steht gerade ein eigener Soldat im Weg, weicht der Held schräg aus. Hier zählt der freie Fall, also kurz warten, bis der Weg frei ist.
+  for (let i = 0; i < 60 && s.query(h.x - 1.5, h.z, 2.5).some(u => u !== h && u.x < h.x + 0.5); i++) s.tick([]);
   const x = h.x, z = h.z; s.tick([{ p: 0, t: 'move', ids: [h.id], x: h.x - 8, z: h.z }]); assert.ok(h.dx < -0.95, 'dreht nicht sofort'); assert.ok(h.x < x - 0.1, 'läuft nicht sofort los'); assert.ok(Math.abs(h.z - z) < 0.3); for (let i = 0; i < 60; i++) s.tick([]); assert.equal(h.order, null); assert.ok(Math.abs(h.x - (x - 8)) < 0.4);
   s.tick([{ p: 0, t: 'cast', key: 'R', x: 0, z: 0 }]); assert.ok(s.events.some(e => e.type === 'denied' && e.reason === 'level')); s.tick([{ p: 0, t: 'buy', item: 'Tier' }]); assert.ok(s.events.some(e => e.type === 'denied' && e.reason === 'gold')); p.gold = 5000; s.tick([{ p: 0, t: 'buy', item: 'Tier' }, { p: 0, t: 'buy', item: 'Weapon' }]); assert.equal(p.tier, 1); assert.equal(p.weapon, 1);
   s.tick([{ p: 0, t: 'move', ids: 'nix', x: 1, z: 1 }, { p: 7, t: 'stop', ids: 'all' }, { p: 0, t: 'move', ids: [99999], x: NaN, z: 2 }, null]); s.tick(undefined);
@@ -122,4 +125,19 @@ test('Sieg: letztes Team gewinnt, Team ohne Kaserne ist raus', () => {
 test('Tempo: Tick mit etwa 300 Einheiten unter 4 ms (Median)', () => {
   const s = mk({ seed: 9 }); while (s.time < 200) s.tick([]); for (const p of s.players) for (let i = p.unitCount; i < 25; i++) { const c = [[-1, -1], [1, -1], [1, 1], [-1, 1]][p.team]; s.addSoldier(p, data.race[p.race].units[i % 5], c[0] * (4 + i % 6), c[1] * (4 + i % 5)); }
   const n = s.units.size, T = []; for (let i = 0; i < 200; i++) { const a = performance.now(); s.tick([]); T.push(performance.now() - a); } T.sort((a, b) => a - b); console.log(`# ${n} Einheiten: Median ${T[100].toFixed(2)} ms, 95% ${T[190].toFixed(2)} ms`); assert.ok(n > 250 && T[100] < 4);
+});
+
+test('Wegfelder sind für alle vier Ecken gleich (Karte ist um 90 Grad drehgleich)', async () => {
+  const { Nav } = await import('../../game/js/sim/nav.js'), { barracksPos } = await import('../../game/js/shared/map.js'), turn = ([x, z], n) => { for (let i = 0; i < n; i++) [x, z] = [-z, x]; return [x, z]; };
+  for (const size of [1, 3]) { const B = []; for (let t = 0; t < 4; t++) for (let i = 0; i < size; i++) B.push(barracksPos(t, i)); const nav = new Nav(B), own = barracksPos(0, size - 1);
+    for (const cfg of [0, 1]) for (const p of [[-5.5, -5.5], [-40.5, -40.5], [-70.5, -20.5], [5.5, 9.5], [70.5, -40.5], [72.5, 72.5]]) { const v = [0, 1, 2, 3].map(t => { const [gx, gz] = turn([own.x, own.z], t), [x, z] = turn(p, t); return nav.field(cfg, gx, gz)[Math.floor(z + 80) * 160 + Math.floor(x + 80)]; }); assert.equal(Math.max(...v), Math.min(...v), `Größe ${size} Stellung ${cfg} bei ${p}: ${v}`); } }
+});
+test('Weg für die Minikarte ändert den Spielstand nicht und folgt der Brücke', () => {
+  const s = createSim({ data, seed: 3, teamSize: 1, players: roster(data, { size: 1, seed: 3 }) }); for (let i = 0; i < 40; i++) s.tick([]); const h = s.hash(), a = s.route(0), b = s.route(0, true); assert.equal(s.hash(), h); assert(a.length >= 3 && b.length > a.length); assert.deepEqual(a.at(-1), { x: -5, z: -5 });
+});
+
+test('Spieler ohne Helden: kein Held, kein Heldengegenstand, jede Ecke nur Einheiten ihres Volks', () => {
+  for (let seed = 1; seed <= 4; seed++) { const s = mk({ seed, players: roster(data, { size: 3, seed, heroCount: 1 }) }), R = [0, 1, 2, 3].map(t => s.players[t * 3].race);
+    for (let i = 0; i < 20 * 240 && !s.over; i++) { s.tick([]); if (i % 100 === 0) { for (const u of s.units.values()) assert.equal(u.race, R[u.team], 'fremdes Volk in der Ecke'); for (let t = 0; t < 4; t++) assert.ok([...s.units.values()].filter(u => u.kind === 'hero' && u.team === t && !u.clone).length <= 1, 'mehr als ein Held'); } }
+    for (const p of s.players) if (p) assert.equal(p.heroBought, p.index === 0); const q = s.players[1]; q.gold = 9999; s.tick([{ p: 1, t: 'buy', item: 'Hero' }]); assert.equal(q.heroBought, false); assert.equal(q.items, 0); }
 });

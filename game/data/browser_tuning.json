@@ -49,44 +49,66 @@
    "3": 0
   }
  },
- "units": {},
- "abilities": {},
+ "units": {
+  "OR_Warrior": {
+   "Radius": 0.6,
+   "Health": 455
+  }
+ },
+ "abilities": {
+  "HE_StormMage_Q": {
+   "Amount1": 50,
+   "AmountPerLevel": 12,
+   "Radius": 4
+  },
+  "HE_StormMage_W": {
+   "Amount1": 60,
+   "AmountPerLevel": 15
+  },
+  "HE_Gaoler_Q": {
+   "Cooldown": 8,
+   "Amount1": 130,
+   "AmountPerLevel": 40
+  }
+ },
  "heroes": {
   "HE_BladeDancer": {
-   "Power": 1.556
+   "Power": 1.664
   },
   "HE_Captain": {
-   "Power": 1.058
+   "Power": 1.052
   },
   "HE_WarPriest": {
-   "Power": 1.177
+   "Power": 1.357
   },
   "HE_Warlord": {
-   "Power": 1.12
+   "Power": 1.139
   },
   "HE_StormMage": {
-   "Power": 0.65
+   "Power": 0.828
   },
   "HE_Huntress": {
-   "Power": 1.12
+   "Power": 1.265
   },
   "HE_Gaoler": {
-   "Power": 1.7
+   "Power": 1.95,
+   "Health": 1040,
+   "Damage": 72
   },
   "HE_MothSeer": {
-   "Power": 0.99
+   "Power": 1.037
   },
   "HE_Warden": {
-   "Power": 0.951
+   "Power": 0.804
   },
   "HE_GraveKing": {
-   "Power": 0.938
+   "Power": 0.695
   },
   "HE_Mourner": {
-   "Power": 0.791
+   "Power": 0.632
   },
   "HE_Shaman": {
-   "Power": 1.152
+   "Power": 1.059
   }
  },
  "upgrades": {
@@ -99,22 +121,22 @@
  },
  "raceBySize": {
   "1": {
-   "Human": 0.878,
-   "Orc": 1.022,
-   "Elf": 0.995,
-   "Undead": 1.105
+   "Human": 0.91,
+   "Orc": 0.973,
+   "Elf": 1.009,
+   "Undead": 1.11
   },
   "2": {
-   "Human": 0.888,
-   "Orc": 1.026,
-   "Elf": 1.022,
-   "Undead": 1.065
+   "Human": 0.908,
+   "Orc": 1.094,
+   "Elf": 0.964,
+   "Undead": 1.056
   },
   "3": {
-   "Human": 0.898,
-   "Orc": 1.03,
-   "Elf": 1.049,
-   "Undead": 1.024
+   "Human": 0.893,
+   "Orc": 1.09,
+   "Elf": 0.961,
+   "Undead": 1.084
   }
  }
 }

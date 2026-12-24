@@ -14,6 +14,7 @@ const DEFAULTS = {
   heroAutoBuy: true, buybackBase: 150, buybackPerLevel: 30, openingUnits: 3, firstWave: 0.5, damagePerLevel: 0.08, heroArmor: 0, heroArmorPerLevel: 0, upgradeWeapon: 0.10, upgradeArmor: 0.08, weaponCurve: 0, itemAura: 0, itemSetBonus: { 1: 0, 2: 0, 3: 0 }, armorCurve: 0, heroItem: 0.14,
   xpShare: 0.45, xpRadius: 25, heroXp: 60, heroXpPerLevel: 10, assistGold: 0.3, streakGold: 45, streakGoldMax: 8, underdog: 0, heroRegen: 4, heroRegenBase: 0.05, manaRegen: 2, manaRegenPct: 0.012, manaRegenBase: 0.05, homeRadiusHero: 16, barracksArmor: 5, pushStart: -15,
   aggro: 9.5, splash: 2.6, splashShare: 0.5, siegeMelee: 3, idleReturn: 6, towerHero: 1, barracksRevenge: 0, attackBase: 1.12, leaderHate: 0, homeRadius: 32, assaultAggro: 4.5, marchAggro: 7.5, abort: 0.8,
+  windupShare: 0.4, windupMin: 0, windupMax: 9, flightMin: 0.1, flightMax: 9, // Ausholzeit und Flugzeit in s (Belagerer ausgenommen)
 };
 const WHY = { gold: 'gold', max: 'max', dead: 'dead', cd: 'cooldown', mana: 'mana', level: 'level', inv: 'invulnerable', stun: 'stunned', target: 'target', passive: 'passive', alive: 'alive' };
 
@@ -39,7 +40,7 @@ class Sim {
     const team = Math.floor(d.slot / 3), index = d.slot % 3, race = this.data.race[d.race] ? d.race : this.data.races[0], hero = d.hero === null ? null : this.data.heroes[d.hero]?.Race === race ? d.hero : this.data.race[race].heroes[0], M = this.M;
     const hpf = M.barracksHealthBySize?.[this.teamSize] ?? 1; this.baseHp = M.barracksHealthByTier.map(v => Math.round(v * hpf)); const pos = barracksPos(team, index), b = { id: this.nextId++, kind: 'barracks', slot: d.slot, team, race, x: pos.x, z: pos.z, hp: this.baseHp[0], maxHp: this.baseHp[0], tier: 0, alive: true, dead: false, invulnerable: true, radius: MAP.barracksRadius, towerAt: 0, att: 0, lastHit: -99 };
     this.barracks.push(b); this.teamOut[team] = false;
-    this.players[d.slot] = { slot: d.slot, team, index, race, hero, name: d.name ?? '', ai: d.ai ?? null, persona: d.persona ?? null, gold: hero ? M.startGold : Math.max(0, M.startGold - M.heroCost), tier: 0, weapon: 0, armor: 0, racial: 0, items: 0, kills: 0, deaths: 0, heroKills: 0, goldEarned: 0, streak: 0, lost: 0, spent: { Tier: 0, Weapon: 0, Armor: 0, Racial: 0, HeroItem: 0 },
+    this.players[d.slot] = { slot: d.slot, team, index, race, hero, name: d.name ?? '', ai: d.ai ?? null, persona: d.persona ?? null, plan: d.plan ?? null, opening: d.opening ?? null, gold: hero ? M.startGold : Math.max(0, M.startGold - M.heroCost), tier: 0, weapon: 0, armor: 0, racial: 0, items: 0, kills: 0, deaths: 0, heroKills: 0, goldEarned: 0, streak: 0, lost: 0, spent: { Tier: 0, Weapon: 0, Armor: 0, Racial: 0, HeroItem: 0 },
       unitCount: 0, unitCap: this.cap, heroId: 0, heroAlive: false, heroRespawnAt: 0, heroBought: false, heroLevel: 1, heroXp: 0, barracksId: b.id, alive: true, costs: {}, nextTierUnit: null, rally: null, spec: racialSpec(this.data, race), scale: Math.sqrt(this.data.tuning.raceBySize?.[this.teamSize]?.[race] ?? 1), stats: { damage: 0, hero: 0, heroDamage: 0, barracksDamage: 0, heal: 0 } };
     this.refreshCosts(this.players[d.slot]);
   }
@@ -55,20 +56,21 @@ class Sim {
       dead: false, target: 0, slotDir: -1, att: 0, attPrev: 0, occ: 0, occPrev: 0, acd: 0.2, swing: -1, swingT: 0, lane: this.rng.next() * 2 - 1, wpx: x, wpz: z, wpT: 0, side: 0, sideT: 0, stuck: 0, idleT: 99, moving: false, ax: x, az: z, hitBy: 0, hitT: -99, fightT: -99, dirty: true, m: { spd: 1, dmg: 1, as: 1, take: 1, arm: 0, regen: 0, ls: 0, evade: 0, crit: 0, undying: 0, mreg: 1, dot: 0 }, f: 0, melee: def.Range < 4.5, siege: def.DamageType === 'Siege', spawnT: this.time,
       // alle Felder von Anfang an, damit die Engine eine einzige Objektform sieht
       wx: 0, wz: 1, want: false, near: 0, direct: false, wgx: 1e9, wgz: 1e9, sideK: 0, gate: false, hurry: 0, losT: 0, los: true, slotOf: 0, rides: false, rest: false, group: 0, level: 0, xp: 0, xpNext: null, cd: null, cdMax: null, manaCost: null, abilityLevel: null, dmgBase: 0, range: 0, speed: 0, armor: 0, armorType: 'Medium', dtype: 'Normal', interval: 1, rage: 0, guard: 0,
-      until: 0, owner: 0, clone: false, raised: false, fixed: false, splash: 0, casting: null, queue: null, back: null, dash: null, passive: null, passiveLv: -1, usedUndying: false, returned: false, charge: 0, killer: 0, killerSlot: -1, ai: false, brainMove: false };
+      until: 0, owner: 0, clone: false, raised: false, fixed: false, splash: 0, casting: null, queue: null, back: null, dash: null, sharp: false, passive: null, passiveLv: -1, usedUndying: false, returned: false, charge: 0, killer: 0, killerSlot: -1, ai: false, brainMove: false };
   }
+  windup(u, i) { const T = this.T; return u.siege ? i * 0.4 : Math.min(i * 0.8, Math.max(T.windupMin, Math.min(T.windupMax, i * T.windupShare))); }
   put(u) { this.resolveUnit(u); u.px = u.x; u.pz = u.z; this.units.set(u.id, u); this.list.push(u); this.ev({ type: 'spawn', id: u.id }); return u; }
   soldierHp(p, def) { return Math.round(def.Health * p.scale * (1 + this.T.upgradeArmor * p.armor + this.T.armorCurve * p.armor * p.armor) * (1 + (p.spec.trait.hp || 0) + (p.spec.per.hp || 0) * p.racial)); }
   addSoldier(p, type, x, z) {
     const def = this.data.units[type], u = this.base('soldier', type, p, x, z, def), S = p.spec, r = (k) => (S.trait[k] || 0) + (S.per[k] || 0) * p.racial;
-    u.maxHp = u.hp = this.soldierHp(p, def); u.dmgBase = def.Damage * p.scale; u.range = def.Range + r('range') * (u.melee ? 0 : 1); u.speed = def.MoveSpeed * (1 + r('spd')); u.armor = def.Armor + r('arm'); u.armorType = def.ArmorType; u.dtype = def.DamageType; u.splash = +def.Splash || 0; u.interval = def.AttackInterval; u.attackInterval = u.interval; u.attackHit = u.interval * 0.4;
+    u.maxHp = u.hp = this.soldierHp(p, def); u.dmgBase = def.Damage * p.scale; u.range = def.Range + r('range') * (u.melee ? 0 : 1); u.speed = def.MoveSpeed * (1 + r('spd')); u.armor = def.Armor + r('arm'); u.armorType = def.ArmorType; u.dtype = def.DamageType; u.splash = +def.Splash || 0; u.interval = def.AttackInterval; u.attackInterval = u.interval; u.attackHit = this.windup(u, u.interval);
     if (p.rally) u.order = { k: 'amove', x: p.rally.x, z: p.rally.z, sx: p.rally.x, sz: p.rally.z };
     return this.put(u);
   }
   spawnPos(p, i) { const b = barracksPos(p.team, p.index), l = Math.sqrt(b.x * b.x + b.z * b.z), nx = -b.x / l, nz = -b.z / l, s = (i % 4 - 1.5) * 1.5, f = 7.2 + Math.floor(i / 4) * 1.4; return { x: b.x + nx * f - nz * s, z: b.z + nz * f + nx * s }; }
   spawnHero(p) {
     const def = this.data.heroes[p.hero], q = this.spawnPos(p, 6), u = this.base('hero', p.hero, p, q.x, q.z, { ...def, Radius: 0.6 });
-    u.speed = def.MoveSpeed; u.range = def.Range; u.armorType = 'Hero'; u.dtype = HERO_DTYPE[p.hero] ?? 'Normal'; u.interval = def.AttackInterval; u.attackInterval = u.interval; u.attackHit = u.interval * 0.4;
+    u.speed = def.MoveSpeed; u.range = def.Range; u.armorType = 'Hero'; u.dtype = HERO_DTYPE[p.hero] ?? 'Normal'; u.interval = def.AttackInterval; u.attackInterval = u.interval; u.attackHit = this.windup(u, u.interval);
     u.level = p.heroLevel; u.xp = p.heroXp; u.cd = p.heroCd ?? { Q: 0, W: 0, E: 0, R: 0 }; u.cdMax = { Q: 0, W: 0, E: 0, R: 0 }; for (const k of KEYS) u.cdMax[k] = +this.data.abilities[p.hero]?.[k]?.Cooldown || 0; u.manaCost = {}; for (const k of KEYS) u.manaCost[k] = +this.data.abilities[p.hero]?.[k]?.Mana || 0;
     u.abilityLevel = { Q: 0, W: 0, E: 0, R: 0 }; this.heroStats(u, p); u.hp = u.maxHp; u.mana = u.maxMana; this.put(u); p.heroId = u.id; p.heroAlive = true; p.heroBought = true; p.heroRespawnAt = 0; this.refreshCosts(p); return u;
   }
@@ -86,7 +88,7 @@ class Sim {
   power(h) { const p = this.players[h.slot]; return this.itemPower(p) * (this.data.heroes[h.type]?.Power ?? 1) * (h.clone ? 0.3 : 1); }
   addSummon(h, o) {
     const p = this.players[h.slot], u = this.base('summon', o.type, p, o.x, o.z, { Name: o.type, Radius: o.radius, Range: o.range, Bounty: 15, XP: 10, DamageType: o.dtype || 'Normal' });
-    u.maxHp = u.hp = Math.round(o.hp); u.dmgBase = o.dmg; u.range = o.range; u.speed = o.speed; u.armor = 2; u.armorType = o.armorType; u.dtype = o.dtype || 'Normal'; u.interval = o.interval; u.attackInterval = u.interval; u.attackHit = u.interval * 0.4; u.fixed = !!o.fixed; u.splash = o.splash || 0; u.until = this.time + o.dur; u.owner = h.id; u.clone = !!o.clone; u.dx = h.dx; u.dz = h.dz; if (o.fixed) u.melee = false; if (o.take) { u.passive = { take: o.take }; } if (o.clone) { u.level = h.level; u.mana = h.mana; u.maxMana = h.maxMana; }
+    u.maxHp = u.hp = Math.round(o.hp); u.dmgBase = o.dmg; u.range = o.range; u.speed = o.speed; u.armor = 2; u.armorType = o.armorType; u.dtype = o.dtype || 'Normal'; u.interval = o.interval; u.attackInterval = u.interval; u.attackHit = this.windup(u, u.interval); u.fixed = !!o.fixed; u.splash = o.splash || 0; u.until = this.time + o.dur; u.owner = h.id; u.clone = !!o.clone; u.dx = h.dx; u.dz = h.dz; if (o.fixed) u.melee = false; if (o.take) { u.passive = { take: o.take }; } if (o.clone) { u.level = h.level; u.mana = h.mana; u.maxMana = h.maxMana; }
     return this.put(u);
   }
   addRaised(h, type, x, z, dur, frac) { const p = this.players[h.slot], u = this.addSoldier(p, type, x, z); u.kind = 'summon'; u.raised = true; u.order = null; u.maxHp = u.hp = Math.round(u.maxHp * frac); u.until = this.time + dur; u.owner = h.id; this.addBuff(u, 'raised', dur, {}, h); return u; }
@@ -95,6 +97,13 @@ class Sim {
   ev(e) { this.events.push(e); }
   deny(slot, why) { this.ev({ type: 'denied', slot, reason: WHY[why] || why }); }
   cfg() { return this.bridge.state === 'turn' || this.bridge.state === 'warn' ? (this.angle45 + 1) % 2 ? 0 : 1 : this.angle45 % 2 ? 0 : 1; } // Ziel-Stellung, wenn sie gleich dreht
+  // Weg neuer Soldaten von der Kaserne zum Sammelpunkt (ohne Sammelpunkt: zur Mitte) als Punkteliste für die Minikarte. next = nach der nächsten Drehung. Ändert den Spielstand nicht.
+  route(slot, next = false) {
+    const p = this.players[slot], b = p && barracksPos(p.team, p.index), g = p?.rally ?? { x: CORNERS[p.team][0] * 5, z: CORNERS[p.team][1] * 5 }; if (!p) return [];
+    const cfg = next ? 1 - this.curCfg() : this.curCfg(), q = this.spawnPos(p, 1), L = [{ x: b.x, z: b.z }, { x: q.x, z: q.z }], o = { x: 0, z: 0 }; let x = q.x, z = q.z;
+    for (let i = 0; i < 40 && !this.nav.los(cfg, x, z, g.x, g.z); i++) { if (!this.nav.waypoint(cfg, x, z, g.x, g.z, o) || (o.x - x) * (o.x - x) + (o.z - z) * (o.z - z) < 0.5) break; x = o.x; z = o.z; L.push({ x, z }); }
+    L.push({ x: g.x, z: g.z }); return L;
+  }
   curCfg() { return this.angle45 % 2 ? 0 : 1; }
   resolveUnit(u) { this.nav?.resolve(u, u.fixed ? 0.3 : Math.min(u.radius, 0.9) + 0.1, this.bridge.c, this.bridge.s); }
   face(u, x, z) { const a = x - u.x, b = z - u.z, l = Math.sqrt(a * a + b * b); if (l > 1e-4) { u.dx = a / l; u.dz = b / l; } }
@@ -358,7 +367,7 @@ class Sim {
     this.hurt(t, u.dmgBase, u.dtype, u); if (u.siege || u.splash) this.splash(u, t, u.dmgBase);
   }
   splash(u, t, dmg) { const r = u.splash || this.T.splash; for (const o of this.query(t.x, t.z, r)) if (o !== t && o.team !== u.team) this.hurt(o, dmg * (t.kind === 'barracks' ? 0.6 : this.T.splashShare), u.dtype, u, { ranged: !u.melee }); }
-  shoot(u, t, p, dmg, from) { const d = Math.sqrt((t.x - u.x) * (t.x - u.x) + (t.z - u.z) * (t.z - u.z)), id = this.nextId++; this.projectiles.set(id, { id, kind: p[0], x: u.x, z: u.z, px: u.x, pz: u.z, h: 0, ph: 0, arc: p[2] * Math.min(1, d / 8), tx: t.x, tz: t.z, team: u.team, type: u.type ?? 'tower', src: u, target: t, dur: Math.max(0.1, d / p[1]), t: 0, sx: u.x, sz: u.z, dmg, tower: !!from }); this.ev({ type: 'shoot', proj: id, id: u.id }); }
+  shoot(u, t, p, dmg, from) { const d = Math.sqrt((t.x - u.x) * (t.x - u.x) + (t.z - u.z) * (t.z - u.z)), id = this.nextId++; this.projectiles.set(id, { id, kind: p[0], x: u.x, z: u.z, px: u.x, pz: u.z, h: 0, ph: 0, arc: p[2] * Math.min(1, d / 8), tx: t.x, tz: t.z, team: u.team, type: u.type ?? 'tower', src: u, target: t, dur: Math.max(this.T.flightMin, u.siege ? d / p[1] : Math.min(this.T.flightMax, d / p[1])), t: 0, sx: u.x, sz: u.z, dmg, tower: !!from }); this.ev({ type: 'shoot', proj: id, id: u.id }); }
   updateProjectiles() {
     for (const q of this.projectiles.values()) {
       q.px = q.x; q.pz = q.z; q.ph = q.h; if (q.done) { this.projectiles.delete(q.id); continue; } q.t += TICK; const t = q.target; if (!t.dead) { q.tx = t.x; q.tz = t.z; } q.h = Math.min(1, q.t / q.dur); q.x = q.sx + (q.tx - q.sx) * q.h; q.z = q.sz + (q.tz - q.sz) * q.h;
@@ -371,7 +380,7 @@ class Sim {
     const dx = t.x - u.x, dz = t.z - u.z, d = Math.sqrt(dx * dx + dz * dz), R = this.reach(u, t);
     if (u.swing >= 0) { u.want = false; u.state = 'attack'; this.turnTo(u, dx, dz, u.kind === 'hero' ? 0.8 : 0.4); return true; }
     if (d <= R) { u.want = false; u.state = 'attack'; this.turnTo(u, dx, dz, u.kind === 'hero' ? 0.9 : 0.35); if (u.melee && t.kind !== 'barracks') { const k = Math.abs(dx) > Math.abs(dz) * 2.414 ? (dx > 0 ? 0 : 4) : Math.abs(dz) > Math.abs(dx) * 2.414 ? (dz > 0 ? 2 : 6) : dx > 0 ? (dz > 0 ? 1 : 7) : (dz > 0 ? 3 : 5); u.slotDir = k; u.slotOf = t.id; t.occ |= 1 << k; }
-      if (u.acd <= 0 && (u.dx * dx + u.dz * dz) > d * 0.5) { const as = u.m.as * (u.rage && u.hp < u.maxHp * 0.5 ? 1 + u.rage : 1); u.attackInterval = u.interval / as; u.attackHit = u.attackInterval * 0.4; u.acd = u.attackInterval; u.swing = t.id; u.swingT = this.time; u.attackSeq++; u.fightT = this.time; if (u.m.invis) this.reveal(u); this.ev({ type: 'swing', id: u.id, target: t.id }); }
+      if (u.acd <= 0 && (u.dx * dx + u.dz * dz) > d * 0.5) { const as = u.m.as * (u.rage && u.hp < u.maxHp * 0.5 ? 1 + u.rage : 1); u.attackInterval = u.interval / as; u.attackHit = this.windup(u, u.attackInterval); u.acd = u.attackInterval; u.swing = t.id; u.swingT = this.time; u.attackSeq++; u.fightT = this.time; if (u.m.invis) this.reveal(u); this.ev({ type: 'swing', id: u.id, target: t.id }); }
       return true; }
     return false;
   }
@@ -442,8 +451,8 @@ class Sim {
     let k = 0; for (let i = 0; i < L.length; i++) if (!L[i].dead) L[k++] = L[i]; L.length = k; this.buildGrid(); // damit query() auch zwischen zwei Takten stimmt
   }
   vitals(u, i) {
-    const m = u.m, T = this.T; if (m.dot && this.tickCount % 10 === 0) { for (const b of [...u.buffs]) if (b.m.dot) { this.hurt(u, b.m.dot * 0.5, 'Magic', this.units.get(b.src) ?? null, { spell: true }); if (u.dead) return; } } if (m.regen && u.hp < u.maxHp) u.hp = Math.min(u.maxHp, u.hp + m.regen * TICK);
-    if (u.kind !== 'hero') return; for (const k of KEYS) if (u.cd[k] > 0) u.cd[k] = Math.max(0, u.cd[k] - TICK); if (u.passiveLv !== u.level) { u.passiveLv = u.level; this.heroPassive(u); this.recalc(u); }
+    const m = u.m, T = this.T; if (m.dot && this.tickCount % 10 === 0) { for (const b of [...u.buffs]) if (b.m.dot) { this.hurt(u, b.m.dot * 0.5, 'Magic', this.units.get(b.src) ?? null, { spell: true }); if (u.dead) return; } } if (m.regen && u.hp < u.maxHp) u.hp = Math.min(u.maxHp, u.hp + m.regen * TICK); const inC = u.x * u.x + u.z * u.z < MAP.centerRadius * MAP.centerRadius; if (inC && this.M.centerHealPct && !u.fixed && u.hp < u.maxHp) u.hp = Math.min(u.maxHp, u.hp + u.maxHp * this.M.centerHealPct * TICK);
+    if (u.kind !== 'hero') return; for (const k of KEYS) if (u.cd[k] > 0) u.cd[k] = Math.max(0, u.cd[k] - TICK * (inC ? this.M.centerCooldownRate ?? 1 : 1)); if (u.passiveLv !== u.level) { u.passiveLv = u.level; this.heroPassive(u); this.recalc(u); }
     const p = this.players[u.slot], b = this.bById.get(p.barracksId), home = b.alive && (u.x - b.x) * (u.x - b.x) + (u.z - b.z) * (u.z - b.z) < T.homeRadiusHero * T.homeRadiusHero, r2 = u.x * u.x + u.z * u.z;
     u.hp = Math.min(u.maxHp, u.hp + TICK * (T.heroRegen + (home ? u.maxHp * T.heroRegenBase : 0))); u.mana = Math.min(u.maxMana, u.mana + TICK * ((T.manaRegen + u.maxMana * T.manaRegenPct) * m.mreg * (r2 < MAP.centerRadius * MAP.centerRadius ? 1 + this.M.centerManaBonus : 1) + (home ? u.maxMana * T.manaRegenBase : 0)));
     if (u.passive?.resin && this.time - u.hitT > 6 && !u.buffs.some(b => b.id === 'resin')) this.addBuff(u, 'resin', 9999, { shield: u.passive.resin }, u);
@@ -459,7 +468,7 @@ class Sim {
     this.burn(); if (this.over) return;
     for (const p of this.players) if (p && p.alive) { const g = (M.baseGoldPerSecond + (this.center.team === p.team ? M.centerHoldBonusGoldPerSecond : 0)) * TICK; p.gold += g; p.goldEarned += g; if (!p.heroAlive && p.heroBought && p.heroRespawnAt && now >= p.heroRespawnAt) { const u = this.spawnHero(p); this.heroPassive(u); this.ev({ type: 'respawn', id: u.id }); } }
     if (this.tickCount % 10 === 0) this.census();
-    if (now >= this.waveAt) { this.waveAt += M.spawnInterval; this.census(); for (const p of this.players) if (p && p.alive && this.bById.get(p.barracksId).alive) { const R = this.data.race[p.race].units; let q = this.spawnPos(p, 0); if (p.unitCount < p.unitCap) { this.addSoldier(p, R[0], q.x, q.z); p.unitCount++; } q = this.spawnPos(p, 2); const t = R[Math.min(p.tier, 4)], n = M.spawnPerWaveBySize?.[this.teamSize] ?? M.spawnPerWave; for (let i = 1; i < n; i++) if (p.unitCount < p.unitCap) { const w = i % 2 ? t : R[0]; this.addSoldier(p, w, q.x + (i - 1) * 0.9, q.z - (i - 1) * 0.9 * Math.sign(q.x * q.z)); p.unitCount += this.data.units[w].CapCost; } } }
+    if (now >= this.waveAt) { this.waveAt += M.spawnInterval; this.census(); for (const p of this.players) if (p && p.alive && this.bById.get(p.barracksId).alive) { const R = this.data.race[p.race].units; let q = this.spawnPos(p, 0); if (p.unitCount < p.unitCap) { this.addSoldier(p, R[0], q.x, q.z); p.unitCount++; } q = this.spawnPos(p, 2); const t = R[Math.min(p.tier, 4)], nb = M.spawnPerWaveBySize?.[this.teamSize] ?? M.spawnPerWave, n = nb + (M.bigWaveEvery && Math.round((now - T.firstWave) / M.spawnInterval) % Math.round(M.bigWaveEvery / M.spawnInterval) === 0 && now > 4 ? M.bigWaveExtra : 0); for (let i = 1; i < n; i++) if (p.unitCount < p.unitCap) { const w = i % 2 || i >= nb ? t : R[0]; this.addSoldier(p, w, q.x + (i - 1) * 0.9, q.z - (i - 1) * 0.9 * Math.sign(q.x * q.z)); p.unitCount += this.data.units[w].CapCost; } } }
     if (now >= this.siegeAt) { this.siegeAt += M.siegeInterval; for (const p of this.players) if (p && p.alive && p.tier >= 5 && this.bById.get(p.barracksId).alive && p.unitCount < p.unitCap) { const q = this.spawnPos(p, 5), u = this.addSoldier(p, this.data.race[p.race].units[5], q.x, q.z); this.ev({ type: 'siege', slot: p.slot, id: u.id }); } }
   }
   burn() { // Schlussphase: Kasernen zerfallen (match.json). browser_tuning kann Beginn und Tempo ändern und das Team schonen, das die Mitte hält.

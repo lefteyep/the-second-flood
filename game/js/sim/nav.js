@@ -8,6 +8,8 @@ const OFF = DX.map((x, i) => x + DZ[i] * N);
 const cellOf = (x, z) => { let i = Math.floor(x + H), j = Math.floor(z + H); i = i < 0 ? 0 : i >= N ? N - 1 : i; j = j < 0 ? 0 : j >= N ? N - 1 : j; return j * N + i; };
 export const inCanyon = (x, z) => { const r = x * x + z * z; return r > MAP.discRadius * MAP.discRadius && r < MAP.canyonOuter * MAP.canyonOuter; };
 
+const snap = v => { const a = v < 0 ? -v : v, r = Math.floor(a / 4 + 0.5) * 4; return (v < 0 ? -(r > 76 ? 76 : r) : r > 76 ? 76 : r) + H; }; // Ziel auf Rasterecken im Abstand 4 m, spiegelgleich für alle vier Ecken
+
 export class Nav {
   constructor(buildings) {
     this.buildings = buildings; this.cache = new Map(); this.built = 0;
@@ -24,23 +26,21 @@ export class Nav {
   }
   free(cfg, x, z) { return this.grids[cfg][cellOf(x, z)] !== 2; }
   field(cfg, gx, gz) {
-    const goal = cellOf(Math.round(gx / 4) * 4, Math.round(gz / 4) * 4), key = goal * 2 + cfg; let f = this.cache.get(key);
+    const I = snap(gx), J = snap(gz), key = (J * (N + 1) + I) * 2 + cfg; let f = this.cache.get(key);
     if (f) { this.cache.delete(key); this.cache.set(key, f); return f; }
-    f = this.build(this.grids[cfg], goal); this.cache.set(key, f); this.built++;
+    f = this.build(this.grids[cfg], I, J); this.cache.set(key, f); this.built++;
     if (this.cache.size > 160) this.cache.delete(this.cache.keys().next().value);
     return f;
   }
-  build(g, goal) { // Dial-Algorithmus mit Kosten 5/7 (+3 am Rand). Die äußersten Zellen sind immer gesperrt, deshalb keine Randprüfung.
+  build(g, I, J) { // Dial-Algorithmus mit Kosten 5/7 (+3 am Rand). Die äußersten Zellen sind immer gesperrt, deshalb keine Randprüfung.
     const d = new Uint16Array(N * N).fill(INF), Q = this.Q ??= new Int32Array(16 * 8192), C = this.C ??= new Int32Array(16); let left = 0; C.fill(0);
     const seed = k => { d[k] = 0; Q[C[0]++] = k; left++; };
-    if (g[goal] !== 2) seed(goal);
-    else { // Ziel in Hindernis oder Kaserne: alle freien Zellen im nächsten Ring sind Ziel
-      const gi = goal % N, gj = (goal - gi) / N; let found = 0;
-      for (let r = 1; r < 40 && !found; r++) for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) {
-        if ((i < 0 ? -i : i) !== r && (j < 0 ? -j : j) !== r) continue; const a = gi + i, b = gj + j; if (a < 0 || b < 0 || a >= N || b >= N) continue;
-        if (i * i + j * j <= (r + 0.5) * (r + 0.5) && g[b * N + a] !== 2) { seed(b * N + a); found = r; }
-      }
-    }
+    // Das Ziel ist eine Rasterecke mit vier Nachbarzellen. Liegt sie in Hindernis oder Kaserne, gilt der ganze freie Ring darum als Ziel.
+    // Beides muss spiegelgleich sein: Früher zählte nur eine Zelle, dadurch griffen alle die Ecke unten rechts von hinten an.
+    for (const k of [(J - 1) * N + I - 1, (J - 1) * N + I, J * N + I - 1, J * N + I]) if (g[k] !== 2) seed(k);
+    if (!left) { let m = 1e9; const L = [];
+      for (let j = Math.max(0, J - 14); j < Math.min(N, J + 14); j++) for (let i = Math.max(0, I - 14); i < Math.min(N, I + 14); i++) if (g[j * N + i] !== 2) { const x = i + 0.5 - I, z = j + 0.5 - J, q = Math.sqrt(x * x + z * z); L.push(q, j * N + i); if (q < m) m = q; }
+      for (let n = 0; n < L.length; n += 2) if (L[n] <= m + 1) seed(L[n + 1]); }
     for (let v = 0; left > 0; v++) {
       const h = v & 15, o = h * 8192;
       for (let n = 0; n < C[h]; n++) {

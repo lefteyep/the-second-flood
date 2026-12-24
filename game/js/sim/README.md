@@ -38,7 +38,7 @@ Spieler dürfen zusätzlich `persona` haben (`tech|weapons|hero|siege|balanced`,
 - Bei Linien ist `radius` die halbe Breite (Erdspalter 3 m, Falkensturm 6 m, Totenzug 8 m).
 - Gleiche Verstärkungen (gleiche id; Sammelruf und Kriegsschrei teilen sich den Schadensbonus) addieren sich nicht, je Wert zählt die stärkste. Schaden über Zeit addiert sich immer.
 - Schaden durch Zauber ist immer `Magic`, Angriffe von Helden `Normal`. Volle Erfahrung für einen Heldenkill bekommt jeder im Team, auch wer gerade tot ist.
-- Leer lassen: `units` und `abilities` in den Feinwerten. Damit gelten die CSV-Werte, auch die abgeschalteten Zuwächse je Stufe von Sammelruf, Kriegsschrei, Heiliger Zuflucht und Trugbild.
+- `units` in den Feinwerten bleibt leer, `abilities` enthält nur Ausgleichswerte einzelner Helden. Sonst gelten die CSV-Werte, auch die abgeschalteten Zuwächse je Stufe von Sammelruf, Kriegsschrei, Heiliger Zuflucht und Trugbild.
 - `sim.query(x,z,r)` liefert alle Einheiten im Umkreis (für Anzeigen und KI).
 
 ## Feinwerte (game/data/browser_tuning.json)
@@ -56,7 +56,34 @@ Wird beim Laden über die Dateien gelegt; fehlt die Datei, gelten CSV und match.
 
 Serie und Kopfgeld: jeder Heldenkill der Serie eines Helden erhöht das Gold für den, der ihn stoppt, um `streakGold` (höchstens `streakGoldMax` Stufen).
 
+## Computergegner: Schalter je Stufe (`AI_DEFAULTS.levels`, überschreibbar unter `ai.levels`)
+| Schalter | Wirkung |
+| --- | --- |
+| stand | verletzter Held bleibt stehen, wenn die eigene Kaserne unter 70 % fällt |
+| mobile | Sprünge und Blinzeln auch zur Flucht |
+| sharp | Flächenzauber auf die dichteste Gruppe, mit Vorhalt; Linien und Kegel in die beste Richtung |
+| dodge | Wahrscheinlichkeit, aus angekündigten Flächen herauszulaufen |
+| plans | Vorhaben des Teams, zufällig gezogen: `mitte`, `flanke`, `jagd` (Mitte auslassen; verliert fast immer, daher nicht verwendet) |
+| openings | Eröffnung je Spieler, zufällig gezogen: `held`, `kaserne`, `waffen`, `sparen`; jeder andere Name = keine feste Eröffnung |
+| measured, near | nur so viele Verteidiger wie nötig, Ziele nach Weglänge. Brachten in Messungen nichts, daher aus |
+
+Ein Spieler kann `plan` und `opening` fest vorgeben.
+
+## Abschaltbare Regeln (Standard: aus)
+| Wert | Wirkung |
+| --- | --- |
+| match.centerHealPct | Heilung je Sekunde als Anteil des Höchstlebens für alle Einheiten in der Mitte (0,0075 = 0,75 %) |
+| match.centerCooldownRate | Faktor auf die Abklingzeiten der Helden in der Mitte (1,2 = 20 % schneller) |
+| match.bigWaveEvery, match.bigWaveExtra | alle so viele Sekunden kommt eine Welle mit so vielen Soldaten mehr |
+| sim.windupShare, windupMin, windupMax | Ausholzeit als Anteil des Angriffstakts, mit Grenzen in Sekunden |
+| sim.flightMin, flightMax | Grenzen der Flugzeit von Geschossen |
+| abilities `HE_Huntress_Q.Group`, `HE_Gaoler_Q.Group` = 1 | Fernschuss trifft auch Soldaten auf der Linie; Kettenwurf auch Soldaten im Umkreis von 4 m um Morrin |
+
+`sim.route(slot)` liefert den Weg neuer Soldaten von der Kaserne zum Sammelpunkt oder zur Mitte als Punktliste, `sim.route(slot, true)` den Weg nach der nächsten Brückendrehung. Der Spielstand ändert sich dadurch nicht.
+
 ## Prüfen
+`node tools/sim/lab.mjs <plan.json> <blöcke> <größe> <start> <ausgabe.json>` vergleicht Regeln oder Computergegner bei gleichen Aufstellungen, jede Aufstellung läuft durch alle vier Ecken.
+`node tools/sim/tune.mjs` gleicht Völker und Helden aus, Anleitung am Dateianfang.
 `node tests/sim/feel.mjs` spielt die echte Seite wie ein Anfänger (Reaktionszeit, Klickziele, Tastenpuffer, Rückkehr des Helden).
 `node --test tests/sim/sim.test.mjs` · `node tools/sim/mass.mjs 60 3` (auch `persona`, `ai`, `'hard>normal'`) · `node tools/sim/duel.mjs 40` · `node tools/sim/newbie.mjs 20 1 easy` · `node tools/sim/map.mjs 1 3 60,180,420 shots/sim/a.png`
 
