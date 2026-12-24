@@ -38,6 +38,7 @@ def figur(p, r):
 def eine(a):
     r = open(Q + '/' + a, 'rb').read(); e = r
     if re.match(r'assets/units/.*\.glb$', a): e = figur(a, r)
+    elif re.match(r'assets/arena/(erde_d|fels_d|kante_n|schiefer_n|land_\w+_n)\.webp$', a): e = r   # Bodenkörnung und Relief: drei eigene Werte je Punkt statt einer Farbe, dichter gepackt verschiebt sich der Ton des Bodens
     elif a in ('assets/arena/disc_c.webp', 'assets/arena/disc_n.webp'): e = r   # der Platz in der Mitte liegt ganz nah an der Kamera: verkleinert wirkte er am PC verschmiert
     elif re.match(r'assets/(arena|fx)/.*\.webp$', a): e = bild(r, guete(a, 'normal' if re.search(r'_n\.', a) else 'farbe' if re.search(r'_c\.|laub|kupfer|schnitt|/fx/', a) else 'orm'))[0]
     os.makedirs(os.path.dirname(Z + '/' + a), exist_ok=True); open(Z + '/' + a, 'wb').write(e); return a, len(r), len(e)

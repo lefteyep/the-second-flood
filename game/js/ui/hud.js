@@ -88,7 +88,8 @@ export function createHud(app, { sim, data, me, session, view }) {
   let lastSpot = null; const spot = (x, z) => { if (Number.isFinite(x)) lastSpot = { x, z }; };
   function ping(x, z, color) { mini.ping(x, z, color); view.orderMarker?.(x, z, 'cast'); spot(x, z); app.sound?.('ping', x, z); }
   // Das Wasser am unteren Rand steigt in 20 Minuten, vor der großen Flut zieht es sich zurück
-  function pegel() { const F = sim.flut, s = F?.laeuft ? sim.time - F.t0 : -1, w = Math.min(1, sim.time / 1200); return (s < 0 ? w : s < 50 ? w * (1 - s / 50) : s < 72 ? 1 : w).toFixed(2); }
+  /** Wasserstand: steigt über 20 Minuten von 0 auf 1. Vor der großen Flut läuft das Wasser fast ganz ab (unter 0), mit der Welle ist es voll, danach fällt es mit dem echten Wasser. */
+  function pegel() { const F = sim.flut, s = F?.t0 >= 0 ? sim.time - F.t0 : -1, w = Math.min(1, sim.time / 1200), EBBE = -2.75, q = (a, b) => Math.max(0, Math.min(1, (s - a) / (b - a))); return (s < 0 || s >= 86 ? w : s < 50 ? w + (EBBE - w) * q(0, 40) : s < 72 ? EBBE + (1 - EBBE) * q(50, 54) : 1 + (w - 1) * q(72, 86)).toFixed(2); }
   let tafel = null, tafelAt = 0; function overview(on) { if (!on) { tafel?.remove(); tafel = null; return; } const n = h('div.uebersicht.stand.tafel.bleibt', statTable(sim, data, me)); tafel ? tafel.replaceWith(n) : el.append(n); tafel = n; }
   // ---------- Ereignisse
   /** Ereignisse der Volksbefehle; true, wenn verbraucht */
