@@ -15,7 +15,7 @@ export const RACES = {
 const RACE_NAMES = { Elf: T('Elfen'), Undead: T('Untote'), Dwarf: T('Zwerge'), Nightelf: T('Nachtelfen'), Naga: T('Naga'), Demon: T('Dämonen') };
 export function raceInfo(data, r) {
   const t = RACES[r] || {}, up = data?.upgrades?.['Racial' + r];
-  return { id: r, name: t.name || de(data?.race?.[r]?.DisplayDE || RACE_NAMES[r] || r), passiveName: de(up?.DisplayDE || t.passiveName || T('Volksfähigkeit')), short: t.short || de(up?.Note || ''), passive: t.passive || de(up?.Note || ''), style: t.style || '', tint: t.tint || '#39505a' };
+  return { id: r, name: t.name || de(data?.race?.[r]?.DisplayDE || RACE_NAMES[r] || r), passiveName: up?.DisplayDE ? de(up.DisplayDE) : t.passiveName || T('Volksfähigkeit'), short: t.short || de(up?.Note || ''), passive: t.passive || de(up?.Note || ''), style: t.style || '', tint: t.tint || '#39505a' };
 }
 export const HEROES = {
   HE_Captain: { role: T('Front'), text: T('Führt von vorn. Stärkt alle Soldaten in ihrer Nähe.') },

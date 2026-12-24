@@ -52,4 +52,5 @@ pc('PC-Reihe, 15 % leichter', { mal: () => .85 }, e => e.an < .5 && e.unter < 5 
 pc('PC-Reihe, 15 % schwerer', { mal: () => 1.15 }, e => e.an < 1.5 && e.mittel > .74);
 pc('PC-Reihe, 10 s Großkampf (+40 %) bei 60 s', { mal: t => t > 60 && t < 70 ? 1.4 : 1 }, e => e.an < 1.5 && e.unter < 30 && e.ende >= .76);
 pc('PC-Reihe, Prozessor hängt 110 bis 120 s', { cpu: (t, k) => t > 110 && t < 120 && k % 18 === 0 }, e => e.unter < 12 && e.ende >= .76);
+{ const l = lauf(40, () => ({ fest: 2, je: 5 }), { start: 3 }), auf = l.spur.find(p => p[1] > .76)[0], ok = auf >= 12 && auf < 16; if (!ok) schlecht++; console.log(ok ? 'ok    ' : 'FEHLER', 'erster Versuch nach oben bei', auf.toFixed(1), 's'); }
 process.exit(schlecht ? 1 : 0);

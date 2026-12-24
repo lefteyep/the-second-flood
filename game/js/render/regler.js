@@ -6,20 +6,21 @@
 // MAX: darüber ist die Karte sicher der Grund. LUFT: darunter schneller hinauf. FREI: darunter ist die Karte an Verspätungen nicht schuld.
 const MAX = .92, LUFT = .83, FREI = .78;
 const NORMAL = .76;     // tiefer nur bei anhaltenden Verspätungen, und von dort nach kurzer Pause zurück
+const ANLAUF = 12;      // Sekunden nach dem Start oder einer neuen Partie ohne Versuch nach oben: da laden noch Dinge nach
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 
 /** stufen = Anteile der Leinwandkante, absteigend */
 export function createRegler(stufen) {
   let i = 0, oben = 0, unten = stufen.length - 1, takt = 16.7, anteil = .55;     // anteil = Teil der Kartenzeit, der mit den Bildpunkten wächst; wird bei jedem Wechsel nachgemessen
-  let zeit = 0, n = 0, summe = 0, warte = 0, ruhe = 0, geduld = 8, probe = null, sperre = 0, pause = 0, eng = 0, knapp = 0, alt4 = [0, 0, 0], normal = 0, last = -1, leicht = 0; const pausen = stufen.map(() => 4);     // Sekunden bis zum nächsten Versuch je Stufe
+  let zeit = 0, n = 0, summe = 0, warte = 0, ruhe = 0, geduld = 8, probe = null, sperre = 0, pause = 0, eng = 0, knapp = 0, alt4 = [0, 0, 0], normal = 0, frei = 0, last = -1, leicht = 0; const pausen = stufen.map(() => 4);     // Sekunden bis zum nächsten Versuch je Stufe
   const lauf = new Float32Array(60), sorte = new Float32Array(60);
   const leer = () => { n = summe = knapp = 0; };
   const wechsel = (z, w) => { i = clamp(z, oben, unten); leer(); warte = w; ruhe = eng = 0; alt4.fill(0); };
   const r = {
     get stufe() { return i; }, get oben() { return oben; }, get wert() { return stufen[i]; }, get anteil() { return anteil; },
     /** neue Größe oder neue Partie: hoechstens = oberste erlaubte Stufe, start = Anfang, tiefstens = unterste. Die ersten Sekunden (Laden, Programme übersetzen) zählen nicht */
-    start(anfang, hoechstens = 0, tiefstens = stufen.length - 1) { oben = hoechstens; unten = tiefstens; i = clamp(anfang, oben, unten); normal = Math.max(i, stufen.findLastIndex(s => s >= NORMAL)); leer(); warte = 2.5; ruhe = 0; geduld = 8; probe = null; sperre = 0; eng = 0; alt4.fill(0); last = -1; pausen.fill(4); },
-    ruhig(s = 2.5) { leer(); warte = Math.max(warte, s); probe = null; },
+    start(anfang, hoechstens = 0, tiefstens = stufen.length - 1) { oben = hoechstens; unten = tiefstens; i = clamp(anfang, oben, unten); normal = Math.max(i, stufen.findLastIndex(s => s >= NORMAL)); leer(); warte = 2.5; frei = zeit + ANLAUF; ruhe = 0; geduld = 8; probe = null; sperre = 0; eng = 0; alt4.fill(0); last = -1; pausen.fill(4); },
+    ruhig(s = 2.5) { frei = zeit + ANLAUF; leer(); warte = Math.max(warte, s); probe = null; },
     /** ms = Abstand zweier Bilder, gpu = Zeit der Karte für die schweren Bilder in ms (0 = unbekannt), uhr = Karte kann messen. true, wenn sich die Stufe geändert hat */
     melde(ms, gpu = 0, uhr = gpu > 0) {
       if (!(ms > 0) || ms > 250) { pause = 5; leer(); return false; }           // Fenster war verdeckt
@@ -54,7 +55,7 @@ export function createRegler(stufen) {
     const zwei = knapp + alt4[2], vier = zwei + alt4[0] + alt4[1]; alt4.shift(); alt4.push(knapp);
     const zuviel = i < normal ? knapp >= 2 && gpu > soll * MAX || vier >= 4 && gpu > soll * FREI && zeit > sperre : zwei >= 6 && gpu > soll * MAX || zwei >= 10 && gpu > soll * FREI && zeit > sperre;
     if (zuviel) { ruhe = 0; if (i < unten) { scheitert(i); probe = { von: i, gpu, rate: Math.max(knapp, vier / 4), n: 0 }; wechsel(i + 1, .4); return; } }   // immer nur eine Stufe, dann neu messen
-    ruhe += dauer; if (ruhe > 60 && pausen[i] > 4) pausen[i] = 4; if (i <= oben) return;
+    ruhe += dauer; if (ruhe > 60 && pausen[i] > 4) pausen[i] = 4; if (i <= oben || zeit < frei) return;
     // Die Kartenzeit darf einen Versuch verzögern, aber nie verhindern. Beim Wechsel bekommt die Karte 0,8 Sekunden, um wieder hochzutakten
     if (ruhe > (bei(gpu, i - 1) < soll * LUFT ? (pausen[i - 1] <= 4 ? 2.5 : pausen[i - 1]) : Math.max(8, pausen[i - 1]))) { probe = { von: i, gpu, knapp: 0, hinauf: true, n: 0 }; wechsel(i - 1, .8); }
   }

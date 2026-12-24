@@ -1,5 +1,5 @@
 // Tooltip, Fenster, Schalter: überall gleich.
-import { T } from '../texte/index.js';
+import { T, LANG, SPRACHEN, sprache } from '../texte/index.js';
 import { zeiger } from '../zeiger.js';
 import { h, clear, svg } from './dom.js';
 import { settings, change } from './settings.js';
@@ -41,7 +41,7 @@ export function confirmBox(title, text, yes, onyes) {
   const m = modal(title, [h('p', { style: { textAlign: 'center', maxWidth: '60rem' } }, text), h('div.enden', button(T('Abbrechen'), () => m.close()), button(yes, () => { m.close(); onyes(); }, 'rot'))]); return m;
 }
 const row = (name, hint, ctl) => h('div.zeile', h('span', name, hint && h('small', hint)), ctl);
-const range = (k, max = 1, min = 0) => h('input', { type: 'range', min, max, step: .05, value: settings[k], 'aria-label': k, oninput() { change(k, +this.value); } });
+const range = (k, max = 1, min = 0) => h('input', { type: 'range', min, max, step: .05, value: settings[k], 'aria-label': { master: T('Gesamtlautstärke'), music: T('Musik'), sfx: T('Effekte und Stimmen'), camSpeed: T('Tempo der Kamera') }[k] || k, oninput() { change(k, +this.value); } });
 export function settingsBox(onclose) {
   const m = modal(T('Einstellungen'), [
     row(T('Grafik'), T('Niedriger läuft flüssiger'), choice([['low', T('Niedrig')], ['medium', T('Mittel')], ['high', T('Hoch')]], settings.quality, v => change('quality', v))),
@@ -50,6 +50,7 @@ export function settingsBox(onclose) {
     row(T('Kamera am Bildrand'), T('Maus an den Rand schiebt das Bild'), choice([[true, T('An')], [false, T('Aus')]], settings.edgePan, v => change('edgePan', v))),
     row(T('Maus im Vollbild festhalten'), zeiger().stand === 'verboten' ? T('Diese Seite erlaubt es nicht. Am Rand fährt die Kamera trotzdem weiter') : T('Sie bleibt auf diesem Bildschirm, Esc gibt sie frei'), choice([[true, T('An')], [false, T('Aus')]], settings.fang !== false, v => change('fang', v))),
     row(T('Tempo der Kamera'), '', range('camSpeed', 2, .3)),
+    row(T('Sprache'), T('Die Seite lädt dabei neu'), choice(Object.entries(SPRACHEN), LANG, v => v !== LANG && sprache(v))),
     row(T('Hinweise im Spiel'), T('Sechs kurze Tipps im nächsten Spiel'), choice([[true, T('An')], [false, T('Aus')]], settings.hints, v => change('hints', v))),
     h('div.enden', button(T('Fertig'), () => m.close(), 'haupt'))], { onclose });
   return m;

@@ -14,7 +14,8 @@ export const MAP = {
 // Team 0 Blau NW, 1 Rot NO, 2 Grün SO, 3 Gelb SW
 export const CORNERS = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
 export const TEAM_COLORS = ['#3F7BE0', '#D8383D', '#3FAE5A', '#E3B53A'];
-export const TEAM_NAMES = ['Blau', 'Rot', 'Grün', 'Gelb'];
+import { T } from '../texte/index.js';
+export const TEAM_NAMES = [T('Blau'), T('Rot'), T('Grün'), T('Gelb')];
 // index 0..2 = Spieler im Team
 export function barracksPos(team, index) {
   const [sx, sz] = CORNERS[team];
