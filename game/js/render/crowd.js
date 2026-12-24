@@ -9,6 +9,7 @@ import { dummyModel } from './dummy.js';
 import { schattenNetz, kurz } from './schattennetz.js';
 import { rest, clipTime, spring, fall, slide } from './wucht/koerper.js';
 
+const UMRISS = false; // Umriss hinter Pfeilern: ruht, bis nur noch die Landschaft als Deckung zählt (jetzt scheint er auch durch den Helden selbst und durch Figuren davor)
 const FPS = 30, STRIDE = 20, CAP = 448, TICK = 1 / 20;
 const LOOP = /^(idle|ready|walk|run|victory|awe|panic|brace|swept)\d*$/;
 // ?orc=alt holt den bisherigen Orc-Krieger zurück (Datei OR_Warrior_alt)
@@ -96,7 +97,7 @@ class UnitType {
     // Feine Figur: beliebig viele Stufen mit bekannter Abweichung (extras.fehlerMm, in mm; ab 100 nur für den Schatten, tools/fehlermm.mjs schreibt sie). Gewählt wird nach Bildpunkten, nicht nach fester Entfernung
     const f = []; root.traverse(o => { const e = o.isSkinnedMesh ? o.userData.fehlerMm ?? o.geometry.userData.fehlerMm : undefined; if (e !== undefined) f.push({ geo: o.geometry, err: e < 100 ? e / 1000 : Infinity, tri: o.geometry.index.count / 3 }); });
     this.lod = null; if (f.length > 1) { f.sort((a, b) => b.tri - a.tri); for (const x of f) { kurz(x.geo); x.bild = new Layer(x.geo, this.material, cap); x.schatten = new Layer(x.tri < 2e4 ? dunkel(x.geo) : x.geo, shadowBase, cap, true, this.depth); } this.lod = f; this.sh = f.length - 1; if (!meta.doppelseitig) this.material.side = THREE.FrontSide; this.layers = f.flatMap(x => [x.bild, x.schatten]); }
-    if (this.hero) { this.umrissStoff = createUnitOutlineMaterial(this.uniforms); const g = this.lod ? this.lod.findLast(x => x.err < Infinity).geo : l1.geometry; this.umriss = new Layer(g, this.umrissStoff, cap); this.umriss.mesh.renderOrder = 20; this.umriss.mesh.receiveShadow = false; this.layers.push(this.umriss); }
+    if (UMRISS && this.hero) { this.umrissStoff = createUnitOutlineMaterial(this.uniforms); const g = this.lod ? this.lod.findLast(x => x.err < Infinity).geo : l1.geometry; this.umriss = new Layer(g, this.umrissStoff, cap); this.umriss.mesh.renderOrder = 20; this.umriss.mesh.receiveShadow = false; this.layers.push(this.umriss); }
   }
   dispose() { this.layers.forEach(l => l.dispose()); this.material.dispose(); this.umrissStoff?.dispose(); this.depth.dispose(); this.bones.dispose(); this.geo.forEach(g => g.dispose()); for (const k of ['map', 'normalMap', 'roughnessMap', 'emissiveMap']) this.material[k]?.dispose(); }
 }
