@@ -30,8 +30,8 @@ HE_Warden,R,Herz des Waldes,Hueter wurzelt 5 s; alle Gegner im Umkreis muessen i
 HE_Huntress,Q,Fernschuss,Pfeil fliegt ueber Soldaten hinweg und trifft den ersten Helden auf der Linie; ab 10 m Flugweg 50% mehr Schaden,110,34,0.8,18,9,70,0.35
 HE_Huntress,W,Laubschritt,weicht 6 m zurueck und ist unsichtbar; Angriff oder Zauber beendet das; Amount1 ist die Dauer in s,1.6,0.3,0,6,15,65,0.05
 HE_Huntress,E,Faehrte,passiv: mehr Schaden gegen Helden unter 50% Leben (Prozent),12,5,0,0,0,0,0
-HE_Huntress,R,Mottenmal,markiert einen Helden 8 s: er bleibt sichtbar und nimmt mehr Schaden von allen (Prozent); stirbt er dabei ist die halbe Abklingzeit weg,20,7,0,14,80,150,0.3
-HE_MothSeer,Q,Mottenschwarm,Schwarm haftet 6 s an einem Ziel; Schaden pro Sekunde; stirbt es springt er zum naechsten Gegner im Radius,34,10,7,10,9,80,0.25
+HE_Huntress,R,Eulenmal,markiert einen Helden 8 s: er bleibt sichtbar und nimmt mehr Schaden von allen (Prozent); stirbt er dabei ist die halbe Abklingzeit weg,20,7,0,14,80,150,0.3
+HE_MothSeer,Q,Eulenschwarm,Schwarm haftet 6 s an einem Ziel; Schaden pro Sekunde; stirbt es springt er zum naechsten Gegner im Radius,34,10,7,10,9,80,0.25
 HE_MothSeer,W,Kokon,huellt einen Verbuendeten oder Helden 2 s ein: unverwundbar aber handlungsunfaehig; danach geheilt,130,45,0,9,16,90,0.1
 HE_MothSeer,E,Blendstaub,passiv: normale Angriffe von Gegnern im Umkreis gehen daneben (Prozent),5,2,8,0,0,0,0
 HE_MothSeer,R,Herbstschlaf,Gegner im Kreis schlafen ein: Soldaten 4 s und Helden 2 s; Schaden weckt auf und trifft beim Wecken staerker,90,45,7,12,95,220,0.6
