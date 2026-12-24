@@ -1,0 +1,16 @@
+// node tools/nahpruef.mjs: Nahsicht prüfen. Flimmern beim langsamen Schwenken über den Dunefang-Sand (an/aus), Bildfelder je Material, Zahl der Shader
+import { open } from './browser.mjs'; import fs from 'node:fs';
+const { page, close } = await open('index.html?roh&ohnevorladen&ohnemarken&voelker=neu', { w: 960, h: 540 });
+try {
+  await page.waitForFunction(() => window.__fwStart && window.__fw?.app?.data?.race);
+  const r = await page.evaluate(async () => { const g = ['Dunefang', 'Tideshell', 'Human', 'Orc']; let s = 7; Math.random = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+    await __fwStart({ manual: true, auto: true, seed: 7, race: g[0], hero: __fw.app.data.race[g[0]].heroes[0], teamSize: 1, races: { 3: g[1], 6: g[2], 9: g[3] } }).then(() => 1);
+    const f = __fw, v = f.view, R = v.renderer; v.arena.dynamic = false; document.getElementById('ui').style.display = 'none'; for (const u of [...f.sim.units.values()]) f.sim.units.delete(u.id); f.sim.list.length = 0; f.sim.update = f.sim.tick = () => {}; const n = v.scene.getObjectByName('umwelt:luft'); if (n) n.visible = false;
+    const vorher = R.info.programs.length, felder = {}; const mal = (x, z, d, p, h = 0) => { v.film(s => Object.assign(s, { x, z, h, d, p, w: 0, f: 38 })); v.frame(1, 0, []); };
+    const b = f.sim.barracks.find(b => b.team === 0), w = Math.atan2(-b.x, -b.z), S = Math.sin(w), C = Math.cos(w), c = document.createElement('canvas'); c.width = 960; c.height = 540; const x2 = c.getContext('2d', { willReadFrequently: true }), out = [];
+    for (const [name, d, p] of [['nah', 7, 24], ['mittel', 15, 50]]) for (const an of [0, 1]) { v.arena.raw.U.nah.value = an; let A = [], spitz = 0, summe = 0, max = 0, zahl = 0; for (let i = 0; i < 9; i++) { mal(b.x + S * 10 + i * .0024, b.z + C * 10 + i * .0011, d, p); if (i === 0) mal(b.x + S * 10, b.z + C * 10, d, p); x2.drawImage(R.domElement, 0, 0, 960, 540); const q = x2.getImageData(0, 0, 960, 540).data, l = new Float32Array(960 * 540); for (let k = 0; k < l.length; k++) l[k] = q[k * 4] * .3 + q[k * 4 + 1] * .59 + q[k * 4 + 2] * .11; A.push(l); if (A.length > 3) A.shift(); if (A.length === 3) for (let k = 0; k < l.length; k++) { const e = Math.min(Math.abs(A[1][k] - A[0][k]), Math.abs(A[1][k] - A[2][k])) * ((A[1][k] - A[0][k]) * (A[1][k] - A[2][k]) > 0 ? 1 : 0); summe += e; zahl++; if (e > 12) spitz++; if (e > max) max = e; } } out.push({ name, an, mittel: +(summe / zahl).toFixed(3), spitzenPromille: +(spitz / zahl * 1e3).toFixed(3), max: +max.toFixed(0) }); }
+    v.arena.raw.U.nah.value = 1; for (const b of f.sim.barracks) for (const d of [8, 25, 48]) mal(b.x * .8, b.z * .8, d, 50);
+    const gl = R.getContext(); for (const p of R.info.programs) { const P = p.program, k = gl.getProgramParameter(P, gl.ACTIVE_UNIFORMS); let t = 0, nah = 0; for (let i = 0; i < k; i++) { const u = gl.getActiveUniform(P, i); if ([gl.SAMPLER_2D, gl.SAMPLER_CUBE, gl.SAMPLER_2D_SHADOW, gl.SAMPLER_3D, gl.SAMPLER_2D_ARRAY].includes(u.type)) t += u.size; if (u.name === 'nahMap') nah = 1; } if (nah) felder[t] = (felder[t] || 0) + 1; }
+    return { flimmern: out, shaderVorher: vorher, shaderNachher: R.info.programs.length, bildfelderJeNahShader: felder, grenze: gl.getParameter(gl.MAX_TEXTURE_IMAGE_UNITS), fehler: gl.getError() }; });
+  console.log(JSON.stringify(r, null, 1));
+} finally { await close(); }
