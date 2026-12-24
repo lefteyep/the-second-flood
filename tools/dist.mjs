@@ -25,7 +25,7 @@ for (const f of [...files.keys()]) if (/^assets\/(world\/|buildings\/(Human|Orc|
   const merk = async (b, f) => { const p = path.join(M, h(wer + h(b))); if (!fs.existsSync(p)) { fs.writeFileSync(p + '.neu', await f(b)); fs.renameSync(p + '.neu', p); } return fs.readFileSync(p); };
   for (const [as, b] of [...files]) if (/^assets\/units\/.*\.glb$/.test(as)) { try { const s = await merk(b, schlank); if (s.length < b.length) files.set(as, s); } catch (e) { console.warn('WARNUNG', as, 'bleibt unverändert:', e.message); } }
     else if (/^assets\/arena\/form\/\w+\.bin$/.test(as)) files.set(as, zlib.gzipSync(b, { level: 9 }));
-    else if (/^assets\/arena\/(bau_\w+|lod|netze)\.json$/.test(as)) { files.delete(as); files.set(as.replace('.json', '.bin'), await merk(b, dicht)); }
+    else if (/^assets\/(arena\/(bau_\w+|lod|netze)|amboss\/(netze|magma))\.json$/.test(as)) { files.delete(as); files.set(as.replace('.json', '.bin'), await merk(b, dicht)); }
   files.set('game.js', Buffer.concat([Buffer.from('globalThis.FW_DICHT = true;\n'), files.get('game.js')])); }
 const man = JSON.parse(fs.readFileSync(G + '/assets/audio/manifest.json')), parts = []; let off = 0; man.pack = {};
 for (const f of fs.readdirSync(G + '/assets/audio/sfx').sort()) { const b = fs.readFileSync(G + '/assets/audio/sfx/' + f); man.pack['sfx/' + f] = [off, b.length]; parts.push(b); off += b.length; }

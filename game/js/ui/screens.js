@@ -2,7 +2,7 @@
 import { T } from '../texte/index.js';
 import { h, set, css, img, clear, ASSET, bildUrl, SVG, svg, clock, num, store } from './dom.js';
 import { button, choice, settingsBox, keysBox, fullButton, tip, wasser } from './widgets.js';
-import { GAME, raceInfo, heroInfo, heroName, ability, TIPS, TIPS_ANFANG, LEVELS } from './texts.js';
+import { GAME, raceInfo, heroInfo, heroName, ability, TIPS, TIPS_ANFANG, LEVELS, FELDER } from './texts.js';
 import { TEAM_COLORS, TEAM_NAMES } from '../shared/map.js';
 export const ICON = n => bildUrl('icons/' + n + '.webp');
 export const PORTRAIT = id => bildUrl('art/portrait_' + id + '.webp');
@@ -62,32 +62,41 @@ export function heroPicker(data, race, value, onpick) {
   for (const id of list) { const i = heroInfo(data, id); cards.append(h('button.karte', { type: 'button', role: 'radio', onclick() { el.value = id; draw(); onpick(id); }, ondblclick() { onpick(id, true); } }, h('div.schein', { style: { '--s': raceInfo(data, race).tint } }), img(bildUrl(`art/held_${id}.webp`), '', [PORTRAIT(id), ICON('up_Hero')]), h('div.unter', h('h3', i.name), h('span', i.role)))); }
   el.value = list.includes(value) ? value : list[0]; draw(); return el;
 }
+/** Auswahl des Schlachtfelds: links die acht Bilder, rechts was dort geschieht. Die Bilder liegen als zwei Spalten zu vier in einer Datei (tools/feldbilder.py) */
+export function fieldPicker(value, onpick) {
+  const el = h('div.heldwahl.feldwahl'), cards = h('div.felder', { role: 'radiogroup', 'aria-label': T('Schlachtfeld') }), text = h('div.heldtext.tafel'); el.append(cards, text);
+  const draw = () => { const f = FELDER.find(f => f.id === el.value); clear(text).append(h('h2', f.name), h('p.heim', f.heim), h('p', f.ort), h('h3', f.was), h('p', f.regel), h('h3', T('Wege')), h('p', f.wege)); [...cards.children].forEach((c, i) => { const on = FELDER[i].id === el.value; c.classList.toggle('an', on); c.setAttribute('aria-checked', on); }); };
+  FELDER.forEach((f, i) => cards.append(h('button.feldbild', { type: 'button', role: 'radio', onclick() { el.value = f.id; draw(); onpick(f.id); }, ondblclick() { onpick(f.id, true); } }, h('i', { style: { backgroundImage: `url(${bildUrl('felder.webp')})`, backgroundPosition: `${i % 2 * 100}% ${(i >> 1) * 100 / 3}%` } }), h('span', f.name))));
+  el.value = FELDER.some(f => f.id === value) ? value : ''; draw(); return el;
+}
 export function setupScreen(app) {
   const o = app.lastOpts(); let data = app.data, step = 0; if (!data.races.includes(o.race)) o.race = data.races[0]; if (!data.race[o.race].heroes.includes(o.hero)) o.hero = data.race[o.race].heroes[0];
-  const el = h('div.bild.vor'), body = h('div'), NAMES = [T('Volk'), T('Held'), T('Schlacht')], head = h('div.kopfzeile', NAMES.map((n, i) => h('button', { type: 'button', onclick: () => go(i) }, n)));
-  const next = button(T('Weiter'), () => step < 2 ? go(step + 1) : app.start(o), 'haupt'), back = button(T('Zurück'), () => step ? go(step - 1) : app.show('title')), fast = button(T('Sofort starten'), () => app.start(o));
+  const SCHRITTE = ['volk', 'held', ...(app.karten ? ['feld'] : []), 'schlacht'], NAMEN = { volk: T('Volk'), held: T('Held'), feld: T('Schlachtfeld'), schlacht: T('Schlacht') }, ende = SCHRITTE.length - 1;
+  const el = h('div.bild.vor'), body = h('div'), head = h('div.kopfzeile', SCHRITTE.map((n, i) => h('button', { type: 'button', onclick: () => go(i) }, NAMEN[n])));
+  const next = button(T('Weiter'), () => step < ende ? go(step + 1) : app.start(o), 'haupt'), back = button(T('Zurück'), () => step ? go(step - 1) : app.show('title')), fast = button(T('Sofort starten'), () => app.start(o));
   el.append(body, ...wasser(), head, h('div.fusszeile', back, h('div', { style: { display: 'flex', gap: '2rem' } }, fast, next)));
   function go(i) {
-    step = i; [...head.children].forEach((b, j) => b.classList.toggle('an', j === i)); clear(body); next.textContent = i === 2 ? T('In die Schlacht') : T('Weiter'); fast.style.display = i === 2 ? 'none' : ''; back.textContent = i ? T('Zurück') : T('Hauptmenü');
-    if (i === 0) body.append(raceColumns(data, o.race, (r, dbl) => { if (r !== o.race) { o.race = r; o.hero = data.race[r].heroes[0]; } if (dbl) go(1); }));
-    if (i === 1) body.append(h('div.helden', { style: { backgroundImage: `url(${bildUrl(`art/volk_${o.race}.webp`)})`, backgroundColor: raceInfo(data, o.race).tint } }), heroPicker(data, o.race, o.hero, (id, dbl) => { o.hero = id; if (dbl) go(2); }));
-    if (i === 2) body.append(h('div.helden', { style: { backgroundImage: `url(${ASSET}art/titel.webp)` } }), optionsPanel(data, o));
+    step = i; const s = SCHRITTE[i]; [...head.children].forEach((b, j) => b.classList.toggle('an', j === i)); clear(body); next.textContent = i === ende ? T('In die Schlacht') : T('Weiter'); fast.style.display = i === ende ? 'none' : ''; back.textContent = i ? T('Zurück') : T('Hauptmenü');
+    if (s === 'volk') body.append(raceColumns(data, o.race, (r, dbl) => { if (r !== o.race) { o.race = r; o.hero = data.race[r].heroes[0]; } if (dbl) go(i + 1); }));
+    if (s === 'held') body.append(h('div.helden', { style: { backgroundImage: `url(${bildUrl(`art/volk_${o.race}.webp`)})`, backgroundColor: raceInfo(data, o.race).tint } }), heroPicker(data, o.race, o.hero, (id, dbl) => { o.hero = id; if (dbl) go(i + 1); }));
+    if (s === 'feld') body.append(h('div.helden', { style: { backgroundImage: `url(${ASSET}art/titel.webp)` } }), fieldPicker(o.karte, (k, dbl) => { o.karte = k; if (dbl) go(i + 1); }));
+    if (s === 'schlacht') body.append(h('div.helden', { style: { backgroundImage: `url(${ASSET}art/titel.webp)` } }), optionsPanel(data, o));
     app.sound?.('klick');
   }
   go(0); return { el, wahl: o, back: () => (step ? go(step - 1) : app.show('title')), go, voelkerNeu() { data = app.data; if (step === 0) go(0); } };
 }
 function optionsPanel(data, o) {
-  const t1 = h('p'), t2 = h('p'), t3 = h('p'), t4 = h('p');
+  const t1 = h('p'), t2 = h('p'), t3 = h('p'), t4 = h('p'), dreht = !FELDER.find(f => f.id === o.karte)?.offen;
   const say = () => {
     t1.textContent = o.teamSize === 1 ? T('Vier Heere, jeder gegen jeden. Übersichtlich.') : T`Vier Teams mit je ${o.teamSize} Spielern. ${o.teamSize === 3 ? T('Die ganz große Schlacht.') : T('Ein Verbündeter hilft dir.')}`;
     t2.textContent = { easy: T('Der Computer baut langsam aus und zieht sich selten zurück.'), normal: T('Der Computer spielt ordentlich und greift gemeinsam an.'), hard: T('Der Computer nutzt jede Fähigkeit und verschwendet kein Gold.') }[o.difficulty];
-    t3.textContent = o.bridge ? T('Alle 3 Minuten dreht sich die Brücke und verbindet andere Wege.') : T('Die Brücke zeigt immer in die vier Ecken.');
+    t3.textContent = !dreht ? T('Auf diesem Schlachtfeld gibt es keine Drehbrücke.') : o.bridge ? T('Alle 3 Minuten dreht sich die Brücke und verbindet andere Wege.') : T('Die Brücke zeigt immer in die vier Ecken.');
     t4.textContent = T`Dein Heer startet ${[T('oben links'), T('oben rechts'), T('unten rechts'), T('unten links')][o.team]} und trägt ${TEAM_NAMES[o.team]}.`;
   }; say();
   const i = heroInfo(data, o.hero), farben = h('div.farben', TEAM_COLORS.map((c, k) => h('button' + (k === o.team ? '.an' : ''), { type: 'button', style: { background: `linear-gradient(160deg, ${c}, color-mix(in srgb, ${c} 55%, #000))` }, onclick() { o.team = k; [...farben.children].forEach((b, j) => b.classList.toggle('an', j === k)); say(); } }, TEAM_NAMES[k])));
   return h('div.optionen.tafel', h('div', { style: { gridColumn: '1/-1' } }, h('div.zusammen', img(PORTRAIT(o.hero), '', ICON('up_Hero')), h('div', h('h2', i.name), h('p.leise', `${i.title}, ${raceInfo(data, o.race).name}`)))),
     h('div', h('div.feld', h('h3', T('Teamgröße')), choice([[1, T('Allein')], [2, T('Zu zweit')], [3, T('Zu dritt')]], o.teamSize, v => { o.teamSize = v; say(); }), t1), h('div.feld', h('h3', T('Computergegner')), choice([['easy', T('Leicht')], ['normal', T('Mittel')], ['hard', T('Schwer')]], o.difficulty, v => { o.difficulty = v; say(); }), t2)),
-    h('div', h('div.feld', h('h3', T('Drehbrücke')), choice([[true, T('Dreht sich')], [false, T('Bleibt stehen')]], o.bridge, v => { o.bridge = v; say(); }), t3), h('div.feld', h('h3', T('Teamfarbe')), farben, t4)));
+    h('div', h('div.feld', h('h3', T('Drehbrücke')), choice([[true, T('Dreht sich')], [false, T('Bleibt stehen')]], dreht && o.bridge, v => { o.bridge = v; say(); }, !dreht), t3), h('div.feld', h('h3', T('Teamfarbe')), farben, t4)));
 }
 export function loadingScreen(app, o) {
   const f = h('i'), was = h('div.was'), tp = h('span'), mit = h('div.mitlader'), tipps = [...(store.get('gelernt', false) ? [] : TIPS_ANFANG), ...[...TIPS].sort(() => Math.random() - .5)]; let n = 0; tp.textContent = tipps[0];

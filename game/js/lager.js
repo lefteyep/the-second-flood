@@ -1,6 +1,6 @@
-// Lager: Dateien der drei neuen Völker, die nicht mehr auf die Spielseite passen, liegen auf einer zweiten Seite und kommen über deren Einbettung in Stücken herüber.
+// Lager: Dateien, die nicht mehr auf die Spielseite passen (die drei neuen Völker, volle Modelle der Auftritte), liegen auf einer zweiten Seite und kommen über deren Einbettung in Stücken herüber.
 // Schalter: Nur ein Bau mit globalThis.FW_LAGER = { slug, liste } (tools/lager.mjs) benutzt es. Ohne den Eintrag ist lager null, und nichts ändert sich.
-// Jede Datei gilt erst, wenn Länge und SHA-256 stimmen. Antwortet das Lager nicht, bleiben die neuen Völker weg; die vier alten brauchen es nie.
+// Jede Datei gilt erst, wenn Länge und SHA-256 stimmen. Antwortet das Lager nicht, bleiben die neuen Völker weg, und Auftritte zeigen das Kampfmodell; die vier alten Völker brauchen es zum Spielen nie.
 const PLAN = globalThis.FW_LAGER, STUMM = 40000, wurzel = new URL('.', document.baseURI).href;      // STUMM: so lange darf eine Datei ohne ein einziges neues Stück bleiben
 const ART = { glb: 'model/gltf-binary', json: 'application/json', webp: 'image/webp', mp3: 'audio/mpeg' };
 
@@ -11,7 +11,7 @@ function setze(ziel, ab, text) {      // Base64 an seinen Platz schreiben
 const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
 
 function erstelle({ slug, liste, lokal }) {
-  const da = new Map(), offen = new Map(), laeuft = new Map(), schlange = [], bilder = new Map(); let nr = 0, sicht = null, steht = false, tot = null, gehoert = 0, zugleich = 2, aktiv = 0;
+  const voelker = Object.values(liste).some(v => v[3] === 'wahl'), da = new Map(), offen = new Map(), laeuft = new Map(), schlange = [], bilder = new Map(); let nr = 0, sicht = null, steht = false, tot = null, gehoert = 0, zugleich = 2, aktiv = 0;
   const ruf = () => ({ server: 'Artifacts', tool: 'render_artifact', editable: false, input: { slug, input: { want: [...offen].map(([n, o]) => [n, o.datei, o.b.length]) } } });
   const ende = grund => { if (tot) return; tot = new Error('Lager: ' + grund); console.warn(tot.message); for (const o of [...offen.values()]) o.nein(tot); for (const a of schlange.splice(0)) a.nein(tot); melde(false); };
   let melde; const bereit = new Promise(r => { melde = r; });
@@ -55,8 +55,8 @@ function erstelle({ slug, liste, lokal }) {
     const embed = await globalThis.claude?.use?.('embed').catch(() => null); if (!embed) { ende('Einbetten geht hier nicht'); throw tot; }
     const el = document.createElement('div'); el.className = 'lager'; el.setAttribute('aria-hidden', 'true'); el.inert = true; el.style.cssText = 'position:fixed;right:0;bottom:0;width:2px;height:2px;overflow:hidden;opacity:.01;pointer-events:none;z-index:-1'; document.body.append(el);
     sicht = await embed.render(el, ruf()); if (!sicht?.update) { ende('keine Einbettung'); throw tot; } sicht.onMessage?.(botschaft); sicht.onStatus?.(s => { const w = s?.status || s; if (/blocked|error|denied/.test(w)) ende(w + ' ' + (s?.reason || '')); });
-    if (!await bereit) throw tot; await gruppe('wahl'); return true;
+    if (!await bereit) throw tot; if (voelker) await gruppe('wahl'); return true;
   })(); wahl.catch(e => ende(e.message));
-  return { wahl, gruppe, hole, ende, bild: p => { if (!bilder.has(p) && da.has(p)) bilder.set(p, URL.createObjectURL(da.get(p))); return bilder.get(p); }, hat: name => Object.keys(liste).every(p => liste[p][3] !== name || da.has(p)), get tot() { return tot; }, get stand() { return { da: da.size, offen: offen.size, wartet: schlange.length }; } };
+  return { voelker, kennt: p => Object.hasOwn(liste, p), wahl, gruppe, hole, ende, bild: p => { if (!bilder.has(p) && da.has(p)) bilder.set(p, URL.createObjectURL(da.get(p))); return bilder.get(p); }, hat: name => Object.keys(liste).every(p => liste[p][3] !== name || da.has(p)), get tot() { return tot; }, get stand() { return { da: da.size, offen: offen.size, wartet: schlange.length }; } };
 }
 export const lager = PLAN?.slug && PLAN.liste ? erstelle(PLAN) : null;

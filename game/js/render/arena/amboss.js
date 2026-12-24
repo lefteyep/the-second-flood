@@ -5,6 +5,7 @@
 //   amboss.teile.see = false;                     // Teile zum Messen abschalten: see, hammer, staub, funken, schatten
 // Ersetzt nur die Mitte. Brückenarme, Wege und Ecken bleiben die vorhandenen Teile, die Arme bekommen hier genietete Eisenplatten und rußigen Stein.
 // Alle Netze und Stoffe entstehen beim Laden; im Spiel ändern sich nur Zahlen (Uniforms) und Sichtbarkeit.
+import { ladeJson } from '../luft.js';
 import * as THREE from 'three';
 import { kompakt } from '../kompakt.js';
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), glatt = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -28,12 +29,12 @@ function muster(n = 256, zellen = 9) {
 const BILDER = ['bahn', 'arm', 'eisen', 'holz', 'platte'].flatMap(n => [n + '_c', n + '_n']).concat('schlacke');
 /** Formen (netze.json) und gemalte Flächen laden; basis = Ordner assets/amboss/, R = Renderer zum Packen der Bilder */
 export async function ladeAmboss(basis, R, lite = false) {
-  const tl = new THREE.TextureLoader(), T = {}, N = {}, roh = (b, A) => new A(Uint8Array.from(atob(b), c => c.charCodeAt(0)).buffer);
-  const [J] = await Promise.all([fetch(basis + 'netze.json').then(r => { if (!r.ok) throw new Error('netze.json ' + r.status); return r.json(); }), ...BILDER.map(n => tl.loadAsync(basis + n + '.webp').then(t => {
+  const tl = new THREE.TextureLoader(), T = {}, N = {}, roh = (b, A) => new A((typeof b === 'string' ? Uint8Array.from(atob(b), c => c.charCodeAt(0)) : b).buffer);
+  const [J] = await Promise.all([ladeJson(basis + 'netze.json'), ...BILDER.map(n => tl.loadAsync(basis + n + '.webp').then(t => {
     t.colorSpace = n.endsWith('_c') ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; T[n] = kompakt(R, t); }))]);
   for (const [k, v] of Object.entries(J)) { const g = N[k] = new THREE.BufferGeometry(), q = roh(v.p, Uint16Array), p = new Float32Array(q.length); for (let i = 0; i < q.length; i++) p[i] = q[i] / 65535 * v.s + v.o[i % 3];
     g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(roh(v.n, Int8Array), 3, true)); g.setAttribute('color', new THREE.BufferAttribute(roh(v.c, Uint8Array), 3, true)); g.setAttribute('kante', g.attributes.color); g.setAttribute('uv', new THREE.BufferAttribute(roh(v.u, Float32Array), 2)); g.setIndex(new THREE.BufferAttribute(roh(v.i, v.w ? Uint32Array : Uint16Array), 1)); }
-  const G = await fetch(basis + 'magma.json').then(r => { if (!r.ok) throw new Error('magma.json ' + r.status); return r.json(); }), daten = new Uint8Array(await new Response(new Blob([roh(G.d, Uint8Array)]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+  const G = await ladeJson(basis + 'magma.json'), daten = new Uint8Array(await new Response(new Blob([roh(G.d, Uint8Array)]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
   const fluss = T.magma = new THREE.DataArrayTexture(daten, G.n, G.n, G.f); fluss.minFilter = THREE.LinearMipmapLinearFilter; fluss.magFilter = THREE.LinearFilter; fluss.generateMipmaps = true; fluss.needsUpdate = true; // je Zeitpunkt: Höhe (Wurzel), Wärme, Weg der Oberfläche bis zum nächsten
   // Kruste (skripte/platten.py): je Zeitpunkt ein graues Bild, oben Glut (Wurzel), unten Relief; hier zu einer Bildreihe mit zwei Kanälen gepackt
   const kb = await fetch(basis + 'kruste.bin').then(r => { if (!r.ok) throw new Error('kruste.bin ' + r.status); return r.arrayBuffer(); }), kl = new DataView(kb).getUint32(0, true), Q = JSON.parse(new TextDecoder().decode(new Uint8Array(kb, 4, kl))), m = lite ? Q.m / 2 : Q.m, dicht = R.extensions.has('EXT_texture_compression_rgtc'), kd = dicht ? null : new Uint8Array(m * m * 2 * Q.f), stufen = [], cv = document.createElement('canvas'); cv.width = m; cv.height = 2 * m;

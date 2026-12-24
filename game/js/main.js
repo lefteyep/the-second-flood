@@ -24,17 +24,19 @@ const datei = async n => { const r = await fetch('data/' + n); if (!r.ok) throw 
 // Bausteine der Oberfläche. ?ui=neu tauscht sie gegen ./ui2 (Entwurf, wartet auf Freigabe).
 const UI = { titleScreen, setupScreen, loadingScreen, endScreen, errorScreen, lobbyScreen, createHud, createTutorial, settingsBox, paintPortraits }, NEU = new URLSearchParams(location.search).get('ui') === 'neu';
 const SZENEN = new URLSearchParams(location.search).get('szenen') !== 'alt';   // ?szenen=alt: die bisherigen Kamerafahrten
-const VERSION = '0.8.1', mock = window.__fwMock || {}, ui = document.getElementById('ui');
+const VERSION = '0.8.5', mock = window.__fwMock || {}, ui = document.getElementById('ui');
 const LEVEL = ['easy', 'normal', 'hard'];
 let canvas = document.getElementById('spiel'), view = null, regie = null, screen = null, game = null, audio = null, audioTried = false, raf = 0;
 const sleep = ms => new Promise(r => setTimeout(r, ms)), nextFrame = () => new Promise(r => setTimeout(r, 30));
 
 const app = {
+  /** Dürfen die Heimatkarten gewählt werden? Schalter heimatkarten in data/browser_tuning.json, ?ohnekarten blendet den Schritt aus */
+  get karten() { return !!app.data?.tuning?.heimatkarten && !/[?&]ohnekarten\b/.test(location.search); },
   data: null, version: VERSION, lobby: null, state: 'boot',
-  show, quick: () => app.start(app.quickOpts()), tutorial: () => app.start({ ...app.quickOpts(), teamSize: 1, difficulty: 'easy', einfuehrung: true }), start, startOnline: (m, l) => startOnline(m, l), leave, pauseMenu,
+  show, quick: () => app.start(app.quickOpts()), tutorial: () => app.start({ ...app.quickOpts(), teamSize: 1, difficulty: 'easy', karte: '', einfuehrung: true }), start, startOnline: (m, l) => startOnline(m, l), leave, pauseMenu,
   toast(t) { if (game) return game.hud.toast(t); const n = h('div.zuruf.an', { style: { position: 'fixed', bottom: '3rem', zIndex: 70 } }, t); document.body.append(n); setTimeout(() => n.remove(), 3500); },
   sound(name, a, b) { try { audio?.ui?.(name, a, b); } catch (e) { warnOnce('Ton', e); } },
-  lastOpts() { const o = store.get('match', {}), d = app.data, race = d.races.includes(o.race) ? o.race : d.races[0]; return { race, hero: d.race[race].heroes.includes(o.hero) ? o.hero : d.race[race].heroes[0], teamSize: [1, 2, 3].includes(o.teamSize) ? o.teamSize : 2, difficulty: LEVEL.includes(o.difficulty) ? o.difficulty : store.get('gelernt', false) ? 'normal' : 'easy', bridge: o.bridge !== false, team: o.team >= 0 && o.team < 4 ? o.team : 0 }; },
+  lastOpts() { const o = store.get('match', {}), d = app.data, race = d.races.includes(o.race) ? o.race : d.races[0]; return { race, hero: d.race[race].heroes.includes(o.hero) ? o.hero : d.race[race].heroes[0], teamSize: [1, 2, 3].includes(o.teamSize) ? o.teamSize : 2, difficulty: LEVEL.includes(o.difficulty) ? o.difficulty : store.get('gelernt', false) ? 'normal' : 'easy', bridge: o.bridge !== false, team: o.team >= 0 && o.team < 4 ? o.team : 0, karte: KARTE_FEST ?? (app.karten && FELDER[o.karte] ? o.karte : '') }; },
   quickOpts: () => app.lastOpts(),
   view4: { ground4() { // Kameraausschnitt auf dem Boden für die kleine Karte
     const c = view?.cam; if (!c) return null; const d = c.height || 30, p = (c.pitch || 50) * Math.PI / 180, cy = Math.sin(p) * d, cz = c.z + Math.cos(p) * d, t = Math.tan(19 * Math.PI / 180), a = innerWidth / Math.max(1, innerHeight), out = [];
@@ -44,12 +46,14 @@ const app = {
 // ---------- Die drei neuen Völker aus dem Lager (lager.js): Sie erscheinen, sobald ihre Bilder für die Auswahl da sind. Die vier alten Völker warten nie darauf
 const daten = { alt: null, neu: null };
 async function voelkerDazu() {
-  if (!lager || VOELKER_NEU) return; await lager.wahl; const m = await import('./sim/data.js'), d = await m.loadData(datei); d.races = d.races.filter(r => PLAYABLE.includes(r)); daten.alt = app.data; daten.neu = d; volkstasten();
+  if (!lager?.voelker || VOELKER_NEU) return; await lager.wahl; const m = await import('./sim/data.js'), d = await m.loadData(datei); d.races = d.races.filter(r => PLAYABLE.includes(r)); daten.alt = app.data; daten.neu = d; volkstasten();
   if (!game && (app.state === 'title' || app.state === 'setup')) { app.data = d; screen?.voelkerNeu?.(); }
 }
 const ausLager = races => lager ? races.filter(r => PLAYABLE.indexOf(r) > 3) : [];
 /** holt alles, was diese Völker brauchen, vor der Schlacht herüber: Mitten im Spiel soll nichts mehr nachkommen */
 async function volkHolen(races, eilig, sag) { const l = ausLager(races), teil = l.map(() => 0); await Promise.all(l.map((r, i) => lager.gruppe(r, { eilig, stand: f => { teil[i] = f; sag?.(teil.reduce((a, b) => a + b, 0) / l.length); } }))); }
+/** volles Modell des eigenen Helden früh holen, damit sein Auftritt es sicher zeigt; bleibt es aus, tritt das Kampfmodell auf */
+function vollHolen(held) { const p = `assets/units/voll/${held}.glb`; if (lager?.kennt(p) && !lager.tot) lager.hole(p).catch(e => warnOnce('Volles Modell ' + held, e)); }
 /** Lager ausgefallen: Von hier an gibt es nur noch die vier alten Völker */
 function ohneLager(e) { console.warn('Neue Völker gehen gerade nicht: ' + e.message); lager.ende(e.message); if (daten.alt) app.data = daten.alt; }
 const warned = new Set(); function warnOnce(k, e) { if (!warned.has(k)) { warned.add(k); console.error(k, e); } }
@@ -92,24 +96,27 @@ async function baueSicht() {
 }
 // ---------- Vorladen: Solange der Spieler im Menü wählt, entsteht dahinter schon die Schlacht, die er gleich startet: dieselben Völker in denselben Ecken.
 // Ein Start wartet auf den Rest davon. Wählt der Spieler anders, bricht das Vorladen am nächsten Halt ab; geladene Bilder und Figuren bleiben.
+// Schlachtfelder: Name der Karte in der Auswahl und ihr Eintrag unter match in browser_tuning.json. feld() schaltet genau eines ein, '' = Sonnenuhr. Online wird immer auf der Sonnenuhr gespielt.
+const FELDER = { amboss: 'hammer', hafen: 'hafen', hirsch: 'nacht', ochse: 'ochse', glocke: 'glocke', kiefer: 'kiefer', falke: 'schwinge' }, KARTE_FEST = (k => FELDER[k] ? k : undefined)(new URLSearchParams(location.search).get('karte'));
+function feld(name = '') { for (const [k, m] of Object.entries(FELDER)) app.data.match[m] = { ...app.data.match[m], an: k === name }; return name || ''; }
 let vor = null, vorUhr = 0; const OHNE = /[?&]ohnevorladen\b/.test(location.search) || !!navigator.connection?.saveData;
-function vorladen(wahl = app.lastOpts()) {
+function vorladen(wahl = app.lastOpts()) { vollHolen(wahl.hero);
   clearTimeout(vorUhr); if (OHNE || globalThis.FW_SCHAU || mock.view || game || app.state === 'loading' || document.hidden) return;
-  if (vor && ['race', 'team', 'hero', 'teamSize'].every(k => vor.o[k] === wahl[k])) return; const o = { ...wahl };
+  if (vor && ['race', 'team', 'hero', 'teamSize', 'karte'].every(k => vor.o[k] === wahl[k])) return; const o = { ...wahl };
   vorUhr = setTimeout(async () => {
-    const davor = vor, gleich = davor?.o.race === o.race && davor.o.team === o.team, r = roster(o), l = r.players, ich = vor = { o, ecken: r.ecken, helden: r.helden, aus: false, stand: 0, sag: null }; if (davor) davor.aus = !gleich || davor.aus;
+    const davor = vor, gleich = davor?.o.race === o.race && davor.o.team === o.team && davor.o.karte === o.karte, r = roster(o), l = r.players, ich = vor = { o, ecken: r.ecken, helden: r.helden, aus: false, stand: 0, sag: null }; if (davor) davor.aus = !gleich || davor.aus;
     const weiter = () => !ich.aus && !game, sag = f => { ich.stand = f; ich.sag?.(f); };
     ich.fertig = (async () => {
       await davor?.fertig; if (!weiter()) return; try {
-        const { createSim } = await import('./sim/sim.js'); await baueSicht(); if (!weiter()) return; const ab = ausLager(ladung(l).races).length ? .3 : 0; await volkHolen(ladung(l).races, false, f => sag(f * ab)); if (!weiter()) return; await view.load({ ...ladung(l), mitFlut: mitFlut({}), warmlauf: false, onProgress: f => sag(ab + f * (.7 - ab)) }); if (!weiter()) return;
-        await view.vorwaermen?.(createSim({ data: app.data, seed: 1, teamSize: o.teamSize, bridge: true, players: l }), r.me, { weiter, onProgress: f => sag(.7 + f * .3) }); view.setMatch(null); ich.bereit = true;
+        const { createSim } = await import('./sim/sim.js'); await baueSicht(); if (!weiter()) return; const ab = ausLager(ladung(l).races).length ? .3 : 0; await volkHolen(ladung(l).races, false, f => sag(f * ab)); if (!weiter()) return; await view.load({ ...ladung(l), karte: feld(o.karte), mitFlut: mitFlut({}), warmlauf: false, onProgress: f => sag(ab + f * (.7 - ab)) }); if (!weiter()) return;
+        feld(o.karte); await view.vorwaermen?.(createSim({ data: app.data, seed: 1, teamSize: o.teamSize, bridge: true, players: l }), r.me, { weiter, onProgress: f => sag(.7 + f * .3) }); view.setMatch(null); ich.bereit = true;
       } catch (e) { warnOnce('Vorladen', e); }
     })();
   }, 350);
 }
 async function start(opts = {}) {
-  const o = { ...app.lastOpts(), ...opts }; store.set('match', { race: o.race, hero: o.hero, teamSize: o.teamSize, difficulty: o.difficulty, bridge: o.bridge, team: o.team });
-  const r = roster(o); return run({ seed: o.seed ?? Math.floor(Math.random() * 2 ** 31), teamSize: o.teamSize, bridge: o.bridge, players: r.players, me: r.me, race: o.race, hints: o.hints ?? true, einfuehrung: o.einfuehrung, manual: o.manual, flut: o.flut ?? (Number(new URLSearchParams(location.search).get('flut')) || undefined), again: () => start(opts) });
+  const o = { ...app.lastOpts(), ...opts }; store.set('match', { race: o.race, hero: o.hero, teamSize: o.teamSize, difficulty: o.difficulty, bridge: o.bridge, team: o.team, karte: opts.einfuehrung ? app.lastOpts().karte : o.karte });
+  const r = roster(o); return run({ seed: o.seed ?? Math.floor(Math.random() * 2 ** 31), teamSize: o.teamSize, bridge: o.bridge, karte: o.karte, players: r.players, me: r.me, race: o.race, hints: o.hints ?? true, einfuehrung: o.einfuehrung, manual: o.manual, flut: o.flut ?? (Number(new URLSearchParams(location.search).get('flut')) || undefined), again: () => start(opts) });
 }
 const startOnline = (m, lobby) => run({ seed: m.seed, teamSize: m.teamSize, bridge: m.bridge, players: m.players, me: m.localSlot, race: m.players.find(p => p.slot === m.localSlot)?.race, lobby, hints: false });
 
@@ -130,8 +137,8 @@ async function run(o) {
     }
     if (vor) { const v = vor; vor = null; if (v.ecken.join() !== corners.join()) v.aus = true; v.sag = f => { if (!stale()) tell(.05 + f * .7, T('Schlachtfeld wird vorbereitet')); }; v.sag(v.stand); await Promise.race([v.fertig, steht]); if (stale()) return; }
     if (mock.view) view ||= await mock.view.createView(canvas, { quality: settings.quality }); else await baueSicht(); if (stale()) return;
-    await Promise.race([steht, view.load({ races, heroes, corners, karte: app.data.match.hammer?.an ? 'amboss' : app.data.match.hafen?.an ? 'hafen' : app.data.match.nacht?.an ? 'hirsch' : app.data.match.ochse?.an ? 'ochse' : app.data.match.glocke?.an ? 'glocke' : app.data.match.kiefer?.an ? 'kiefer' : app.data.match.schwinge?.an ? 'falke' : '', mitFlut: mitFlut(o), warmlauf: !view.vorwaermen, onProgress: (f, l) => { if (!stale()) tell(.05 + f * .7, l); } })]); if (stale()) return;
-    const sim = simMod.createSim({ data: app.data, seed: o.seed, teamSize: o.teamSize, bridge: o.bridge, players: o.players, flut: o.lobby ? undefined : o.flut });
+    await Promise.race([steht, view.load({ races, heroes, corners, karte: feld(o.karte), mitFlut: mitFlut(o), warmlauf: !view.vorwaermen, onProgress: (f, l) => { if (!stale()) tell(.05 + f * .7, l); } })]); if (stale()) return;
+    feld(o.karte); const sim = simMod.createSim({ data: app.data, seed: o.seed, teamSize: o.teamSize, bridge: o.bridge, players: o.players, flut: o.lobby ? undefined : o.flut });
     await Promise.race([steht, view.vorwaermen?.(sim, o.me, { weiter: () => !stale(), onProgress: f => { if (!stale()) tell(.75 + f * .24, T('Zauber und Truppen werden vorbereitet')); } })]); if (stale()) return;
     const session = o.lobby ? o.lobby.createSession(sim) : new sesMod.LocalSession({ sim, localSlot: o.me });
     if (regie && !o.manual) { regie.neu(); await regie.bereite([o.players.find(p => p.slot === o.me)?.hero].filter(Boolean)); if (stale()) return; }
@@ -273,7 +280,7 @@ window.__fwStart = async o => { await ready; await start({ hints: false, ...o })
 const ready = (async () => {
   fit(); publish(); if (NEU) try { Object.assign(UI, await (await import('./ui2/index.js')).open(app)); } catch (e) { console.error('Neue Oberfläche', e); }
   const boot = UI.loadingScreen(app, null); boot.el.querySelector('h2').textContent = ''; setScreen(boot); boot.progress(.3, '');
-  try { const m = await import('./sim/data.js'); app.data = await m.loadData(VOELKER_NEU ? datei : undefined); if (new URLSearchParams(location.search).get('karte') === 'amboss') app.data.match.hammer = { ...app.data.match.hammer, an: true }; if (new URLSearchParams(location.search).get('karte') === 'hafen') app.data.match.hafen = { ...app.data.match.hafen, an: true }; if (new URLSearchParams(location.search).get('karte') === 'hirsch') app.data.match.nacht = { ...app.data.match.nacht, an: true }; if (new URLSearchParams(location.search).get('karte') === 'glocke') app.data.match.glocke = { ...app.data.match.glocke, an: true }; if (new URLSearchParams(location.search).get('karte') === 'kiefer') app.data.match.kiefer = { ...app.data.match.kiefer, an: true }; if (new URLSearchParams(location.search).get('karte') === 'falke') app.data.match.schwinge = { ...app.data.match.schwinge, an: true }; if (new URLSearchParams(location.search).get('karte') === 'ochse') app.data.match.ochse = { ...app.data.match.ochse, an: true }; app.data.races = app.data.races.filter(r => PLAYABLE.includes(r)); if (app.data.races.some(r => PLAYABLE.indexOf(r) > 3)) volkstasten(); await Promise.race([document.fonts?.ready, sleep(1500)]); } catch (e) { console.error(e); setScreen(UI.errorScreen(app, T('Das Spiel konnte nicht laden'), T('Eine Datei fehlt. Lade die Seite neu.'))); throw e; }
+  try { const m = await import('./sim/data.js'); app.data = await m.loadData(VOELKER_NEU ? datei : undefined); feld(app.lastOpts().karte); app.data.races = app.data.races.filter(r => PLAYABLE.includes(r)); if (app.data.races.some(r => PLAYABLE.indexOf(r) > 3)) volkstasten(); await Promise.race([document.fonts?.ready, sleep(1500)]); } catch (e) { console.error(e); setScreen(UI.errorScreen(app, T('Das Spiel konnte nicht laden'), T('Eine Datei fehlt. Lade die Seite neu.'))); throw e; }
   if (!/[?&]ohnetonvor\b/.test(location.search)) await tonVorab().catch(e => { tonVor = null; warnOnce('Ton fehlt', e); }); if (globalThis.FW_SCHAU) return void (await import('./schau.js')).schau({ app, ui, lager }); show('title'); voelkerDazu().catch(e => console.warn('Neue Völker bleiben weg: ' + e.message));
 })(); ready.catch(() => {});
 void clear;
