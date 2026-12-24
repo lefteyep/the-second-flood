@@ -41,8 +41,8 @@ void main(){
     else { float w = vE.x; vec2 q = vec2(abs(vP.x) - w, abs(vP.y) - (vExt.y - .5)); d = max(q.x, q.y); s = q.x > q.y ? vP.y : vP.x; g = (vP.y + vExt.y - .5) / (2. * vExt.y - 1.); }
     vec2 r = rim(d, s, vF.w); float in2 = step(d, 0.);
     float front = in2 * (exp(-abs(g - wipe) * 26.) * .8 + step(g, wipe) * (.10 + .20 * pow(clamp(g / max(wipe, .01), 0., 1.), 3.)));
-    front *= 1. - smoothstep(vE.w, vE.w + .07, vT); c = (vF.rgb * r.y * .55 + mix(vF.rgb, vec3(1.), .18 - .16 * vF.w) * r.x * 1.9) + mix(mid, hot, .5) * front * I; a = clamp(r.x * .9 + r.y * .28 + front * .30, 0., .92); if (vF.w > .5) { vec4 z = glutrand(d, s); c = z.rgb + mix(mid, hot, .5) * front * I * .8; a = clamp(z.a + front * .30, 0., .95); } a *= A; c *= A;
-    float flash = 1. + 1.2 * smoothstep(.85, 1., wipe) * step(vT, vE.w + .02); c *= flash;
+    if (vF.w < .5) { r.x *= .25 + .75 * smoothstep(.25, .7, vn(vW * 1.4)); front *= smoothstep(0., -.9, d); } /* eigene Zauber: gepinselter Saum, weiche Füllung statt eines Rechtecks */ front *= 1. - smoothstep(vE.w, vE.w + .07, vT); c = (vF.rgb * r.y * .55 + mix(vF.rgb, vec3(1.), .18 - .16 * vF.w) * r.x * 1.9) + mix(mid, hot, .5) * front * I; a = clamp(r.x * .9 + r.y * .28 + front * .30, 0., .92); if (vF.w > .5) { vec4 z = glutrand(d, s); c = z.rgb + mix(mid, hot, .5) * front * I * .8; a = clamp(z.a + front * .30, 0., .95); } a *= A; c *= A;
+    float flash = 1. + 1.2 * vF.w * smoothstep(.85, 1., wipe) * step(vT, vE.w + .02); c *= flash;
   } else if (k == 3) { // Zauberkreis: ein gemalter Pinselring ohne Speichen, Strahlen und Runenscheibe (Regel im ganzen Spiel), wird von innen nach außen gezeichnet
     vec2 p = vP / vExt; float r = length(p); if (r > 1.) discard; float kn = vn(p * 3.1 + vE.x * 5.), kf = vn(p * 9. + 2.3), rr = r - .90 + (kn - .5) * .07;
     float strich = smoothstep(.055 * (.35 + kf), 0., abs(rr)) * smoothstep(.12, .45, kn + kf * .35), fein = smoothstep(.014, 0., abs(rr + .075 + (kf - .5) * .03)) * smoothstep(.45, .6, kn);
@@ -69,7 +69,7 @@ void main(){
   else if (k == 11) { // Sturmspur: Federstriche entlang der Bahn, Kopf läuft voraus
     float L = vExt.y - .5, y = (vP.y + L) / (2. * L), x = vP.x / (vExt.x - .3); if (abs(x) > 1. || y < 0. || y > 1.) discard; float head = min(1.02, vT / vE.w); float age = head - y; if (age < 0.) discard;
     float lane = vn(vec2(x * 7., y * 1.2 + 3.)), st = pow(vn(vec2(x * 26., y * 3.)), 2.2); float e = pow(1. - abs(x), .5); float ch = abs(fract(y * L * .55 + abs(x) * 1.1) - .5) * 2.; float fe = smoothstep(.55, .9, vn(vec2(x * 13., y * 5. + 2.))) * smoothstep(1., .6, abs(x)) * .55; float q = exp(-age * 3.4) * out_; if (vExt.x < .6) q *= smoothstep(0., .14, age - abs(x) * .05); // schmale Bahn läuft vorn spitz aus
-    c = (hot * fe * 1.5 + mid * st * 1.5 * e + hot * exp(-age * 24.) * 1.6 * e) * q * I; a = (fe * .35 + st * .25) * q; vec2 rr = rim((abs(x) - 1.) * vExt.x, vP.y, 0.); c += vF.rgb * rr.x * q; }
+    c = (hot * fe * 1.5 + mid * st * 1.5 * e + hot * exp(-age * 24.) * 1.6 * e) * q * I; a = (fe * .35 + st * .25) * q; float saum = smoothstep(1., .62, abs(x) + (vn(vW * 1.1) - .5) * .3) * smoothstep(0., .08, y) * smoothstep(1., .9, y); c *= saum; a *= saum; } // Rand weich und unregelmäßig, keine gerade Kante auf dem Boden
   else { // Wirbel: Pinselbögen im Kreis herum, ohne gezählte Klingen
     float r = l / vExt.x; if (r > 1.) discard; float an = ang + vE.w * vT + r * 1.6; vec2 cw = vec2(cos(an), sin(an)); float b = smoothstep(.42, .75, vn(cw * 1.5 + r * 4.)) * smoothstep(.30, .75, vn(cw * .7 + vec2(r * 19., 3.))); float m = smoothstep(.12, .45, r) * smoothstep(1., .93, r); b = pow(b, 3.) * m;
     c = (mid * b * .9 + hot * pow(b, 4.) * 1.4) * I * A; a = b * .45 * A; }
