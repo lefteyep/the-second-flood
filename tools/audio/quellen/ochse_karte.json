@@ -1,0 +1,101 @@
+{
+"auftakt_ochse": {
+"s": 6.0,
+"quelle": [
+"100-cc0-sfx-2/sfx100v2_thunder_01.ogg",
+"35-wooden-crackshitsdestructions/crack01.mp3.flac",
+"35-wooden-crackshitsdestructions/crack03.mp3.flac",
+"35-wooden-crackshitsdestructions/crack05.mp3.flac",
+"35-wooden-crackshitsdestructions/crack07.mp3.flac",
+"baby-animals-sounds-pack/Moo.ogg",
+"battle-at-sea/cannon_fire_1.ogg",
+"steampunk-fantasy-voices/Cow_Die_001.wav",
+"steampunk-fantasy-voices/Cow_Hurt_001.wav",
+"steampunk-fantasy-voices/Cow_Hurt_002.wav",
+"steampunk-fantasy-voices/Cow_See_001.wav",
+"eigene Klangerzeugung"
+]
+},
+"loop_ochse": {
+"s": 20.0,
+"quelle": [
+"battle-at-sea/cannon_hit_wall_no_splash.ogg",
+"tree-creaking/tree_creak.flac",
+"eigene Klangerzeugung"
+]
+},
+"ochse_kippt": {
+"s": 10.0,
+"quelle": [
+"35-wooden-crackshitsdestructions/crack01.mp3.flac",
+"35-wooden-crackshitsdestructions/crack02.mp3.flac",
+"35-wooden-crackshitsdestructions/crack05.mp3.flac",
+"35-wooden-crackshitsdestructions/impactwood01.mp3.flac",
+"35-wooden-crackshitsdestructions/impactwood02.mp3.flac",
+"35-wooden-crackshitsdestructions/impactwood03.mp3.flac",
+"35-wooden-crackshitsdestructions/impactwood04.mp3.flac",
+"35-wooden-crackshitsdestructions/impactwood05.mp3.flac",
+"35-wooden-crackshitsdestructions/impactwood06.mp3.flac",
+"35-wooden-crackshitsdestructions/impactwood07.mp3.flac",
+"35-wooden-crackshitsdestructions/impactwood08.mp3.flac",
+"35-wooden-crackshitsdestructions/impactwood09.mp3.flac",
+"35-wooden-crackshitsdestructions/impactwood10.mp3.flac",
+"35-wooden-crackshitsdestructions/impactwood11.mp3.flac",
+"35-wooden-crackshitsdestructions/impactwood12.mp3.flac",
+"35-wooden-crackshitsdestructions/impactwood13.mp3.flac",
+"35-wooden-crackshitsdestructions/impactwood14.mp3.flac",
+"35-wooden-crackshitsdestructions/impactwood15.mp3.flac",
+"35-wooden-crackshitsdestructions/impactwood17.mp3.flac",
+"35-wooden-crackshitsdestructions/impactwood18.mp3.flac",
+"35-wooden-crackshitsdestructions/impactwood19.mp3.flac",
+"35-wooden-crackshitsdestructions/impactwood20.mp3.flac",
+"35-wooden-crackshitsdestructions/impactwood21.mp3.flac",
+"35-wooden-crackshitsdestructions/impactwood22.mp3.flac",
+"35-wooden-crackshitsdestructions/impactwood23.mp3.flac",
+"35-wooden-crackshitsdestructions/impactwood24.mp3.flac",
+"35-wooden-crackshitsdestructions/impactwood25.mp3.flac",
+"baby-animals-sounds-pack/Moo.ogg",
+"steampunk-fantasy-voices/Cow_Die_001.wav",
+"steampunk-fantasy-voices/Cow_Hurt_001.wav",
+"steampunk-fantasy-voices/Cow_Hurt_002.wav",
+"steampunk-fantasy-voices/Cow_See_001.wav",
+"tree-creaking/tree_creak.flac",
+"eigene Klangerzeugung"
+]
+},
+"ochse_steht": {
+"s": 4.0,
+"quelle": [
+"35-wooden-crackshitsdestructions/impactwood05.mp3.flac",
+"35-wooden-crackshitsdestructions/impactwood07.mp3.flac",
+"35-wooden-crackshitsdestructions/impactwood09.mp3.flac",
+"35-wooden-crackshitsdestructions/impactwood11.mp3.flac",
+"35-wooden-crackshitsdestructions/impactwood21.mp3.flac",
+"battle-at-sea/cannon_hit_wall_no_splash.ogg",
+"tree-creaking/tree_creak.flac",
+"eigene Klangerzeugung"
+]
+},
+"ochse_warn": {
+"s": 10.0,
+"quelle": [
+"35-wooden-crackshitsdestructions/impactwood03.mp3.flac",
+"35-wooden-crackshitsdestructions/impactwood04.mp3.flac",
+"35-wooden-crackshitsdestructions/impactwood05.mp3.flac",
+"35-wooden-crackshitsdestructions/impactwood06.mp3.flac",
+"35-wooden-crackshitsdestructions/impactwood13.mp3.flac",
+"35-wooden-crackshitsdestructions/impactwood17.mp3.flac",
+"35-wooden-crackshitsdestructions/impactwood19.mp3.flac",
+"35-wooden-crackshitsdestructions/impactwood24.mp3.flac",
+"35-wooden-crackshitsdestructions/impactwood25.mp3.flac",
+"baby-animals-sounds-pack/Moo.ogg",
+"battle-at-sea/cannon_hit_wall_no_splash.ogg",
+"steampunk-fantasy-voices/Cow_Die_001.wav",
+"steampunk-fantasy-voices/Cow_Hurt_001.wav",
+"steampunk-fantasy-voices/Cow_Hurt_002.wav",
+"steampunk-fantasy-voices/Cow_See_001.wav",
+"tree-creaking/tree_creak.flac",
+"eigene Klangerzeugung"
+]
+}
+}
