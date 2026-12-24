@@ -2,6 +2,7 @@
 // Welt (Brücke, Mulden, Ecken je Volk), Licht für Einheiten und Kasernen, Nachbearbeitung mit selbsttätiger Auflösung.
 import * as THREE from 'three';
 import { ladeArena } from './arena-modul.js';
+import * as SCHNELL from './schnell.js';
 import { QUALITY } from '../post.js';
 import { createSchatten } from '../lichtsparen.js';
 import { createUhr } from '../uhr.js';
@@ -34,7 +35,7 @@ export async function createArena({ renderer, scene, quality, corners, races = [
   const himmel = new THREE.Mesh(new THREE.SphereGeometry(230, 32, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { s: { value: a.sun.position.clone().sub(a.sun.target.position).normalize() } },
     vertexShader: 'varying vec3 v; void main(){ v=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
     fragmentShader: 'varying vec3 v; uniform vec3 s; float h(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5); } float n(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); } void main(){ vec3 d=normalize(v); float y=max(d.y,0.); vec2 q=d.xz/(y+.18)*1.6; float w=n(q)*.5+n(q*2.1)*.3+n(q*4.3)*.2; vec3 c=mix(vec3(.36,.27,.19),vec3(.075,.095,.13),smoothstep(0.,.55,y)); c+=vec3(.16,.11,.07)*smoothstep(.45,.8,w)*smoothstep(.02,.2,y); vec2 g=normalize(s.xz); float k=max(dot(normalize(d.xz+1e-4),g),0.); c+=vec3(.5,.3,.14)*pow(k,6.)*exp(-y*4.); gl_FragColor=vec4(c,1.); }' }));
-  himmel.renderOrder = -10; himmel.frustumCulled = false; a.root.add(himmel);
+  himmel.renderOrder = SCHNELL.AN.ordnung ? SCHNELL.STUFE.himmel : -10; himmel.frustumCulled = false; a.root.add(himmel);
   const tag = a.sun.color.clone(), ziel = new THREE.Color(); let sieg = 0;   // Licht zum Sieg
   const arena = {
     raw: a, key: arenaKey(corners, races), env: a.T.env, dynamic: true, group: a.root,

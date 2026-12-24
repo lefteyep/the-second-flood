@@ -13,6 +13,7 @@
 // ecken = Volk je Team in der Reihenfolge Blau, Rot, Grün, Gelb.
 // arena.schatten() rufen, wenn sich Figuren bewegt haben (reicht jedes zweite Bild). arena.nebel(material) gibt eigenen Stoffen den Dunst der Schlucht.
 import * as THREE from 'three';
+import * as SCHNELL from './schnell.js';
 import { createBild } from '../bild/bild.js';
 import { kompakt } from '../kompakt.js';
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -26,10 +27,10 @@ const FELSTON = ecken.map(v => new THREE.Vector4(...({ orcs: [1.75, 1.08, .66, 1
 const TEAM = [0, 3, 2, 1]; // Viertel i gehört Team TEAM[i]: Blau NW, Rot NO, Grün SO, Gelb SW
 
 // ---------- Nebel nach Höhe, gleiche Formel wie im Blender-Bild ----------
-const NOISE = `
+const NOISE = SCHNELL.rauschen(`
 float h3(vec3 p){ p=fract(p*.3183099+.1); p*=17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
 float vn(vec3 x){ vec3 i=floor(x),f=fract(x); f=f*f*(3.-2.*f); return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z); }
-float fb(vec3 p){ return vn(p)*.5+vn(p*2.03+7.)*.28+vn(p*4.1+3.)*.15+vn(p*8.2)*.07; }`;
+float fb(vec3 p){ return vn(p)*.5+vn(p*2.03+7.)*.28+vn(p*4.1+3.)*.15+vn(p*8.2)*.07; }`);
 const FOGC = c => `vec3(${col(c).toArray().map(v => v.toFixed(4)).join()})`;
 const FOG = `if(vW.y<-1.9||(vW.y<1.5&&max(abs(vW.x),abs(vW.z))>65.9)){ float w=fb(vW*.11+vec3(uT*.03,0.,uT*.02)); float f=smoothstep(-6.,-25.,vW.y+(w-.5)*8.); vec3 fc=mix(${FOGC('#33424d')},${FOGC('#141f28')},smoothstep(-10.,-26.,vW.y)); fc=mix(fc,${FOGC('#7b909c')},smoothstep(.54,.80,w)*.5); fc=mix(fc,${FOGC('#8b9ba0')}*(.75+.5*w),smoothstep(66.,96.,max(abs(vW.x),abs(vW.z)))*.85); f=max(f,smoothstep(80.,125.,max(abs(vW.x),abs(vW.z)))*.9); gl_FragColor.rgb=mix(gl_FragColor.rgb,fc,f); }`;
 const WEH = 'float bw=(1.-uv.y); vec4 bq=modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.); float bp=bq.x*1.3+bq.z*.9; transformed.y+=bw*bw*(.10+.09*sin(uT*1.9+bp-bw*3.5)+.035*sin(uT*4.3+bp*2.+uv.x*4.-bw*6.));'; 
@@ -39,7 +40,7 @@ const KONTUR = `float roh(vec2 o,vec2 px){ return texture2D(tiefe,v+o*px).r; }
 const TON = `vec3 farbton(vec3 k,float r){ k=clamp(k,0.,1.); float l=dot(k,vec3(.3,.59,.11)); k*=1.03; k*=1.-.12*(1.-min(k,1.)); k*=mix(vec3(.92,.985,1.12),vec3(1.035,1.,.965),smoothstep(.14,.55,l)); k=mix(vec3(l),k,1.02); k=mix(k,k*k*(3.-2.*k),.22); return k*(1.-.24*smoothstep(.6,1.2,r)); }`;
 function patch(m, o = {}) {
   m.onBeforeCompile = s => {
-    s.uniforms.uT = U.t; s.uniforms.uWarn = U.warn; if (o.glow) s.uniforms.glowMap = { value: o.glow }; if (o.emi) s.uniforms.eMap = { value: o.emi };
+    s.uniforms.uT = U.t; s.uniforms.uWarn = U.warn; s.uniforms.uRausch = SCHNELL.uRausch; if (o.glow) s.uniforms.glowMap = { value: o.glow }; if (o.emi) s.uniforms.eMap = { value: o.emi };
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW; uniform float uT;')
       .replace('#include <project_vertex>', `${o.wind ? 'vec4 wq=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nwq=instanceMatrix*wq;\n#endif\nfloat ph=wq.x*.35+wq.z*.4; transformed.xz+=vec2(sin(uT*1.3+ph),cos(uT*1.1+ph*1.3))*.022*min(position.y,4.);' : ''}
 ${o.fahne ? WEH : ''}\n#include <project_vertex>
@@ -55,7 +56,7 @@ ${o.fahne ? WEH : ''}\n#include <project_vertex>
     if (o.zahn) s.vertexShader = s.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\n vMapUv=vNormalMapUv=position.xz*.30+position.y*.1;'); // eben statt um den Kranz gewickelt
     if (o.zahn) f = f.replace('#include <color_fragment>', `#include <color_fragment>\n { float l_=dot(diffuseColor.rgb,vec3(.3,.6,.1)), b_=fb(vec3(vMapUv*2.6,5.)); vec3 k_=diffuseColor.rgb*${o.hell ? 'vec3(2.0,1.42,.80)' : 'vec3(1.05,.92,.80)'}*clamp(pow(l_/.075,1.3),.3,2.4)*mix(.6,1.35,smoothstep(.3,.7,b_)); diffuseColor.rgb=k_; }`);
     if (o.viertel) { s.uniforms.uVt = { value: FELSTON }; // Felsfarbe je Ecke, an den Grenzen über gut 14 m gemischt
-      f = f.replace('#include <common>', '#include <common>\nuniform vec4 uVt[4];').replace('#include <color_fragment>', '#include <color_fragment>\n { float w_=(fb(vW*.16)-.5)*9.; vec2 q_=smoothstep(vec2(-7.),vec2(7.),vW.xz+w_); vec4 t_=mix(mix(uVt[0],uVt[1],q_.x),mix(uVt[3],uVt[2],q_.x),q_.y); float lu=dot(diffuseColor.rgb,vec3(.3,.6,.1)); diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(lu),diffuseColor.rgb,.25)*t_.rgb,t_.a); }'); }
+      SCHNELL.felsEckpunkt(s, NOISE); f = SCHNELL.felsfarbe(s, f); }
     if (o.glut) f = f.replace('#include <color_fragment>', '#include <color_fragment>\n { float lu=dot(diffuseColor.rgb,vec3(.3,.6,.1)); diffuseColor.rgb=vec3(lu)*vec3(1.,.95,.92); }').replace('#include <opaque_fragment>', '#include <opaque_fragment>\n { float g=abs(fb(vW*1.3)-.5), h=smoothstep(.45,.62,fb(vW*.55+9.)); gl_FragColor.rgb+=vec3(3.6,.85,.12)*smoothstep(.028,.0,g)*h*(.75+.25*sin(uT*1.6+vW.x*2.)); }');
     if (o.kohle) f = f.replace('#include <opaque_fragment>', '#include <opaque_fragment>\n { float k=fb(vW*4.2+vec3(0.,uT*.12,0.)), g=smoothstep(.36,.66,k); gl_FragColor.rgb+=mix(vec3(.30,.030,.004),vec3(2.7,.80,.13),g*g)*(.88+.12*sin(uT*2.1+vW.x*1.7+vW.z)); }');
     if (o.wachs) f = f.replace('#include <opaque_fragment>', '#include <opaque_fragment>\n gl_FragColor.rgb+=vec3(1.05,.50,.14)*pow(clamp(vMapUv.y,0.,1.),6.)*.42+vec3(.022,.016,.010);');
@@ -131,7 +132,7 @@ const stoff = (grp, n, i) => KAHL.has(ecken[TEAM[i]]) && grp === 'laub' ? null :
 
 // ---------- Aufstellen ----------
 const V = (C, [o, n]) => new C(BUF, o, n), GEO = {};
-for (const [k, q] of Object.entries(J.teile)) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(V(Float32Array, q.p), 3)); g.setAttribute('normal', new THREE.BufferAttribute(V(Int8Array, q.n), 3, true)); g.setAttribute('uv', new THREE.BufferAttribute(V(Float32Array, q.uv), 2)); g.setIndex(new THREE.BufferAttribute(V(Uint32Array, q.i), 1)); if (q.c) { const c = Float32Array.from(V(Uint8Array, q.c), v => (v / 255 * 1.4)); g.setAttribute('color', new THREE.BufferAttribute(c, 3)); } GEO[k] = g; }
+for (const [k, q] of Object.entries(J.teile)) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(V(Float32Array, q.p), 3)); g.setAttribute('normal', new THREE.BufferAttribute(V(Int8Array, q.n), 3, true)); g.setAttribute('uv', new THREE.BufferAttribute(V(Float32Array, q.uv), 2)); g.name = k; g.setIndex(new THREE.BufferAttribute(V(Uint32Array, q.i), 1)); if (q.c) { const c = Float32Array.from(V(Uint8Array, q.c), v => (v / 255 * 1.4)); g.setAttribute('color', new THREE.BufferAttribute(c, 3)); } GEO[k] = g; }
 const root = new THREE.Group(), dreh = new THREE.Group(), fest = new THREE.Group(), lands = [0, 1, 2, 3].map(() => new THREE.Group()); root.rotation.y = Math.PI / 2; root.add(dreh, fest); welt.add(root); lands.forEach((g, i) => { g.rotation.y = i * Math.PI / 2; root.add(g); });
 let seed = 5; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, gears = [], M4 = new THREE.Matrix4();
 for (const [k, v] of Object.entries(J.orte)) {
@@ -152,8 +153,8 @@ const floor = (n, p, y = 0) => { const m = new THREE.Mesh(GEO[n], MAT['boden_' +
 floor('disc', dreh); for (let i = 0; i < 4; i++) floor('arm', dreh, -.012).rotation.y = Math.PI / 4 + i * Math.PI / 2;
 lands.forEach((L, i) => { floor('land', L).material = MAT['boden_land_' + ecken[TEAM[i]]]; });
 { // Tiefe und Dunstschichten
-  const pl = new THREE.PlaneGeometry(420, 420).rotateX(-Math.PI / 2), d = new THREE.Mesh(pl, patch(std({ color: '#101a22' }))); d.position.y = -30; welt.add(d);
-  [[-6.5, '#93a8b2'], [-10.5, '#7d98a5'], [-15, '#5f8798']].forEach(([y, c], i) => { const m = new THREE.Mesh(pl, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uT: U.t, c: { value: col(c) } }, vertexShader: 'varying vec3 p; void main(){ p=(modelMatrix*vec4(position,1.)).xyz; gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }', fragmentShader: `varying vec3 p; uniform float uT; uniform vec3 c; ${NOISE} void main(){ vec3 q=p*${(.085 + .02 * i).toFixed(3)}+vec3(uT*.018,uT*.012,0.); float n=fb(q+fb(q*.7+5.)*1.3); gl_FragColor=vec4(c*.9,pow(smoothstep(.42,.80,n),1.5)*.62); }` })); m.position.y = y; m.renderOrder = -i; welt.add(m); });
+  const pl = new THREE.PlaneGeometry(420, 420).rotateX(-Math.PI / 2), d = new THREE.Mesh(pl, patch(std({ color: '#101a22' }))); d.position.y = -30; if (SCHNELL.AN.ordnung) d.renderOrder = SCHNELL.STUFE.tiefe; welt.add(d);
+  [[-6.5, '#93a8b2'], [-10.5, '#7d98a5'], [-15, '#5f8798']].forEach(([y, c], i) => { const m = new THREE.Mesh(pl, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uT: U.t, c: { value: col(c) } }, vertexShader: 'varying vec3 p; void main(){ p=(modelMatrix*vec4(position,1.)).xyz; gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }', fragmentShader: `varying vec3 p; uniform float uT; uniform vec3 c; ${NOISE} void main(){ vec3 q=p*${(.085 + .02 * i).toFixed(3)}+vec3(uT*.018,uT*.012,0.); float n=fb(q+fb(q*.7+5.)*1.3); ${SCHNELL.AN.schichten ? 'if(n<.425) discard;' : ''} gl_FragColor=vec4(c*.9,pow(smoothstep(.42,.80,n),1.5)*.62); }` })); m.position.y = y; m.renderOrder = -i; welt.add(m); });
 }
 // ---------- Bauten: Wahrzeichen und Kasernen aus Einzelteilen ----------
 // Becken mit schmalem, glattem Steinring und vierkantige Nadel auf rundem Sockel, nach dem Schlachtbild
@@ -225,6 +226,7 @@ function winkel(ang) { dreh.rotation.y = ang; const h = AN.sonne * ang; SUN.set(
 function mulde(i, an = true, farbe = '#fff0cc', team = '#ffffff') { const m = MULDEN[i]; m.soll = an ? 1 : 0; if (an) { m.farbe.set(farbe); m.team.set(team); } }
 function muldenlicht(dt) { const u = MAT.mulde.uniforms; MULDEN.forEach((m, i) => { m.k += clamp(m.soll - m.k, -dt / 1.5, dt / 1.5); u.licht.value[i].set(m.farbe.r, m.farbe.g, m.farbe.b, m.k); u.team.value[i].copy(m.team); }); }
 function bild(dt, cam, ort) { U.t.value += dt; muldenlicht(dt); C.x = ort.x; C.z = ort.z; C.d = ort.d; cam.updateMatrixWorld(); sonne(cam); root.updateMatrixWorld(); feuerlicht(); teilchen(); R.setRenderTarget(main); R.render(scene, cam); BILD.zeichne(cam); }
+SCHNELL.ordne(R, welt); { const l = [mBright, mBlur, mRaum, mWisch, mOut]; welt.traverse(o => { if (o.material) l.push(o.material); }); SCHNELL.binde(l); }
 // Alles wieder freigeben: Lichter, Netze, Texturen, Zwischenbilder. Danach darf ladeArena neu aufgerufen werden, auch mit anderen Völkern
 function weg() { schattenKamera?.weg(); welt.removeFromParent(); welt.traverse(o => { if (o.isInstancedMesh) o.dispose(); o.geometry?.dispose(); for (const m of [o.material].flat()) m?.dispose(); }); sun.shadow.dispose(); for (const l of Object.values(GEO)) l.dispose(); for (const m of Object.values(MAT)) m.dispose(); for (const t of Object.values(T)) t?.dispose?.();
   BILD.dispose(); welt.clear(); }

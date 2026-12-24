@@ -7,24 +7,24 @@
 import * as THREE from 'three';
 import { gltfLoader } from './gltf.js';
 import { heightAt } from '../shared/map.js';
-import { TEAM_CLOTH } from './materials.js';
+import { TEAM_CLOTH } from './materials.js'; import * as SCHNELL from './arena/schnell.js';
 
 const MAX = 12, STAGES = ['1', '2', '3', 'ruin'], BUILD_T = 1.2, FALL_T = 2.0, DIR = new URL('../../assets/buildings/', import.meta.url);
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, sm = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const stageOf = tier => tier >= 4 ? '3' : tier >= 2 ? '2' : '1';
 let seed = 7; const rnd = (a = 0, b = 1) => { seed = (seed * 16807) % 2147483647; return a + (b - a) * seed / 2147483647; };   // nur Optik
-const NOISE = `
+const NOISE = SCHNELL.bauRauschen(`
   float fwH( vec3 p ) { p = fract( p * vec3( .1031, .1030, .0973 ) ); p += dot( p, p.yxz + 33.33 ); return fract( ( p.x + p.y ) * p.z ); }
   float fwN( vec3 p ) { vec3 i = floor( p ), f = fract( p ); f = f * f * ( 3. - 2. * f );
     return mix( mix( mix( fwH( i ), fwH( i + vec3( 1, 0, 0 ) ), f.x ), mix( fwH( i + vec3( 0, 1, 0 ) ), fwH( i + vec3( 1, 1, 0 ) ), f.x ), f.y ),
-      mix( mix( fwH( i + vec3( 0, 0, 1 ) ), fwH( i + vec3( 1, 0, 1 ) ), f.x ), mix( fwH( i + vec3( 0, 1, 1 ) ), fwH( i + vec3( 1, 1, 1 ) ), f.x ), f.y ), f.z ); }`;
+      mix( mix( fwH( i + vec3( 0, 0, 1 ) ), fwH( i + vec3( 1, 0, 1 ) ), f.x ), mix( fwH( i + vec3( 0, 1, 1 ) ), fwH( i + vec3( 1, 1, 1 ) ), f.x ), f.y ), f.z ); }`);
 
 // ---------- Mauerwerk: Standardmaterial mit Teamfarbe, Ruß, Aufbau-Kante, Schildschimmer ----------
 function wallMaterial(src, time, black) {
   const m = new THREE.MeshStandardMaterial({ side: src.side, map: src.map, normalMap: src.normalMap, roughnessMap: src.roughnessMap, metalnessMap: src.metalnessMap, aoMap: src.aoMap || src.roughnessMap, roughness: 1, metalness: 1, emissiveMap: src.emissiveMap || black, emissive: 0xffffff, emissiveIntensity: 2.2 });
   m.envMapIntensity = 1.75; m.defines = { ...m.defines, FW_WRAP: '0.26' };
   m.onBeforeCompile = s => {
-    s.uniforms.uTime = time;
+    s.uniforms.uTime = time; s.uniforms.uBauRausch = SCHNELL.uBauRausch;
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
       attribute vec4 iTeam; attribute vec4 iFx; varying vec4 vTeam; varying vec4 vFx; varying vec3 vLoc;`)
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n vTeam = iTeam; vFx = iFx; vLoc = position;');
@@ -91,7 +91,7 @@ function flagMaterial(map, emblem, time, depth) {
 function createParticles(scene, time, loopN, burstN) {
   const n = loopN + burstN, g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.instanceCount = 0;
   const at = instAttrs(g, [['iA', 4, n], ['iB', 4, n], ['iC', 4, n], ['iD', 4, n]]);
-  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendEquation: THREE.AddEquation, uniforms: { uTime: time },
+  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendEquation: THREE.AddEquation, uniforms: { uTime: time, uBauRausch: SCHNELL.uBauRausch },
     vertexShader: `attribute vec4 iA, iB, iC, iD; uniform float uTime; varying vec2 vU; varying vec4 vC; varying vec3 vK;
       void main() { float a = iC.w > .5 ? fract( uTime / iB.w + iA.w ) : ( uTime - iA.w ) / iB.w; vU = position.xy;
         if ( a < 0. || a > 1. || iD.a <= 0. ) { gl_Position = vec4( 2., 2., 2., 1. ); return; }
@@ -122,7 +122,7 @@ function createParticles(scene, time, loopN, burstN) {
 function createFlames(scene, time, n) {
   const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.instanceCount = 0;
   const at = instAttrs(g, [['iA', 4, n], ['iB', 4, n]]);
-  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: { uTime: time },
+  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: { uTime: time, uBauRausch: SCHNELL.uBauRausch },
     vertexShader: `attribute vec4 iA, iB; uniform float uTime; varying vec3 vU; varying float vG;
       void main() { vec3 R = vec3( viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0] ), U = vec3( viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1] ), F = vec3( viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2] );
         vec3 up = normalize( vec3( .10, 1., .03 ) + U * .55 ); vG = iB.y; vU = vec3( position.xy, iB.x ); vec3 p;
@@ -160,16 +160,16 @@ function createRubble(scene, n) {
 // ---------- Bodenfleck: weicher Schatten und festgetretene Erde unter dem Haus ----------
 function createGroundPatch(scene) {
   const g = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), at = instAttrs(g, [['iK', 2, MAX]]);
-  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, blending: THREE.MultiplyBlending, premultipliedAlpha: true,
+  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, blending: THREE.MultiplyBlending, premultipliedAlpha: true, uniforms: { uBauRausch: SCHNELL.uBauRausch },
     vertexShader: 'attribute vec2 iK; varying vec2 vU; varying vec2 vK; void main(){ vU = position.xz; vK = iK; gl_Position = projectionMatrix * viewMatrix * instanceMatrix * vec4(position,1.); }',
-    fragmentShader: `varying vec2 vU; varying vec2 vK; ${NOISE} void main(){ float r = length(vU) + ( fwN( vec3( vU * 4., vK.y ) ) - .5 ) * .34 + ( fwN( vec3( vU * 13., vK.y ) ) - .5 ) * .10; float a = smoothstep( 1., .52, r ) * vK.x; vec3 c = mix( vec3( .80, .72, .63 ), vec3( .50, .44, .40 ), smoothstep( .80, .5, r ) ); gl_FragColor = vec4( mix( vec3( 1. ), c, a * .85 ), 1. ); }` });
+    fragmentShader: `varying vec2 vU; varying vec2 vK; ${NOISE} void main(){ float r = length(vU) + ( fwN( vec3( vU * 4., vK.y ) ) - .5 ) * .34 + ( fwN( vec3( vU * 13., vK.y ) ) - .5 ) * .10; if ( r > 1. ) discard; float a = smoothstep( 1., .52, r ) * vK.x; vec3 c = mix( vec3( .80, .72, .63 ), vec3( .50, .44, .40 ), smoothstep( .80, .5, r ) ); gl_FragColor = vec4( mix( vec3( 1. ), c, a * .85 ), 1. ); }` });
   const mesh = new THREE.InstancedMesh(g, m, MAX); mesh.frustumCulled = false; mesh.count = 0; mesh.renderOrder = 1; scene.add(mesh); return { mesh, at };
 }
 
 // ---------- Schutz: goldener Saum am Boden, solange die Kaserne unverwundbar ist ----------
 function createShield(scene, time) {
-  const g = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), at = instAttrs(g, [['iK', 2, MAX]]);
-  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -5, blending: THREE.AdditiveBlending, uniforms: { uTime: time },
+  const g = SCHNELL.AN.schichten ? SCHNELL.ring(.62, .985) : new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), at = instAttrs(g, [['iK', 2, MAX]]);
+  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -5, blending: THREE.AdditiveBlending, uniforms: { uTime: time, uBauRausch: SCHNELL.uBauRausch },
     vertexShader: 'attribute vec2 iK; varying vec2 vU, vK; void main(){ vU = position.xz; vK = iK; gl_Position = projectionMatrix * viewMatrix * instanceMatrix * vec4(position,1.); }',
     fragmentShader: `uniform float uTime; varying vec2 vU, vK; ${NOISE} void main(){ float r = length( vU ), a = atan( vU.y, vU.x ), n = fwN( vec3( vU * 5., uTime * .35 + vK.y ) );
       float sr = ( r - .90 ) * 70., saum = exp( - sr * sr ), hof = smoothstep( .62, .90, r ) * smoothstep( .99, .90, r ) * .22, lauf = pow( .5 + .5 * sin( a * 3. - uTime * .7 + vK.y ), 6. );
