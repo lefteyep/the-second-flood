@@ -16,7 +16,7 @@ const man = JSON.parse(fs.readFileSync(G + '/assets/audio/manifest.json')), part
 for (const f of fs.readdirSync(G + '/assets/audio/sfx').sort()) { const b = fs.readFileSync(G + '/assets/audio/sfx/' + f); man.pack['sfx/' + f] = [off, b.length]; parts.push(b); off += b.length; }
 put('assets/audio/sfx.bin', Buffer.concat(parts));
 const stimmen = new Map(), VD = G + '/assets/audio/voice'; // Stimmen: ein Paket je Volk und je Held, damit nur geladen wird, wer mitspielt
-if (fs.existsSync(VD)) for (const f of fs.readdirSync(VD).sort()) { const n = 'stimmen_' + (/^HE_[A-Za-z]+/.exec(f)?.[0] || f.split('_')[1]) + '.bin', b = fs.readFileSync(VD + '/' + f), q = stimmen.get(n) || stimmen.set(n, { off: 0, parts: [] }).get(n); man.pack['voice/' + f] = [q.off, b.length, n]; q.off += b.length; q.parts.push(b); }
+if (fs.existsSync(VD)) for (const f of fs.readdirSync(VD).sort()) { const n = 'stimmen_' + (/_de_\d+\.mp3$/.test(f) ? 'de_' : '') + (/^HE_[A-Za-z]+/.exec(f)?.[0] || f.split('_')[1]) + '.bin', b = fs.readFileSync(VD + '/' + f), q = stimmen.get(n) || stimmen.set(n, { off: 0, parts: [] }).get(n); man.pack['voice/' + f] = [q.off, b.length, n]; q.off += b.length; q.parts.push(b); }
 for (const [n, q] of stimmen) put('assets/audio/' + n, Buffer.concat(q.parts));
  put('assets/audio/manifest.json', JSON.stringify(man));
 const hf = path.resolve(import.meta.dirname, '../docs/published.json'), old = fs.existsSync(hf) ? JSON.parse(fs.readFileSync(hf)) : {}, now = {}, changed = []; let mb = 0;

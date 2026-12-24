@@ -227,13 +227,16 @@ def mix(v):
         x = np.load(TMP + f'{v}_{k}_0.npy').astype(float); e = follower(x, .01, .3); x = x[:np.nonzero(e > db(-52) * e.max())[0][-1]]; write_mp3(OUT + f'{v}_{nme}.mp3', fade(master(x, lu, -1.2, -2, 1.5), .001, 1.2), q=5)
     return v, {'bpm': bpm, 'bpb': BPB[v], 'sec': round(L, 5), 'tail': TAIL, 'n': 5, 'pre': PRE, 'step': n / SR}, round(20 * np.log10(m), 1), round(lufs(S), 1)
 OUT = os.path.join(sampler.H, '../../game/assets/audio/music/')
-if __name__ == '__main__':
-    if 'proben' in sys.argv: extra(True); sys.exit()
-    vs = [v for v in W if len(sys.argv) < 2 or v in sys.argv]; J = [(v, k, l) for v in vs for k in range(5) for l in range(3)] + [(v, k, 0) for v in vs for k in (-1, -2)]
+def lauf():
+    if 'proben' in sys.argv: extra(True); return
+    vs = [v for v in W if not set(W) & set(sys.argv) or v in sys.argv]; J = [(v, k, l) for v in vs for k in range(5) for l in range(3)] + [(v, k, 0) for v in vs for k in (-1, -2)]
+    if 'rest' in sys.argv: J = [j for j in J if not os.path.exists(TMP + f'{j[0]}_{j[1]}_{j[2]}.npy')]
     if 'mix' not in sys.argv:
-        with ProcessPoolExecutor(4) as e:
+        with ProcessPoolExecutor(int(os.environ.get('KERNE', 4))) as e:
             for a in e.map(job, J): pass
     with ProcessPoolExecutor(4) as e: R = list(e.map(mix, vs))
     p = sampler.H + '/quellen/musik.json'; d = json.load(open(p)) if os.path.exists(p) else {}
     for v, m, pk, lu in R: d[v] = m; print(v, m, 'Summe Spitze', pk, 'LUFS', lu)
     json.dump(d, open(p, 'w'), indent=0)
+
+if __name__ == '__main__': lauf()

@@ -1,6 +1,12 @@
 // Tabellen: Lautstärke (dB), Vorrang, Höchstzahl gleichzeitiger Stimmen, Mindestabstand (s), Musikabsenkung (dB).
 // Neue Helden und Völker brauchen hier nichts: pickAbility, voiceOf, deathSound und hitSound wählen nach Text, Schadensart und Rolle.
 export const SOUND = {
+  hammer_warn: { vol: 1, prio: 9, max: 1, gap: 6, pitch: 0, duck: -6, bus: 'big' }, hammer_schlag: { vol: 5, prio: 12, max: 1, gap: 3, far: 7, pitch: 0, duck: -16, bus: 'big', wait: true }, hammer_glut: { vol: -1, prio: 6, max: 1, gap: 3, far: 2.5, pitch: 0, bus: 'big' }, hammer_sterneisen: { vol: -1, prio: 8, max: 1, gap: 3, pitch: 0, duck: -6, bus: 'big', wait: true }, hammer_kalt: { vol: -3, prio: 5, max: 1, gap: 3, far: 2, pitch: 0 }, loop_sterneisen: { vol: 3 },
+  strom_warn: { vol: 0, prio: 9, max: 1, gap: 6, far: 6, pitch: 0, duck: -5, bus: 'big' }, strom_bruch: { vol: 3, prio: 11, max: 1, gap: 3, far: 7, pitch: 0, duck: -12, bus: 'big', wait: true }, strom_zu: { vol: -2, prio: 5, max: 1, gap: 3, far: 4, pitch: 0, bus: 'big' }, loop_strom: { vol: 3 },
+  maelis_schuss: { vol: -7, prio: 1.6, max: 2, gap: .08, pitch: 1 }, maelis_treffer: { vol: -6, prio: 1.8, max: 2, gap: .08, pitch: 1 }, $_band: { vol: -5, prio: 4, max: 2, gap: 0, pitch: 0, jit: 0, far: 1.4 },
+  nacht_warn: { vol: 0, prio: 9, max: 1, gap: 6, pitch: 0, jit: 0, duck: -5, bus: 'big' }, nacht_beginn: { vol: 0, prio: 10, max: 1, gap: 3, pitch: 0, jit: 0, bus: 'big', wait: true }, nacht_ende: { vol: 0, prio: 8, max: 1, gap: 3, pitch: 0, jit: 0, bus: 'big', wait: true }, loop_nacht: { vol: 2 }, loop_mond: { vol: 2 },
+  $_ruf: { vol: -2, prio: 7, max: 1, gap: 4, pitch: 0, duck: -5, bus: 'big', wait: true, far: 2.5 }, $_ecke: { vol: -1 }, ochse: { vol: -6, prio: 1.8, max: 2, gap: .6, far: 1.4 }, die_ochse: { vol: -4, prio: 2, max: 2, gap: .3, far: 1.4 },
+  $_ack: { vol: -5, prio: 6, max: 1, gap: .3, bus: 'ui' }, $_attack: { vol: -8, prio: 2, max: 2, gap: .25 }, $_hurt: { vol: -11, prio: .7, max: 2, gap: .2, pitch: 1.2 }, $_die: { vol: -8, prio: .9, max: 3, gap: .16, pitch: 1.2 },
   hammer: { vol: -3, prio: 2, max: 4, gap: .06, pitch: 1.2, jit: 2, far: 1.2 }, kettenkeule: { vol: -4, prio: 2, max: 4, gap: .06, pitch: 1.4, jit: 2, far: 1.15 }, kettenschwung: { vol: -6, prio: .6, max: 4, gap: .06, pitch: 1.6 },
   '*': { vol: 0, prio: 2, max: 3, gap: .05 },
   steel: { vol: -8, prio: 1, max: 8, gap: .022, pitch: 1.6, jit: 2.5 }, shield: { vol: -7, prio: 1, max: 5, gap: .035, pitch: 1.4, jit: 2 }, flesh: { vol: -6, prio: .9, max: 5, gap: .03, pitch: 1.6, jit: 2 }, club: { vol: -4, prio: 1.4, max: 3, gap: .06, pitch: 1.2 },
@@ -27,17 +33,26 @@ export const SOUND = {
 };
 export const UI = { klick: 'ui_click', click: 'ui_click', hover: 'ui_hover', zurueck: 'ui_back', back: 'ui_back', open: 'ui_open', oeffnen: 'ui_open', nein: 'denied', ping: 'ui_ping', bereit: 'ui_ready', ready: 'ui_ready', kauf: 'purchase', buy: 'purchase', zaehler: 'count' };
 export const SHOOT = { bolt: 'bow', arrow: 'bow', axe: 'axethrow', cannonball: 'cannon', magic: 'magicshot', fire: 'magicshot', towerbolt: 'tower_shot' };
+// Helden mit eigenem Geschossklang: [Abschuss, Treffer]
+export const GESCHOSS = { HE_MothSeer: ['maelis_schuss', 'maelis_treffer'] };
 export const IMPACT = { bolt: 'bolthit', arrow: 'bolthit', axe: 'axehit', cannonball: 'cannonhit', magic: 'magichit', fire: 'firehit', towerbolt: 'bolthit' };
 
-const FEMALE = /Captain|BladeDancer|queen|ess$|witch|maiden|lady|dancer|oracle|banshee|huntress|priestess/i;
+const FEMALE = /Captain|BladeDancer|queen|ess$|witch|maiden|lady|dancer|oracle|banshee|huntress|priestess|harpooner|outrider|skullhyena|HE_(Iva|Nara|Hekka)/i;
+// Neue Völker: Kürzel der Dateien -> Name der Klänge. Wer im Spiel anders heißt, wird nur hier eingetragen
+export const VOLK = { dune: 'dunefang', ember: 'bronzehorn', keel: 'tideshell', steelcrown: 'human', greentusk: 'orc', silentwing: 'elf', nightsworn: 'undead' };
+export const volkId = r => { const k = String(r || 'human').toLowerCase(); return VOLK[k] || k; };
+// Heldenstimmen heißen nach der Rolle, weil die Namen noch wechseln können: hier die Kennung aus heroes.csv eintragen
+export const ROLLE = { HE_Rauk: 'HE_HammerWolf', HE_Hekka: 'HE_SkullHyena', HE_Tarek: 'HE_AxeChief', HE_Nara: 'HE_Outrider', HE_Iva: 'HE_Harpooner', HE_Anchor: 'HE_AnchorBearer' };
+/** Lautstärketabelle für alles, was keinen eigenen Eintrag hat */
+export const eintrag = n => SOUND[n] || SOUND[/^HE_\w+_(start|move|attack|q|w|r|kill|die)(_de)?$/.test(n) ? '$_voice' : /_cast$/.test(n) ? '$_cast' : /_hit$/.test(n) ? '$_hit' : /^ruf_/.test(n) ? '$_ruf' : /_band_[a-e]$/.test(n) ? '$_band' : /^loop_ecke_/.test(n) ? '$_ecke' : '$_' + (/^(ack|attack|hurt|die)_/.exec(n)?.[1] || '')] || SOUND['*'];
 export const isFemale = t => FEMALE.test(t || '');
 export function voiceOf(race, sfx, kind) { // eigene Stimme, sonst Mensch mit anderer Lage
-  const r = (race || 'human').toLowerCase(); if (sfx[`${kind}_${r}`]) return { id: r, rate: 1 };
+  const r = volkId(race); if (sfx[`${kind}_${r}`]) return { id: r, rate: 1 };
   const deep = /undead|untot|dead|demon|daemon|dwarf|zwerg|troll|giant|nord/.test(r), high = /elf|elv|fey|fae|nymph/.test(r); return { id: deep ? 'orc' : 'human', rate: deep ? .88 : high ? 1.12 : 1 };
 }
-const MACHINE = /cannon|catapult|ballista|wagon|golem|machine|engine|ram$|tower|turm/i, BEAST = /beast|bear|wolf|boar|dragon|drake|hydra|treant|spider|stag|owl|worm|giant|colossus|abomination|unicorn|rhino/i;
+const MACHINE = /cannon|catapult|ballista|wagon|golem|machine|engine|ram$|tower|turm/i, BEAST = /beast|crab|bear|wolf|boar|dragon|drake|hydra|treant|spider|stag|owl|worm|giant|colossus|abomination|unicorn|rhino/i;
 export function deathSound(e, d, sfx) {
-  const t = e.utype || ''; if (MACHINE.test(t)) return ['building_hit', .85]; if (BEAST.test(t) && (d?.Radius ?? 1) >= 1.2) return ['die_beast', 1]; const v = voiceOf(e.race, sfx, 'die'); return ['die_' + v.id, v.rate * ((d?.Radius ?? .5) >= .85 ? .78 : 1)];
+  const t = e.utype || ''; if (MACHINE.test(t)) return ['building_hit', .85]; if ((/(Ox|ox)(?![a-z])/.test(t) || /musk|bull|ochse/i.test(t)) && sfx.die_ochse) return ['die_ochse', 1]; if (BEAST.test(t) && volkId(e.race) !== 'dunefang' && (d?.Radius ?? 1) >= 1.2) return ['die_beast', 1]; const v = voiceOf(e.race, sfx, 'die'); return ['die_' + v.id, v.rate * ((d?.Radius ?? .5) >= .85 ? .78 : 1)];
 }
 // Spalte Weapon in units.csv / heroes.csv: Hammer oder ChainMace. [Treffer, Schwung]; ohne Eintrag gilt die Auswahl nach Rüstung
 export const WEAPON = { Hammer: ['hammer', 'swing_h'], ChainMace: ['kettenkeule', 'kettenschwung'] };

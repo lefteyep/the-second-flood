@@ -10,11 +10,16 @@ H = os.path.dirname(os.path.abspath(__file__)); OGA = os.environ.get('OGA', os.p
 SRC = {'orc': ('orc-voice', 'Tim Rockk'), 'demon': ('demon-voice', 'Tim Rockk'), 'steam': ('steampunk-fantasy-voices', 'xathien'), 'adv': ('voice-clip-pack-male-adventurer-rpg', 'wolfwoot'), 'yell': ('male-gruntyelling-sounds', 'HaelDB'),
        'hurt': ('hurt-death-sound-effect-for-character', None), 'fem': ('female-rpg-voice-starter-pack', 'cicifyre'), 'femhurt': ('female-hurt-grunts-groans', None), 'scream': ('female-scream-1', None), 'proto': ('proto-germanic-voices', 'Andrettin'),
        'troll': ('big-scary-troll-sounds', None), 'snarl': ('monster-snarls', None), 'moan': ('ghost-monster-voice-moaning-growling', None), 'zombie': ('zombie-moans-01-by-emopreben', None), 'undead': ('undead-moans', None), 'death': ('death-sounds-0', None),
-       'human': ('zombie-skeleton-monster-voice-effects', None), 'bear': ('bear-growls', None), 'breath': ('ghost-breath', None), 'crack': ('35-wooden-crackshitsdestructions', None), 'growl': ('growl', None), 'bones': ('skeletonsfxshortpack', None)}
+       'human': ('zombie-skeleton-monster-voice-effects', None), 'bear': ('bear-growls', None), 'breath': ('ghost-breath', None), 'crack': ('35-wooden-crackshitsdestructions', None), 'growl': ('growl', None), 'bones': ('skeletonsfxshortpack', None),
+       'vn': ('voice-clip-packs-for-visual-novels-and-rpgs', 'cicifyre'), 'scribe': ('rts-commands-2', 'Scribe'), 'dragon1': ('dragon-like-narration-10', 'Nik. ROD'), 'dragon2': ('dragon-like-narration-20', 'Nik. ROD'), 'od': ('voice-acting-sketch-open-dungeons', 'eugeneloza'), 'mad': ('voices-of-madness', 'eugeneloza')}
+ZUSATZ = os.environ.get('ZUSATZ', os.path.expanduser('~/src'))  # einzeln geladene Dateien und ausgepackte Archive
 used = {}
+WEITERE = {'scribe': 'rts/rts2.mp3', 'dragon1': 'rts/dragon1.mp3', 'dragon2': 'rts/dragon2.mp3'}
 @functools.lru_cache(None)
 def find(k, name):
     g = sorted((f for f in glob.glob(f'{OGA}/*/{glob.escape(SRC[k][0])}/**/*', recursive=True) if os.path.basename(f).rsplit('.', 1)[0].lower() == name.lower() and f.rsplit('.', 1)[-1].lower() in ('wav', 'flac', 'ogg', 'mp3')), key=lambda f: ('wav flac ogg mp3'.split().index(f.rsplit('.', 1)[-1].lower()), f))
+    if k in WEITERE: g = [f'{ZUSATZ}/{WEITERE[k]}']
+    if k == 'od': g = sorted(glob.glob(f'{ZUSATZ}/od_*/**/{glob.escape(name)}.ogg', recursive=True))
     if not g: raise FileNotFoundError(k + ' ' + name)
     return g[0]
 def src(k, name, i=None):
@@ -22,6 +27,29 @@ def src(k, name, i=None):
     f = find(k, name); x = read(f).mean(1); used.setdefault(CUR[0], []).append(f'{SRC[k][0]}/{os.path.basename(f)}')
     if i is not None: s = split(x); x = s[i % len(s)]
     return trim(x)
+def ruhig(x):
+    """Raumrauschen der Heimaufnahmen dämpfen"""
+    n, h = 2048, 512; W = np.hanning(n); y = np.pad(x, (n, 2 * n)); fr = np.stack([y[i:i + n] * W for i in range(0, len(y) - n, h)]); Z = np.fft.rfft(fr); A = abs(Z); N = np.percentile(A[A.sum(1) > 1e-6], 12, axis=0); g = np.clip(1 - 2.2 * N / (A + 1e-12), .12, 1); g = np.apply_along_axis(lambda v: np.convolve(v, np.ones(5) / 5, 'same'), 1, g)
+    o = np.zeros(len(y)); fr = np.fft.irfft(Z * g, n) * W
+    for i, f in enumerate(fr): o[i * h:i * h + n] += f / 1.5
+    return o[n:n + len(x)]
+def A(k, name, i=None, t=None, v=1., n=True):
+    """Schauspieler-Aufnahme: i Satzteil oder (von, bis), t Zeitfenster in Sekunden, v Sprechtempo"""
+    f = find(k, name); x = read(f).mean(1); used.setdefault(CUR[0], []).append(f'{SRC[k][0]}/{os.path.basename(f)}')
+    if t: x = x[n_(t[0]):n_(t[1])]
+    y = ruhig(x) if n else x
+    if i is not None:  # Schnitt an der Rohaufnahme, damit die Zählung nicht vom Entrauschen abhängt
+        a, b = i if isinstance(i, tuple) else (i, i); e = follower(x, .004, .05); on = e > db(-30) * e.max(); idx = np.flatnonzero(np.diff(np.concatenate([[0], on, [0]]))); seg = []
+        for p, q in idx.reshape(-1, 2):
+            if seg and p - seg[-1][1] < .16 * SR: seg[-1][1] = q
+            else: seg.append([p, q])
+        seg = [z for z in seg if z[1] - z[0] > .18 * SR]; y = y[max(0, seg[a][0] - 500):seg[b][1] + 3000]
+    x = trim(y); return world(x, speed=v) if v != 1 else x
+def an(x, ref):
+    """Computerstimme an die Klangfarbe einer Schauspielerin angleichen (grobes Spektrum, höchstens 6 dB)"""
+    def lt(y):
+        f = np.stack([abs(np.fft.rfft(y[i:i + 4096] * np.hanning(4096))) ** 2 for i in range(0, max(1, len(y) - 4096), 2048)]).mean(0); q = np.geomspace(120, 9000, 22); return q, np.array([10 * np.log10(f[(np.fft.rfftfreq(4096, 1 / SR) > a / 1.2) & (np.fft.rfftfreq(4096, 1 / SR) < a * 1.2)].mean() + 1e-12) for a in q])
+    q, a = lt(np.pad(x, (0, 5000))); _, b = lt(np.pad(ref, (0, 5000))); d = b - a; d = np.clip(d - np.median(d), -6, 6); Z = np.fft.rfft(x); fr = np.fft.rfftfreq(len(x), 1 / SR); return np.fft.irfft(Z * db(np.interp(fr, q, d)), len(x))
 def split(x, thr=-30, gap=.16):
     e = follower(x, .004, .05); on = e > db(thr) * e.max(); idx = np.flatnonzero(np.diff(np.concatenate([[0], on, [0]]))); seg = []
     for a, b in idx.reshape(-1, 2):
@@ -94,7 +122,8 @@ S = 'steam'
 group('attack_human', [L(S, 'Guard_Attack_001_0', human), L(S, 'Pikeman_Attack_001', human, r=.95), L(S, 'Knight_Attack_001_0', human, r=.94), L(S, 'Hero_See_001_0', human, r=.93), L(S, 'Townsperson_Attack_001', human, r=.97), L(S, 'Pikeman_Kill_001', human, r=.9), L(S, 'Guard_See_002_0', human), L('adv', 'attack1', human, r=.95), L('adv', 'attackbig1', human, r=.95), L('yell', 'yell12', human), L('yell', 'yell13', human, r=.96), L(S, 'Minion_Attack_001_0', human, r=.86)])
 group('hurt_human', [L('adv', 'hurt1', human, r=.95), L('adv', 'hurt2', human, r=.95), L('yell', '1yell6', human, r=.97), L('yell', '1yell8', human), L('death', '9', human), L('adv', 'hurt3', human, r=.93)])
 group('die_human', [L('yell', 'yell7', human), L('yell', 'yell4', human), L('yell', 'yell2', human, r=.96), L('hurt', '4', human), L('hurt', '13', human, r=.95), L('yell', '2yell7', human), L('yell', '2yell10', human, r=.96), L('death', '6', human)])
-group('ack_human', [T('Shields up!', 'george', human, 1.15), T('On the move!', 'lewis', human, 1.15), T('For the Falcon!', 'daniel', human, 1.1), T('Holding formation!', 'fenrir', human, 1.2), T('Forward, march!', 'george', human, 1.1), T('Right away!', 'michael', human, 1.15), T('Steel and feather!', 'lewis', human, 1.1)])
+SC = lambda a, b, ch, **o: (lambda: ch(A('scribe', 'rts voice2', t=(a, b)), **o))
+group('ack_human', [SC(47.9, 48.8, human, p=.5), SC(49.9, 50.8, human, p=.5), SC(53.9, 55.2, human, p=.5), SC(63.9, 65.4, human, p=.5), SC(127.9, 129.5, human, p=.5), SC(133.9, 135.4, human, p=.5), SC(125.9, 127.6, human, p=.5)])
 # ================= Orcs
 B1, B2 = ('snarl', 'monster-snarl-attack'), ('troll', 'troll-roars_0')
 def OB(k, nm, r, g, b, i=0): return lambda: orc(src(k, nm), r, g, src(*b, i))
@@ -109,44 +138,64 @@ def femsrc(n, k):
 group('attack_elf', [FE('attack1', 0), FE('attack2', 0), FE('attack3', 0), FE('attack1', 1), FE('attack2', 1), FE('attack3', 1), FE('attack1', 2), FE('attack2', 2), L('adv', 'attack5', elf, r=1.05), L('adv', 'attackbig2', elf, r=1.05), L('adv', 'attack7', elf, r=1.04)])
 group('hurt_elf', [FE('damaged1', 0), FE('damaged2', 1), FE('damaged3', 2), FE('damaged1', 2), L('adv', 'hurt4', elf, r=1.05)])
 group('die_elf', [L('femhurt', 'female_hurt_grunts_groans_1', elf, i=0), L('femhurt', 'female_hurt_grunts_groans_1', elf, i=2), L('femhurt', 'female_hurt_grunts_groans_1', elf, i=4), L('scream', 'female_scream_1', elf), L('hurt', '14', elf, r=1.06), L('hurt', '18', elf, r=1.06), L('yell', '1yell12', elf, r=1.06)])
-group('ack_elf', [T('Like leaves on the wind.', 'heart', elf, 1.05), T('We follow.', 'lily', elf), T('Soft steps now.', 'aoede', elf), T('Into the rust wood.', 'alice', elf, 1.05), T('The evening waits.', 'daniel', elf, 1.05, f0=1.08, form=1.05), T('Quick and quiet.', 'heart', elf, 1.05), T('Wings in the evening.', 'bella', elf, 1.05)])
+VN = lambda n, ch, **o: (lambda: ch(A('vn', n), **o))
+group('ack_elf', [VN('alright', elf, r=.96), VN('okay_normal', elf, r=.96), SC(195.9, 197.2, elf, r=.98), SC(185.9, 186.8, elf, r=.98)] )
 # ================= Untote
+OD = lambda n, ch, i=None, t=None, v=1., **o: (lambda: ch(A('od', n, i, t, v), **o))
 def bones(x, k, g=.5):
     c = [src('crack', f'crack{j:02d}.mp3') for j in (k, k % 10 + 1, (k + 4) % 10 + 1)]; o = np.zeros(max(len(x), n_(1.2)) + n_(.2)); o[:len(x)] += norm(x); r = np.random.default_rng(k); t = .12
     for y in c * 2:
         y = norm(rs(y, r.uniform(1.1, 1.7))) * g * r.uniform(.4, 1); a = n_(t); y = y[:len(o) - a]; o[a:a + len(y)] += y; t += r.uniform(.05, .17)
     return o
-group('attack_undead', [L('human', 'humanYell1', dead, r=.78), L('human', 'humanYell2', dead, r=.78), L('human', 'humanYell5', dead, r=.8), L('yell', '3yell10', dead, r=.76, wh=.5), L('yell', '2yell9', dead, r=.76, wh=.55), L('zombie', 'ZombieMoans - Track 7 - ZombieMoan3', dead, r=.95, wh=.3), T('Stand and fight!', 'santa', dead, .9, f0=.8, form=.9), T('There is no dawn!', 'george', dead, .95, f0=.8, form=.9), T('We are still on watch!', 'echo', dead, 1., f0=.8, form=.88)])
+group('attack_undead', [L('human', 'humanYell1', dead, r=.78), L('human', 'humanYell2', dead, r=.78), L('human', 'humanYell5', dead, r=.8), L('yell', '3yell10', dead, r=.76, wh=.5), L('yell', '2yell9', dead, r=.76, wh=.55), L('zombie', 'ZombieMoans - Track 7 - ZombieMoan3', dead, r=.95, wh=.3), OD('OD_voice_keeper(groan)_wereunderatack3', dead, r=1., wh=.12, wet=.14), OD('OD_voice_keeper(groan)_allydefeated3', dead, i=1, r=.94, wh=.25), OD('OD_voice_keeper(groan)_wereunderatack2v1', dead, r=1., wh=.12, wet=.14)])
 group('hurt_undead', [(lambda k=k, n=n: bones(dead(src('death', n), .8, .6), k, .7)) for k, n in ((1, '1'), (3, '3'), (5, '5'), (7, '11'))])
 group('die_undead', [(lambda k=k, a=a: bones(dead(src(*a), .8, .55, .28), k, .8)) for k, a in ((2, ('hurt', '1')), (4, ('hurt', '7')), (6, ('hurt', '15')), (8, ('zombie', 'ZombieMoans - Track 5 - ZombieMoan1')), (9, ('zombie', 'ZombieMoans - Track 6 - ZombieMoan2')), (10, ('yell', 'yell3')))])
-group('ack_undead', [T('We still stand.', 'santa', dead, .95, f0=.8, form=.88), T('The watch goes on.', 'george', dead, .95, f0=.78, form=.88), T('Until relieved.', 'echo', dead, .95, f0=.82, form=.9), T('We remember.', 'lewis', dead, .9, f0=.8, form=.88), T('For the king.', 'adam', dead, .95, f0=.82, form=.88), T('It is still night.', 'fable', dead, .95, f0=.8, form=.88)])
+group('ack_undead', [OD('OD_voice_keeper(groan)_greeting1', dead, r=1., wh=.12, wet=.14), OD('OD_voice_keeper(groan)_creaturenew3', dead, r=1., wh=.12, wet=.14, v=1.15), OD('OD_voice_keeper(groan)_enemydefeated3', dead, r=1., wh=.12, wet=.14, v=1.2), OD('OD_voice_keeper(groan)_wereunderatack2v2', dead, r=1., wh=.12, wet=.14), OD('OD_voice_snake_creaturenew3v2(#LIP)', dead, r=.88, wh=.12, wet=.14, v=1.5), L('zombie', 'ZombieMoans - Track 7 - ZombieMoan3', dead, r=.95, wh=.3)])
 # ================= Helden: start, move, attack, Q, W, R, kill, die
+def REF(): return np.concatenate([read(find('vn', n)).mean(1) for n in ('i_really_dont_wanna_talk_right_now1', 'how_are_you_feeling_today', 'im_fine_thank_you')])
+def TA(text, v, chain, speed, f0, form, ex, **o): return lambda: chain(an(world(say(text, v, speed), f0, form, ex), REF()), **o)
+def CI(n, typ, ch, f0=1., form=1., **o): return lambda: ch(world(femsrc(n, typ), f0, form), **o)
 def hero(h, mk, **g):
     for k, v in g.items(): group(f'{h}_{k}', [x if callable(x) else mk(x) for x in ([v] if isinstance(v, str) or callable(v) else v)])
-hero('HE_Captain', lambda t: T(t, 'emma', human, 1.12, 1., .98, 1.4, p=.9), start='Falcon guard! The morning is ours to end.', move=['Forward.', 'With me!', 'Keep the line.', 'I see it.'], attack=['Take them!', 'Strike now!', 'Feathers of steel!'], q='Shield!', w='To me! Every one of you!', r='Falcon storm!', kill=['One less.', 'You fought well.'], die=['Hold... the line.'])
-hero('HE_StormMage', lambda t: T(t, 'fable', human, 1.08, .92, .95, 1.4, p=.6), start='The sky has not moved in years. Let us wake it.', move=['Patience.', 'The clouds agree.', 'Very well.', 'I am coming.'], attack=['Feel the storm!', 'Lightning, speak!', 'Stand still.'], q='Freeze!', w='Leap, lightning!', r='Heaven, fall!', kill=['Struck.', 'Thunder has the last word.'], die=['The wind... at last.'])
-hero('HE_WarPriest', lambda t: T(t, 'lewis', human, 1.1, .95, .95, 1.4, p=.7), start='First light is with us. It never leaves.', move=['I walk with you.', 'Lead on.', 'The light goes ahead.', 'Gladly.'], attack=['Repent!', 'By hammer and dawn!', 'Down with you!'], q='Rise, be whole!', w='Begone, shadow!', r='Under the light, none shall fall!', kill=['Rest now.', 'Go in peace.'], die=['Dawn... take me.'])
+hero('HE_Captain', lambda t: TA(t, 'emma', human, 1.12, 1.12, 1., 1.5, p=.8), start='Falcon guard! The morning is ours to end.', move=['Forward.', 'With me!', 'Keep the line.', 'I see it.'], attack=[CI(f'attack{i}', 2, human, .95, .98, p=.7) for i in (1, 2, 3)], q=CI('jump2', 2, human, .95, .98, p=.7), w='To me! Every one of you!', r='Falcon storm!', kill=[VN('goodbye', human, p=.6), VN('small_single_laugh', human, p=.6)], die=L('femhurt', 'female_hurt_grunts_groans_1', human, i=1))
+MG = lambda n, r=.98: (lambda: human(A('steam', n, n=False), r, p=.5))
+CH = lambda n, a, b: (lambda: rehall(room(press(big(A('mad', n, t=(a, b)), .97), .8), 'grove', .3, .8), .3))
+hero('HE_StormMage', None, start=MG('PlayerMinion_Boss_002'), move=[MG('PlayerMinion_Use_003'), MG('PlayerMinion_Use_002'), MG('PlayerMinion_Pickup_003'), MG('PlayerMinion_Pickup_002')], attack=[MG('PlayerMinion_Boss_001'), MG('PlayerMinion_Running_001'), MG('PlayerMinion_Use_001')], q=CH('b3-excited', 0, 1.6), w=CH('b5-excited', .1, 2.), r=CH('b1-menacing', 0, 3.2), kill=[MG('PlayerMinion_Die_001'), MG('PlayerMinion_Damage_001')], die=MG('PlayerMinion_Die_002'))
+PR = lambda n, i=None, t=None, v=1.06: (lambda: human(world(A('od', 'OD_voice_hero_' + n, i, t, v), .92, .95), 1., p=.6))
+hero('HE_WarPriest', None, start=PR('greeting4', 1), move=[PR('objectivenew2'), PR('creaturenew2'), PR('greeting2', v=1.2), PR('greeting7')], attack=[PR('enemydefeated1(#POP)', v=1.15), PR('wereunderattack4'), L('adv', 'attackbig1', human, r=.93)], q=PR('creaturebed3'), w=L('adv', 'attackbig3', human, r=.93), r=PR('victory7(#POP)', 1), kill=[PR('creaturedied3'), PR('enemydefeated2')], die=L('adv', 'death1', human, r=.94))
 O = lambda n, r=.93, g=.22, i=None: (lambda: orc(src('orc', n, i), r, g, None, .7))
 hero('HE_Warlord', None, start=O('THE VICTORY IS OURS'), move=[lambda: orc(src('proto', 'acknowledge_03'), .74, .5), O('ORC GROWL 2'), lambda: orc(src('proto', 'selected_01'), .74, .5), lambda: orc(src('proto', 'work_complete'), .74, .5)], attack=[O('LEAVE NO SURVIVORS'), O('DIE'), O('KEEP CHARGING')], q=O('ORC GRUNT 3'), w=lambda: orc(src('yell', 'yell10'), .72, .6, src('troll', 'troll-roars_0', 0)), r=lambda: orc(src('yell', '3yell9'), .7, .6, src('troll', 'troll-roars_0', 2)), kill=[O('I EXPECTED BETTER'), O('IS THAT ALL YOU HAVE'), O('ORC LAUGH')], die=O('ORC DIES', i=2))
-hero('HE_BladeDancer', lambda t: T(t, 'kore', orcin, 1.1, 1.1, 1.05, 1.45), start='Two blades. No shadow. Come and look for me.', move=['Quick feet.', 'Going.', 'Watch my hands.', 'Closer.'], attack=['You will bleed!', 'Too slow!', 'I pick you!'], q='Hah! Here!', w='Which one is me?', r='A thousand cuts!', kill=['Who is next?', 'You blinked.'], die=['One step... late.'])
-hero('HE_Shaman', lambda t: T(t, 'santa', orc, 1., .8, .86, 1.4, r=1., g=.38, p=.8), start='The noon burns. I only give it a voice.', move=['Smoke moves.', 'The old spirits nod.', 'Hm. Yes.', 'I follow the ash.'], attack=['Burn them all!', 'Fire is hungry!', 'Choke on it!'], q='Totem, wake!', w='Let their blood boil!', r='Ash and ember, rise!', kill=['Smoke, now.', 'The fire thanks you.'], die=['So this... is the dark.'])
-hero('HE_Warden', lambda t: T(t, 'daniel', elf, 1., .86, .9, 1.35, p=.6, wet=.14), start='Bark over heart. Nothing gets past me.', move=['Slow is sure.', 'Rooted, yet walking.', 'I will stand there.', 'As you wish.'], attack=['Break on me!', 'Enough!', 'For the falling leaves!'], q='Hold them, roots!', w='Feel my thorns!', r='Heart of the forest!', kill=['Back to the soil.', 'The moss will cover you.'], die=['Let me... take seed.'])
-hero('HE_Huntress', lambda t: T(t, 'alice', elf, 1.08, 1.02, 1., 1.4, p=.5), start='One evening, one arrow, one heart.', move=['On the trail.', 'I hear them.', 'Downwind.', 'Already there.'], attack=['You are marked.', 'Arrows, fly!', 'Hold still for me.'], q='Straight to the heart!', w='You never saw me.', r='The moth has found you!', kill=['A clean shot.', 'The hunt ends.'], die=['I lost... the trail.'])
-hero('HE_MothSeer', lambda t: T(t, 'nicole', elf, 1.05, 1., 1., 1.25, wet=.24, p=.4), start='Come closer, little lights. There is war.', move=['Flutter on.', 'I dreamed this path.', 'Hush now, little one.', 'Yes, that way.'], attack=['Wings, take them.', 'Look into the light.', 'Dust to your eyes.'], q='Swarm around them!', w='My silk will keep you safe.', r='Autumn says: sleep.', kill=['Dream well.', 'The light took you.'], die=['The lamp... goes out.'])
-hero('HE_GraveKing', lambda t: T(t, 'george', dead, .95, .78, .88, 1.3, r=1., wh=.1, wet=.12, pre=True), start='I ordered the sun to wait. It obeyed.', move=['We advance.', 'My guard walks.', 'I remember this road.', 'So it shall be.'], attack=['Kneel before me!', 'Take their place in the crypt!', 'By my crown!'], q='Carry your own stone!', w='Rise, my guard!', r='Let the dead march!', kill=['One more for the watch.', 'You are relieved.'], die=['Is it... morning?'])
-D = lambda n, r=.94, wh=.12: (lambda: room(peak(press(big(src('demon', n), r), .4), 2600, 3, .8), 'crypt', .08, .7))
-hero('HE_Gaoler', None, start=D('DL NOT WELCOME'), move=[D('DL WELCOME'), D('DL DEMON GROWL 1'), D('DL DEMON SNIGGER 2')], attack=[D('DL NOWHERE TO RUN'), D('DL WEAPONS ARE USELESS'), D('DL DEMON FIGHT GRUNT 3')], q=D("DL WAIT THEIR MINE"), w=D('DL SILENCE', .88), r=D('DL TIME IS UP'), kill=[D('DL DEMON SNIGGER 1'), D('DL NOTHING TO FEAR')], die=D('DL DEMON DIES'))
-hero('HE_Mourner', lambda t: T(t, 'isabella', dead, .95, .86, .95, 1.3, r=1., wh=.2, wet=.15, pre=True), start='I have wept for all of you already.', move=['Slowly, as to a grave.', 'I hear the bell.', 'We go together.', 'Yes, child.'], attack=['I mourn for you!', 'Listen to them weep.', 'Be still.'], q='Hear my lament!', w='Grave mist, rise.', r='Come. The crypt is calling.', kill=['I will sing for you.', 'Hush now.'], die=['Who will... weep for me?'])
+hero('HE_BladeDancer', lambda t: T(t, 'kore', orcin, 1.1, 1.1, 1.05, 1.45), start='Two blades. No shadow. Come and look for me.', move=['Quick feet.', 'Going.', 'Watch my blades.', 'Closer.'], attack=[CI(f'attack{i}', 1, orcin, .9, .96) for i in (1, 2, 3)], q=CI('jump1', 1, orcin, .9, .96), w='Which one is me?', r='A thousand cuts!', kill=[VN('see_you_later', orcin), VN('laugh', orcin)], die=lambda: orcin(src('femhurt', 'female_hurt_grunts_groans_1', 3)))
+UR = lambda n, i=None, t=None, r=1.03, g=.3: (lambda: orc(world(A('orc', n, i, t, n=False), 1., 1.05), r, g, None, .6))
+hero('HE_Shaman', None, start=UR('BATTLE HAS JUST BEGUN'), move=[UR('ORCS WAIT', (1, 2)), UR('orcs we march', 1), UR('ORC GROWL'), UR('KEEP CHARGING')], attack=[UR('LOOK AT THE HUMAS RUN AWAY', 1), UR('LEAVE NO SURVIVORS'), UR('ORC FIGHT 2')], q=UR('ORC GRUNT 4'), w=lambda: orc(src('yell', '3yell2'), .84, .5), r=UR('LOOK AT THE HUMAS RUN AWAY', t=(5.4, 9.3)), kill=[UR('MERCY IS FOR THE WEAK'), UR('ORC GRUNT 5')], die=UR('TOMORROW IS A NEW DAY'))
+W_ = lambda n, i=None, t=None, v=1.15: (lambda: elf(peak(A('od', 'OD_voice_keeper(neutral)_' + n, i, t, v), 180, 2, .8), r=.96, p=.8, wet=.12))
+hero('HE_Warden', None, start=W_('enemydefeated2'), move=[W_('greeting1'), W_('creaturenew3'), W_('allydefeated3', 1), W_('weareunderattack2', v=1.)], attack=[W_('weareunderattack3'), W_('allydefeated4', v=1.3), L('yell', '1yell12', elf, r=.86)], q=L('yell', 'yell12', elf, r=.84), w=W_('victory1', v=1.), r=lambda: elf(src('yell', 'yell10'), r=.8), kill=[W_('creaturedied2'), W_('victory2', v=1.3)], die=W_('defeat2', v=1.1))
+for i, t in enumerate(('Yes.', 'As you wish.', 'Quietly.')): R[f'ack_elf_{5 + i}'] = TA(t, 'alice', elf, .92, 1.02, 1., 1.1, p=.3)
+hero('HE_Huntress', lambda t: TA(t, 'alice', elf, .92, 1.08, 1., 1.15, p=.35), start='One evening, one arrow, one heart.', move=['I see the trail.', 'I hear them.', 'Without a sound.', 'I am already there.'], attack=[CI(f'attack{i}', 1, elf, .97) for i in (1, 2, 3)], q=CI('jump3', 1, elf, .97), w='You never saw me.', r='The dusk has found you.', kill=[VN('goodbye', elf), 'Be still now.'], die=L('femhurt', 'female_hurt_grunts_groans_1', elf, i=5))
+hero('HE_MothSeer', lambda t: TA(t, 'nicole', elf, .92, 1.04, 1., 1.1, wet=.24, p=.3), start='Come closer. The evening is long.', move=['Follow me.', 'I dreamed this path.', 'Hush now.', 'That way.'], attack=[CI(f'attack{i}', 0, elf, .88, .97, wet=.24) for i in (1, 2, 3)], q=CI('curse', 0, elf, .88, .97, wet=.24), w='I will keep you safe.', r='Autumn says: sleep.', kill=[VN('03-goodbye', elf, wet=.24), 'Sleep now.'], die=L('femhurt', 'female_hurt_grunts_groans_1', elf, i=6, wet=.24))
+DR = lambda k, i=None, t=None, v=1.12: (lambda: room(peak(press(big(A(k, 'DragonNarration', i, t, v), 1.), .5), 2400, 3, .8), 'crypt', .1, .8))
+hero('HE_GraveKing', None, start=DR('dragon1', 4), move=[DR('dragon2', 13), DR('dragon1', 9), DR('dragon2', 2), DR('dragon2', 8)], attack=[DR('dragon2', 0, v=1.25), DR('dragon2', 11, v=1.25), DR('dragon2', 9)], q=DR('dragon2', 18), w=DR('dragon1', 5, v=1.2), r=DR('dragon2', 14, v=1.15), kill=[DR('dragon1', 6, v=1.2), DR('dragon2', 5, v=1.2)], die=DR('dragon2', 16))
+def kehle(x, bruch=.3):
+    """Durchtrennte Kehle: Stimme setzt kurz aus, Luft entweicht daneben, feuchtes Gurgeln darunter"""
+    x = norm(x); n = len(x); r = np.random.default_rng(n % 991); e = follower(x, .01, .09); e /= e.max() + 1e-9
+    w = lp(r.standard_normal(n), 7); w /= w.std() + 1e-9; am = 1 - bruch * np.clip(w - .55, 0, 1); f = 23 * (1 + .3 * w); am *= 1 - .2 * (.5 + .5 * np.sin(2 * np.pi * np.cumsum(f) / SR))
+    luft = lp(hp(r.standard_normal(n), 900), 5200); luft /= abs(luft).max(); return sat(norm(x * am + luft * e * .05) * 1.3, 1.2)
+D = lambda n, r=.93, v=.98: (lambda: room(peak(press(kehle(world(big(src('demon', n), r), .84, 1., .9, .03, v)), .4), 2600, 4, .8), 'crypt', .05, .7))
+hero('HE_Gaoler', None, start=D('DL NOT WELCOME'), move=[D('DL WELCOME'), D('DL DEMON GROWL 1'), D('DL DEMON SNIGGER 2')], attack=[D('DL NOWHERE TO RUN'), D('DL WEAPONS ARE USELESS'), D('DL DEMON FIGHT GRUNT 3')], q=D("DL WAIT THEIR MINE"), w=D('DL SILENCE'), r=D('DL TIME IS UP'), kill=[D('DL DEMON SNIGGER 1'), D('DL NOTHING TO FEAR')], die=D('DL DEMON DIES'))
+SK = lambda n, i=None, t=None, v=1.22, wh=.05: (lambda: dead(world(A('od', 'OD_voice_snake_' + n, i, t, v), 1.14, 1.12, 1.1), r=1., wh=wh, wet=.11, pre=True))
+hero('HE_Mourner', None, start=SK('creaturedied4'), move=[SK('creaturedied5'), SK('creaturenew3v2(#LIP)', v=1.5), SK('enemydefeated2'), SK('objectivemet3')], attack=[SK('allydefeated2', 2, v=1.45), SK('enemydefeated4', (0, 1), v=1.5), SK('defeat1', 1)], q=SK('allydefeated2', 0), w=SK('greeting2', 0, wh=.35), r=SK('victory1v3', v=1.), kill=[SK('enemydefeated3'), SK('defeat1', 0)], die=SK('defeat4', 0, v=1.))
+LEISE = ('ack_elf', 'attack_elf', 'HE_Huntress', 'HE_MothSeer', 'HE_Warden')  # Silentwing: ruhig, leise, ernst
 def finish_v(x, tgt, mx):
     x = hp(x, 70); x = x[:n_(mx)]; n = n_(.1); m = max(np.sqrt((x[i:i + n] ** 2).mean()) for i in range(0, max(1, len(x) - n), n // 4)); x = x * db(tgt) / m; x = limit(x, -2.5); return fade(x, .002, min(.25, len(x) / SR * .3))
 def one(k):
-    CUR[0] = k; dsp.seed(sum(map(ord, k))); x = finish_v(R[k](), -15.5 if k.startswith('HE_') else -16.5, 5. if k.startswith('HE_') else 2.6); write_mp3(OUT + k + '.mp3', x, q=6); return k, used.get(k, []), TEXT.get(k), round(len(x) / SR, 2)
+    CUR[0] = k; dsp.seed(sum(map(ord, k))); x = finish_v(R[k](), (-15.5 if k.startswith('HE_') else -16.5) - 2.5 * k.startswith(LEISE), 5. if k.startswith('HE_') else 2.6); write_mp3(OUT + k + '.mp3', x, q=6); return k, used.get(k, []), TEXT.get(k), round(len(x) / SR, 2)
 def safe(k):
     try: return one(k)
     except Exception as e: return k, ['FEHLER ' + repr(e)], None, 0
-if __name__ == '__main__':
+def lauf():
     ks = [k for k in R if not sys.argv[1:] or any(k.startswith(a) for a in sys.argv[1:])]
     with ProcessPoolExecutor(4) as ex: res = list(ex.map(safe, ks, chunksize=2))
     p = H + '/quellen/stimmen.json'; os.makedirs(H + '/quellen', exist_ok=True); d = json.load(open(p)) if os.path.exists(p) else {}
     for k, u, t, s in res: d[k] = {'quelle': sorted(set(u)), 'text': t, 's': s}
     json.dump(d, open(p, 'w'), indent=0, ensure_ascii=False); bad = [r for r in res if r[3] == 0]; print(len(res), 'fertig, Fehler:', bad[:8], 'Sekunden', round(sum(r[3] for r in res), 1))
+if __name__ == '__main__': lauf()

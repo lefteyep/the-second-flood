@@ -1,0 +1,36 @@
+{
+"nacht_warn": {
+"s": 10.05,
+"quelle": [
+"eigene Klangerzeugung (hirsch.py)",
+"VCSL Wine Glasses, Hand Bells Nepalese"
+]
+},
+"nacht_beginn": {
+"s": 6.76,
+"quelle": [
+"eigene Klangerzeugung (hirsch.py)",
+"VCSL Wine Glasses, Hand Bells Nepalese"
+]
+},
+"nacht_ende": {
+"s": 7.27,
+"quelle": [
+"eigene Klangerzeugung (hirsch.py)",
+"VCSL Wine Glasses, Hand Bells Nepalese"
+]
+},
+"loop_nacht": {
+"s": 16.0,
+"quelle": [
+"eigene Klangerzeugung (hirsch.py)",
+"VCSL Wine Glasses, Hand Bells Nepalese"
+]
+},
+"loop_mond": {
+"s": 12.0,
+"quelle": [
+"eigene Klangerzeugung (hirsch.py)"
+]
+}
+}

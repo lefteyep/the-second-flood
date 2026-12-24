@@ -604,5 +604,162 @@
 "battle-at-sea/ship_destroyed_short.ogg"
 ],
 "s": 5.2
+},
+"HE_Huntress_R_cast": {
+"quelle": [
+"VCSL Hand Bells, Nepalese",
+"eigene Klangerzeugung (waffen.py, Eulenruf)"
+],
+"s": 3.2
+},
+"HE_Huntress_R_hit": {
+"quelle": [
+"37-hitspunches/hit22.mp3.flac",
+"VCSL Hand Bells, Nepalese",
+"large-wings-flap/wings_flap_large.flac",
+"swish-bamboo-stick-weapon-swhoshes/swosh-25.flac"
+],
+"s": 2.2
+},
+"hammer_1": {
+"quelle": [
+"37-hitspunches/hit19.mp3.flac",
+"fantasy-sound-effects-tinysized-sfx/metal-hammer-hit-01.wav",
+"medieval-sound-effects-weapon-impacts/Mace Axe Blade and Haft.wav",
+"rpg-sound-pack/chainmail1.wav"
+],
+"s": 0.95
+},
+"hammer_2": {
+"quelle": [
+"37-hitspunches/hit24.mp3.flac",
+"fantasy-sound-effects-tinysized-sfx/metal-hammer-hit-01.wav",
+"medieval-sound-effects-weapon-impacts/Mace Spear Haft.wav",
+"rpg-sound-pack/chainmail2.wav"
+],
+"s": 0.95
+},
+"hammer_3": {
+"quelle": [
+"37-hitspunches/hit36.mp3.flac",
+"fantasy-sound-effects-tinysized-sfx/metal-hammer-hit-01.wav",
+"medieval-sound-effects-weapon-impacts/Mace Norse Sword Blade.wav",
+"rpg-sound-pack/chainmail1.wav"
+],
+"s": 0.95
+},
+"hammer_4": {
+"quelle": [
+"37-hitspunches/hit30.mp3.flac",
+"fantasy-sound-effects-tinysized-sfx/metal-hammer-hit-01.wav",
+"medieval-sound-effects-weapon-impacts/Mace Sabre Blade.wav",
+"rpg-sound-pack/chainmail2.wav"
+],
+"s": 0.95
+},
+"hammer_5": {
+"quelle": [
+"37-hitspunches/hit37.mp3.flac",
+"fantasy-sound-effects-tinysized-sfx/metal-hammer-hit-01.wav",
+"medieval-sound-effects-weapon-impacts/Mace Spear Blade.wav",
+"rpg-sound-pack/chainmail1.wav"
+],
+"s": 0.95
+},
+"kettenkeule_1": {
+"quelle": [
+"37-hitspunches/hit20.mp3.flac",
+"80-cc0-rpg-sfx/chain_01.ogg",
+"80-cc0-rpg-sfx/chain_02.ogg",
+"fantasy-sound-effects-tinysized-sfx/metal-hammer-hit-01.wav",
+"medieval-sound-effects-weapon-impacts/Mace Norse Sword Blade.wav",
+"rpg-sound-pack/chainmail1.wav",
+"rpg-sound-pack/chainmail2.wav"
+],
+"s": 0.95
+},
+"kettenkeule_2": {
+"quelle": [
+"37-hitspunches/hit21.mp3.flac",
+"80-cc0-rpg-sfx/chain_01.ogg",
+"80-cc0-rpg-sfx/chain_02.ogg",
+"fantasy-sound-effects-tinysized-sfx/metal-hammer-hit-01.wav",
+"medieval-sound-effects-weapon-impacts/Mace Sabre Blade.wav",
+"rpg-sound-pack/chainmail1.wav",
+"rpg-sound-pack/chainmail2.wav"
+],
+"s": 0.95
+},
+"kettenkeule_3": {
+"quelle": [
+"37-hitspunches/hit34.mp3.flac",
+"80-cc0-rpg-sfx/chain_01.ogg",
+"80-cc0-rpg-sfx/chain_02.ogg",
+"fantasy-sound-effects-tinysized-sfx/metal-hammer-hit-01.wav",
+"medieval-sound-effects-weapon-impacts/Mace Spear Blade.wav",
+"rpg-sound-pack/chainmail1.wav",
+"rpg-sound-pack/chainmail2.wav"
+],
+"s": 0.95
+},
+"kettenkeule_4": {
+"quelle": [
+"37-hitspunches/hit35.mp3.flac",
+"80-cc0-rpg-sfx/chain_01.ogg",
+"80-cc0-rpg-sfx/chain_02.ogg",
+"fantasy-sound-effects-tinysized-sfx/metal-hammer-hit-01.wav",
+"medieval-sound-effects-weapon-impacts/Mace Axe Blade and Haft.wav",
+"rpg-sound-pack/chainmail1.wav",
+"rpg-sound-pack/chainmail2.wav"
+],
+"s": 0.95
+},
+"kettenkeule_5": {
+"quelle": [
+"37-hitspunches/hit33.mp3.flac",
+"80-cc0-rpg-sfx/chain_01.ogg",
+"80-cc0-rpg-sfx/chain_02.ogg",
+"fantasy-sound-effects-tinysized-sfx/metal-hammer-hit-01.wav",
+"medieval-sound-effects-weapon-impacts/Mace Spear Haft.wav",
+"rpg-sound-pack/chainmail1.wav",
+"rpg-sound-pack/chainmail2.wav"
+],
+"s": 0.95
+},
+"kettenschwung_1": {
+"quelle": [
+"80-cc0-rpg-sfx/chain_01.ogg",
+"fantasy-sound-effects-tinysized-sfx/metal-hammer-hit-01.wav",
+"rpg-sound-pack/chainmail1.wav",
+"swish-bamboo-stick-weapon-swhoshes/swosh-07.flac"
+],
+"s": 0.75
+},
+"kettenschwung_2": {
+"quelle": [
+"80-cc0-rpg-sfx/chain_02.ogg",
+"fantasy-sound-effects-tinysized-sfx/metal-hammer-hit-01.wav",
+"rpg-sound-pack/chainmail2.wav",
+"swish-bamboo-stick-weapon-swhoshes/swosh-17.flac"
+],
+"s": 0.75
+},
+"kettenschwung_3": {
+"quelle": [
+"80-cc0-rpg-sfx/chain_01.ogg",
+"fantasy-sound-effects-tinysized-sfx/metal-hammer-hit-01.wav",
+"rpg-sound-pack/chainmail1.wav",
+"swish-bamboo-stick-weapon-swhoshes/swosh-25.flac"
+],
+"s": 0.75
+},
+"kettenschwung_4": {
+"quelle": [
+"80-cc0-rpg-sfx/chain_02.ogg",
+"fantasy-sound-effects-tinysized-sfx/metal-hammer-hit-01.wav",
+"rpg-sound-pack/chainmail2.wav",
+"swish-bamboo-stick-weapon-swhoshes/swosh-35.flac"
+],
+"s": 0.75
 }
 }

@@ -1,0 +1,84 @@
+{
+"hammer_warn": {
+"s": 12.05,
+"quelle": [
+"27-metal-audio-samples-sfx/wobble_01_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/wobble_03_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/wobble_07_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/wobble_09_44k_32bit_stereo.wav",
+"chain-winch-sounds/winch - Marker #2.wav",
+"chain-winch-sounds/winch - Marker #3.wav",
+"chain-winch-sounds/winch - Marker #5.wav",
+"chain-winch-sounds/winch - Marker #6.wav",
+"chain-winch-sounds/winch - Marker #7.wav",
+"chain-winch-sounds/winch - Marker #8.wav",
+"chain-winch-sounds/winch - Marker #9.wav"
+]
+},
+"hammer_schlag": {
+"s": 10.5,
+"quelle": [
+"27-metal-audio-samples-sfx/dull_metal_collision_05_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_08_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_12_44k_32bit_stereo.wav",
+"33-metal-clang-sounds-cast-iron-pans/cast iron clangs - Marker #11.wav",
+"33-metal-clang-sounds-cast-iron-pans/cast iron clangs - Marker #22.wav",
+"33-metal-clang-sounds-cast-iron-pans/cast iron clangs - Marker #27.wav",
+"33-metal-clang-sounds-cast-iron-pans/cast iron clangs - Marker #30.wav",
+"33-metal-clang-sounds-cast-iron-pans/cast iron clangs - Marker #32.wav",
+"33-metal-clang-sounds-cast-iron-pans/cast iron clangs - Marker #33.wav",
+"35-wooden-crackshitsdestructions/impactwood01.mp3.flac",
+"35-wooden-crackshitsdestructions/impactwood03.mp3.flac",
+"35-wooden-crackshitsdestructions/impactwood04.mp3.flac",
+"35-wooden-crackshitsdestructions/impactwood06.mp3.flac",
+"35-wooden-crackshitsdestructions/impactwood07.mp3.flac",
+"35-wooden-crackshitsdestructions/impactwood09.mp3.flac",
+"35-wooden-crackshitsdestructions/impactwood10.mp3.flac",
+"35-wooden-crackshitsdestructions/impactwood12.mp3.flac",
+"35-wooden-crackshitsdestructions/impactwood13.mp3.flac",
+"35-wooden-crackshitsdestructions/impactwood15.mp3.flac",
+"35-wooden-crackshitsdestructions/impactwood16.mp3.flac",
+"35-wooden-crackshitsdestructions/impactwood19.mp3.flac",
+"35-wooden-crackshitsdestructions/impactwood22.mp3.flac",
+"35-wooden-crackshitsdestructions/impactwood25.mp3.flac",
+"VCSL Gong 1",
+"battle-at-sea/cannon_fire_1.ogg",
+"chain-winch-sounds/winch - Marker #2.wav",
+"chain-winch-sounds/winch - Marker #3.wav",
+"chain-winch-sounds/winch - Marker #5.wav",
+"chain-winch-sounds/winch - Marker #6.wav",
+"chain-winch-sounds/winch - Marker #7.wav",
+"chain-winch-sounds/winch - Marker #8.wav",
+"chain-winch-sounds/winch - Marker #9.wav",
+"sound-effects-pack/earthquake.wav"
+]
+},
+"hammer_glut": {
+"s": 4.5,
+"quelle": [
+"33-metal-clang-sounds-cast-iron-pans/cast iron clangs - Marker #2.wav",
+"VCSL Wine Glasses, Hand Bells Nepalese"
+]
+},
+"hammer_sterneisen": {
+"s": 4.5,
+"quelle": [
+"33-metal-clang-sounds-cast-iron-pans/cast iron clangs - Marker #11.wav",
+"33-metal-clang-sounds-cast-iron-pans/cast iron clangs - Marker #33.wav",
+"VCSL Wine Glasses, Hand Bells Nepalese"
+]
+},
+"hammer_kalt": {
+"s": 3.5,
+"quelle": [
+"33-metal-clang-sounds-cast-iron-pans/cast iron clangs - Marker #12.wav",
+"33-metal-clang-sounds-cast-iron-pans/cast iron clangs - Marker #4.wav",
+"33-metal-clang-sounds-cast-iron-pans/cast iron clangs - Marker #7.wav",
+"33-metal-clang-sounds-cast-iron-pans/cast iron clangs - Marker #9.wav"
+]
+},
+"loop_sterneisen": {
+"s": 8.0,
+"quelle": []
+}
+}

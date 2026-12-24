@@ -1,11 +1,12 @@
 // Die Helden sprechen: Klänge HE_Name_start, move, attack, q, w, r, kill, die. Es spricht immer nur einer, der eigene Held geht vor.
-export function createStimmen({ play, man, now, dur, heard }) {
+import { ROLLE } from './sounds.js';
+export function createStimmen({ play, man, now, dur, heard, de = () => false }) {
   let until = 0, rank = 0, fightAt = 0; const last = new Map();
-  const has = t => !!man()?.sfx[`${t}_move`];
+  const has = t => !!man()?.sfx[`${ROLLE[t] || t}_move`];
   /** gibt die Länge zurück oder 0, wenn nichts gesprochen wird. o: { x, z, prio, vol, at } */
   function line(type, kind, o = {}) {
-    const n = `${type}_${kind}`, t = now(), p = o.prio ?? 7; if (!man()?.sfx[n] || t < until && p <= rank) return 0;
-    play(n, { ...o, prio: p }); const d = dur(n) + (o.at || 0); until = t + d + .25; rank = p; last.set(n, t); return d;
+    let n = `${ROLLE[type] || type}_${kind}`; if (de() && man()?.sfx[n + '_de']) n += '_de'; const t = now(), p = o.prio ?? 7; if (!man()?.sfx[n] || t < until && p <= rank) return 0;
+    play(n, { ...o, prio: p }); const d = dur(n) + (o.at || 0); until = t + d + .25; rank = p; last.set(`${type}_${kind}`, t); return d;
   }
   return {
     line, has, get busy() { return now() < until; }, reset() { until = 0; rank = 0; fightAt = 0; last.clear(); },

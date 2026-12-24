@@ -336,7 +336,7 @@ def build(names):
             f = f'sfx/{name}' + (f'_{i + 1}' if n > 1 else '') + '.mp3'; write_mp3(OUT + f, x, kbps=kb); v.append(f)
         sf[name] = {'f': v, **({'loop': [.2, .2 + loop]} if loop else {})}; print(name, n, flush=True)
     for k in list(sf):
-        if k not in R and 'flut' not in k: del sf[k]  # die Klänge der Flut baut flut.py
+        if k not in R: del sf[k]
     man['music'] = {k: {'f': f'music/{k}.mp3', **({'loop': [.25, .25 + b * 4 * 60 / t]} if t else {})} for k, b, t in (('menu', 32, 84), ('battle_1', 48, 116), ('battle_2', 48, 116), ('battle_3', 48, 116), ('final', 32, 132), ('victory', 0, 0), ('defeat', 0, 0))}
     json.dump(man, open(mp, 'w'), separators=(',', ':'), ensure_ascii=False)
 if __name__ == '__main__': build(sys.argv[1:])

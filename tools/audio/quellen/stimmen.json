@@ -183,52 +183,52 @@
 },
 "ack_human_1": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme george"
+"rts-commands-2/rts2.mp3"
 ],
-"text": "Shields up!",
-"s": 1.16
+"text": null,
+"s": 0.86
 },
 "ack_human_2": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme lewis"
+"rts-commands-2/rts2.mp3"
 ],
-"text": "On the move!",
-"s": 1.18
+"text": null,
+"s": 0.89
 },
 "ack_human_3": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme daniel"
+"rts-commands-2/rts2.mp3"
 ],
-"text": "For the Falcon!",
-"s": 1.39
+"text": null,
+"s": 1.29
 },
 "ack_human_4": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme fenrir"
+"rts-commands-2/rts2.mp3"
 ],
-"text": "Holding formation!",
-"s": 1.23
+"text": null,
+"s": 1.41
 },
 "ack_human_5": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme george"
+"rts-commands-2/rts2.mp3"
 ],
-"text": "Forward, march!",
-"s": 1.53
+"text": null,
+"s": 1.61
 },
 "ack_human_6": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme michael"
+"rts-commands-2/rts2.mp3"
 ],
-"text": "Right away!",
-"s": 1.08
+"text": null,
+"s": 1.43
 },
 "ack_human_7": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme lewis"
+"rts-commands-2/rts2.mp3"
 ],
-"text": "Steel and feather!",
-"s": 1.38
+"text": null,
+"s": 1.66
 },
 "attack_orc_1": {
 "quelle": [
@@ -615,52 +615,52 @@
 },
 "ack_elf_1": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme heart"
+"voice-clip-packs-for-visual-novels-and-rpgs/alright.wav"
 ],
-"text": "Like leaves on the wind.",
-"s": 1.95
+"text": null,
+"s": 1.47
 },
 "ack_elf_2": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme lily"
+"voice-clip-packs-for-visual-novels-and-rpgs/okay_normal.wav"
 ],
-"text": "We follow.",
-"s": 1.8
+"text": null,
+"s": 1.48
 },
 "ack_elf_3": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme aoede"
+"rts-commands-2/rts2.mp3"
 ],
-"text": "Soft steps now.",
-"s": 1.88
+"text": null,
+"s": 1.8
 },
 "ack_elf_4": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme alice"
+"rts-commands-2/rts2.mp3"
 ],
-"text": "Into the rust wood.",
-"s": 2.21
+"text": null,
+"s": 1.35
 },
 "ack_elf_5": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme daniel"
+"Kokoro 82M v1.0, Stimme alice"
 ],
-"text": "The evening waits.",
-"s": 2.04
+"text": "Yes.",
+"s": 1.55
 },
 "ack_elf_6": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme heart"
+"Kokoro 82M v1.0, Stimme alice"
 ],
-"text": "Quick and quiet.",
-"s": 1.67
+"text": "As you wish.",
+"s": 2.06
 },
 "ack_elf_7": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme bella"
+"Kokoro 82M v1.0, Stimme alice"
 ],
-"text": "Wings in the evening.",
-"s": 1.82
+"text": "Quietly.",
+"s": 1.79
 },
 "attack_undead_1": {
 "quelle": [
@@ -706,24 +706,24 @@
 },
 "attack_undead_7": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme santa"
+"voice-acting-sketch-open-dungeons/OD_voice_keeper(groan)_wereunderatack3.ogg"
 ],
-"text": "Stand and fight!",
-"s": 2.48
+"text": null,
+"s": 2.46
 },
 "attack_undead_8": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme george"
+"voice-acting-sketch-open-dungeons/OD_voice_keeper(groan)_allydefeated3.ogg"
 ],
-"text": "There is no dawn!",
+"text": null,
 "s": 2.6
 },
 "attack_undead_9": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme echo"
+"voice-acting-sketch-open-dungeons/OD_voice_keeper(groan)_wereunderatack2v1.ogg"
 ],
-"text": "We are still on watch!",
-"s": 2.6
+"text": null,
+"s": 2.52
 },
 "hurt_undead_1": {
 "quelle": [
@@ -827,45 +827,45 @@
 },
 "ack_undead_1": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme santa"
+"voice-acting-sketch-open-dungeons/OD_voice_keeper(groan)_greeting1.ogg"
 ],
-"text": "We still stand.",
-"s": 2.47
+"text": null,
+"s": 2.6
 },
 "ack_undead_2": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme george"
+"voice-acting-sketch-open-dungeons/OD_voice_keeper(groan)_creaturenew3.ogg"
 ],
-"text": "The watch goes on.",
+"text": null,
 "s": 2.6
 },
 "ack_undead_3": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme echo"
+"voice-acting-sketch-open-dungeons/OD_voice_keeper(groan)_enemydefeated3.ogg"
 ],
-"text": "Until relieved.",
+"text": null,
 "s": 2.6
 },
 "ack_undead_4": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme lewis"
+"voice-acting-sketch-open-dungeons/OD_voice_keeper(groan)_wereunderatack2v2.ogg"
 ],
-"text": "We remember.",
-"s": 2.19
+"text": null,
+"s": 2.6
 },
 "ack_undead_5": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme adam"
+"voice-acting-sketch-open-dungeons/OD_voice_snake_creaturenew3v2(#LIP).ogg"
 ],
-"text": "For the king.",
-"s": 2.14
+"text": null,
+"s": 2.6
 },
 "ack_undead_6": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme fable"
+"zombie-moans-01-by-emopreben/ZombieMoans - Track 7 - ZombieMoan3.wav"
 ],
-"text": "It is still night.",
-"s": 2.51
+"text": null,
+"s": 2.6
 },
 "HE_Captain_start_1": {
 "quelle": [
@@ -900,35 +900,35 @@
 "Kokoro 82M v1.0, Stimme emma"
 ],
 "text": "I see it.",
-"s": 1.19
+"s": 1.18
 },
 "HE_Captain_attack_1": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme emma"
+"female-rpg-voice-starter-pack/Type 3/attack1.wav"
 ],
-"text": "Take them!",
-"s": 1.04
+"text": null,
+"s": 0.58
 },
 "HE_Captain_attack_2": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme emma"
+"female-rpg-voice-starter-pack/Type 3/attack2.wav"
 ],
-"text": "Strike now!",
-"s": 1.12
+"text": null,
+"s": 0.64
 },
 "HE_Captain_attack_3": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme emma"
+"female-rpg-voice-starter-pack/Type 3/attack3.wav"
 ],
-"text": "Feathers of steel!",
-"s": 1.39
+"text": null,
+"s": 0.69
 },
 "HE_Captain_q_1": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme emma"
+"female-rpg-voice-starter-pack/Type 3/jump2.wav"
 ],
-"text": "Shield!",
-"s": 0.89
+"text": null,
+"s": 0.58
 },
 "HE_Captain_w_1": {
 "quelle": [
@@ -946,220 +946,220 @@
 },
 "HE_Captain_kill_1": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme emma"
+"voice-clip-packs-for-visual-novels-and-rpgs/goodbye.wav"
 ],
-"text": "One less.",
-"s": 1.07
+"text": "Goodbye.",
+"s": 0.98
 },
 "HE_Captain_kill_2": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme emma"
+"voice-clip-packs-for-visual-novels-and-rpgs/small_single_laugh.wav"
 ],
-"text": "You fought well.",
-"s": 1.23
+"text": null,
+"s": 0.7
 },
 "HE_Captain_die_1": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme emma"
+"female-hurt-grunts-groans/female_hurt_grunts_groans_1.ogg"
 ],
-"text": "Hold... the line.",
-"s": 1.37
+"text": null,
+"s": 1.01
 },
 "HE_StormMage_start_1": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme fable"
+"steampunk-fantasy-voices/PlayerMinion_Boss_002.wav"
 ],
-"text": "The sky has not moved in years. Let us wake it.",
-"s": 3.78
+"text": "So, you're the problem.",
+"s": 2.37
 },
 "HE_StormMage_move_1": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme fable"
+"steampunk-fantasy-voices/PlayerMinion_Use_003.wav"
 ],
-"text": "Patience.",
-"s": 1.08
+"text": "Go.",
+"s": 1.05
 },
 "HE_StormMage_move_2": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme fable"
+"steampunk-fantasy-voices/PlayerMinion_Use_002.wav"
 ],
-"text": "The clouds agree.",
-"s": 1.41
+"text": "Here.",
+"s": 0.96
 },
 "HE_StormMage_move_3": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme fable"
+"steampunk-fantasy-voices/PlayerMinion_Pickup_003.wav"
 ],
-"text": "Very well.",
-"s": 1.14
+"text": "Helpful.",
+"s": 1.29
 },
 "HE_StormMage_move_4": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme fable"
+"steampunk-fantasy-voices/PlayerMinion_Pickup_002.wav"
 ],
-"text": "I am coming.",
-"s": 1.3
+"text": "Hmm.",
+"s": 1.28
 },
 "HE_StormMage_attack_1": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme fable"
+"steampunk-fantasy-voices/PlayerMinion_Boss_001.wav"
 ],
-"text": "Feel the storm!",
-"s": 1.41
+"text": "You're in my way.",
+"s": 2.04
 },
 "HE_StormMage_attack_2": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme fable"
+"steampunk-fantasy-voices/PlayerMinion_Running_001.wav"
 ],
-"text": "Lightning, speak!",
-"s": 1.39
+"text": "Faster, coward!",
+"s": 1.49
 },
 "HE_StormMage_attack_3": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme fable"
+"steampunk-fantasy-voices/PlayerMinion_Use_001.wav"
 ],
-"text": "Stand still.",
-"s": 1.31
+"text": null,
+"s": 0.76
 },
 "HE_StormMage_q_1": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme fable"
+"voices-of-madness/b3-excited.wav"
 ],
-"text": "Freeze!",
-"s": 1.17
+"text": "(chants a spell)",
+"s": 2.63
 },
 "HE_StormMage_w_1": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme fable"
+"voices-of-madness/b5-excited.wav"
 ],
-"text": "Leap, lightning!",
-"s": 1.34
+"text": "(chants a spell)",
+"s": 2.73
 },
 "HE_StormMage_r_1": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme fable"
+"voices-of-madness/b1-menacing.wav"
 ],
-"text": "Heaven, fall!",
-"s": 1.3
+"text": "(chants a spell)",
+"s": 4.34
 },
 "HE_StormMage_kill_1": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme fable"
+"steampunk-fantasy-voices/PlayerMinion_Die_001.wav"
 ],
-"text": "Struck.",
-"s": 1.05
+"text": "Next.",
+"s": 1.23
 },
 "HE_StormMage_kill_2": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme fable"
+"steampunk-fantasy-voices/PlayerMinion_Damage_001.wav"
 ],
-"text": "Thunder has the last word.",
-"s": 1.87
+"text": "That looked painful.",
+"s": 1.72
 },
 "HE_StormMage_die_1": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme fable"
+"steampunk-fantasy-voices/PlayerMinion_Die_002.wav"
 ],
-"text": "The wind... at last.",
-"s": 2.06
+"text": "Inconvenient.",
+"s": 1.93
 },
 "HE_WarPriest_start_1": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme lewis"
+"voice-acting-sketch-open-dungeons/OD_voice_hero_greeting4.ogg"
 ],
-"text": "First light is with us. It never leaves.",
-"s": 2.93
+"text": "It's our call to stand up in the name of light.",
+"s": 2.97
 },
 "HE_WarPriest_move_1": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme lewis"
+"voice-acting-sketch-open-dungeons/OD_voice_hero_objectivenew2.ogg"
 ],
-"text": "I walk with you.",
-"s": 1.36
+"text": "New assignment from the king, my lord!",
+"s": 2.24
 },
 "HE_WarPriest_move_2": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme lewis"
+"voice-acting-sketch-open-dungeons/OD_voice_hero_creaturenew2.ogg"
 ],
-"text": "Lead on.",
-"s": 0.98
+"text": "Reinforcements have arrived, my lord!",
+"s": 2.27
 },
 "HE_WarPriest_move_3": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme lewis"
+"voice-acting-sketch-open-dungeons/OD_voice_hero_greeting2.ogg"
 ],
-"text": "The light goes ahead.",
-"s": 1.58
+"text": "Your soldiers are awaiting your orders, my lord.",
+"s": 2.72
 },
 "HE_WarPriest_move_4": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme lewis"
+"voice-acting-sketch-open-dungeons/OD_voice_hero_greeting7.ogg"
 ],
-"text": "Gladly.",
-"s": 0.93
+"text": "Greetings, Your Majesty.",
+"s": 1.52
 },
 "HE_WarPriest_attack_1": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme lewis"
+"voice-acting-sketch-open-dungeons/OD_voice_hero_enemydefeated1(#POP).ogg"
 ],
-"text": "Repent!",
-"s": 0.93
+"text": "The forces of light shall be victorious.",
+"s": 2.43
 },
 "HE_WarPriest_attack_2": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme lewis"
+"voice-acting-sketch-open-dungeons/OD_voice_hero_wereunderattack4.ogg"
 ],
-"text": "By hammer and dawn!",
-"s": 1.61
+"text": "They are coming, my lord!",
+"s": 1.45
 },
 "HE_WarPriest_attack_3": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme lewis"
+"voice-clip-pack-male-adventurer-rpg/attackbig1.wav"
 ],
-"text": "Down with you!",
-"s": 1.13
+"text": null,
+"s": 1.23
 },
 "HE_WarPriest_q_1": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme lewis"
+"voice-acting-sketch-open-dungeons/OD_voice_hero_creaturebed3.ogg"
 ],
-"text": "Rise, be whole!",
-"s": 1.32
+"text": "Your soldiers need to rest!",
+"s": 1.84
 },
 "HE_WarPriest_w_1": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme lewis"
+"voice-clip-pack-male-adventurer-rpg/attackbig3.wav"
 ],
-"text": "Begone, shadow!",
-"s": 1.36
+"text": null,
+"s": 0.79
 },
 "HE_WarPriest_r_1": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme lewis"
+"voice-acting-sketch-open-dungeons/OD_voice_hero_victory7(#POP).ogg"
 ],
-"text": "Under the light, none shall fall!",
-"s": 2.06
+"text": "It shall be told in legends!",
+"s": 2.01
 },
 "HE_WarPriest_kill_1": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme lewis"
+"voice-acting-sketch-open-dungeons/OD_voice_hero_creaturedied3.ogg"
 ],
-"text": "Rest now.",
-"s": 1.09
+"text": "May his soul rest in peace.",
+"s": 2.05
 },
 "HE_WarPriest_kill_2": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme lewis"
+"voice-acting-sketch-open-dungeons/OD_voice_hero_enemydefeated2.ogg"
 ],
-"text": "Go in peace.",
-"s": 1.22
+"text": "One enemy defeated.",
+"s": 1.52
 },
 "HE_WarPriest_die_1": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme lewis"
+"voice-clip-pack-male-adventurer-rpg/death1.wav"
 ],
-"text": "Dawn... take me.",
-"s": 1.32
+"text": null,
+"s": 1.56
 },
 "HE_Warlord_start_1": {
 "quelle": [
@@ -1293,43 +1293,43 @@
 "quelle": [
 "Kokoro 82M v1.0, Stimme kore"
 ],
-"text": "Watch my hands.",
-"s": 1.16
+"text": "Watch my blades.",
+"s": 1.18
 },
 "HE_BladeDancer_move_4": {
 "quelle": [
 "Kokoro 82M v1.0, Stimme kore"
 ],
 "text": "Closer.",
-"s": 0.89
+"s": 0.9
 },
 "HE_BladeDancer_attack_1": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme kore"
+"female-rpg-voice-starter-pack/Type 2/attack1.wav"
 ],
-"text": "You will bleed!",
-"s": 1.07
+"text": null,
+"s": 0.66
 },
 "HE_BladeDancer_attack_2": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme kore"
+"female-rpg-voice-starter-pack/Type 2/attack2.wav"
 ],
-"text": "Too slow!",
-"s": 0.98
+"text": null,
+"s": 0.68
 },
 "HE_BladeDancer_attack_3": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme kore"
+"female-rpg-voice-starter-pack/Type 2/attack3.wav"
 ],
-"text": "I pick you!",
-"s": 1.07
+"text": null,
+"s": 0.62
 },
 "HE_BladeDancer_q_1": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme kore"
+"female-rpg-voice-starter-pack/Type 2/jump1.wav"
 ],
-"text": "Hah! Here!",
-"s": 0.96
+"text": null,
+"s": 0.52
 },
 "HE_BladeDancer_w_1": {
 "quelle": [
@@ -1347,598 +1347,598 @@
 },
 "HE_BladeDancer_kill_1": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme kore"
+"voice-clip-packs-for-visual-novels-and-rpgs/see_you_later.wav"
 ],
-"text": "Who is next?",
-"s": 1.09
+"text": "See you later.",
+"s": 1.28
 },
 "HE_BladeDancer_kill_2": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme kore"
+"voice-clip-packs-for-visual-novels-and-rpgs/laugh.wav"
 ],
-"text": "You blinked.",
-"s": 0.97
+"text": null,
+"s": 1.29
 },
 "HE_BladeDancer_die_1": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme kore"
+"female-hurt-grunts-groans/female_hurt_grunts_groans_1.ogg"
 ],
-"text": "One step... late.",
-"s": 1.59
+"text": null,
+"s": 1.57
 },
 "HE_Shaman_start_1": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme santa"
+"orc-voice/BATTLE HAS JUST BEGUN.wav"
 ],
-"text": "The noon burns. I only give it a voice.",
-"s": 2.92
+"text": null,
+"s": 4.98
 },
 "HE_Shaman_move_1": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme santa"
+"orc-voice/ORCS WAIT.wav"
 ],
-"text": "Smoke moves.",
-"s": 1.3
+"text": null,
+"s": 2.23
 },
 "HE_Shaman_move_2": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme santa"
+"orc-voice/orcs we march.wav"
 ],
-"text": "The old spirits nod.",
-"s": 1.7
+"text": null,
+"s": 1.74
 },
 "HE_Shaman_move_3": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme santa"
+"orc-voice/ORC GROWL.wav"
 ],
-"text": "Hm. Yes.",
-"s": 1.2
+"text": null,
+"s": 1.6
 },
 "HE_Shaman_move_4": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme santa"
+"orc-voice/KEEP CHARGING.wav"
 ],
-"text": "I follow the ash.",
-"s": 1.56
+"text": null,
+"s": 2.6
 },
 "HE_Shaman_attack_1": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme santa"
+"orc-voice/LOOK AT THE HUMAS RUN AWAY.wav"
 ],
-"text": "Burn them all!",
-"s": 1.17
+"text": null,
+"s": 2.11
 },
 "HE_Shaman_attack_2": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme santa"
+"orc-voice/LEAVE NO SURVIVORS.wav"
 ],
-"text": "Fire is hungry!",
-"s": 1.57
+"text": null,
+"s": 2.85
 },
 "HE_Shaman_attack_3": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme santa"
+"orc-voice/ORC FIGHT 2.wav"
 ],
-"text": "Choke on it!",
-"s": 1.16
+"text": null,
+"s": 0.91
 },
 "HE_Shaman_q_1": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme santa"
+"orc-voice/ORC GRUNT 4.wav"
 ],
-"text": "Totem, wake!",
-"s": 1.28
+"text": null,
+"s": 1.55
 },
 "HE_Shaman_w_1": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme santa"
+"male-gruntyelling-sounds/3yell2.wav"
 ],
-"text": "Let their blood boil!",
-"s": 1.63
+"text": null,
+"s": 1.84
 },
 "HE_Shaman_r_1": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme santa"
+"orc-voice/LOOK AT THE HUMAS RUN AWAY.wav"
 ],
-"text": "Ash and ember, rise!",
-"s": 1.95
+"text": null,
+"s": 4.14
 },
 "HE_Shaman_kill_1": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme santa"
+"orc-voice/MERCY IS FOR THE WEAK.wav"
 ],
-"text": "Smoke, now.",
-"s": 1.45
+"text": null,
+"s": 2.22
 },
 "HE_Shaman_kill_2": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme santa"
+"orc-voice/ORC GRUNT 5.wav"
 ],
-"text": "The fire thanks you.",
-"s": 1.66
+"text": null,
+"s": 2.98
 },
 "HE_Shaman_die_1": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme santa"
+"orc-voice/TOMORROW IS A NEW DAY.wav"
 ],
-"text": "So this... is the dark.",
-"s": 2.08
+"text": null,
+"s": 4.84
 },
 "HE_Warden_start_1": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme daniel"
+"voice-acting-sketch-open-dungeons/OD_voice_keeper(neutral)_enemydefeated2.ogg"
 ],
-"text": "Bark over heart. Nothing gets past me.",
-"s": 2.93
+"text": null,
+"s": 2.96
 },
 "HE_Warden_move_1": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme daniel"
+"voice-acting-sketch-open-dungeons/OD_voice_keeper(neutral)_greeting1.ogg"
 ],
-"text": "Slow is sure.",
-"s": 2.07
+"text": null,
+"s": 2.0
 },
 "HE_Warden_move_2": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme daniel"
+"voice-acting-sketch-open-dungeons/OD_voice_keeper(neutral)_creaturenew3.ogg"
 ],
-"text": "Rooted, yet walking.",
-"s": 2.42
+"text": null,
+"s": 2.63
 },
 "HE_Warden_move_3": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme daniel"
+"voice-acting-sketch-open-dungeons/OD_voice_keeper(neutral)_allydefeated3.ogg"
 ],
-"text": "I will stand there.",
-"s": 2.13
+"text": null,
+"s": 2.65
 },
 "HE_Warden_move_4": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme daniel"
+"voice-acting-sketch-open-dungeons/OD_voice_keeper(neutral)_weareunderattack2.ogg"
 ],
-"text": "As you wish.",
-"s": 1.81
+"text": null,
+"s": 2.53
 },
 "HE_Warden_attack_1": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme daniel"
+"voice-acting-sketch-open-dungeons/OD_voice_keeper(neutral)_weareunderattack3.ogg"
 ],
-"text": "Break on me!",
-"s": 1.88
+"text": null,
+"s": 1.95
 },
 "HE_Warden_attack_2": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme daniel"
+"voice-acting-sketch-open-dungeons/OD_voice_keeper(neutral)_allydefeated4.ogg"
 ],
-"text": "Enough!",
-"s": 1.56
+"text": null,
+"s": 3.61
 },
 "HE_Warden_attack_3": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme daniel"
+"male-gruntyelling-sounds/1yell12.wav"
 ],
-"text": "For the falling leaves!",
-"s": 2.23
+"text": null,
+"s": 1.88
 },
 "HE_Warden_q_1": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme daniel"
+"male-gruntyelling-sounds/yell12.wav"
 ],
-"text": "Hold them, roots!",
-"s": 2.07
+"text": null,
+"s": 1.56
 },
 "HE_Warden_w_1": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme daniel"
+"voice-acting-sketch-open-dungeons/OD_voice_keeper(neutral)_victory1.ogg"
 ],
-"text": "Feel my thorns!",
-"s": 2.23
+"text": null,
+"s": 1.9
 },
 "HE_Warden_r_1": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme daniel"
+"male-gruntyelling-sounds/yell10.wav"
 ],
-"text": "Heart of the forest!",
-"s": 2.26
+"text": null,
+"s": 2.88
 },
 "HE_Warden_kill_1": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme daniel"
+"voice-acting-sketch-open-dungeons/OD_voice_keeper(neutral)_creaturedied2.ogg"
 ],
-"text": "Back to the soil.",
-"s": 2.05
+"text": null,
+"s": 2.63
 },
 "HE_Warden_kill_2": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme daniel"
+"voice-acting-sketch-open-dungeons/OD_voice_keeper(neutral)_victory2.ogg"
 ],
-"text": "The moss will cover you.",
-"s": 2.26
+"text": null,
+"s": 3.39
 },
 "HE_Warden_die_1": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme daniel"
+"voice-acting-sketch-open-dungeons/OD_voice_keeper(neutral)_defeat2.ogg"
 ],
-"text": "Let me... take seed.",
-"s": 2.72
+"text": null,
+"s": 5.0
 },
 "HE_Huntress_start_1": {
 "quelle": [
 "Kokoro 82M v1.0, Stimme alice"
 ],
 "text": "One evening, one arrow, one heart.",
-"s": 2.88
+"s": 3.17
 },
 "HE_Huntress_move_1": {
 "quelle": [
 "Kokoro 82M v1.0, Stimme alice"
 ],
-"text": "On the trail.",
-"s": 1.83
+"text": "I see the trail.",
+"s": 2.25
 },
 "HE_Huntress_move_2": {
 "quelle": [
 "Kokoro 82M v1.0, Stimme alice"
 ],
 "text": "I hear them.",
-"s": 1.92
+"s": 2.09
 },
 "HE_Huntress_move_3": {
 "quelle": [
 "Kokoro 82M v1.0, Stimme alice"
 ],
-"text": "Downwind.",
-"s": 1.76
+"text": "Without a sound.",
+"s": 2.34
 },
 "HE_Huntress_move_4": {
 "quelle": [
 "Kokoro 82M v1.0, Stimme alice"
 ],
-"text": "Already there.",
-"s": 1.85
+"text": "I am already there.",
+"s": 2.43
 },
 "HE_Huntress_attack_1": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme alice"
+"female-rpg-voice-starter-pack/Type 2/attack1.wav"
 ],
-"text": "You are marked.",
-"s": 1.87
+"text": null,
+"s": 1.16
 },
 "HE_Huntress_attack_2": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme alice"
+"female-rpg-voice-starter-pack/Type 2/attack2.wav"
 ],
-"text": "Arrows, fly!",
-"s": 1.88
+"text": null,
+"s": 1.18
 },
 "HE_Huntress_attack_3": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme alice"
+"female-rpg-voice-starter-pack/Type 2/attack3.wav"
 ],
-"text": "Hold still for me.",
-"s": 2.22
+"text": null,
+"s": 1.12
 },
 "HE_Huntress_q_1": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme alice"
+"female-rpg-voice-starter-pack/Type 2/jump3.wav"
 ],
-"text": "Straight to the heart!",
-"s": 2.17
+"text": null,
+"s": 1.02
 },
 "HE_Huntress_w_1": {
 "quelle": [
 "Kokoro 82M v1.0, Stimme alice"
 ],
 "text": "You never saw me.",
-"s": 2.08
+"s": 2.31
 },
 "HE_Huntress_r_1": {
 "quelle": [
 "Kokoro 82M v1.0, Stimme alice"
 ],
-"text": "The moth has found you!",
-"s": 2.17
+"text": "The dusk has found you.",
+"s": 2.49
 },
 "HE_Huntress_kill_1": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme alice"
+"voice-clip-packs-for-visual-novels-and-rpgs/goodbye.wav"
 ],
-"text": "A clean shot.",
-"s": 1.94
+"text": null,
+"s": 1.48
 },
 "HE_Huntress_kill_2": {
 "quelle": [
 "Kokoro 82M v1.0, Stimme alice"
 ],
-"text": "The hunt ends.",
-"s": 1.96
+"text": "Be still now.",
+"s": 2.06
 },
 "HE_Huntress_die_1": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme alice"
+"female-hurt-grunts-groans/female_hurt_grunts_groans_1.ogg"
 ],
-"text": "I lost... the trail.",
-"s": 2.57
+"text": null,
+"s": 1.8
 },
 "HE_MothSeer_start_1": {
 "quelle": [
 "Kokoro 82M v1.0, Stimme nicole"
 ],
-"text": "Come closer, little lights. There is war.",
-"s": 3.4
+"text": "Come closer. The evening is long.",
+"s": 3.18
 },
 "HE_MothSeer_move_1": {
 "quelle": [
 "Kokoro 82M v1.0, Stimme nicole"
 ],
-"text": "Flutter on.",
-"s": 1.73
+"text": "Follow me.",
+"s": 1.77
 },
 "HE_MothSeer_move_2": {
 "quelle": [
 "Kokoro 82M v1.0, Stimme nicole"
 ],
 "text": "I dreamed this path.",
-"s": 2.36
+"s": 2.62
 },
 "HE_MothSeer_move_3": {
 "quelle": [
 "Kokoro 82M v1.0, Stimme nicole"
 ],
-"text": "Hush now, little one.",
-"s": 2.34
+"text": "Hush now.",
+"s": 1.69
 },
 "HE_MothSeer_move_4": {
 "quelle": [
 "Kokoro 82M v1.0, Stimme nicole"
 ],
-"text": "Yes, that way.",
-"s": 1.82
+"text": "That way.",
+"s": 1.66
 },
 "HE_MothSeer_attack_1": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme nicole"
+"female-rpg-voice-starter-pack/Type 1/attack1.wav"
 ],
-"text": "Wings, take them.",
-"s": 1.96
+"text": null,
+"s": 1.16
 },
 "HE_MothSeer_attack_2": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme nicole"
+"female-rpg-voice-starter-pack/Type 1/attack2.wav"
 ],
-"text": "Look into the light.",
-"s": 2.11
+"text": null,
+"s": 1.2
 },
 "HE_MothSeer_attack_3": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme nicole"
+"female-rpg-voice-starter-pack/Type 1/attack3.wav"
 ],
-"text": "Dust to your eyes.",
-"s": 2.18
+"text": null,
+"s": 1.19
 },
 "HE_MothSeer_q_1": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme nicole"
+"female-rpg-voice-starter-pack/Type 1/curse.wav"
 ],
-"text": "Swarm around them!",
-"s": 2.01
+"text": null,
+"s": 1.33
 },
 "HE_MothSeer_w_1": {
 "quelle": [
 "Kokoro 82M v1.0, Stimme nicole"
 ],
-"text": "My silk will keep you safe.",
-"s": 2.63
+"text": "I will keep you safe.",
+"s": 2.44
 },
 "HE_MothSeer_r_1": {
 "quelle": [
 "Kokoro 82M v1.0, Stimme nicole"
 ],
 "text": "Autumn says: sleep.",
-"s": 2.16
+"s": 2.36
 },
 "HE_MothSeer_kill_1": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme nicole"
+"voice-clip-packs-for-visual-novels-and-rpgs/03-goodbye.wav"
 ],
-"text": "Dream well.",
-"s": 1.64
+"text": null,
+"s": 1.65
 },
 "HE_MothSeer_kill_2": {
 "quelle": [
 "Kokoro 82M v1.0, Stimme nicole"
 ],
-"text": "The light took you.",
-"s": 1.9
+"text": "Sleep now.",
+"s": 1.83
 },
 "HE_MothSeer_die_1": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme nicole"
+"female-hurt-grunts-groans/female_hurt_grunts_groans_1.ogg"
 ],
-"text": "The lamp... goes out.",
-"s": 2.52
+"text": null,
+"s": 1.76
 },
 "HE_GraveKing_start_1": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme george"
+"dragon-like-narration-10/dragon1.mp3"
 ],
-"text": "I ordered the sun to wait. It obeyed.",
-"s": 4.61
+"text": "I am awakened.",
+"s": 2.6
 },
 "HE_GraveKing_move_1": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme george"
+"dragon-like-narration-20/dragon2.mp3"
 ],
-"text": "We advance.",
-"s": 2.48
+"text": "We shall see.",
+"s": 2.22
 },
 "HE_GraveKing_move_2": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme george"
+"dragon-like-narration-10/dragon1.mp3"
 ],
-"text": "My guard walks.",
-"s": 2.77
+"text": "I need no servant.",
+"s": 2.47
 },
 "HE_GraveKing_move_3": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme george"
+"dragon-like-narration-20/dragon2.mp3"
 ],
-"text": "I remember this road.",
-"s": 3.14
+"text": "I count as a million.",
+"s": 2.6
 },
 "HE_GraveKing_move_4": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme george"
+"dragon-like-narration-20/dragon2.mp3"
 ],
-"text": "So it shall be.",
-"s": 2.7
+"text": "A millennium.",
+"s": 1.86
 },
 "HE_GraveKing_attack_1": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme george"
+"dragon-like-narration-20/dragon2.mp3"
 ],
-"text": "Kneel before me!",
-"s": 2.86
+"text": "Who would be a fool, to die in agony?",
+"s": 2.91
 },
 "HE_GraveKing_attack_2": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme george"
+"dragon-like-narration-20/dragon2.mp3"
 ],
-"text": "Take their place in the crypt!",
-"s": 3.52
+"text": "None of them survived. This place was silent as a grave.",
+"s": 4.22
 },
 "HE_GraveKing_attack_3": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme george"
+"dragon-like-narration-20/dragon2.mp3"
 ],
-"text": "By my crown!",
-"s": 2.7
+"text": "Few have dared to confront me.",
+"s": 2.39
 },
 "HE_GraveKing_q_1": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme george"
+"dragon-like-narration-20/dragon2.mp3"
 ],
-"text": "Carry your own stone!",
-"s": 3.24
+"text": null,
+"s": 2.73
 },
 "HE_GraveKing_w_1": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme george"
+"dragon-like-narration-10/dragon1.mp3"
 ],
-"text": "Rise, my guard!",
-"s": 2.9
+"text": "I conquer the lands of gold.",
+"s": 3.0
 },
 "HE_GraveKing_r_1": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme george"
+"dragon-like-narration-20/dragon2.mp3"
 ],
-"text": "Let the dead march!",
-"s": 2.95
+"text": "Prepare to melt down in dust. Your fate ends.",
+"s": 4.71
 },
 "HE_GraveKing_kill_1": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme george"
+"dragon-like-narration-10/dragon1.mp3"
 ],
-"text": "One more for the watch.",
-"s": 3.06
+"text": "You are of no use to the king.",
+"s": 2.76
 },
 "HE_GraveKing_kill_2": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme george"
+"dragon-like-narration-20/dragon2.mp3"
 ],
-"text": "You are relieved.",
-"s": 2.72
+"text": "Your riddles are of no interest to me.",
+"s": 2.57
 },
 "HE_GraveKing_die_1": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme george"
+"dragon-like-narration-20/dragon2.mp3"
 ],
-"text": "Is it... morning?",
-"s": 3.09
+"text": null,
+"s": 3.18
 },
 "HE_Gaoler_start_1": {
 "quelle": [
 "demon-voice/DL NOT WELCOME.wav"
 ],
-"text": null,
-"s": 2.88
+"text": "You are not welcome here.",
+"s": 2.95
 },
 "HE_Gaoler_move_1": {
 "quelle": [
 "demon-voice/DL WELCOME.wav"
 ],
-"text": null,
-"s": 2.32
+"text": "Welcome.",
+"s": 2.37
 },
 "HE_Gaoler_move_2": {
 "quelle": [
 "demon-voice/DL DEMON GROWL 1.wav"
 ],
 "text": null,
-"s": 1.81
+"s": 1.85
 },
 "HE_Gaoler_move_3": {
 "quelle": [
 "demon-voice/DL DEMON SNIGGER 2.wav"
 ],
 "text": null,
-"s": 2.34
+"s": 2.4
 },
 "HE_Gaoler_attack_1": {
 "quelle": [
 "demon-voice/DL NOWHERE TO RUN.wav"
 ],
-"text": null,
-"s": 2.84
+"text": "There is nowhere to run!",
+"s": 2.91
 },
 "HE_Gaoler_attack_2": {
 "quelle": [
 "demon-voice/DL WEAPONS ARE USELESS.wav"
 ],
-"text": null,
-"s": 3.28
+"text": "Your weapons are useless.",
+"s": 3.36
 },
 "HE_Gaoler_attack_3": {
 "quelle": [
 "demon-voice/DL DEMON FIGHT GRUNT 3.wav"
 ],
 "text": null,
-"s": 2.76
+"s": 2.83
 },
 "HE_Gaoler_q_1": {
 "quelle": [
 "demon-voice/DL WAIT THEIR MINE.wav"
 ],
-"text": null,
-"s": 3.71
+"text": "Wait! They're mine!",
+"s": 3.81
 },
 "HE_Gaoler_w_1": {
 "quelle": [
 "demon-voice/DL SILENCE.wav"
 ],
-"text": null,
-"s": 1.96
+"text": "Silence!",
+"s": 1.92
 },
 "HE_Gaoler_r_1": {
 "quelle": [
 "demon-voice/DL TIME IS UP.wav"
 ],
-"text": null,
-"s": 3.65
+"text": "I'm afraid your time is up.",
+"s": 3.74
 },
 "HE_Gaoler_kill_1": {
 "quelle": [
 "demon-voice/DL DEMON SNIGGER 1.wav"
 ],
 "text": null,
-"s": 1.84
+"s": 1.88
 },
 "HE_Gaoler_kill_2": {
 "quelle": [
 "demon-voice/DL NOTHING TO FEAR.wav"
 ],
-"text": null,
-"s": 3.41
+"text": "There is nothing to fear.",
+"s": 3.5
 },
 "HE_Gaoler_die_1": {
 "quelle": [
@@ -1949,100 +1949,1929 @@
 },
 "HE_Mourner_start_1": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme isabella"
+"voice-acting-sketch-open-dungeons/OD_voice_snake_creaturedied4.ogg"
 ],
-"text": "I have wept for all of you already.",
-"s": 3.41
+"text": "My deepest regret for a loss.",
+"s": 4.69
 },
 "HE_Mourner_move_1": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme isabella"
+"voice-acting-sketch-open-dungeons/OD_voice_snake_creaturedied5.ogg"
 ],
-"text": "Slowly, as to a grave.",
-"s": 3.03
+"text": "What a sorrow.",
+"s": 2.99
 },
 "HE_Mourner_move_2": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme isabella"
+"voice-acting-sketch-open-dungeons/OD_voice_snake_creaturenew3v2(#LIP).ogg"
 ],
-"text": "I hear the bell.",
-"s": 2.73
+"text": "Together we are strong.",
+"s": 3.55
 },
 "HE_Mourner_move_3": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme isabella"
+"voice-acting-sketch-open-dungeons/OD_voice_snake_enemydefeated2.ogg"
 ],
-"text": "We go together.",
-"s": 2.58
+"text": "What a marvelous day.",
+"s": 3.77
 },
 "HE_Mourner_move_4": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme isabella"
+"voice-acting-sketch-open-dungeons/OD_voice_snake_objectivemet3.ogg"
 ],
-"text": "Yes, child.",
-"s": 2.57
+"text": "Splendid.",
+"s": 2.73
 },
 "HE_Mourner_attack_1": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme isabella"
+"voice-acting-sketch-open-dungeons/OD_voice_snake_allydefeated2.ogg"
 ],
-"text": "I mourn for you!",
-"s": 2.72
+"text": "We must avenge blood!",
+"s": 3.39
 },
 "HE_Mourner_attack_2": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme isabella"
+"voice-acting-sketch-open-dungeons/OD_voice_snake_enemydefeated4.ogg"
 ],
-"text": "Listen to them weep.",
-"s": 2.83
+"text": "Death shall take our enemies.",
+"s": 4.05
 },
 "HE_Mourner_attack_3": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme isabella"
+"voice-acting-sketch-open-dungeons/OD_voice_snake_defeat1.ogg"
 ],
-"text": "Be still.",
-"s": 2.36
+"text": "Unworthy.",
+"s": 2.73
 },
 "HE_Mourner_q_1": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme isabella"
+"voice-acting-sketch-open-dungeons/OD_voice_snake_allydefeated2.ogg"
 ],
-"text": "Hear my lament!",
-"s": 2.69
+"text": "Our brothers died.",
+"s": 3.37
 },
 "HE_Mourner_w_1": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme isabella"
+"voice-acting-sketch-open-dungeons/OD_voice_snake_greeting2.ogg"
 ],
-"text": "Grave mist, rise.",
-"s": 2.8
+"text": "So...",
+"s": 2.35
 },
 "HE_Mourner_r_1": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme isabella"
+"voice-acting-sketch-open-dungeons/OD_voice_snake_victory1v3.ogg"
 ],
-"text": "Come. The crypt is calling.",
-"s": 3.08
+"text": "We are victorious!",
+"s": 3.75
 },
 "HE_Mourner_kill_1": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme isabella"
+"voice-acting-sketch-open-dungeons/OD_voice_snake_enemydefeated3.ogg"
 ],
-"text": "I will sing for you.",
-"s": 2.82
+"text": "One less.",
+"s": 2.93
 },
 "HE_Mourner_kill_2": {
 "quelle": [
-"Kokoro 82M v1.0, Stimme isabella"
+"voice-acting-sketch-open-dungeons/OD_voice_snake_defeat1.ogg"
 ],
-"text": "Hush now.",
-"s": 2.36
+"text": "So weak, so pathetic.",
+"s": 4.46
 },
 "HE_Mourner_die_1": {
 "quelle": [
+"voice-acting-sketch-open-dungeons/OD_voice_snake_defeat4.ogg"
+],
+"text": "We go.",
+"s": 2.38
+},
+"attack_dunefang_1": {
+"quelle": [
+"dog-sounds/Dog Bark.wav",
+"goblin-feast/goblinseating.mp3"
+],
+"text": null,
+"s": 2.12
+},
+"attack_dunefang_2": {
+"quelle": [
+"80-cc0-creature-sfx/barking_01.ogg",
+"goblin-feast/goblinseating.mp3"
+],
+"text": null,
+"s": 1.09
+},
+"attack_dunefang_3": {
+"quelle": [
+"demon-voice/DL DEMON SNARL 1.wav",
+"goblin-feast/goblinseating.mp3"
+],
+"text": null,
+"s": 2.6
+},
+"attack_dunefang_4": {
+"quelle": [
+"goblin-feast/goblinseating.mp3",
+"maniacal-laughter-pack-1/maniacal_laughter_pack_1.ogg"
+],
+"text": null,
+"s": 1.22
+},
+"attack_dunefang_5": {
+"quelle": [
+"dog-sounds/Dog Bark.wav",
+"goblin-feast/goblinseating.mp3"
+],
+"text": null,
+"s": 1.18
+},
+"attack_dunefang_6": {
+"quelle": [
+"80-cc0-creature-sfx/barking_01.ogg",
+"goblin-feast/goblinseating.mp3"
+],
+"text": null,
+"s": 1.17
+},
+"attack_dunefang_7": {
+"quelle": [
+"goblin-feast/goblinseating.mp3",
+"maniacal-laughter-pack-1/maniacal_laughter_pack_1.ogg"
+],
+"text": null,
+"s": 1.22
+},
+"attack_dunefang_8": {
+"quelle": [
+"dog-barking-mono/dog_barking_mono.wav",
+"goblin-feast/goblinseating.mp3"
+],
+"text": null,
+"s": 1.67
+},
+"attack_dunefang_9": {
+"quelle": [
+"80-cc0-creature-sfx/barking_01.ogg",
+"goblin-feast/goblinseating.mp3"
+],
+"text": null,
+"s": 1.13
+},
+"attack_dunefang_10": {
+"quelle": [
+"dog-sounds/Dog Bark.wav",
+"goblin-feast/goblinseating.mp3"
+],
+"text": null,
+"s": 2.28
+},
+"hurt_dunefang_1": {
+"quelle": [
+"dog-sounds/Dog 1.wav"
+],
+"text": null,
+"s": 0.98
+},
+"hurt_dunefang_2": {
+"quelle": [
+"dog-sounds/Dog 2.wav"
+],
+"text": null,
+"s": 1.18
+},
+"hurt_dunefang_3": {
+"quelle": [
+"80-cc0-creature-sfx/barking_01.ogg"
+],
+"text": null,
+"s": 0.78
+},
+"hurt_dunefang_4": {
+"quelle": [
+"maniacal-laughter-pack-1/maniacal_laughter_pack_1.ogg"
+],
+"text": null,
+"s": 0.82
+},
+"hurt_dunefang_5": {
+"quelle": [
+"dog-sounds/Dog.wav"
+],
+"text": null,
+"s": 1.25
+},
+"die_dunefang_1": {
+"quelle": [
+"dog-sounds/Dog 1.wav",
+"goblin-feast/goblinseating.mp3"
+],
+"text": null,
+"s": 2.25
+},
+"die_dunefang_2": {
+"quelle": [
+"dog-sounds/Dog 2.wav",
+"goblin-feast/goblinseating.mp3"
+],
+"text": null,
+"s": 2.37
+},
+"die_dunefang_3": {
+"quelle": [
+"dog-sounds/Dog.wav",
+"goblin-feast/goblinseating.mp3"
+],
+"text": null,
+"s": 2.09
+},
+"die_dunefang_4": {
+"quelle": [
+"creepy-incoherent-chanting/chant16.wav",
+"dog-sounds/Dog Bark.wav"
+],
+"text": null,
+"s": 2.05
+},
+"die_dunefang_5": {
+"quelle": [
+"goblin-feast/goblinseating.mp3",
+"maniacal-laughter-pack-1/maniacal_laughter_pack_1.ogg"
+],
+"text": null,
+"s": 1.72
+},
+"ack_dunefang_1": {
+"quelle": [
+"goblin-feast/goblinseating.mp3"
+],
+"text": null,
+"s": 1.72
+},
+"ack_dunefang_2": {
+"quelle": [
+"maniacal-laughter-pack-1/maniacal_laughter_pack_1.ogg"
+],
+"text": null,
+"s": 1.32
+},
+"ack_dunefang_3": {
+"quelle": [
+"goblin-feast/goblinseating.mp3"
+],
+"text": null,
+"s": 1.65
+},
+"ack_dunefang_4": {
+"quelle": [
+"maniacal-laughter-pack-1/maniacal_laughter_pack_1.ogg"
+],
+"text": null,
+"s": 1.22
+},
+"ack_dunefang_5": {
+"quelle": [
+"dog-sounds/Dog Bark.wav",
+"goblin-feast/goblinseating.mp3"
+],
+"text": null,
+"s": 1.14
+},
+"ack_dunefang_6": {
+"quelle": [
+"80-cc0-creature-sfx/barking_01.ogg",
+"goblin-feast/goblinseating.mp3"
+],
+"text": null,
+"s": 1.1
+},
+"ack_dunefang_7": {
+"quelle": [
+"creepy-incoherent-chanting/chant16.wav"
+],
+"text": null,
+"s": 2.08
+},
+"attack_bronzehorn_1": {
+"quelle": [
+"steampunk-fantasy-voices/Knight_Attack_002_0.wav"
+],
+"text": null,
+"s": 1.24
+},
+"attack_bronzehorn_2": {
+"quelle": [
+"steampunk-fantasy-voices/Paladin_Attack_001.wav"
+],
+"text": null,
+"s": 1.79
+},
+"attack_bronzehorn_3": {
+"quelle": [
+"steampunk-fantasy-voices/Hero_Attack_003_0.wav"
+],
+"text": null,
+"s": 1.05
+},
+"attack_bronzehorn_4": {
+"quelle": [
+"steampunk-fantasy-voices/Minion_Sword_002.wav"
+],
+"text": null,
+"s": 1.29
+},
+"attack_bronzehorn_5": {
+"quelle": [
+"steampunk-fantasy-voices/Hero_Overwhelmed_001_0.wav"
+],
+"text": null,
+"s": 2.6
+},
+"attack_bronzehorn_6": {
+"quelle": [
+"steampunk-fantasy-voices/Minion_Attack_001_0.wav"
+],
+"text": null,
+"s": 1.64
+},
+"attack_bronzehorn_7": {
+"quelle": [
+"male-gruntyelling-sounds/yell11.wav"
+],
+"text": null,
+"s": 2.57
+},
+"attack_bronzehorn_8": {
+"quelle": [
+"male-gruntyelling-sounds/2yell3.wav"
+],
+"text": null,
+"s": 1.81
+},
+"attack_bronzehorn_9": {
+"quelle": [
+"male-gruntyelling-sounds/3yell4.wav"
+],
+"text": null,
+"s": 1.17
+},
+"hurt_bronzehorn_1": {
+"quelle": [
+"voice-clip-pack-male-adventurer-rpg/hurt1.wav"
+],
+"text": null,
+"s": 1.21
+},
+"hurt_bronzehorn_2": {
+"quelle": [
+"voice-clip-pack-male-adventurer-rpg/hurt4.wav"
+],
+"text": null,
+"s": 1.15
+},
+"hurt_bronzehorn_3": {
+"quelle": [
+"male-gruntyelling-sounds/3grunt1.wav"
+],
+"text": null,
+"s": 1.14
+},
+"hurt_bronzehorn_4": {
+"quelle": [
+"male-gruntyelling-sounds/1yell6.wav"
+],
+"text": null,
+"s": 1.18
+},
+"hurt_bronzehorn_5": {
+"quelle": [
+"voice-clip-pack-male-adventurer-rpg/hurt3.wav"
+],
+"text": null,
+"s": 0.92
+},
+"die_bronzehorn_1": {
+"quelle": [
+"steampunk-fantasy-voices/Knight_Die_001_0.wav"
+],
+"text": null,
+"s": 2.6
+},
+"die_bronzehorn_2": {
+"quelle": [
+"steampunk-fantasy-voices/Knight_Overwhelmed_001_0.wav"
+],
+"text": null,
+"s": 2.6
+},
+"die_bronzehorn_3": {
+"quelle": [
+"male-gruntyelling-sounds/2yell7.wav"
+],
+"text": null,
+"s": 1.35
+},
+"die_bronzehorn_4": {
+"quelle": [
+"hurt-death-sound-effect-for-character/4.mp3"
+],
+"text": null,
+"s": 1.12
+},
+"die_bronzehorn_5": {
+"quelle": [
+"steampunk-fantasy-voices/Hero_Die_001_0.wav"
+],
+"text": null,
+"s": 2.26
+},
+"die_bronzehorn_6": {
+"quelle": [
+"male-gruntyelling-sounds/3yell6.wav"
+],
+"text": null,
+"s": 2.6
+},
+"ack_bronzehorn_1": {
+"quelle": [
+"rts-commands-2/rts2.mp3"
+],
+"text": null,
+"s": 1.26
+},
+"ack_bronzehorn_2": {
+"quelle": [
+"rts-commands-2/rts2.mp3"
+],
+"text": null,
+"s": 1.07
+},
+"ack_bronzehorn_3": {
+"quelle": [
+"rts-commands-2/rts2.mp3"
+],
+"text": null,
+"s": 1.58
+},
+"ack_bronzehorn_4": {
+"quelle": [
+"rts-commands-2/rts2.mp3"
+],
+"text": null,
+"s": 1.9
+},
+"ack_bronzehorn_5": {
+"quelle": [
+"rts-commands-2/rts2.mp3"
+],
+"text": null,
+"s": 1.71
+},
+"ack_bronzehorn_6": {
+"quelle": [
+"rts-commands-2/rts2.mp3"
+],
+"text": null,
+"s": 2.09
+},
+"attack_bronzehorn_de_1": {
+"quelle": [
+"Piper, Stimme Thorsten Müller (CC0)"
+],
+"text": "Der Berg steht!",
+"s": 1.52
+},
+"attack_bronzehorn_de_2": {
+"quelle": [
+"Piper, Stimme Thorsten Müller (CC0)"
+],
+"text": "Keinen Schritt weiter!",
+"s": 1.84
+},
+"attack_bronzehorn_de_3": {
+"quelle": [
+"Piper, Stimme Thorsten Müller (CC0)"
+],
+"text": "Weg mit euch!",
+"s": 1.59
+},
+"attack_bronzehorn_de_4": {
+"quelle": [
+"Piper, Stimme Thorsten Müller (CC0)"
+],
+"text": "Haltet die Reihe!",
+"s": 1.72
+},
+"attack_bronzehorn_de_5": {
+"quelle": [
+"Piper, Stimme Thorsten Müller (CC0)"
+],
+"text": "Der Berg gehört uns!",
+"s": 2.24
+},
+"attack_bronzehorn_de_6": {
+"quelle": [
+"Piper, Stimme Thorsten Müller (CC0)"
+],
+"text": "Schlagt zu!",
+"s": 1.48
+},
+"ack_bronzehorn_de_1": {
+"quelle": [
+"Piper, Stimme Thorsten Müller (CC0)"
+],
+"text": "Ja.",
+"s": 0.97
+},
+"ack_bronzehorn_de_2": {
+"quelle": [
+"Piper, Stimme Thorsten Müller (CC0)"
+],
+"text": "Wir sind bereit.",
+"s": 1.52
+},
+"ack_bronzehorn_de_3": {
+"quelle": [
+"Piper, Stimme Thorsten Müller (CC0)"
+],
+"text": "Wie befohlen.",
+"s": 1.43
+},
+"ack_bronzehorn_de_4": {
+"quelle": [
+"Piper, Stimme Thorsten Müller (CC0)"
+],
+"text": "Der Ochse trägt es.",
+"s": 1.77
+},
+"ack_bronzehorn_de_5": {
+"quelle": [
+"Piper, Stimme Thorsten Müller (CC0)"
+],
+"text": "Langsam und sicher.",
+"s": 1.73
+},
+"ack_bronzehorn_de_6": {
+"quelle": [
+"Piper, Stimme Thorsten Müller (CC0)"
+],
+"text": "Verstanden.",
+"s": 1.34
+},
+"attack_tideshell_1": {
+"quelle": [
+"steampunk-fantasy-voices/Alligator_Attack_001.wav"
+],
+"text": null,
+"s": 1.96
+},
+"attack_tideshell_2": {
+"quelle": [
+"steampunk-fantasy-voices/Minion_Attack_002_0.wav"
+],
+"text": null,
+"s": 1.46
+},
+"attack_tideshell_3": {
+"quelle": [
+"steampunk-fantasy-voices/Crossbowman_Semiwhelmed_001_0.wav"
+],
+"text": null,
+"s": 2.0
+},
+"attack_tideshell_4": {
+"quelle": [
+"steampunk-fantasy-voices/Crossbowman_Kill_001.wav"
+],
+"text": null,
+"s": 1.89
+},
+"attack_tideshell_5": {
+"quelle": [
+"steampunk-fantasy-voices/Pikeman_Taunt_001.wav"
+],
+"text": null,
+"s": 1.78
+},
+"attack_tideshell_6": {
+"quelle": [
+"male-gruntyelling-sounds/3yell2.wav"
+],
+"text": null,
+"s": 1.69
+},
+"attack_tideshell_7": {
+"quelle": [
+"male-gruntyelling-sounds/yell10.wav"
+],
+"text": null,
+"s": 2.28
+},
+"attack_tideshell_8": {
+"quelle": [
+"male-gruntyelling-sounds/2yell9.wav"
+],
+"text": null,
+"s": 1.27
+},
+"attack_tideshell_9": {
+"quelle": [
+"steampunk-fantasy-voices/Minion_Resurrect_001.wav"
+],
+"text": null,
+"s": 2.6
+},
+"hurt_tideshell_1": {
+"quelle": [
+"voice-clip-pack-male-adventurer-rpg/hurt4.wav"
+],
+"text": null,
+"s": 1.1
+},
+"hurt_tideshell_2": {
+"quelle": [
+"hurt-death-sound-effect-for-character/13.mp3"
+],
+"text": null,
+"s": 1.94
+},
+"hurt_tideshell_3": {
+"quelle": [
+"voice-clip-pack-male-adventurer-rpg/hurt2.wav"
+],
+"text": null,
+"s": 1.07
+},
+"hurt_tideshell_4": {
+"quelle": [
+"death-sounds-0/9.ogg"
+],
+"text": null,
+"s": 1.41
+},
+"hurt_tideshell_5": {
+"quelle": [
+"voice-clip-pack-male-adventurer-rpg/hurt1.wav"
+],
+"text": null,
+"s": 1.13
+},
+"die_tideshell_1": {
+"quelle": [
+"steampunk-fantasy-voices/Pikeman_Die_001.wav"
+],
+"text": null,
+"s": 2.19
+},
+"die_tideshell_2": {
+"quelle": [
+"steampunk-fantasy-voices/Guard_Die_001_0.wav"
+],
+"text": null,
+"s": 1.97
+},
+"die_tideshell_3": {
+"quelle": [
+"male-gruntyelling-sounds/3yell9.wav"
+],
+"text": null,
+"s": 2.15
+},
+"die_tideshell_4": {
+"quelle": [
+"hurt-death-sound-effect-for-character/13.mp3"
+],
+"text": null,
+"s": 1.66
+},
+"die_tideshell_5": {
+"quelle": [
+"male-gruntyelling-sounds/yell2.wav"
+],
+"text": null,
+"s": 2.04
+},
+"die_tideshell_6": {
+"quelle": [
+"death-sounds-0/6.ogg"
+],
+"text": null,
+"s": 1.66
+},
+"ack_tideshell_1": {
+"quelle": [
+"steampunk-fantasy-voices/Pikeman_See_001.wav"
+],
+"text": null,
+"s": 1.02
+},
+"ack_tideshell_2": {
+"quelle": [
+"steampunk-fantasy-voices/Crossbowman_See_001_0.wav"
+],
+"text": null,
+"s": 2.25
+},
+"ack_tideshell_3": {
+"quelle": [
+"steampunk-fantasy-voices/Crossbowman_Taunt_001_0.wav"
+],
+"text": null,
+"s": 2.07
+},
+"ack_tideshell_4": {
+"quelle": [
+"rts-commands-2/rts2.mp3"
+],
+"text": null,
+"s": 0.92
+},
+"ack_tideshell_5": {
+"quelle": [
+"rts-commands-2/rts2.mp3"
+],
+"text": null,
+"s": 0.98
+},
+"ack_tideshell_6": {
+"quelle": [
+"steampunk-fantasy-voices/Crossbowman_Attack_001.wav"
+],
+"text": null,
+"s": 2.6
+},
+"attack_tideshell_de_1": {
+"quelle": [
+"Piper, Stimme Thorsten Müller (CC0)"
+],
+"text": "Holt sie über Bord!",
+"s": 1.68
+},
+"attack_tideshell_de_2": {
+"quelle": [
+"Piper, Stimme Thorsten Müller (CC0)"
+],
+"text": "Stoßt zu!",
+"s": 1.2
+},
+"attack_tideshell_de_3": {
+"quelle": [
+"Piper, Stimme Thorsten Müller (CC0)"
+],
+"text": "Runter mit euch!",
+"s": 1.6
+},
+"attack_tideshell_de_4": {
+"quelle": [
+"Piper, Stimme Thorsten Müller (CC0)"
+],
+"text": "Das Wasser bleibt!",
+"s": 1.67
+},
+"attack_tideshell_de_5": {
+"quelle": [
+"Piper, Stimme Thorsten Müller (CC0)"
+],
+"text": "Macht sie nieder!",
+"s": 1.6
+},
+"attack_tideshell_de_6": {
+"quelle": [
+"Piper, Stimme Thorsten Müller (CC0)"
+],
+"text": "Rammt sie alle!",
+"s": 1.33
+},
+"ack_tideshell_de_1": {
+"quelle": [
+"Piper, Stimme Thorsten Müller (CC0)"
+],
+"text": "Jawohl.",
+"s": 0.96
+},
+"ack_tideshell_de_2": {
+"quelle": [
+"Piper, Stimme Thorsten Müller (CC0)"
+],
+"text": "Wir sind bereit.",
+"s": 1.33
+},
+"ack_tideshell_de_3": {
+"quelle": [
+"Piper, Stimme Thorsten Müller (CC0)"
+],
+"text": "Das Meer ruft.",
+"s": 1.14
+},
+"ack_tideshell_de_4": {
+"quelle": [
+"Piper, Stimme Thorsten Müller (CC0)"
+],
+"text": "Der Kurs stimmt.",
+"s": 1.2
+},
+"ack_tideshell_de_5": {
+"quelle": [
+"Piper, Stimme Thorsten Müller (CC0)"
+],
+"text": "Wird gemacht.",
+"s": 1.05
+},
+"ack_tideshell_de_6": {
+"quelle": [
+"Piper, Stimme Thorsten Müller (CC0)"
+],
+"text": "Alle Mann an Bord.",
+"s": 1.38
+},
+"HE_HammerWolf_start_1": {
+"quelle": [
+"demon-voice/DL SMELL FLESH BOY.wav",
+"goblin-feast/goblinseating.mp3"
+],
+"text": null,
+"s": 2.66
+},
+"HE_HammerWolf_move_1": {
+"quelle": [
+"demon-voice/DL DEMON GROWL 3.wav",
+"goblin-feast/goblinseating.mp3"
+],
+"text": null,
+"s": 2.02
+},
+"HE_HammerWolf_move_2": {
+"quelle": [
+"demon-voice/DL BE AFRAID.wav",
+"goblin-feast/goblinseating.mp3"
+],
+"text": null,
+"s": 4.39
+},
+"HE_HammerWolf_move_3": {
+"quelle": [
+"demon-voice/DL THEY'VE ESCAPED.wav",
+"goblin-feast/goblinseating.mp3"
+],
+"text": null,
+"s": 1.85
+},
+"HE_HammerWolf_move_4": {
+"quelle": [
+"demon-voice/DL DEMON GROWL 1.wav",
+"goblin-feast/goblinseating.mp3"
+],
+"text": null,
+"s": 1.88
+},
+"HE_HammerWolf_attack_1": {
+"quelle": [
+"demon-voice/DL DINNERTIME.wav",
+"goblin-feast/goblinseating.mp3"
+],
+"text": null,
+"s": 2.18
+},
+"HE_HammerWolf_attack_2": {
+"quelle": [
+"demon-voice/DL KILL THEM SLOWLY.wav",
+"goblin-feast/goblinseating.mp3"
+],
+"text": null,
+"s": 2.54
+},
+"HE_HammerWolf_attack_3": {
+"quelle": [
+"demon-voice/DL DEMON SNARL 1.wav",
+"goblin-feast/goblinseating.mp3"
+],
+"text": null,
+"s": 3.63
+},
+"HE_HammerWolf_q_1": {
+"quelle": [
+"demon-voice/DL DEMON FIGHT GRUNT 1.wav",
+"goblin-feast/goblinseating.mp3"
+],
+"text": null,
+"s": 1.39
+},
+"HE_HammerWolf_w_1": {
+"quelle": [
+"creepy-incoherent-chanting/chant16.wav",
+"creepy-incoherent-chanting/chant23.wav"
+],
+"text": null,
+"s": 4.19
+},
+"HE_HammerWolf_r_1": {
+"quelle": [
+"demon-voice/DL FEAST ON SOUL.wav",
+"goblin-feast/goblinseating.mp3"
+],
+"text": null,
+"s": 3.55
+},
+"HE_HammerWolf_kill_1": {
+"quelle": [
+"demon-voice/DL MERCY.wav",
+"goblin-feast/goblinseating.mp3"
+],
+"text": null,
+"s": 2.57
+},
+"HE_HammerWolf_kill_2": {
+"quelle": [
+"demon-voice/DL DEMON LAUGHS.wav",
+"goblin-feast/goblinseating.mp3"
+],
+"text": null,
+"s": 3.47
+},
+"HE_HammerWolf_die_1": {
+"quelle": [
+"creepy-incoherent-chanting/chant16.wav",
+"demon-voice/DL DEMON GROWL 4.wav"
+],
+"text": null,
+"s": 3.43
+},
+"HE_HammerWolf_start_de_1": {
+"quelle": [
+"Piper, Stimme Thorsten Müller (CC0)",
+"goblin-feast/goblinseating.mp3"
+],
+"text": "Ich rieche dein Fleisch.",
+"s": 2.21
+},
+"HE_HammerWolf_move_de_1": {
+"quelle": [
+"Piper, Stimme Thorsten Müller (CC0)",
+"goblin-feast/goblinseating.mp3"
+],
+"text": "Weiter.",
+"s": 1.12
+},
+"HE_HammerWolf_move_de_2": {
+"quelle": [
+"Piper, Stimme Thorsten Müller (CC0)",
+"goblin-feast/goblinseating.mp3"
+],
+"text": "Habt Angst.",
+"s": 1.4
+},
+"HE_HammerWolf_move_de_3": {
+"quelle": [
+"Piper, Stimme Thorsten Müller (CC0)",
+"goblin-feast/goblinseating.mp3"
+],
+"text": "Findet sie alle.",
+"s": 1.84
+},
+"HE_HammerWolf_move_de_4": {
+"quelle": [
+"demon-voice/DL DEMON GROWL 3.wav",
+"goblin-feast/goblinseating.mp3"
+],
+"text": null,
+"s": 2.02
+},
+"HE_HammerWolf_attack_de_1": {
+"quelle": [
+"Piper, Stimme Thorsten Müller (CC0)",
+"goblin-feast/goblinseating.mp3"
+],
+"text": "Zeit zu fressen!",
+"s": 1.93
+},
+"HE_HammerWolf_attack_de_2": {
+"quelle": [
+"Piper, Stimme Thorsten Müller (CC0)",
+"goblin-feast/goblinseating.mp3"
+],
+"text": "Tötet sie. Langsam.",
+"s": 2.51
+},
+"HE_HammerWolf_attack_de_3": {
+"quelle": [
+"demon-voice/DL DEMON SNARL 1.wav",
+"goblin-feast/goblinseating.mp3"
+],
+"text": null,
+"s": 3.63
+},
+"HE_HammerWolf_r_de_1": {
+"quelle": [
+"Piper, Stimme Thorsten Müller (CC0)",
+"goblin-feast/goblinseating.mp3"
+],
+"text": "Das Rudel frisst euch alle!",
+"s": 2.51
+},
+"HE_HammerWolf_kill_de_1": {
+"quelle": [
+"Piper, Stimme Thorsten Müller (CC0)",
+"goblin-feast/goblinseating.mp3"
+],
+"text": "Gnade ist für die Schwachen.",
+"s": 2.68
+},
+"HE_HammerWolf_kill_de_2": {
+"quelle": [
+"demon-voice/DL DEMON LAUGHS.wav",
+"goblin-feast/goblinseating.mp3"
+],
+"text": null,
+"s": 3.47
+},
+"HE_SkullHyena_start_1": {
+"quelle": [
+"Kokoro 82M v1.0, Stimme bella",
+"goblin-feast/goblinseating.mp3",
+"maniacal-laughter-pack-1/maniacal_laughter_pack_1.ogg"
+],
+"text": "We were thirsty. Now, we are hungry.",
+"s": 3.46
+},
+"HE_SkullHyena_move_1": {
+"quelle": [
+"Kokoro 82M v1.0, Stimme bella",
+"goblin-feast/goblinseating.mp3"
+],
+"text": "I smell water.",
+"s": 1.45
+},
+"HE_SkullHyena_move_2": {
+"quelle": [
+"Kokoro 82M v1.0, Stimme bella",
+"goblin-feast/goblinseating.mp3",
+"maniacal-laughter-pack-1/maniacal_laughter_pack_1.ogg"
+],
+"text": "After them.",
+"s": 1.98
+},
+"HE_SkullHyena_move_3": {
+"quelle": [
+"Kokoro 82M v1.0, Stimme bella",
+"goblin-feast/goblinseating.mp3"
+],
+"text": "Go on, run.",
+"s": 1.27
+},
+"HE_SkullHyena_move_4": {
+"quelle": [
+"Kokoro 82M v1.0, Stimme bella",
+"goblin-feast/goblinseating.mp3"
+],
+"text": "The pack is with me.",
+"s": 1.55
+},
+"HE_SkullHyena_attack_1": {
+"quelle": [
+"maniacal-laughter-pack-1/maniacal_laughter_pack_1.ogg"
+],
+"text": null,
+"s": 1.42
+},
+"HE_SkullHyena_attack_2": {
+"quelle": [
+"goblin-feast/goblinseating.mp3",
+"maniacal-laughter-pack-1/maniacal_laughter_pack_1.ogg"
+],
+"text": null,
+"s": 1.22
+},
+"HE_SkullHyena_attack_3": {
+"quelle": [
+"female-rpg-voice-starter-pack/Type 2/attack2.wav",
+"goblin-feast/goblinseating.mp3"
+],
+"text": null,
+"s": 0.88
+},
+"HE_SkullHyena_q_1": {
+"quelle": [
+"Kokoro 82M v1.0, Stimme bella",
+"goblin-feast/goblinseating.mp3",
+"maniacal-laughter-pack-1/maniacal_laughter_pack_1.ogg"
+],
+"text": "Catch!",
+"s": 1.68
+},
+"HE_SkullHyena_w_1": {
+"quelle": [
+"Kokoro 82M v1.0, Stimme bella",
+"goblin-feast/goblinseating.mp3",
+"maniacal-laughter-pack-1/maniacal_laughter_pack_1.ogg"
+],
+"text": "Laugh with me!",
+"s": 2.14
+},
+"HE_SkullHyena_r_1": {
+"quelle": [
+"Kokoro 82M v1.0, Stimme bella",
+"goblin-feast/goblinseating.mp3"
+],
+"text": "Nobody sells us water again!",
+"s": 1.93
+},
+"HE_SkullHyena_kill_1": {
+"quelle": [
+"maniacal-laughter-pack-1/maniacal_laughter_pack_1.ogg"
+],
+"text": null,
+"s": 2.32
+},
+"HE_SkullHyena_kill_2": {
+"quelle": [
+"maniacal-laughter-pack-1/maniacal_laughter_pack_1.ogg"
+],
+"text": null,
+"s": 1.92
+},
+"HE_SkullHyena_die_1": {
+"quelle": [
+"female-hurt-grunts-groans/female_hurt_grunts_groans_1.ogg",
+"goblin-feast/goblinseating.mp3",
+"maniacal-laughter-pack-1/maniacal_laughter_pack_1.ogg"
+],
+"text": null,
+"s": 2.44
+},
+"HE_SkullHyena_start_de_1": {
+"quelle": [
+"Piper, Stimme Eva K. (M-AILABS)",
+"goblin-feast/goblinseating.mp3",
+"maniacal-laughter-pack-1/maniacal_laughter_pack_1.ogg"
+],
+"text": "Wir hatten Durst. Jetzt haben wir Hunger.",
+"s": 4.72
+},
+"HE_SkullHyena_move_de_1": {
+"quelle": [
+"Piper, Stimme Eva K. (M-AILABS)",
+"goblin-feast/goblinseating.mp3"
+],
+"text": "Ich rieche Wasser.",
+"s": 2.07
+},
+"HE_SkullHyena_move_de_2": {
+"quelle": [
+"Piper, Stimme Eva K. (M-AILABS)",
+"goblin-feast/goblinseating.mp3",
+"maniacal-laughter-pack-1/maniacal_laughter_pack_1.ogg"
+],
+"text": "Ihnen nach.",
+"s": 2.55
+},
+"HE_SkullHyena_move_de_3": {
+"quelle": [
+"Piper, Stimme Eva K. (M-AILABS)",
+"goblin-feast/goblinseating.mp3"
+],
+"text": "Ihr könnt nicht weglaufen.",
+"s": 2.35
+},
+"HE_SkullHyena_move_de_4": {
+"quelle": [
+"Piper, Stimme Eva K. (M-AILABS)",
+"goblin-feast/goblinseating.mp3"
+],
+"text": "Das Rudel ist bei mir.",
+"s": 2.14
+},
+"HE_SkullHyena_q_de_1": {
+"quelle": [
+"Piper, Stimme Eva K. (M-AILABS)",
+"goblin-feast/goblinseating.mp3",
+"maniacal-laughter-pack-1/maniacal_laughter_pack_1.ogg"
+],
+"text": "Fang das hier!",
+"s": 2.59
+},
+"HE_SkullHyena_w_de_1": {
+"quelle": [
+"Piper, Stimme Eva K. (M-AILABS)",
+"goblin-feast/goblinseating.mp3",
+"maniacal-laughter-pack-1/maniacal_laughter_pack_1.ogg"
+],
+"text": "Lacht mit mir!",
+"s": 2.56
+},
+"HE_SkullHyena_r_de_1": {
+"quelle": [
+"Piper, Stimme Eva K. (M-AILABS)",
+"goblin-feast/goblinseating.mp3"
+],
+"text": "Keiner verkauft uns mehr Wasser!",
+"s": 2.64
+},
+"HE_AxeChief_start_1": {
+"quelle": [
+"steampunk-fantasy-voices/Knight_See_001_0.wav"
+],
+"text": null,
+"s": 2.56
+},
+"HE_AxeChief_move_1": {
+"quelle": [
+"rts-commands-2/rts2.mp3"
+],
+"text": null,
+"s": 1.1
+},
+"HE_AxeChief_move_2": {
+"quelle": [
+"steampunk-fantasy-voices/Hero_See_001_0.wav"
+],
+"text": null,
+"s": 1.73
+},
+"HE_AxeChief_move_3": {
+"quelle": [
+"rts-commands-2/rts2.mp3"
+],
+"text": null,
+"s": 2.17
+},
+"HE_AxeChief_move_4": {
+"quelle": [
+"steampunk-fantasy-voices/Knight_Taunt_001_0.wav"
+],
+"text": null,
+"s": 2.04
+},
+"HE_AxeChief_attack_1": {
+"quelle": [
+"steampunk-fantasy-voices/Knight_Semiwhelmed_001_0.wav"
+],
+"text": null,
+"s": 2.29
+},
+"HE_AxeChief_attack_2": {
+"quelle": [
+"steampunk-fantasy-voices/Knight_Attack_002_0.wav"
+],
+"text": null,
+"s": 1.31
+},
+"HE_AxeChief_attack_3": {
+"quelle": [
+"steampunk-fantasy-voices/Hero_Attack_003_0.wav"
+],
+"text": null,
+"s": 1.08
+},
+"HE_AxeChief_q_1": {
+"quelle": [
+"steampunk-fantasy-voices/Paladin_Attack_001.wav"
+],
+"text": null,
+"s": 1.85
+},
+"HE_AxeChief_w_1": {
+"quelle": [
+"steampunk-fantasy-voices/Pikeman_Attack_001.wav"
+],
+"text": null,
+"s": 1.6
+},
+"HE_AxeChief_r_1": {
+"quelle": [
+"baby-animals-sounds-pack/Moo.ogg",
+"steampunk-fantasy-voices/Hero_Overwhelmed_001_0.wav"
+],
+"text": null,
+"s": 4.48
+},
+"HE_AxeChief_kill_1": {
+"quelle": [
+"steampunk-fantasy-voices/Hero_Kill_001_0.wav"
+],
+"text": null,
+"s": 1.68
+},
+"HE_AxeChief_kill_2": {
+"quelle": [
+"steampunk-fantasy-voices/Knight_Kill_001_0.wav"
+],
+"text": null,
+"s": 1.67
+},
+"HE_AxeChief_die_1": {
+"quelle": [
+"steampunk-fantasy-voices/Knight_Die_001_0.wav"
+],
+"text": null,
+"s": 3.0
+},
+"HE_AxeChief_start_de_1": {
+"quelle": [
+"Piper, Stimme Thorsten Müller (CC0)"
+],
+"text": "Wir gehen keinen Schritt weiter.",
+"s": 2.09
+},
+"HE_AxeChief_move_de_1": {
+"quelle": [
+"Piper, Stimme Thorsten Müller (CC0)"
+],
+"text": "Weiter hinauf.",
+"s": 1.43
+},
+"HE_AxeChief_move_de_2": {
+"quelle": [
+"Piper, Stimme Thorsten Müller (CC0)"
+],
+"text": "Folgt mir.",
+"s": 1.36
+},
+"HE_AxeChief_move_de_3": {
+"quelle": [
+"Piper, Stimme Thorsten Müller (CC0)"
+],
+"text": "Folgt dem Bernstein.",
+"s": 1.77
+},
+"HE_AxeChief_move_de_4": {
+"quelle": [
+"Piper, Stimme Thorsten Müller (CC0)"
+],
+"text": "Ich trage es.",
+"s": 1.4
+},
+"HE_AxeChief_attack_de_1": {
+"quelle": [
+"Piper, Stimme Thorsten Müller (CC0)"
+],
+"text": "Das ist unser Berg!",
+"s": 1.98
+},
+"HE_AxeChief_attack_de_2": {
+"quelle": [
+"steampunk-fantasy-voices/Knight_Attack_002_0.wav"
+],
+"text": null,
+"s": 1.31
+},
+"HE_AxeChief_attack_de_3": {
+"quelle": [
+"steampunk-fantasy-voices/Hero_Attack_003_0.wav"
+],
+"text": null,
+"s": 1.08
+},
+"HE_AxeChief_w_de_1": {
+"quelle": [
+"Piper, Stimme Thorsten Müller (CC0)"
+],
+"text": "Schlagt das Zelt auf!",
+"s": 1.97
+},
+"HE_AxeChief_r_de_1": {
+"quelle": [
+"Piper, Stimme Thorsten Müller (CC0)",
+"baby-animals-sounds-pack/Moo.ogg"
+],
+"text": "Hier ist Schluss!",
+"s": 3.64
+},
+"HE_AxeChief_kill_de_1": {
+"quelle": [
+"Piper, Stimme Thorsten Müller (CC0)"
+],
+"text": "Zu schwach.",
+"s": 1.28
+},
+"HE_AxeChief_kill_de_2": {
+"quelle": [
+"steampunk-fantasy-voices/Knight_Kill_001_0.wav"
+],
+"text": null,
+"s": 1.67
+},
+"HE_Outrider_start_1": {
+"quelle": [
+"Kokoro 82M v1.0, Stimme lily"
+],
+"text": "I was the last one across. Never again.",
+"s": 3.65
+},
+"HE_Outrider_move_1": {
+"quelle": [
+"Kokoro 82M v1.0, Stimme lily"
+],
+"text": "Riding ahead.",
+"s": 1.5
+},
+"HE_Outrider_move_2": {
+"quelle": [
+"Kokoro 82M v1.0, Stimme lily"
+],
+"text": "The path is clear.",
+"s": 1.75
+},
+"HE_Outrider_move_3": {
+"quelle": [
+"Kokoro 82M v1.0, Stimme lily"
+],
+"text": "Easy, big one.",
+"s": 1.66
+},
+"HE_Outrider_move_4": {
+"quelle": [
+"Kokoro 82M v1.0, Stimme lily"
+],
+"text": "I know the way.",
+"s": 1.53
+},
+"HE_Outrider_attack_1": {
+"quelle": [
+"female-rpg-voice-starter-pack/Type 1/attack1.wav"
+],
+"text": null,
+"s": 0.66
+},
+"HE_Outrider_attack_2": {
+"quelle": [
+"female-rpg-voice-starter-pack/Type 1/attack2.wav"
+],
+"text": null,
+"s": 0.7
+},
+"HE_Outrider_attack_3": {
+"quelle": [
+"female-rpg-voice-starter-pack/Type 1/attack3.wav"
+],
+"text": null,
+"s": 0.69
+},
+"HE_Outrider_q_1": {
+"quelle": [
+"Kokoro 82M v1.0, Stimme lily"
+],
+"text": "Spears down!",
+"s": 1.41
+},
+"HE_Outrider_w_1": {
+"quelle": [
+"Kokoro 82M v1.0, Stimme lily"
+],
+"text": "Follow the light!",
+"s": 1.52
+},
+"HE_Outrider_r_1": {
+"quelle": [
+"Kokoro 82M v1.0, Stimme lily"
+],
+"text": "Ride them down!",
+"s": 1.5
+},
+"HE_Outrider_kill_1": {
+"quelle": [
+"Kokoro 82M v1.0, Stimme lily"
+],
+"text": "The mountain is ours.",
+"s": 1.95
+},
+"HE_Outrider_kill_2": {
+"quelle": [
+"voice-clip-packs-for-visual-novels-and-rpgs/small_single_laugh.wav"
+],
+"text": null,
+"s": 0.7
+},
+"HE_Outrider_die_1": {
+"quelle": [
+"female-hurt-grunts-groans/female_hurt_grunts_groans_1.ogg"
+],
+"text": null,
+"s": 1.14
+},
+"HE_Outrider_start_de_1": {
+"quelle": [
+"Piper, Stimme Eva K. (M-AILABS)"
+],
+"text": "Ich kam als Letzte herüber. Nie wieder.",
+"s": 3.68
+},
+"HE_Outrider_move_de_1": {
+"quelle": [
+"Piper, Stimme Eva K. (M-AILABS)"
+],
+"text": "Ich reite voraus.",
+"s": 1.8
+},
+"HE_Outrider_move_de_2": {
+"quelle": [
+"Piper, Stimme Eva K. (M-AILABS)"
+],
+"text": "Der Weg ist frei.",
+"s": 1.81
+},
+"HE_Outrider_move_de_3": {
+"quelle": [
+"Piper, Stimme Eva K. (M-AILABS)"
+],
+"text": "Ruhig bleiben.",
+"s": 1.78
+},
+"HE_Outrider_move_de_4": {
+"quelle": [
+"Piper, Stimme Eva K. (M-AILABS)"
+],
+"text": "Ich kenne den Weg.",
+"s": 1.69
+},
+"HE_Outrider_q_de_1": {
+"quelle": [
+"Piper, Stimme Eva K. (M-AILABS)"
+],
+"text": "Lanzen runter!",
+"s": 1.55
+},
+"HE_Outrider_w_de_1": {
+"quelle": [
+"Piper, Stimme Eva K. (M-AILABS)"
+],
+"text": "Folgt dem Licht!",
+"s": 2.01
+},
+"HE_Outrider_r_de_1": {
+"quelle": [
+"Piper, Stimme Eva K. (M-AILABS)"
+],
+"text": "Reitet sie nieder!",
+"s": 1.61
+},
+"HE_Outrider_kill_de_1": {
+"quelle": [
+"Piper, Stimme Eva K. (M-AILABS)"
+],
+"text": "Der Berg gehört uns.",
+"s": 2.47
+},
+"HE_Outrider_kill_de_2": {
+"quelle": [
+"voice-clip-packs-for-visual-novels-and-rpgs/small_single_laugh.wav"
+],
+"text": null,
+"s": 0.7
+},
+"HE_Harpooner_start_1": {
+"quelle": [
 "Kokoro 82M v1.0, Stimme isabella"
 ],
-"text": "Who will... weep for me?",
-"s": 3.24
+"text": "You call it a flood. We call it home.",
+"s": 3.38
+},
+"HE_Harpooner_move_1": {
+"quelle": [
+"Kokoro 82M v1.0, Stimme isabella"
+],
+"text": "With the tide.",
+"s": 1.71
+},
+"HE_Harpooner_move_2": {
+"quelle": [
+"Kokoro 82M v1.0, Stimme isabella"
+],
+"text": "I hear the sea.",
+"s": 1.83
+},
+"HE_Harpooner_move_3": {
+"quelle": [
+"Kokoro 82M v1.0, Stimme isabella"
+],
+"text": "Straight ahead.",
+"s": 1.78
+},
+"HE_Harpooner_move_4": {
+"quelle": [
+"Kokoro 82M v1.0, Stimme isabella"
+],
+"text": "Let it rise.",
+"s": 1.73
+},
+"HE_Harpooner_attack_1": {
+"quelle": [
+"female-rpg-voice-starter-pack/Type 3/attack1.wav"
+],
+"text": null,
+"s": 0.99
+},
+"HE_Harpooner_attack_2": {
+"quelle": [
+"female-rpg-voice-starter-pack/Type 3/attack2.wav"
+],
+"text": null,
+"s": 1.05
+},
+"HE_Harpooner_attack_3": {
+"quelle": [
+"female-rpg-voice-starter-pack/Type 3/attack3.wav"
+],
+"text": null,
+"s": 1.1
+},
+"HE_Harpooner_q_1": {
+"quelle": [
+"Kokoro 82M v1.0, Stimme isabella"
+],
+"text": "Heave!",
+"s": 1.46
+},
+"HE_Harpooner_w_1": {
+"quelle": [
+"Kokoro 82M v1.0, Stimme isabella"
+],
+"text": "Shells closed!",
+"s": 1.77
+},
+"HE_Harpooner_r_1": {
+"quelle": [
+"Kokoro 82M v1.0, Stimme isabella"
+],
+"text": "The water stays!",
+"s": 1.91
+},
+"HE_Harpooner_kill_1": {
+"quelle": [
+"Kokoro 82M v1.0, Stimme isabella"
+],
+"text": "Back to the deep.",
+"s": 1.78
+},
+"HE_Harpooner_kill_2": {
+"quelle": [
+"voice-clip-packs-for-visual-novels-and-rpgs/laugh.wav"
+],
+"text": null,
+"s": 1.71
+},
+"HE_Harpooner_die_1": {
+"quelle": [
+"female-hurt-grunts-groans/female_hurt_grunts_groans_1.ogg"
+],
+"text": null,
+"s": 1.24
+},
+"HE_Harpooner_start_de_1": {
+"quelle": [
+"Piper, Stimme Eva K. (M-AILABS)"
+],
+"text": "Ihr nennt es Flut. Wir nennen es Heimat.",
+"s": 3.73
+},
+"HE_Harpooner_move_de_1": {
+"quelle": [
+"Piper, Stimme Eva K. (M-AILABS)"
+],
+"text": "Mit der Flut.",
+"s": 1.79
+},
+"HE_Harpooner_move_de_2": {
+"quelle": [
+"Piper, Stimme Eva K. (M-AILABS)"
+],
+"text": "Ich höre das Meer.",
+"s": 2.9
+},
+"HE_Harpooner_move_de_3": {
+"quelle": [
+"Piper, Stimme Eva K. (M-AILABS)"
+],
+"text": "Immer weiter.",
+"s": 2.01
+},
+"HE_Harpooner_move_de_4": {
+"quelle": [
+"Piper, Stimme Eva K. (M-AILABS)"
+],
+"text": "Lass es steigen.",
+"s": 2.47
+},
+"HE_Harpooner_q_de_1": {
+"quelle": [
+"Piper, Stimme Eva K. (M-AILABS)"
+],
+"text": "Her mit euch!",
+"s": 2.06
+},
+"HE_Harpooner_w_de_1": {
+"quelle": [
+"Piper, Stimme Eva K. (M-AILABS)"
+],
+"text": "Schalen zu!",
+"s": 2.12
+},
+"HE_Harpooner_r_de_1": {
+"quelle": [
+"Piper, Stimme Eva K. (M-AILABS)"
+],
+"text": "Das Wasser bleibt!",
+"s": 2.51
+},
+"HE_Harpooner_kill_de_1": {
+"quelle": [
+"Piper, Stimme Eva K. (M-AILABS)"
+],
+"text": "Zurück in die Tiefe.",
+"s": 2.36
+},
+"HE_Harpooner_kill_de_2": {
+"quelle": [
+"voice-clip-packs-for-visual-novels-and-rpgs/laugh.wav"
+],
+"text": null,
+"s": 1.71
+},
+"HE_AnchorBearer_start_1": {
+"quelle": [
+"steampunk-fantasy-voices/Pikeman_Attack_001.wav"
+],
+"text": null,
+"s": 1.53
+},
+"HE_AnchorBearer_move_1": {
+"quelle": [
+"rts-commands-2/rts2.mp3"
+],
+"text": null,
+"s": 1.45
+},
+"HE_AnchorBearer_move_2": {
+"quelle": [
+"rts-commands-2/rts2.mp3"
+],
+"text": null,
+"s": 1.8
+},
+"HE_AnchorBearer_move_3": {
+"quelle": [
+"rts-commands-2/rts2.mp3"
+],
+"text": null,
+"s": 1.96
+},
+"HE_AnchorBearer_move_4": {
+"quelle": [
+"rts-commands-2/rts2.mp3"
+],
+"text": null,
+"s": 2.29
+},
+"HE_AnchorBearer_attack_1": {
+"quelle": [
+"steampunk-fantasy-voices/Guard_Attack_001_0.wav"
+],
+"text": null,
+"s": 1.59
+},
+"HE_AnchorBearer_attack_2": {
+"quelle": [
+"steampunk-fantasy-voices/Knight_Attack_001_0.wav"
+],
+"text": null,
+"s": 1.64
+},
+"HE_AnchorBearer_attack_3": {
+"quelle": [
+"male-gruntyelling-sounds/2yell3.wav"
+],
+"text": null,
+"s": 1.72
+},
+"HE_AnchorBearer_q_1": {
+"quelle": [
+"steampunk-fantasy-voices/Knight_Attack_001_0.wav"
+],
+"text": null,
+"s": 1.7
+},
+"HE_AnchorBearer_w_1": {
+"quelle": [
+"rts-commands-2/rts2.mp3"
+],
+"text": null,
+"s": 1.23
+},
+"HE_AnchorBearer_r_1": {
+"quelle": [
+"male-gruntyelling-sounds/3yell4.wav"
+],
+"text": null,
+"s": 1.31
+},
+"HE_AnchorBearer_kill_1": {
+"quelle": [
+"steampunk-fantasy-voices/Hero_Taunt_001_0.wav"
+],
+"text": null,
+"s": 1.97
+},
+"HE_AnchorBearer_kill_2": {
+"quelle": [
+"steampunk-fantasy-voices/Knight_Kill_001_0.wav"
+],
+"text": null,
+"s": 1.9
+},
+"HE_AnchorBearer_die_1": {
+"quelle": [
+"steampunk-fantasy-voices/Guard_Die_001_0.wav"
+],
+"text": null,
+"s": 2.45
+},
+"HE_AnchorBearer_start_de_1": {
+"quelle": [
+"Piper, Stimme Thorsten Müller (CC0)"
+],
+"text": "Hier liegt der Anker. Hier bleibe ich.",
+"s": 2.56
+},
+"HE_AnchorBearer_move_de_1": {
+"quelle": [
+"Piper, Stimme Thorsten Müller (CC0)"
+],
+"text": "Langsam und schwer.",
+"s": 1.68
+},
+"HE_AnchorBearer_move_de_2": {
+"quelle": [
+"Piper, Stimme Thorsten Müller (CC0)"
+],
+"text": "Wir halten stand.",
+"s": 1.49
+},
+"HE_AnchorBearer_move_de_3": {
+"quelle": [
+"Piper, Stimme Thorsten Müller (CC0)"
+],
+"text": "Der Anker hält.",
+"s": 1.43
+},
+"HE_AnchorBearer_move_de_4": {
+"quelle": [
+"Piper, Stimme Thorsten Müller (CC0)"
+],
+"text": "Folgt mir.",
+"s": 1.32
+},
+"HE_AnchorBearer_attack_de_1": {
+"quelle": [
+"Piper, Stimme Thorsten Müller (CC0)"
+],
+"text": "Zurück ins Wasser!",
+"s": 1.62
+},
+"HE_AnchorBearer_attack_de_2": {
+"quelle": [
+"male-gruntyelling-sounds/2yell3.wav"
+],
+"text": null,
+"s": 1.72
+},
+"HE_AnchorBearer_attack_de_3": {
+"quelle": [
+"Piper, Stimme Thorsten Müller (CC0)"
+],
+"text": "Macht Platz!",
+"s": 1.3
+},
+"HE_AnchorBearer_q_de_1": {
+"quelle": [
+"Piper, Stimme Thorsten Müller (CC0)"
+],
+"text": "Anker los!",
+"s": 1.35
+},
+"HE_AnchorBearer_w_de_1": {
+"quelle": [
+"Piper, Stimme Thorsten Müller (CC0)"
+],
+"text": "Haltet die Stellung!",
+"s": 1.55
+},
+"HE_AnchorBearer_r_de_1": {
+"quelle": [
+"Piper, Stimme Thorsten Müller (CC0)"
+],
+"text": "Das Wasser holt euch alle!",
+"s": 1.86
+},
+"HE_AnchorBearer_kill_de_1": {
+"quelle": [
+"Piper, Stimme Thorsten Müller (CC0)"
+],
+"text": "Keiner hält mich auf.",
+"s": 1.7
+},
+"HE_AnchorBearer_kill_de_2": {
+"quelle": [
+"steampunk-fantasy-voices/Knight_Kill_001_0.wav"
+],
+"text": null,
+"s": 1.9
 }
 }

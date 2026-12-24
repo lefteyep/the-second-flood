@@ -1,0 +1,58 @@
+{
+"strom_warn": {
+"s": 10.05,
+"quelle": [
+"27-metal-audio-samples-sfx/dull_metal_collision_03_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_04_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_05_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_06_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_07_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_08_44k_32bit_stereo.wav",
+"VSCO-2-CE OldTrombone (als Muschelhorn geformt)",
+"battle-at-sea/cannon_hit_wall_no_splash.ogg",
+"battle-at-sea/ship_ram_ship_1.ogg",
+"scrapes/scrape-1.ogg",
+"scrapes/scrape-2.ogg",
+"scrapes/scrape-3.ogg",
+"scrapes/scrape-5.ogg",
+"scrapes/scrape-6.ogg",
+"scrapes/scrape-7.ogg",
+"scrapes/scrape-8.ogg",
+"sea-and-river-wave-sounds/VistulaShort_0.mp3"
+]
+},
+"strom_bruch": {
+"s": 7.8,
+"quelle": [
+"battle-at-sea/cannon_hit_wall_1.ogg",
+"battle-at-sea/cannon_hit_wall_no_splash.ogg",
+"battle-at-sea/ship_destroyed_1.ogg",
+"beach-ocean-waves",
+"sea-and-river-wave-sounds/VistulaShort_0.mp3"
+]
+},
+"strom_zu": {
+"s": 7.0,
+"quelle": [
+"40-cc0-water-splash-slime-sfx/splash_01.ogg",
+"40-cc0-water-splash-slime-sfx/splash_02.ogg",
+"40-cc0-water-splash-slime-sfx/splash_05.ogg",
+"40-cc0-water-splash-slime-sfx/splash_11.ogg",
+"40-cc0-water-splash-slime-sfx/splash_13.ogg",
+"beach-ocean-waves",
+"eigene Klangerzeugung (hafen.py, Stein auf Stein)",
+"sea-and-river-wave-sounds/VistulaShort_0.mp3"
+]
+},
+"loop_strom": {
+"s": 8.0,
+"quelle": [
+"40-cc0-water-splash-slime-sfx/splash_01.ogg",
+"40-cc0-water-splash-slime-sfx/splash_02.ogg",
+"40-cc0-water-splash-slime-sfx/splash_05.ogg",
+"40-cc0-water-splash-slime-sfx/splash_11.ogg",
+"40-cc0-water-splash-slime-sfx/splash_13.ogg",
+"sea-and-river-wave-sounds/VistulaShort_0.mp3"
+]
+}
+}

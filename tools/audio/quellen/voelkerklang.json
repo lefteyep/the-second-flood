@@ -1,0 +1,166 @@
+{
+"ruf_dunefang": {
+"s": 6.76,
+"quelle": [
+"VSCO-2-CE Giant Drum",
+"creepy-incoherent-chanting/chant16",
+"creepy-incoherent-chanting/chant23",
+"eigene Stimmdatei ack_dunefang_2",
+"eigene Stimmdatei ack_dunefang_4",
+"eigene Stimmdatei attack_dunefang_2",
+"eigene Stimmdatei attack_dunefang_4",
+"eigene Stimmdatei hurt_dunefang_3"
+]
+},
+"ruf_bronzehorn": {
+"s": 7.26,
+"quelle": [
+"VCSL Hand Bells, Nepalese",
+"VSCO-2-CE Giant Drum",
+"baby-animals-sounds-pack/Moo.ogg",
+"steampunk-fantasy-voices/Cow_Die_001.wav",
+"steampunk-fantasy-voices/Cow_Hurt_001.wav",
+"steampunk-fantasy-voices/Cow_Hurt_002.wav",
+"steampunk-fantasy-voices/Cow_See_001.wav"
+]
+},
+"ruf_tideshell": {
+"s": 6.14,
+"quelle": [
+"VSCO-2-CE Giant Drum",
+"VSCO-2-CE OldTrombone (als Muschelhorn geformt)",
+"beach-ocean-waves",
+"eigene Stimmdatei attack_tideshell_1",
+"eigene Stimmdatei attack_tideshell_6",
+"eigene Stimmdatei attack_tideshell_7",
+"eigene Stimmdatei attack_tideshell_8"
+]
+},
+"ochse_1": {
+"s": 3.42,
+"quelle": [
+"baby-animals-sounds-pack/Moo.ogg",
+"steampunk-fantasy-voices/Cow_Die_001.wav",
+"steampunk-fantasy-voices/Cow_Hurt_001.wav",
+"steampunk-fantasy-voices/Cow_Hurt_002.wav",
+"steampunk-fantasy-voices/Cow_See_001.wav"
+]
+},
+"ochse_2": {
+"s": 1.97,
+"quelle": [
+"baby-animals-sounds-pack/Moo.ogg",
+"steampunk-fantasy-voices/Cow_Die_001.wav",
+"steampunk-fantasy-voices/Cow_Hurt_001.wav",
+"steampunk-fantasy-voices/Cow_Hurt_002.wav",
+"steampunk-fantasy-voices/Cow_See_001.wav"
+]
+},
+"ochse_3": {
+"s": 3.84,
+"quelle": [
+"baby-animals-sounds-pack/Moo.ogg",
+"steampunk-fantasy-voices/Cow_Die_001.wav",
+"steampunk-fantasy-voices/Cow_Hurt_001.wav",
+"steampunk-fantasy-voices/Cow_Hurt_002.wav",
+"steampunk-fantasy-voices/Cow_See_001.wav"
+]
+},
+"ochse_4": {
+"s": 2.22,
+"quelle": [
+"baby-animals-sounds-pack/Moo.ogg",
+"steampunk-fantasy-voices/Cow_Die_001.wav",
+"steampunk-fantasy-voices/Cow_Hurt_001.wav",
+"steampunk-fantasy-voices/Cow_Hurt_002.wav",
+"steampunk-fantasy-voices/Cow_See_001.wav"
+]
+},
+"die_ochse_1": {
+"s": 3.84,
+"quelle": [
+"baby-animals-sounds-pack/Moo.ogg",
+"steampunk-fantasy-voices/Cow_Die_001.wav",
+"steampunk-fantasy-voices/Cow_Hurt_001.wav",
+"steampunk-fantasy-voices/Cow_Hurt_002.wav",
+"steampunk-fantasy-voices/Cow_See_001.wav"
+]
+},
+"bernstein_1": {
+"s": 3.5,
+"quelle": [
+"VCSL Hand Bells, Nepalese"
+]
+},
+"bernstein_2": {
+"s": 2.09,
+"quelle": [
+"VCSL Hand Bells, Nepalese"
+]
+},
+"bernstein_3": {
+"s": 2.78,
+"quelle": [
+"VCSL Hand Bells, Nepalese"
+]
+},
+"moewe_1": {
+"s": 1.62,
+"quelle": [
+"solo-seagull-sound-effects/Seagull Ambient 2.wav"
+]
+},
+"moewe_2": {
+"s": 1.12,
+"quelle": [
+"solo-seagull-sound-effects/Seagull Ambient 6.wav"
+]
+},
+"moewe_3": {
+"s": 1.51,
+"quelle": [
+"solo-seagull-sound-effects/Seagull Ambient 5.wav"
+]
+},
+"moewe_4": {
+"s": 2.5,
+"quelle": [
+"solo-seagull-sound-effects/Seagull Big Ambient 2.wav"
+]
+},
+"loop_ecke_tideshell": {
+"s": 18.0,
+"quelle": [
+"VSCO-2-CE OldTrombone (als Muschelhorn geformt)",
+"beach-ocean-waves",
+"solo-seagull-sound-effects/Seagull Ambient 2.wav",
+"solo-seagull-sound-effects/Seagull Ambient 6.wav",
+"solo-seagull-sound-effects/Seagull Ambient 7.wav",
+"solo-seagull-sound-effects/Seagull Big Ambient 2.wav"
+]
+},
+"loop_ecke_bronzehorn": {
+"s": 18.0,
+"quelle": [
+"VCSL Hand Bells, Nepalese",
+"baby-animals-sounds-pack/Moo.ogg",
+"steampunk-fantasy-voices/Cow_Die_001.wav",
+"steampunk-fantasy-voices/Cow_Hurt_001.wav",
+"steampunk-fantasy-voices/Cow_Hurt_002.wav",
+"steampunk-fantasy-voices/Cow_See_001.wav"
+]
+},
+"loop_ecke_dunefang": {
+"s": 18.0,
+"quelle": [
+"VSCO-2-CE Giant Drum",
+"creepy-incoherent-chanting/chant16",
+"creepy-incoherent-chanting/chant23",
+"eigene Stimmdatei ack_dunefang_1",
+"eigene Stimmdatei ack_dunefang_2",
+"eigene Stimmdatei ack_dunefang_3",
+"eigene Stimmdatei ack_dunefang_4",
+"eigene Stimmdatei hurt_dunefang_5"
+]
+}
+}
