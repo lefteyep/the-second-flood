@@ -95,7 +95,8 @@ export function createVfx({ scene, camera, quality = 'high', renderer = null, sh
       if (k.stars) { for (let j = 0; j < 3; j++) { const an = t * 5 + j * 2.094; a.icon(x + Math.cos(an) * r * .62, top - .28, z + Math.sin(an) * r * .62, .17, k.pal.hot, left, 63, an); } continue; }
       if (k.form && forms < 2) { marks.add(k.form, x, z, r * (1.12 + forms * .3), b.id === 'sanctuary' ? k.pal.hot : k.pal.mid, (hero ? .6 : .3) * left, k.spin || 0, 0, 0, .055 + forms * .01); forms++; }
       if (k.fx && Math.random() < k.rate * dtNow * p.density) p.burst(k.fx, x, g + .5, z, 1, k.pal, .8, 0, 0, 0, 1, u.radius, t);
-      if (k.motte && Math.random() < k.motte * dtNow) m2.motte(t, x, g + 1.9, z, .34, 1.4, { vy: .35, weit: .7 });
+      if (k.eule && Math.random() < k.eule * dtNow) m2.eule(t, x, g + 2.9, z, .62, 1.7, { weit: .55, schlag: 6, rot: Math.random() * 6.283 });
+      if (k.blatt && Math.random() < k.blatt * dtNow) m2.blatt(t, x, g + 2.6, z, .2, .2, -.7, .1, 2);
       if (k.icon && hero) { a.icon(x - .5 + row * .5, top + .62, z, .24, k.pal.hot, left, k.icon, 0); row++; } }
   };
 

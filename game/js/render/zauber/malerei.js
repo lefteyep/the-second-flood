@@ -1,4 +1,4 @@
-// Gemalte Bilder für die großen Zauber: ein Bilderbogen (assets/fx/zauber.webp, 6 x 10 Einheiten), ein Zeichenaufruf. Bewegung und Aufbau rechnet der Shader.
+// Gemalte Bilder für die großen Zauber: ein Bilderbogen (assets/fx/zauber.webp, 6 x 11 Einheiten), ein Zeichenaufruf. Bewegung und Aufbau rechnet der Shader.
 import * as THREE from 'three';
 import { Pool, Konto, clock, quad, reif, rnd, heightAt } from '../vfx/core.js';
 
@@ -8,10 +8,11 @@ export const BILD = {
   blitz: [[0, 0, 1, 3], [1, 0, 1, 3], [2, 0, 1, 3]], sturm: [3, 0, 2, 2], asche: [3, 2, 2, 2], siegel: [3, 4, 2, 2], fluegel: [0, 3, 3, 2],
   feder: [[5, 0, .5, 2], [5.5, 0, .5, 2], [5, 2, .5, 2], [5.5, 2, .5, 2]], maske: [5, 4, 1, 1], // darunter: dieselbe Maske, Maul offen
   sichel: [[0, 5, 1, 1], [1, 5, 1, 1], [2, 5, 1, 1], [0, 6, 1, 1], [1, 6, 1, 1], [2, 6, 1, 1]], schnitt: [[3, 6, 1, 1], [4, 6, 1, 1], [5, 6, 1, 1]],
-  laub: [0, 7, 2, 2], herz: [2, 7, 2, 2], motte: [[4, 7, 1, 1], [5, 7, 1, 1]], reiter: [4, 8, 1, 1], klage: [5, 8, 1, 1], blatt: [[1.5, 9, .5, .5], [1.5, 9.5, .5, .5]],
+  laub: [0, 7, 2, 2], herz: [2, 7, 2, 2], eule: [4, 7, 1, 1], gleiter: [5, 7, 1, 1], reiter: [4, 8, 1, 1], klage: [5, 8, 1, 1], blatt: [[1.5, 9, .5, .5], [1.5, 9.5, .5, .5]],
   ranke: [[0, 9, .5, 1], [.5, 9, .5, 1], [1, 9, .5, 1]], kerze: [[2, 9, .5, 1], [2.5, 9, .5, 1]], deckel: [[3, 9, .5, 1], [3.5, 9, .5, 1]], arm: [[4, 9, .5, 1], [4.5, 9, .5, 1]], kette: [[5, 9, .5, 1], [5.5, 9, .5, 1]],
+  schlacke: [[0, 10, 1, 1], [1, 10, 1, 1], [2, 10, 1, 1], [3, 10, 1, 1]], scholle: [[4, 10, 1, .5], [4, 10.5, 1, .5]], brocken: [[5, 10, .5, .5], [5.5, 10, .5, .5]],
 };
-const A = { BLITZ: 0, SCHEIBE: 1, FREI: 2, FLUEGEL: 3, HIEB: 4, SCHNITT: 5, MASKE: 6, STECKT: 7, WAECHST: 8, GEIST: 9, MOTTE: 10 };
+const A = { BLITZ: 0, SCHEIBE: 1, FREI: 2, FLUEGEL: 3, HIEB: 4, SCHNITT: 5, MASKE: 6, STECKT: 7, WAECHST: 8, GEIST: 9, EULE: 10 };
 // aA Ort, Beginn | aB Geschwindigkeit, Dauer | aC halbe Breite, halbe Höhe, Drehung, Drehtempo | aD Feld | aE Art, Deckung, Helligkeit, Leuchtanteil | aF je nach Art
 const VERT = /* glsl */`
 varying vec2 vUv, vP; varying vec4 vK, vF; varying float vT, vArt; varying vec2 vW;
@@ -30,17 +31,17 @@ void main(){
   else if (m == 6) { p += v * (1. - exp(-1.6 * t)) / 1.6; mv = viewMatrix * vec4(p, 1.); mv.xy += c * h * mix(.55, 1., 1. - pow(1. - min(t / .5, 1.), 3.)); mv.z += .2; }
   else if (m == 8) { float y = c.y * .5 + .5, f = 1. - pow(1. - min(t / aF.x, 1.), 3.) - smoothstep(life - .45, life, t); p.y += y * h.y * 2. - .1 - (1. - f) * h.y * 2.1; p.xz += vec2(viewMatrix[0].x, viewMatrix[2].x) * (c.x * h.x + (aC.z + .05 * sin(t * 2.2 + aA.x * 3.)) * y * y * h.y); mv = viewMatrix * vec4(p, 1.); mv.z += .1; } // wächst aus dem Boden und sinkt wieder ein
   else if (m == 9) { p += v * t; p.y += .12 * sin(t * 5. + aA.x); mv = viewMatrix * vec4(p, 1.); mv.xy += vec2(c.x * aF.x, c.y) * h * mix(.7, 1., min(t / .35, 1.)); mv.z += .4; }
-  else if (m == 10) { p += v * t + vec3(sin(t * 3.1 + aA.z * 5.), sin(t * 4.3 + aA.x * 5.) * .5, cos(t * 2.7 + aA.x)) * aF.x; mv = viewMatrix * vec4(p, 1.); mv.xy += rot2(rot + .25 * sin(t * 2.3)) * (c * h * vec2(.30 + .70 * abs(cos(t * aF.y + aA.x)), 1.)); mv.z += .5; }
+  else if (m == 10) { p += v * t + vec3(sin(t * 3.1 + aA.z * 5.), sin(t * 4.3 + aA.x * 5.) * .5, cos(t * 2.7 + aA.x)) * aF.x; mv = viewMatrix * vec4(p, 1.); mv.xy += rot2(rot + .25 * sin(t * 2.3)) * (c * h * vec2(.84 + .16 * cos(t * aF.y + aA.x), 1. - .06 * cos(t * aF.y + aA.x))); mv.z += .5; }
   else { float f = min(t / .17, 1.); float y = c.y * .5 + .5; p.y += (1. - f * f) * 9. + y * h.y * 2. - .42 + .05 * sin(min(max(t - .17, 0.) * 40., 12.56)) ; p.xz += vec2(viewMatrix[0].x, viewMatrix[2].x) * (c.x * h.x + aC.z * y * h.y); mv = viewMatrix * vec4(p, 1.); mv.z += .15; } // Feder schlägt ein und bleibt stecken
   gl_Position = projectionMatrix * mv; vP = c; vT = t; vArt = aE.x; vK = vec4(k, aE.yzw); vF = aF; if (m == 3 || m == 7 || m == 8 || m == 0) vF.w = life - t;
-  vec2 q = clamp(c * .5 + .5, .004, .996); q.y = 1. - q.y; vUv = (aD.xy + q * aD.zw) / vec2(6., 10.);
+  vec2 q = clamp(c * .5 + .5, .004, .996); q.y = 1. - q.y; vUv = (aD.xy + q * aD.zw) / vec2(6., 11.);
 }`;
 const FRAG = /* glsl */`
 uniform sampler2D uAtlas; uniform vec3 uLicht; varying vec2 vUv, vP; varying vec4 vK, vF; varying float vT, vArt; varying vec2 vW;
 void main(){
   int m = int(vArt + .5); float k = vK.x, a = vK.y, g = vK.z, add = vK.w; vec2 uv = vUv; float r = length(vP);
   if (m == 6 || m == 9) uv += (vec2(vn(vP * 2.4 + vec2(0., -vT * 1.4)), vn(vP * 2.4 + vec2(5., -vT * 1.4))) - .5) * .009 * (1. + 2. * k);
-  vec4 c = texture2D(uAtlas, uv); if (m == 6) { vec4 o = texture2D(uAtlas, uv + vec2(0., .1)); c = mix(c, o, smoothstep(vF.x, vF.x + .16, vT)); }
+  vec4 c = texture2D(uAtlas, uv); if (m == 6) { vec4 o = texture2D(uAtlas, uv + vec2(0., 1. / 11.)); c = mix(c, o, smoothstep(vF.x, vF.x + .16, vT)); }
   a *= c.a; vec3 col = c.rgb; float L = max(col.r, max(col.g, col.b));
   if (m == 0) { float y = vP.y * .5 + .5, an = smoothstep(1. - vT / .045, 1. - vT / .045 + .08, y); float fl = vT < .07 ? 2.6 : (.55 + .9 * step(.45, hash1(floor(vT * 26.) + vF.x))) * (1. - k); a *= an * min(fl, 1.); g *= .7 + fl * .8; a *= smoothstep(1., .8, y); }
   else if (m == 1) { a *= smoothstep(0., .35, vT) * (1. - smoothstep(1. - vF.w, 1., k)); if (vF.x > 0.) { a *= ground(vW); float w = fract(atan(vP.x, vP.y) / 6.28318 + 1.); float z = smoothstep(w - .04, w, vT / vF.x); a *= max(z, smoothstep(.55, .3, r)); g *= 1. + 1.6 * exp(-abs(vT / vF.x - w) * 22.) + .12 * sin(vT * 2.4); } if (vF.y > 0.) g *= 1. + vF.y * pow(max(0., sin(vT * 7.3 + vP.x * 3.) * sin(vT * 17.1)), 6.); { float n = vn(vP * 3. + vT * .5); if (add < .5) a *= .62 + .6 * n; } }
@@ -48,7 +49,7 @@ void main(){
   else if (m == 3) { float w = vP.x * .5 + .5, e = vn(vP * vec2(9., 5.)), z = 1. - vF.w / .4; a *= smoothstep(0., .07, vT) * smoothstep(z * 1.5 - .5, z * 1.5 - .3, e * .55 + (1. - w) * .5); g *= 1. + 1.2 * exp(-vT * 7.); } // löst sich von den Spitzen her auf
   else if (m == 4 || m == 5) { float s = vF.z, x = vP.x * s * .5 + .5, f = 1. - pow(1. - min(k * 2.6, 1.), 2.); a *= smoothstep(f + .02, f - .06, x) * smoothstep(k * 1.75 - .95, k * 1.75 - .5, x + .22 * (vn(vP * 8.) - .5)); g *= 1. + 1.6 * exp(-abs(x - f) * 9.) * (1. - k); }
   else if (m == 6) { a *= smoothstep(0., .35, vT) * (1. - smoothstep(.62, 1., k)) * smoothstep(-1., -.55, vP.y); g *= 1. + smoothstep(vF.x, vF.x + .1, vT) * .8 * exp(-(vT - vF.x) * 2.); }
-  else if (m == 8) { a *= smoothstep(0., .3, vF.w); }
+  else if (m == 8) { a *= smoothstep(0., .3, vF.w) * smoothstep(0., .05, vP.y * .5 + .5 - .02 - .13 * vP.x * vP.x); } // Fußlinie gewölbt, sonst steht das Bild auf einem geraden Strich
   else if (m == 9) { a *= smoothstep(0., .25, vT) * (1. - smoothstep(.65, 1., k)) * smoothstep(-1., -.6, vP.y); }
   else if (m == 10) a *= smoothstep(0., .2, vT) * (1. - smoothstep(.7, 1., k));
   else { g *= 1. + .8 * exp(-max(vT - .17, 0.) * 6.); a *= smoothstep(0., .06, vT) * smoothstep(0., .45, vF.w) * smoothstep(-.80, -.70, vP.y + .10 * sin(vP.x * 9.)); float fu = smoothstep(.45, -.7, vP.y) * smoothstep(.12, .25, vT); col += vec3(1.5, .72, .18) * fu * fu * (.95 + .25 * sin(vT * 3. + vF.x));  g *= 1. + smoothstep(.5, .1, vF.w); }
@@ -82,9 +83,11 @@ export class Malerei {
   schnitt(t, x, y, z, R, rot, life = .18, g = 1.7) { this.put(this.hoch, t, x, y, z, life, BILD.schnitt[Math.random() * 3 | 0], A.SCHNITT, R, R, { rot, f2: Math.random() < .5 ? 1 : -1, g, add: .35 }); }
   maske(t, x, y, z, R, life, brüllt, a = .9) { if (!this.platz(t, life)) return; this.put(this.hoch, t, x, y, z, life, BILD.maske, A.MASKE, R, R, { vy: 1.5, f0: brüllt, a, g: 1.1 }); }
   /** wächst aus dem Boden: Ranke, Kerze, Sargdeckel, Arm; h = Höhe in m */
-  wachse(t, x, z, art, h, life, neigung = 0, dauer = .28, g = 1.15) { if (!this.hiebe.nimm(clock.value, t + life, .35)) return; const l = BILD[art]; this.put(this.hoch, t, x, heightAt(x, z), z, life, l[Math.random() * l.length | 0], A.WAECHST, h * .25, h * .5, { rot: neigung, f0: dauer, g }); }
+  wachse(t, x, z, art, h, life, neigung = 0, dauer = .28, g = 1.15) { if (!this.hiebe.nimm(clock.value, t + life, .35)) return; const l = BILD[art], b = l[Math.random() * l.length | 0]; this.put(this.hoch, t, x, heightAt(x, z), z, life, b, A.WAECHST, h * .5 * b[2] / b[3] * (Math.random() < .5 ? -1 : 1), h * .5, { rot: neigung, f0: dauer, g }); }
   geist(t, x, y, z, bild, R, life, o = {}) { if (!this.platz(t, life)) return; this.put(this.hoch, t, x, y, z, life, bild, A.GEIST, R, R, { vx: o.vx, vy: o.vy, vz: o.vz, f0: o.seite || 1, a: o.a ?? .85, g: o.g ?? 1.35, add: .25 }); }
-  motte(t, x, y, z, R, life, o = {}) { this.put(this.hoch, t, x, y, z, life, BILD.motte[Math.random() * 2 | 0], A.MOTTE, R, R, { vx: o.vx, vy: o.vy, vz: o.vz, rot: o.rot ?? rnd(-.5, .5), f0: o.weit ?? .5, f1: o.schlag ?? rnd(9, 13), g: 1.35, add: .2 }); }
+  /** Eule aus Bernsteinlicht: vorn = Angriff von vorn, sonst Gleitflug; schlag = Flügelschlag je Sekunde in Bogenmaß */
+  eule(t, x, y, z, R, life, o = {}) { this.put(this.hoch, t, x, y, z, life, o.vorn ? BILD.eule : BILD.gleiter, A.EULE, R, R, { vx: o.vx, vy: o.vy, vz: o.vz, rot: o.rot ?? 0, f0: o.weit ?? .2, f1: o.schlag ?? 7, g: o.g ?? 1.2, add: .15 }); }
+  brocken(t, x, y, z, h, vx, vy, vz, life) { this.put(this.hoch, t, x, y, z, life, BILD.brocken[Math.random() * 2 | 0], A.FREI, h, h, { vx, vy, vz, rot: Math.random() * 6.283, spin: rnd(-5, 5), f0: -16, g: 1.1 }); }
   blatt(t, x, y, z, h, vx, vy, vz, life) { if (this.stufe < 2 && Math.random() < .5) return; this.put(this.hoch, t, x, y, z, life, BILD.blatt[Math.random() * 2 | 0], A.FREI, h, h, { vx, vy, vz, rot: Math.random() * 6.283, spin: rnd(-2.2, 2.2), f0: -.5, g: 1.2 }); }
   steckfeder(t, x, z, h, life, neigung) { this.put(this.hoch, t, x, heightAt(x, z), z, life, BILD.feder[Math.random() * 4 | 0], A.STECKT, h * .25 * .5 * 1.15, h * .5, { rot: neigung, g: 1.2 }); }
 }

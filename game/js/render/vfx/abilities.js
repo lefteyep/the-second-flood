@@ -4,7 +4,7 @@
 import { rnd, heightAt, PALETTES as P, WHITE } from './core.js';
 import { FX } from './particles.js';
 import { TUBE } from './shapes.js';
-import { FALKE, ZORN, ZUFLUCHT, TANZ, ASCHE, RUF, SIEGEL, WIRBEL, SPRUNG, AHNEN, HERZ, MOTTENMAL, HERBST, TOTENZUG, BEGRABEN, GRUFT } from '../zauber/grosse.js';
+import { FALKE, ZORN, ZUFLUCHT, TANZ, ASCHE, RUF, SIEGEL, WIRBEL, SPRUNG, AHNEN, HERZ, SPALTER, EULENMAL, HERBST, TOTENZUG, BEGRABEN, GRUFT } from '../zauber/grosse.js';
 const TAU = Math.PI * 2, H = heightAt, STONE = [.105, .092, .080], BURNT = [.045, .038, .034];
 const yaw = c => Math.atan2(c.dx, c.dz);
 
@@ -129,12 +129,7 @@ export const TABLE = {
   HE_Warlord_W: { pal: P.blood, tele: TELE.gather, cell: 68, hit(a, c) { const { t, x, z, R, pal } = c, y = H(x, z); for (let i = 0; i < 3; i++) a.d.shock(t + i * .09, x, z, R * (1 - i * .16), .5, pal, 1.35 - i * .3, R * .16, .06, 1); a.w?.cracks(t, x, z, 2.4, 5); a.w?.chips(t, x, z, 9, 0, 0, 4, .14); a.s.tubes.add(TUBE.GUST, t, x, z, .7, R * .55, 2.2, .42, pal, 1.5); a.p.one(FX.mote, x, y + 3.2, z, pal, .7, 1.7, .5, t, 0, 0, 0, .7, 0, 68); a.p.burst(FX.dust, x, y + .25, z, 12, pal, 1.4, .02, 0, 0, 1, 1.2, t); a.p.burst(FX.ember, x, y + .6, z, 14, pal, 1.2, 0, 0, 0, 1, 1.2, t); a.light(t, x, z, R * .9, pal.mid, 4, .5); a.shake(.2, x, z);
       forTargets(a, c, u => { if (u.team !== c.team) return; const d = Math.hypot(u.x - x, u.z - z) / R * .3; a.p.one(FX.mote, u.x, H(u.x, u.z) + 1.4, u.z, pal, .32, .26, .5, t + d, 0, 0, 0, 2, 0, 55); a.d.shock(t + d, u.x, u.z, .9, .3, pal, 1, .4); }); } },
   HE_Warlord_E: { pal: P.blood, aura: 0 },
-  HE_Warlord_R: { pal: P.earth, tele: TELE.line, hit(a, c) { // Erdspalter: Riss läuft los, Platten brechen auf, Glut kühlt ab
-      const { t, x, z, dx, dz, L, half, pal } = c, run = .30; a.d.rift(t, x, z, dx, dz, L, L * .22, 6.5, pal, 1.25, run, .8); a.d.rift(t + .03, x, z, dx, dz, L, half * 1.3, 6, pal, .55, run, .9); const n = Math.round(L * 1.05);
-      for (let i = 0; i < n; i++) { const f = (i + .4) / n, d = f * run, s = i % 2 ? 1 : -1, w = rnd(.45, .95) * half, px = x + dx * (L * f + .4), pz = z + dz * (L * f + .4), qx = px - dz * s * w, qz = pz + dx * s * w, big = .55 + .5 * Math.sin(f * 2.8);
-        a.s.solid.slab(t + d, qx, qz, big * rnd(.75, 1.15), dz * s, -dx * s, rnd(.45, .85), STONE, 1.5, pal, rnd(.75, 1.1)); if (i % 2) a.s.solid.slab(t + d + .02, px - dz * s * .15, pz + dx * s * .15, big * rnd(.45, .7), rnd(-1, 1), rnd(-1, 1), rnd(.2, .5), BURNT, 2.4, pal, rnd(.55, .8));
-        rubble(a, t + d, px, pz, 2, 7.5, .19, pal, 1.6, dx * .35, dz * .35); a.p.burst(FX.sparkBig, px, H(px, pz) + .3, pz, 3, pal, 1.15, d, dx, dz, .7, .3, t); if (i % 2 === 0) { a.p.burst(FX.dust, qx, H(px, pz) + .35, qz, 2, pal, 1.7, d + .02, -dz * s, dx * s, .4, .2, t); a.p.burst(FX.fire, px, H(px, pz) + .5, pz, 1, pal, .8, d, 0, 0, 1, .2, t); a.p.burst(FX.ember, px, H(px, pz) + .4, pz, 3, pal, 1.1, d + .1, 0, 0, 1, .6, t); } if (i % 3 === 0) a.light(t + d, px, pz, 5.5, pal.mid, 3.2, 1.0); }
-      a.p.one(FX.burst, x + dx * 1.2, H(x, z) + .6, z + dz * 1.2, pal, .8, 2, .13, t, 1); a.shake(.45, x, z); a.shakeAt(run, .3, x + dx * L, z + dz * L); } },
+  HE_Warlord_R: { pal: P.earth, tele: TELE.line, hit: SPALTER },
   HE_BladeDancer_Q: { pal: P.blood, tele: TELE.spot, hit: SPRUNG },
   HE_BladeDancer_W: { pal: P.spirit, tele: TELE.gather, hit: HIT.clones },
   HE_BladeDancer_E: { pal: P.blood, aura: 0 },
@@ -144,7 +139,7 @@ export const TABLE = {
   HE_Shaman_E: { pal: P.spirit, aura: 7 },
   HE_Shaman_R: { pal: P.earth, tele: TELE.circle, zone: ASCHE },
   HE_Warden_R: { pal: P.nature, tele: TELE.self, hit: HERZ },
-  HE_Huntress_R: { pal: P.nature, tele: TELE.spot, hit: MOTTENMAL },
+  HE_Huntress_R: { pal: P.nature, tele: TELE.spot, hit: EULENMAL },
   HE_MothSeer_R: { pal: P.nature, tele: TELE.circle, hit: HERBST },
   HE_GraveKing_R: { pal: P.undead, tele: TELE.line, zone: TOTENZUG },
   HE_Gaoler_R: { pal: P.undead, tele: TELE.spot, hit: BEGRABEN },

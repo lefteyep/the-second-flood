@@ -35,7 +35,7 @@ const FOG = `if(vW.y<-1.9||(vW.y<5.&&max(abs(vW.x),abs(vW.z))>65.9)){ float w=fb
 const WEH = 'float bw=(1.-uv.y); vec4 bq=modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.); float bp=bq.x*1.3+bq.z*.9; transformed.y+=bw*bw*(.10+.09*sin(uT*1.9+bp-bw*3.5)+.035*sin(uT*4.3+bp*2.+uv.x*4.-bw*6.));'; 
 // Dünne Linie an echten Kanten und Farbton des Bildes (aus dem Look-Versuch auf der Grafikkarte)
 const KONTUR = `float roh(vec2 o,vec2 px){ return texture2D(tiefe,v+o*px).r; }
-  vec2 kontur(vec2 px,float z){ float m=roh(vec2(0.),px),a=0.,b=0.; for(int i=0;i<8;i++){ float w=float(i)*.3927+.2; vec2 o=vec2(cos(w),sin(w))*((i&1)==0?1.1:2.3); float d=(roh(o,px)+roh(-o,px)-2.*m)*z*z*.5; a+=max(-d,0.); b+=max(d,0.); } a*=.125; b*=.125; return vec2(smoothstep(.02,.50,a),smoothstep(.01,.12,b)*(1.-smoothstep(.15,.6,b))); }`;
+  vec2 kontur(vec2 px,float z){ float m=roh(vec2(0.),px),a=0.,b=0.; for(int i=0;i<8;i++){ float w=float(i)*.3927+.2; vec2 o=vec2(cos(w),sin(w))*((i&1)==0?1.1:2.3); float d=(roh(o,px)+roh(-o,px)-2.*m)*z*z*.5; a+=max(-d,0.); b+=max(d,0.); } a*=.125; b*=.125; float n=smoothstep(10.,25.,z); return vec2(smoothstep(mix(.30,.02,n),mix(1.1,.50,n),a)*mix(.45,1.,n),smoothstep(.01,.12,b)*(1.-smoothstep(.15,.6,b))*n); }`;
 const TON = `vec3 farbton(vec3 k,float r){ k=clamp(k,0.,1.); float l=dot(k,vec3(.3,.59,.11)); k*=1.03; k*=1.-.12*(1.-min(k,1.)); k*=mix(vec3(.92,.985,1.12),vec3(1.035,1.,.965),smoothstep(.14,.55,l)); k=mix(vec3(l),k,1.02); k=mix(k,k*k*(3.-2.*k),.22); return k*(1.-.24*smoothstep(.6,1.2,r)); }`;
 function patch(m, o = {}) {
   m.onBeforeCompile = s => {

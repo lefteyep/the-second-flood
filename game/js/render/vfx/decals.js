@@ -24,11 +24,12 @@ vec2 rim(float d, float s, float foe){
   return vec2(a, glow);
 }
 // Feindlicher Rand: glühender Riss genau auf der Grenze, dahinter Eisenzähne im Boden, jeder etwas anders. Liefert Farbe (vormultipliziert) und Deckung
-vec4 zahnrand(float d, float s){
-  float fw = fwidth(d); if (d > fw || d < -.95) return vec4(0.); float q = s / .8, h = hash1(floor(q)), n = abs(fract(q) - .5) * 2., rau = vn(vW * 6.) - .5, alt = vn(vW * 2.1 + uT * .5);
-  float z = -d - .07 - (.34 + .26 * h) * (1. - n * (1.15 + .3 * h)) + rau * .16, innen = smoothstep(fw, -fw, z) * step(.05, -d), kante = exp(-abs(z) * 20.) * step(-d, .8) * step(.05, -d);
+vec4 glutrand(float d, float s){
+  float fw = fwidth(d); if (d > fw || d < -.95) return vec4(0.);
+  float brand = vn(vec2(s * 1.35, 3.7)) * .55 + vn(vec2(s * 3.9, 11.3)) * .45, rau = vn(vW * 6.) - .5, alt = vn(vW * 2.1 + uT * .5); // verkohlter, ungleichmäßiger Saum, bewusst ohne Zähne
+  float z = -d - .05 - .62 * brand * brand + rau * .18, innen = smoothstep(fw, -.10, z) * step(.05, -d), kante = exp(-abs(z) * 16.) * step(-d, .8) * step(.05, -d);
   float riss = ln(d + .05 + rau * .05, .035 + .03 * alt) * (.35 + 1.05 * alt); vec3 glut = vec3(.92, .17, .03);
-  vec3 c = vec3(.040, .030, .027) * (1. + rau) * innen + glut * (riss * 1.9 + kante * (.25 + .55 * alt)) + vec3(1., .75, .35) * riss * riss * .35 + glut * exp(d * 4.) * .16; return vec4(c, clamp(max(innen * .88, riss * .9) + kante * .25, 0., .95)); }
+  vec3 c = vec3(.040, .030, .027) * (1. + rau) * innen + glut * (riss * 1.9 + kante * (.18 + .5 * alt)) + vec3(1., .75, .35) * riss * riss * .35 + glut * exp(d * 4.) * .16; return vec4(c, clamp(max(innen * .85, riss * .9) + kante * .2, 0., .95)); }
 void main(){
   int k = int(vC.w + .5); vec3 hot = vC.rgb, mid = vD.rgb; float I = vD.w, f = vT / vL, l = length(vP), ang = atan(vP.x, vP.y);
   float in_ = vE.y > 0. ? smoothstep(0., vE.y, vT) : 1., out_ = vE.z > 0. ? smoothstep(0., vE.z, vL - vT) : 1., A = in_ * out_;
@@ -40,11 +41,12 @@ void main(){
     else { float w = vE.x; vec2 q = vec2(abs(vP.x) - w, abs(vP.y) - (vExt.y - .5)); d = max(q.x, q.y); s = q.x > q.y ? vP.y : vP.x; g = (vP.y + vExt.y - .5) / (2. * vExt.y - 1.); }
     vec2 r = rim(d, s, vF.w); float in2 = step(d, 0.);
     float front = in2 * (exp(-abs(g - wipe) * 26.) * .8 + step(g, wipe) * (.10 + .20 * pow(clamp(g / max(wipe, .01), 0., 1.), 3.)));
-    front *= 1. - smoothstep(vE.w, vE.w + .07, vT); c = (vF.rgb * r.y * .55 + mix(vF.rgb, vec3(1.), .18 - .16 * vF.w) * r.x * 1.9) + mix(mid, hot, .5) * front * I; a = clamp(r.x * .9 + r.y * .28 + front * .30, 0., .92); if (vF.w > .5) { vec4 z = zahnrand(d, s); c = z.rgb + mix(mid, hot, .5) * front * I * .8; a = clamp(z.a + front * .30, 0., .95); } a *= A; c *= A;
+    front *= 1. - smoothstep(vE.w, vE.w + .07, vT); c = (vF.rgb * r.y * .55 + mix(vF.rgb, vec3(1.), .18 - .16 * vF.w) * r.x * 1.9) + mix(mid, hot, .5) * front * I; a = clamp(r.x * .9 + r.y * .28 + front * .30, 0., .92); if (vF.w > .5) { vec4 z = glutrand(d, s); c = z.rgb + mix(mid, hot, .5) * front * I * .8; a = clamp(z.a + front * .30, 0., .95); } a *= A; c *= A;
     float flash = 1. + 1.2 * smoothstep(.85, 1., wipe) * step(vT, vE.w + .02); c *= flash;
-  } else if (k == 3) { // Runenkreis: drei Bänder drehen gegenläufig, wird von innen nach außen gezeichnet
-    vec2 p = vP / vExt; float r = length(p); if (r > 1.) discard; float w = vF.w; float rs = r > .785 ? w : r > .5 ? -w * 1.7 : w * 2.6;
-    vec4 t = tex(vE.x, rot2(rs * vT) * p); float open = smoothstep(r - .06, r + .02, vE.y > 0. ? vT / vE.y * 1.1 : 2.); float edge = exp(-abs(r - vT / max(vE.y, .01) * 1.1) * 24.) * step(vT, vE.y * 1.2);
+  } else if (k == 3) { // Zauberkreis: ein gemalter Pinselring ohne Speichen, Strahlen und Runenscheibe (Regel im ganzen Spiel), wird von innen nach außen gezeichnet
+    vec2 p = vP / vExt; float r = length(p); if (r > 1.) discard; float kn = vn(p * 3.1 + vE.x * 5.), kf = vn(p * 9. + 2.3), rr = r - .90 + (kn - .5) * .07;
+    float strich = smoothstep(.055 * (.35 + kf), 0., abs(rr)) * smoothstep(.12, .45, kn + kf * .35), fein = smoothstep(.014, 0., abs(rr + .075 + (kf - .5) * .03)) * smoothstep(.45, .6, kn);
+    vec4 t = vec4(strich * (.45 + .55 * kf), 0., 0., max(strich, fein * .7)); float open = smoothstep(r - .06, r + .02, vE.y > 0. ? vT / vE.y * 1.1 : 2.); float edge = exp(-abs(r - vT / max(vE.y, .01) * 1.1) * 24.) * step(vT, vE.y * 1.2);
     float fl = .86 + .14 * sin(vT * 9. + r * 14.); float body = t.a * open * out_ * fl * (.65 + .5 * vn(p * 5. + 3.)); c = mix(mid * .85, mix(hot, vF.rgb, .35), t.r) * body * I + hot * t.a * edge * 2. * I; a = clamp(t.a * open, 0., 1.) * out_ * mix(.28, .6, t.r) + .22 * open * out_ * vE.w * (1. - r * .3);
   } else if (k == 4) { // Risse: laufen vom Ursprung los, glühen, kühlen ab, bleiben als dunkle Fuge
     vec2 p = vP / vExt; vec4 t = vE.x > 5.5 ? tex(6., vec2(-p.y, p.x)) : tex(5., p); float run = vT / vE.w; float on = smoothstep(t.r - .02, t.r + .05, run * 1.05);
@@ -62,7 +64,7 @@ void main(){
     float r = l / vExt.x; vec2 q = vP * .62 + .35 * vec2(vn(vP * 1.7), vn(vP * 1.7 + 5.)), g = floor(q), fr = fract(q); float d1 = 9., d2 = 9.; for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { vec2 o = vec2(float(i), float(j)); vec2 h = vec2(hash2(g + o), hash2(g + o + 17.3)); float d = length(o + h - fr); if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) d2 = d; }
     float e = d2 - d1, cr = smoothstep(.055, .0, e) * smoothstep(.2, .75, vn(vP * .9 + 3.) + r * .35), jag = 1. - .16 * vn(vec2(ang * 7., 3.)) - .05 * vn(vec2(ang * 23., 1.)); float m = smoothstep(jag, jag - .05, r), rimI = smoothstep(jag - .16, jag, r) * m; float open = smoothstep(r - .15, r, vT * 7.);
     float fz = vn(vP * 9.) * .5 + vn(vP * 21.) * .5; c = (mid * (.05 + .10 * d1 + .07 * fz) + hot * cr * .42 + hot * rimI * (.25 + .5 * fz)) * I * m * open * out_; a = (.30 + .3 * cr + .3 * rimI) * m * open * out_; }
-  else if (k == 9) { float R = vExt.x * .96, d = l - R; float n = vE.x; float dash = smoothstep(.12, .2, abs(fract(ang / 6.28318 * n + vT * vE.w) - .5)); float b = ln(d, .035) * dash + ln(l - R * .90, .012) * .5; float g = exp(-abs(d) * 5.) * .22; c = (hot * b * 1.15 + mid * g) * I * A; a = (b * .6 + g * .3) * A; }
+  else if (k == 9) { float R = vExt.x * .96, d = l - R; float n = vE.x; float dash = smoothstep(.22, .42, vn(vP * 1.3 + n) + .3 * vn(vP * 5.)); float b = ln(d, .035) * dash + ln(l - R * .90, .012) * .5; float g = exp(-abs(d) * 5.) * .22; c = (hot * b * 1.15 + mid * g) * I * A; a = (b * .6 + g * .3) * A; }
   else if (k == 10) { float R = vExt.x, r = l / R; float sp = .55 + .45 * vn(vec2(ang * 6., vE.x)) ; float m = smoothstep(sp, sp - .25, r); a = m * .5 * A; c = mid * .06 * a; }
   else if (k == 11) { // Sturmspur: Federstriche entlang der Bahn, Kopf läuft voraus
     float L = vExt.y - .5, y = (vP.y + L) / (2. * L), x = vP.x / (vExt.x - .3); if (abs(x) > 1. || y < 0. || y > 1.) discard; float head = min(1.02, vT / vE.w); float age = head - y; if (age < 0.) discard;
@@ -113,11 +115,13 @@ void main(){ vP = (position.xy * 2. - 1.); vC = mB; vQ = mC; float R = mA.w; vec
 const MF = /* glsl */`
 varying vec2 vW, vP; varying vec4 vC, vQ;
 void main(){ float l = length(vP), an = atan(vP.x, vP.y), a = 0., g = 0.; int k = int(vQ.x + .5); float fw = fwidth(l) * 1.2, sp = vQ.y; if (l > 1.) discard;
-  if (k == 0) { float d = l - .965; float n = vQ.z, q = abs(fract((an + uT * sp) / 6.28318 * n) - .5) * 2.; a = smoothstep(fw + vQ.w, vQ.w, abs(d)) * smoothstep(.35, .5, q); g = exp(-abs(d) * 26.) * .18; }
-  else if (k == 1) { float q = abs(fract((an + uT * sp) / 6.28318 * 3.) - .5) * 2.; float w = .10 * smoothstep(.25, 1., q); a = smoothstep(fw, 0., abs(l - .80) - w) * step(.26, q); g = exp(-abs(l - .8) * 9.) * .30; }
-  else if (k == 2) { float q = abs(fract((an - uT * sp) / 6.28318 * 7.) - .5) * 2.; a = smoothstep(fw, -fw, abs(l - .62 - .28 * q) - .055); g = (1. - l) * .16; }
-  else if (k == 3) { float q = abs(fract(an / 6.28318 * 6.) - .5) * 2.; a = smoothstep(fw, -fw, l - .5 - .42 * pow(q, 3.)) * smoothstep(.2, .7, l) * .55; g = .18 * (1. - l); }
-  else if (k == 4) { float s = 6.28318 / 8., b = mod(an + uT * sp, s) - s * .5, d = l * cos(b); a = smoothstep(fw + .035, .02, abs(d - .86)); g = exp(-abs(d - .86) * 7.) * .4 * step(d, .9); }
+  // Regel im ganzen Spiel: keine Räder, Speichen, Strahlen, Zacken im Kreis. Darum gemalte Pinselringe, still, mit unregelmäßigem Rand statt gezählter Teile
+  float na = vn(vP * 2.7 + 3.1), nb = vn(vP * 8.3 + 1.7);
+  if (k == 0) { float d = l - .965; a = smoothstep(fw + vQ.w, vQ.w, abs(d)) * smoothstep(.18, .42, na + nb * .3); g = exp(-abs(d) * 26.) * .18; }
+  else if (k == 1) { float d = l - .80 + (na - .5) * .05; a = smoothstep(fw + .10 * smoothstep(.25, .75, na), 0., abs(d)) * smoothstep(.25, .5, na + nb * .25); g = exp(-abs(d) * 9.) * .30; }
+  else if (k == 2) { float d = l - .76 + (na - .5) * .34 + (nb - .5) * .16; a = smoothstep(fw + .02, -fw, abs(d) - .045 * nb) * smoothstep(.2, .45, nb); g = (1. - l) * .16; }
+  else if (k == 3) { a = smoothstep(.10, -.02, l - .95 + na * .35 + nb * .25) * smoothstep(.2, .7, l) * .5 * (.4 + nb); g = .18 * (1. - l); }
+  else if (k == 4) { float d = l - .88; a = smoothstep(fw + .035, .02, abs(d)) * (.55 + .45 * nb); g = exp(-abs(d) * 7.) * .4 * step(d, .04); }
   else { float q = vn(vec2(an * 5., l * 4.)); a = smoothstep(.55, .7, q) * smoothstep(1., .7, l) * smoothstep(.3, .5, l); }
   { float gd = ground(vW); a *= gd; g *= gd; } float I = a + g; if (I < .004) discard; gl_FragColor = vec4(vC.rgb * (a * 1.5 + g) * vC.a, (a * .55 + g * .25) * min(1., vC.a));
   #include <tonemapping_fragment>

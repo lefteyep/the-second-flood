@@ -54,16 +54,17 @@ export const ASCHE = {
 // ---------- Elfen und Untote ----------
 const KERZE = PALETTES.holy;
 /** Herz des Waldes: der Hüter wurzelt, ein Bernsteinherz glüht unter ihm, Dornenranken schließen den Kreis */
-export const HERZ = (a, c) => { const { t, x, z, R, pal } = c, m = a.m, life = 5, e = a.camera.matrixWorld.elements; rand(a, c, t, x, z, life, 12, .02); m.scheibe(t, x, z, BILD.herz, Math.min(4.2, R * .55), .05, life + .3, { voll: true, spin: 0, a: 1, g: 1.3, add: .15, ein: .25, aus: .1, zucken: .6 }); m.scheibe(t, x, z, BILD.laub, R * 1.18, .5, life, { spin: .8, a: .75, g: .72, ein: .4 });
+export const HERZ = (a, c) => { const { t, x, z, R, pal } = c, m = a.m, life = 5, e = a.camera.matrixWorld.elements; rand(a, c, t, x, z, life, 12, .02); m.scheibe(t, x, z, BILD.herz, 1.9, .05, life + .3, { voll: true, spin: 0, a: 1, g: 1.3, add: .15, ein: .25, aus: .1, zucken: .6 }); m.scheibe(t, x, z, BILD.laub, R * 1.18, .5, life, { spin: .8, a: .75, g: .72, ein: .4 });
   const n = m.stufe > 1 ? 16 : 10; for (let i = 0; i < n; i++) { const an = (i + rnd(-.2, .2)) / n * TAU, r = R * rnd(.86, .96), px = x + Math.cos(an) * r, pz = z + Math.sin(an) * r; m.wachse(t + rnd(0, .22), px, pz, 'ranke', rnd(1.7, 2.6), life - rnd(0, .4), -((px - x) * e[0] + (pz - z) * e[2]) / R * .35); a.w?.chips(t + .05, px, pz, 1.4, 0, 0, 2.6, .1); a.w?.dust(t + .05, px, pz, 1, 0, 0, 1.8, .6, .5, .2); }
   a.w?.cracks(t, x, z, 2.6, life + 1); a.light(t, x, z, R, pal.mid, 3, 1.2); a.light(t, x, z, R * .7, pal.mid, 1.2, life, 1); a.shake(.24, x, z); };
-/** Mottenmal: zwei große Bernsteinmotten stürzen auf das Ziel, solange das Mal hält, umflattern es kleine */
-export const MOTTENMAL = (a, c) => { const { t, tx: x, tz: z, pal } = c, m = a.m, y = H(x, z); m.motte(t - .02, x, y + 3.1, z, 1.9, 1.3, { vy: -.9, weit: .12, schlag: 6, rot: 0 }); for (let i = 0; i < 6; i++) { const an = i / 6 * TAU; m.motte(t + rnd(0, .25), x + Math.cos(an) * 2.4, y + 1.6, z + Math.sin(an) * 2.4, rnd(.32, .5), 1.5, { vx: -Math.cos(an) * 1.5, vy: .4, vz: -Math.sin(an) * 1.5, weit: .4 }); }
-  a.d.shock(t + .2, x, z, 2.6, .4, pal, 1, .8); a.p.burst(FX.ember, x, y + 1.4, z, 12, pal, 1, .1, 0, 0, 1, .6, t); a.light(t, x, z, 5, pal.mid, 3, .8); };
+/** Zeichen der Jägerin: eine große Bernsteineule stößt auf das Ziel herab, Kupferfedern stieben auf; solange das Zeichen hält, kreist eine kleine Eule darüber */
+export const EULENMAL = (a, c) => { const { t, tx: x, tz: z, pal } = c, m = a.m, y = H(x, z), e = a.camera.matrixWorld.elements; m.eule(t - .02, x - e[0] * 1.2, y + 5.4, z - e[2] * 1.2, 2.2, .95, { vorn: true, g: .82, vx: e[0] * 1.5, vy: -3.6, vz: e[2] * 1.5, weit: .04, schlag: 9 });
+  for (let i = 0; i < 12; i++) { const an = Math.random() * TAU, v = rnd(1.2, 3); m.blatt(t + .55 + rnd(0, .15), x, y + 1.6, z, rnd(.16, .28), Math.cos(an) * v, rnd(.6, 2.2), Math.sin(an) * v, rnd(1.2, 2)); }
+  a.d.shock(t + .55, x, z, 2.6, .4, pal, 1, .8); a.p.burst(FX.ember, x, y + 1.4, z, 12, pal, 1, .55, 0, 0, 1, .6, t); a.light(t + .5, x, z, 5, pal.mid, 3, .8); };
 /** Herbstschlaf: Kupferlaub wirbelt um den Kreis und sinkt auf die Schlafenden */
 export const HERBST = (a, c) => { const { t, tx: x, tz: z, R, pal } = c, m = a.m, y = H(x, z), n = m.stufe > 1 ? 26 : 16; m.scheibe(t, x, z, BILD.laub, R * 1.12, .35, 4, { spin: 1.3, a: .85, g: .78, ein: .3, aus: .35 }); m.scheibe(t + .08, x, z, BILD.laub, R * .72, 1.3, 2.4, { zweite: true, spin: -1.7, a: .5, g: .85, ein: .3, aus: .5 });
   for (let i = 0; i < n; i++) { const an = Math.random() * TAU, r = R * Math.sqrt(Math.random()); m.blatt(t + rnd(0, .7), x + Math.cos(an) * r, y + rnd(3, 6), z + Math.sin(an) * r, rnd(.16, .3), rnd(-.5, .5), rnd(-1.3, -.6), rnd(-.5, .5), rnd(2.2, 3.4)); }
-  for (let i = 0; i < 5; i++) { const an = Math.random() * TAU, r = R * rnd(.2, .7); m.motte(t + rnd(0, .4), x + Math.cos(an) * r, y + 1.8, z + Math.sin(an) * r, rnd(.35, .55), rnd(2.2, 3.2), { vy: .3, weit: .8 }); } a.d.shock(t, x, z, R, .7, pal, .8, R * .2); a.light(t, x, z, R * 1.1, pal.mid, 2.2, 1.6); };
+  a.d.shock(t, x, z, R, .7, pal, .8, R * .2); a.light(t, x, z, R * 1.1, pal.mid, 2.2, 1.6); };
 /** Totenzug: drei Geisterreiter ziehen die Bahn entlang, Kerzen säumen den Weg */
 export const TOTENZUG = {
   start(a, c, life) { const { t, x, z, dx, dz, R, pal } = c, m = a.m, e = a.camera.matrixWorld.elements, s = dx * e[0] + dz * e[2] < 0 ? -1 : 1, v = 11, y = H(x, z);
@@ -80,6 +81,13 @@ export const BEGRABEN = (a, c) => { const { t, tx: x, tz: z, pal } = c, m = a.m,
 export const GRUFT = (a, c) => { const { t, x, z, tx, tz, R, pal } = c, m = a.m, e = a.camera.matrixWorld.elements, l = Math.hypot(e[8], e[10]) || 1; m.geist(t, x - e[8] / l * .8, H(x, z) + 2.5, z - e[10] / l * .8, BILD.klage, 2.7, 3.2, { vy: .3, a: .9, g: 1 }); rand(a, c, t, tx, tz, 3, 16, -.03);
   const n = m.stufe > 1 ? 18 : 11; for (let i = 0; i < n; i++) { const an = i / n * TAU, r = R * (i % 3 ? rnd(.35, .85) : .95), px = tx + Math.cos(an) * r, pz = tz + Math.sin(an) * r; m.wachse(t + rnd(0, .35), px, pz, i % 3 ? 'arm' : 'kerze', i % 3 ? rnd(2, 2.6) : rnd(1.6, 2.1), 2.8, 0, .25, 1.35); a.w?.dust(t + .1, px, pz, 1, 0, 0, 1.6, .6, .5, .2); if (i % 3 === 0) a.light(t + .2, px, pz, 2.4, KERZE.mid, 1.4, 2.4); }
   for (let i = 0; i < 3; i++) a.d.shock(t + i * .35, x, z, R * .9, .8, pal, .8, R * .5); a.light(t, x, z, R, pal.mid, 2.6, 1.2); a.shake(.2, x, z); };
+
+/** Erdspalter: gemalte Schlackeplatten stoßen entlang des Risses auf, breite Schollen kippen zur Seite, Brocken fliegen */
+export const SPALTER = (a, c) => { const { t, x, z, dx, dz, L, half, pal } = c, run = .30, m = a.m, e = a.camera.matrixWorld.elements; a.d.rift(t, x, z, dx, dz, L, L * .22, 6.5, pal, 1.25, run, .8); a.d.rift(t + .03, x, z, dx, dz, L, half * 1.3, 6, pal, .55, run, .9);
+  const n = Math.round(L * (m.stufe > 1 ? .8 : .5)); for (let i = 0; i < n; i++) { const f = (i + .5) / n, d = f * run, s = i % 2 ? 1 : -1, w = rnd(.35, .85) * half, px = x + dx * (L * f + .4), pz = z + dz * (L * f + .4), qx = px - dz * s * w, qz = pz + dx * s * w, big = .6 + .5 * Math.sin(f * 2.8), flach = i % 3 === 2;
+    m.wachse(t + d, qx, qz, flach ? 'scholle' : 'schlacke', big * (flach ? rnd(1.1, 1.4) : rnd(2.2, 3.1)), rnd(1.5, 2), (-dz * s * e[0] + dx * s * e[2]) * rnd(.1, .28), .11); if (i % 2) m.brocken(t + d, px, H(px, pz) + .4, pz, rnd(.22, .42), dx * 2 + rnd(-3, 3), rnd(5, 9), dz * 2 + rnd(-3, 3), 1.15);
+    a.w?.chips(t + d, px, pz, 2.6, dx * .35, dz * .35, 5.6, .18); a.w?.dust(t + d, qx, qz, 1, -dz * s, dx * s, 2.4, .9, .5, .4); if (i % 2 === 0) { a.p.burst(FX.sparkBig, px, H(px, pz) + .3, pz, 5, pal, 1.15, d, dx, dz, .7, .3, t); a.p.burst(FX.ember, px, H(px, pz) + .4, pz, 5, pal, 1.1, d + .1, 0, 0, 1, .6, t); } if (i % 4 === 0) a.light(t + d, px, pz, 5.5, pal.mid, 3.2, 1.0); }
+  a.p.one(FX.burst, x + dx * 1.2, H(x, z) + .6, z + dz * 1.2, pal, .8, 2, .13, t, 1); a.shake(.45, x, z); a.shakeAt(run, .3, x + dx * L, z + dz * L); };
 
 // ---------- kleine Zauber in derselben Malweise ----------
 /** Sturmruf: die Flügel öffnen sich über dem Hauptmann, Federn sinken herab */
