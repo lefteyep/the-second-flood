@@ -17,10 +17,10 @@ export const PALETTES = {
   earth:  P('#ffe9a8', '#ff8a1e', '#ee3c04', '#451002', '#94765c', { circle: 2, rune: 75, mote: 51, emblem: 68 }),
   spirit: P('#ffa088', '#ff1c28', '#b00a34', '#2c0b52', '#4a3a66', { circle: 2, rune: 75, mote: 51, emblem: 56 }),
   // Vorrat für kommende Völker
-  nature: P('#fbffe6', '#a8ff8c', '#2fc873', '#0b4430', '#7f9a72', { circle: 3, rune: 78, runes: 2, mote: 53, emblem: 53 }),
+  nature: P('#fff0c8', '#ffb450', '#d8701c', '#4a2008', '#a08a68', { circle: 3, rune: 78, runes: 2, mote: 53, emblem: 53 }),
   moon:   P('#eef0ff', '#9aa8ff', '#5a50f0', '#241a7a', '#9aa0c4', { circle: 3, rune: 78, runes: 2, mote: 58, emblem: 58 }),
   frost:  P('#f6ffff', '#9df4ff', '#2fc4e6', '#0b3c5c', '#a4c2cc', { circle: 4, rune: 72, mote: 52, emblem: 60 }),
-  undead: P('#f7ffd8', '#b4ff66', '#4fb324', '#14300f', '#6d7a58', { circle: 4, rune: 75, mote: 51, emblem: 59 }),
+  undead: P('#f6f2ff', '#cdc4ea', '#7a72a8', '#1a172c', '#77727e', { circle: 4, rune: 75, mote: 51, emblem: 59 }),
   shadow: P('#f4e4ff', '#b06cff', '#6a22d8', '#1c0840', '#54486a', { circle: 4, rune: 75, mote: 51, emblem: 59 }),
   arcane: P('#fff4ff', '#ff9aec', '#c23ad8', '#3c0c58', '#9a86a4', { circle: 0, rune: 72, mote: 51, emblem: 49 }),
 };
@@ -105,3 +105,9 @@ export function grid(nx, ny) { // x,y in 0..1
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, b = a + 1, c = a + nx + 1; ix.push(a, b, c, b, c + 1, c); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(p), 3)); g.setIndex(ix); return g;
 }
+
+/** Kreisring statt Quadrat: x, y in 0..1 wie grid(), innen = Anteil des Außenradius. Spart die leere Mitte großer Kreise */
+export function reif(innen, n = 64) { const p = [], ix = [], k = 1 / Math.cos(Math.PI / n); for (let i = 0; i <= n; i++) { const a = i / n * Math.PI * 2, c = Math.cos(a), s = Math.sin(a); p.push(.5 + c * .5 * innen, .5 + s * .5 * innen, 0, .5 + c * .5 * k, .5 + s * .5 * k, 0); if (i < n) { const j = i * 2; ix.push(j, j + 1, j + 2, j + 1, j + 3, j + 2); } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(p), 3)); g.setIndex(ix); return g; }
+
+/** Obergrenze für gleichzeitig sichtbare Fläche: nimm(jetzt, ende, menge) sagt nein, wenn die Summe zu groß würde. So kann ein Haufen Zauber nie unbegrenzt teuer werden */
+export class Konto { constructor(max) { this.max = max; this.summe = 0; this.l = []; } nimm(jetzt, ende, m) { const l = this.l; for (let i = l.length - 2; i >= 0; i -= 2) if (l[i] <= jetzt) { this.summe -= l[i + 1]; l[i] = l[l.length - 2]; l[i + 1] = l[l.length - 1]; l.length -= 2; } if (this.summe + m > this.max && l.length) return false; l.push(ende, m); this.summe += m; return true; } leer() { this.l.length = 0; this.summe = 0; } }

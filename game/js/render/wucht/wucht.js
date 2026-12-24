@@ -73,7 +73,7 @@ export function createWucht({ scene, camera, crowd, cam, vfx = null, quality = '
   return {
     group: root, teilchen: p, stat, kraft,
     async load() { await p.load(URL_ATLAS); ready = true; this.setQuality(quality); return this; },
-    setLocal(slot) { local = slot; }, setQuality(n) { const q = Q[n] || Q.high; p.density = q[0]; rate = q[1]; crowd.maxBodies = q[2]; },
+    setLocal(slot) { local = slot; }, setQuality(n) { const q = Q[n] || Q.high; p.density = q[0]; p.staub.max = 110 * q[0]; rate = q[1]; crowd.maxBodies = q[2]; },
     on(fn) { hear.push(fn); return () => hear.splice(hear.indexOf(fn), 1); }, tell,
     events(list, sim) {
       if (!ready) return; blasts.clear(); // die Wirkung steht hinter ihren Treffern in der Liste, darum erst alle Mittelpunkte sammeln

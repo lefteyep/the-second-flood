@@ -1,5 +1,6 @@
 // Alles außer Fähigkeiten: Treffer, Schüsse, Einschläge, Tod, Heilung, Aufstieg, Kaserne, Brücke, Mitte, Verstärkungen an Einheiten.
 import { rnd, heightAt as H, PALETTES as P, paletteForRace, WHITE } from './core.js';
+import { BILD } from '../zauber/malerei.js';
 import { FX } from './particles.js';
 import { TUBE } from './shapes.js';
 import { pop, rubble, HIT } from './abilities.js';
@@ -43,7 +44,7 @@ export const EVENTS = {
     a.p.burst(FX.dust, u.x, g + .2, u.z, 3, T, .9, 0, 0, 0, 1, .4, t); a.d.shock(t, u.x, u.z, 1.3, .35, T, .9, .5); a.p.burst(FX.mote, u.x, g + .2, u.z, 2, T, .7, 0, 0, 0, 1, .5, t);
   },
   respawn(a, e, sim) { const u = sim.units.get(e.id); if (u) a.beam(u.x, u.z, u.team, u.race, 1.25); },
-  levelup(a, e, sim) { const u = sim.units.get(e.id); if (!u || !a.visible(u.x, u.z)) return; const { x, z } = u, g = H(x, z), t = a.t, G = P.holy; a.d.rune(t, x, z, 2.0, 1.2, G, 1.6, .9, .12, .5, .3, 1); a.s.tubes.add(TUBE.BEAM, t, x, z, 1.05, .8, 6.5, .75, G, 1.05); a.d.shock(t, x, z, 3, .45, G, 1.1, 1.0); a.p.burst(FX.mote, x, g + .2, z, 14, G, 1.1, 0, 0, 0, 1, 1, t); a.p.one(FX.mote, x, g + 2.8, z, G, .4, .55, .8, t, 0, 0, 0, .9, 0, 55); a.light(t, x, z, 5, G.mid, 2.6, .8); },
+  levelup(a, e, sim) { const u = sim.units.get(e.id); if (!u || !a.visible(u.x, u.z)) return; const { x, z } = u, g = H(x, z), t = a.t, G = P.holy; a.m.scheibe(t, x, z, BILD.siegel, 1.9, .05, 1.2, { rot: 0, a: .8, g: 1.2, add: .6, zeiger: .25, aus: .45 }); a.s.tubes.add(TUBE.BEAM, t, x, z, 1.05, .8, 6.5, .75, G, 1.05); a.d.shock(t, x, z, 3, .45, G, 1.1, 1.0); a.p.burst(FX.mote, x, g + .2, z, 14, G, 1.1, 0, 0, 0, 1, 1, t); a.p.one(FX.mote, x, g + 2.8, z, G, .4, .55, .8, t, 0, 0, 0, .9, 0, 55); a.light(t, x, z, 5, G.mid, 2.6, .8); },
   gold(a, e, sim) { if (e.x === undefined || !a.isMine(e.slot, sim) || e.amount < 5 || !a.visible(e.x, e.z) || !a.spend(.6)) return; const g = H(e.x, e.z), t = a.t, n = e.amount > 150 ? 6 : e.amount > 60 ? 2 : 1; a.p.burst(FX.coin, e.x, g + 1.2, e.z, n, P.holy, n > 3 ? 1.3 : 1, .1, 0, 0, 1, .1, t); a.p.one(FX.flare, e.x, g + 2.1, e.z, P.holy, .32, .1, .2, t + .34, Math.random()); },
   heal(a, e, sim) { const u = sim.units.get(e.target); if (!u || !a.visible(u.x, u.z) || !a.spend(.8)) return; const g = H(u.x, u.z), n = a.palOf(u.type, u.team); a.p.burst(FX.mote, u.x, g + .7, u.z, 2, P.holy, .75, 0, 0, 0, 1, .4, a.t); },
   upgrade(a, e, sim) { const p = sim.players[e.slot], b = p && sim.barracks.find(q => q.slot === e.slot); if (!b || !a.visible(b.x, b.z)) return; const T = a.teamPal[b.team], t = a.t, tier = e.what === 'Tier', g = H(b.x, b.z); a.d.shock(t, b.x, b.z, tier ? 10 : 7.5, .6, T, 1.2, 2); a.p.burst(FX.mote, b.x, g + 1, b.z, tier ? 26 : 12, P.holy, 1.6, 0, 0, 0, 1, 5, t); if (tier) { a.s.tubes.add(TUBE.BEAM, t, b.x, b.z, 5.5, 4.5, 12, 1.0, P.holy, .9); a.p.burst(FX.dust, b.x, g + .5, b.z, 14, P.steel, 2.2, 0, 0, 0, 1, 6, t); a.light(t, b.x, b.z, 14, P.holy.mid, 3, .9); } },
@@ -65,6 +66,7 @@ export function beam(a, x, z, team, race, k) { if (!a.visible(x, z)) return; con
 // ---------- Dauerzeichen an Einheiten ----------
 // form: Bodenzeichen (Marks), icon: Zelle über Helden, all: Zeichen auch über Soldaten, pal, fx(Teilchen je Sekunde)
 export const BUFFS = {
+  mark:      { form: 2, pal: P.nature, spin: .8, motte: 2.2 }, sleep: { form: 1, pal: P.nature, spin: -.5, motte: .25 }, lure: { form: 2, pal: P.undead, spin: -.8 }, taunt: { form: 2, pal: P.nature, spin: .3 },
   haste:     { form: 1, pal: P.holy, icon: 55, spin: 1.2, fx: FX.mote, rate: .7 },
   warcry:    { form: 1, pal: P.blood, icon: 68, spin: 1.2, fx: FX.ember, rate: 1 },
   bloodlust: { form: 1, pal: P.spirit, icon: 65, spin: 3.0, fx: FX.ember, rate: 2.2 },

@@ -24,7 +24,7 @@ const EL = {
 };
 // Was in jeder Ecke lose herumliegt: Art, Farbe, Größe
 const LOSE = { Human: [[ART.BLATT, c('#59683a'), .075], [ART.FEDER, c('#cfd6de'), .10], [ART.KORN, c('#6a6455'), .05]], Orc: [[ART.KORN, c('#7a4e2c'), .065], [ART.KORN, c('#3a332e'), .08], [ART.GLUT, c('#ff7a22', 1.4), .035]], Elf: [[ART.BLATT, c('#a8481a'), .10], [ART.BLATT, c('#c98a2c'), .09], [ART.BLATT, c('#59683a'), .07]], Undead: [[ART.KORN, c('#4d4a56'), .06], [ART.BLATT, c('#2f3230'), .08], [ART.FEDER, c('#26242c'), .10]], Mitte: [[ART.KORN, c('#8a7a62'), .055], [ART.KORN, c('#5e564a'), .045], [ART.KORN, c('#a08c6c'), .035]] };
-const PALETTE = { storm: 'sturm', frostH: 'frost', frost: 'frost', holy: 'licht', steel: 'staub', blood: 'blut', earth: 'feuer', spirit: 'geist', nature: 'natur', moon: 'licht', undead: 'gift', shadow: 'schatten', arcane: 'schatten' };
+const PALETTE = { storm: 'sturm', frostH: 'frost', frost: 'frost', holy: 'licht', steel: 'staub', blood: 'blut', earth: 'feuer', spirit: 'geist', nature: 'natur', moon: 'licht', undead: 'schatten', shadow: 'schatten', arcane: 'schatten' };
 const HELL = 6; // gegen die Sonne der Arena (Stärke 8,6) sichtbar
 const SANFT = /^(buff|heal|dispel|summon|passive|aura)/; // Wirkungen ohne Einschlag
 

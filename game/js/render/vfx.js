@@ -12,6 +12,7 @@ import { Shapes } from './vfx/shapes.js';
 import { Projectiles } from './vfx/projectiles.js';
 import { TABLE, KIND, TELE, HIT, ZONE, kindFromText } from './vfx/abilities.js';
 import { EVENTS, BUFFS, beam } from './vfx/combat.js';
+import { Malerei } from './zauber/malerei.js';
 export { PALETTES } from './vfx/core.js';
 
 const ASSETS = new URL('../../assets/fx/', import.meta.url).href, CAP = { low: 1400, medium: 2600, high: 4200 }, DENS = { low: .5, medium: .8, high: 1 }, HITS = { low: 6, medium: 11, high: 16 }, LAMPS = { low: 0, medium: 0, high: 3 };
@@ -21,26 +22,27 @@ export function createVfx({ scene, camera, quality = 'high', shake = null, muzzl
   const root = new THREE.Group(); root.name = 'effekte'; root.matrixAutoUpdate = false; scene.add(root);
   const tex = n => { const t = new THREE.Texture(); t.colorSpace = THREE.NoColorSpace; t.name = n; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 4; t.premultiplyAlpha = false; return t; };
   const T = { particles: tex('particles'), decals: tex('decals'), shapes: tex('shapes') }; let ready = false, specOf = null, q = quality, budget = 0, localTeam = -1, autoTeam = -1;
-  const p = new Particles(root, T.particles, 4200), d = new Decals(root, T.decals, 200), marks = new Marks(root, 700), lights = new Lights(root, 64), s = new Shapes(root, T.shapes, 1);
+  const p = new Particles(root, T.particles, 4200), d = new Decals(root, T.decals, 200), marks = new Marks(root, 700), lights = new Lights(root, 64), s = new Shapes(root, T.shapes, 1), m2 = new Malerei(root);
   const icons = new Pool(root, { name: 'zeichen', geometry: quad(), capacity: 360, live: true, order: 42, layout: [['iA', 4], ['iB', 4], ['iC', 2]], uniforms: { uAtlas: { value: T.particles } },
     vert: 'varying vec2 vUv; varying vec4 vC; void main(){ vec4 mv = viewMatrix * vec4(iA.xyz, 1.); mv.xy += rot2(iC.y) * position.xy * iA.w; mv.z += .3; gl_Position = projectionMatrix * mv; vUv = (vec2(mod(iC.x, 8.), 9. - floor(iC.x / 8.)) + clamp(position.xy * .5 + .5, .004, .996)) / vec2(8., 10.); vC = iB; }',
     frag: 'uniform sampler2D uAtlas; varying vec2 vUv; varying vec4 vC; void main(){ vec4 t = texture2D(uAtlas, vUv); float a = t.a * vC.a; if (a < .004) discard; vec3 c = mix(vC.rgb * .55, mix(vC.rgb, vec3(1.), .55), t.r) * 1.5; gl_FragColor = vec4(c * a, a * .7);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' });
-  const pools = [p.backP, p.front, d.p, lights.p, ...s.pools]; let proj;
+  const pools = [...m2.pools, p.backP, p.front, d.p, d.ring, lights.p, ...s.pools]; let proj;
   // echte Lichter (nur hoch): bleiben immer in der Szene, damit kein Shader neu übersetzt wird
   const lamps = []; for (let i = 0; i < LAMPS[quality]; i++) { const l = new THREE.PointLight(0xffffff, 0, 12, 1.6); l.position.set(0, 2.5, 0); root.add(l); lamps.push({ l, t0: -9, life: 0, I: 0 }); }
 
   const vp = new THREE.Matrix4(); let m = vp.elements;
-  const lamp = new Float32Array(3), quakes = Array.from({ length: 12 }, () => ({ t: 1e9, k: 0, x: 0, z: 0 })), fires = [], teamPal = TEAM.map(c => mixPal(WHITE, c)), palCache = new Map(), specCache = new Map(), auras = new Map(), series = new Map(), zones = [], fireId = { n: 1 };
+  const lamp = new Float32Array(3), quakes = Array.from({ length: 12 }, () => ({ t: 1e9, k: 0, x: 0, z: 0 })), fires = [], teamPal = TEAM.map(c => mixPal(WHITE, c)), palCache = new Map(), specCache = new Map(), auras = new Map(), series = new Map(), zones = [], fireId = { n: 1 }, dauer = [];
   const c = { t: 0, x: 0, z: 0, tx: 0, tz: 0, dx: 0, dz: 1, R: 1, fullR: 1, L: 0, T: .3, half: .5, foe: false, targets: null, points: null, n: 0, pal: PALETTES.storm, sim: null, style: null, team: 0, from: null, cell: 55 };
   let curSim = null, curAlpha = 0, dtNow = 0;
 
   const a = {
-    p, d, s, teamPal, ENEMY, FRIEND, get t() { return clock.value; }, muzzle, proj: null,
+    p, d, s, m: m2, w: null, camera, teamPal, ENEMY, FRIEND, get t() { return clock.value; }, muzzle, proj: null,
     visible(x, z) { const y = 1, w = m[3] * x + m[7] * y + m[11] * z + m[15]; if (w <= 0) return false; const X = (m[0] * x + m[4] * y + m[8] * z + m[12]) / w, Y = (m[1] * x + m[5] * y + m[9] * z + m[13]) / w; return X > -1.18 && X < 1.18 && Y > -1.25 && Y < 1.3; },
     /** Budget je Bild für Kleinkram; wichtige Treffer dürfen leicht überziehen */
     spend(n, vip) { if (budget < n && !(vip && budget > -4)) return false; budget -= n; return true; },
     count(rate, dt) { const n = rate * dt * p.density; let k = Math.floor(n); if (Math.random() < n - k) k++; return k > 12 ? 12 : k; },
-    light(t, x, z, R, col, I, life, steady = 0) { lamp[0] = col[0]; lamp[1] = col[1] + .13 * col[0]; lamp[2] = col[2]; if (api.onLight && !steady) { api.onLight(x, z, R * 1.5, lamp, Math.min(2.6, I * .42), life * 1.5, t - clock.value); lights.flash(t, x, z, R, lamp, Math.min(.5, I * .09), life, 0); return; } lights.flash(t, x, z, R, lamp, Math.min(1.25, I * .24), life, steady); if (steady || !lamps.length || I < 3) return; let b = lamps[0]; for (let i = 1; i < lamps.length; i++) if (lamps[i].t0 + lamps[i].life < b.t0 + b.life) b = lamps[i]; b.t0 = t; b.life = life; b.I = I * R * 1.1; b.l.color.setRGB(col[0], col[1], col[2]); b.l.position.set(x, heightAt(x, z) + 2.6, z); b.l.distance = R * 1.7; },
+    // Umwelt beleuchtet Boden und Figuren schon, eine zweite Lichtscheibe wäre doppelt
+    light(t, x, z, R, col, I, life, steady = 0) { lamp[0] = col[0]; lamp[1] = col[1] + .13 * col[0]; lamp[2] = col[2]; if (api.onLight) { if (steady) api.onLight(x, z, R * 1.1, lamp, Math.min(.6, I * .4), life, t - clock.value); else api.onLight(x, z, R * 1.5, lamp, Math.min(2.6, I * .42), life * 1.5, t - clock.value); return; } if (steady) { for (let i = dauer.length; i--;) if (dauer[i] < t) dauer.splice(i, 1); if (dauer.length > 1) return; dauer.push(t + life); R = Math.min(R, 9); } lights.flash(t, x, z, R, lamp, Math.min(1.25, I * .24), life, steady); if (steady || !lamps.length || I < 3) return; let b = lamps[0]; for (let i = 1; i < lamps.length; i++) if (lamps[i].t0 + lamps[i].life < b.t0 + b.life) b = lamps[i]; b.t0 = t; b.life = life; b.I = I * R * 1.1; b.l.color.setRGB(col[0], col[1], col[2]); b.l.position.set(x, heightAt(x, z) + 2.6, z); b.l.distance = R * 1.7; },
     shake(k, x, z) { if (shake && a.visible(x, z)) shake(k); }, shakeAt(delay, k, x, z) { for (let i = 0; i < quakes.length; i++) if (quakes[i].t > 1e8) { const o = quakes[i]; o.t = clock.value + delay; o.k = k; o.x = x; o.z = z; return; } },
     icon(x, y, z, size, col, alpha, cell, rot) { const D = icons.d, o = icons.alloc(0); D[o] = x; D[o + 1] = y; D[o + 2] = z; D[o + 3] = size; D[o + 4] = col[0]; D[o + 5] = col[1]; D[o + 6] = col[2]; D[o + 7] = alpha; D[o + 8] = cell; D[o + 9] = rot; },
     raceP: r => paletteForRace(r), heroPal(u) { return TABLE[u.type + '_Q'] ? (u.race === 'Human' ? PALETTES.steel : PALETTES.blood) : paletteForRace(u.race); },
@@ -92,21 +94,23 @@ export function createVfx({ scene, camera, quality = 'high', shake = null, muzzl
       if (k.stars) { for (let j = 0; j < 3; j++) { const an = t * 5 + j * 2.094; a.icon(x + Math.cos(an) * r * .62, top - .28, z + Math.sin(an) * r * .62, .17, k.pal.hot, left, 63, an); } continue; }
       if (k.form && forms < 2) { marks.add(k.form, x, z, r * (1.12 + forms * .3), b.id === 'sanctuary' ? k.pal.hot : k.pal.mid, (hero ? .6 : .3) * left, k.spin || 0, 0, 0, .055 + forms * .01); forms++; }
       if (k.fx && Math.random() < k.rate * dtNow * p.density) p.burst(k.fx, x, g + .5, z, 1, k.pal, .8, 0, 0, 0, 1, u.radius, t);
+      if (k.motte && Math.random() < k.motte * dtNow) m2.motte(t, x, g + 1.9, z, .34, 1.4, { vy: .35, weit: .7 });
       if (k.icon && hero) { a.icon(x - .5 + row * .5, top + .62, z, .24, k.pal.hot, left, k.icon, 0); row++; } }
   };
 
   const api = {
     /** true: Funken, Staub und Einschläge gewöhnlicher Treffer macht wucht/ */
-    setWucht(on) { a.wucht = on; },
+    setWucht(on, teilchen = null) { a.wucht = on; a.w = p.w = teilchen; },
     /** Leuchtkraft aller Effekte (1 = alte Welt) */
     setGain(k) { gain.value = k; },
     group: root, palettes: PALETTES, teamPalettes: teamPal, abilities: TABLE, kinds: KIND,
     async load() {
       const url = n => ASSETS + n + '.webp'; await Promise.all(Object.keys(T).map(async n => { const im = new Image(); im.src = url(n); await im.decode(); const half = q === 'low'; let src = im; if (half) { const cv = document.createElement('canvas'); cv.width = im.naturalWidth >> 1; cv.height = im.naturalHeight >> 1; cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height); src = cv; } T[n].image = src; T[n].needsUpdate = true; }));
+      await m2.load(ASSETS + 'zauber.webp', q === 'low');
       try { specOf = (await import('../sim/abilities.js')).abilitySpec || null; } catch { specOf = null; } api.setQuality(q); ready = true; return api;
     },
     setLocalTeam(t) { localTeam = t ?? -1; },
-    setQuality(n) { if (!CAP[n]) return; q = n; p.density = DENS[n]; p.front.cap = CAP[n]; p.backP.cap = CAP[n] >> 1; for (const o of [p.front, p.backP]) { o.geometry.instanceCount = o.cap; if (o.head >= o.cap) o.head = 0; o.first = o.head; o.n = 0; } },
+    setQuality(n) { if (!CAP[n]) return; q = n; m2.setQuality(n); d.konto.max = n === 'low' ? 140 : n === 'medium' ? 260 : 420; p.density = DENS[n]; p.front.cap = CAP[n]; p.backP.cap = CAP[n] >> 1; for (const o of [p.front, p.backP]) { o.geometry.instanceCount = o.cap; if (o.head >= o.cap) o.head = 0; o.first = o.head; o.n = 0; } },
     handle,
     /** Empfänger für Lichtblitze (Umwelt): (x, z, reichweite, farbe, stärke, dauer, verzögerung) */
     onLight: null,
@@ -125,7 +129,7 @@ export function createVfx({ scene, camera, quality = 'high', shake = null, muzzl
     /** Wirkung von Hand: kind = Schlüssel aus KIND oder Fähigkeits-id */
     play(kind, x, z, o = {}) { const own = TABLE[kind]; c.t = clock.value; c.x = o.x ?? x; c.z = o.z ?? z; c.tx = x; c.tz = z; c.dx = o.dx ?? 0; c.dz = o.dz ?? 1; c.R = o.radius || 4; c.fullR = 99; c.L = o.length || 8; c.half = o.half || 1.05; c.T = .3; c.foe = false; c.team = o.team || 0; c.targets = o.targets || null; c.points = o.points || null; c.pal = PALETTES[o.palette] || own?.pal || paletteForRace(o.race); c.style = c.pal.circle > 2 ? 'spikes' : null; c.sim = curSim; c.n = o.n || 0; c.from = null; c.cell = own?.cell ?? c.pal.mote; if (o.telegraph) { c.T = o.telegraph; (own?.tele || KIND[kind]?.[0])?.(a, c); } else (own?.hit || KIND[kind]?.[1])?.(a, c); },
     beam: (x, z, tm, race) => beam(a, x, z, tm, race, 1),
-    reset() { for (const o of pools) o.clear(); for (const o of quakes) o.t = 1e9; fires.length = 0; zones.length = 0; series.clear(); specCache.clear(); auras.clear(); palCache.clear(); autoTeam = -1; for (const b of lamps) b.l.intensity = 0; },
+    reset() { for (const o of pools) o.clear(); m2.leer(); d.konto.leer(); dauer.length = 0; for (const o of quakes) o.t = 1e9; fires.length = 0; zones.length = 0; series.clear(); specCache.clear(); auras.clear(); palCache.clear(); autoTeam = -1; for (const b of lamps) b.l.intensity = 0; },
     get stats() { let n = 0; root.children.forEach(o => { if (o.isMesh && o.visible) n++; }); return { drawCalls: n, pools: root.children.length }; },
     api: a, dispose() { root.removeFromParent(); for (const o of [...pools, s.rib.l, marks.p, icons, ...proj.pools]) o.dispose(); for (const k in T) T[k].dispose(); },
   };

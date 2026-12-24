@@ -83,7 +83,7 @@ export class Particles {
     this.density = 1;
   }
   /** n Teilchen der Vorlage f. dir (dx,dz) + spread 0..1 (1 = rundum) */
-  burst(f, x, y, z, n, pal, scale = 1, delay = 0, dx = 0, dz = 0, spread = 1, r = 0, clk) {
+  burst(f, x, y, z, n, pal, scale = 1, delay = 0, dx = 0, dz = 0, spread = 1, r = 0, clk) { if (f === FX.dust && this.w) { this.w.dust(clk + delay, x, z, n * .8, dx, dz, 3.2, .62 * scale, .5, Math.max(r, .2)); return; }
     if (n > 2) n = Math.max(2, Math.round(n * this.density));
     const pool = f.back ? this.backP : this.front, d = pool.d, base = Math.atan2(dz, dx);
     for (let k = 0; k < n; k++) {

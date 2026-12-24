@@ -1,5 +1,5 @@
 // Bodenzeichen: ein Draw Call. Kanten werden im Shader gerechnet und sind in jeder Zoomstufe scharf.
-import { Pool, grid, FRIEND, ENEMY, WHITE } from './core.js';
+import { Pool, Konto, clock, grid, reif, FRIEND, ENEMY, WHITE } from './core.js';
 export const K = { CIRCLE: 0, CONE: 1, LINE: 2, RUNE: 3, CRACK: 4, SCORCH: 5, SHOCK: 6, FLOOR: 7, FROST: 8, AURA: 9, SPLASH: 10, GOLDPATH: 11, SPIRAL: 12 };
 const LAYOUT = [['dA', 4], ['dB', 4], ['dC', 4], ['dD', 4], ['dE', 4], ['dF', 4]];
 const VERT = /* glsl */`
@@ -23,6 +23,12 @@ vec2 rim(float d, float s, float foe){
   else a = max(a, ln(d + .26, .018) * .55);
   return vec2(a, glow);
 }
+// Feindlicher Rand: glühender Riss genau auf der Grenze, dahinter Eisenzähne im Boden, jeder etwas anders. Liefert Farbe (vormultipliziert) und Deckung
+vec4 zahnrand(float d, float s){
+  float fw = fwidth(d); if (d > fw || d < -.95) return vec4(0.); float q = s / .8, h = hash1(floor(q)), n = abs(fract(q) - .5) * 2., rau = vn(vW * 6.) - .5, alt = vn(vW * 2.1 + uT * .5);
+  float z = -d - .07 - (.34 + .26 * h) * (1. - n * (1.15 + .3 * h)) + rau * .16, innen = smoothstep(fw, -fw, z) * step(.05, -d), kante = exp(-abs(z) * 20.) * step(-d, .8) * step(.05, -d);
+  float riss = ln(d + .05 + rau * .05, .035 + .03 * alt) * (.35 + 1.05 * alt); vec3 glut = vec3(.92, .17, .03);
+  vec3 c = vec3(.040, .030, .027) * (1. + rau) * innen + glut * (riss * 1.9 + kante * (.25 + .55 * alt)) + vec3(1., .75, .35) * riss * riss * .35 + glut * exp(d * 4.) * .16; return vec4(c, clamp(max(innen * .88, riss * .9) + kante * .25, 0., .95)); }
 void main(){
   int k = int(vC.w + .5); vec3 hot = vC.rgb, mid = vD.rgb; float I = vD.w, f = vT / vL, l = length(vP), ang = atan(vP.x, vP.y);
   float in_ = vE.y > 0. ? smoothstep(0., vE.y, vT) : 1., out_ = vE.z > 0. ? smoothstep(0., vE.z, vL - vT) : 1., A = in_ * out_;
@@ -34,7 +40,7 @@ void main(){
     else { float w = vE.x; vec2 q = vec2(abs(vP.x) - w, abs(vP.y) - (vExt.y - .5)); d = max(q.x, q.y); s = q.x > q.y ? vP.y : vP.x; g = (vP.y + vExt.y - .5) / (2. * vExt.y - 1.); }
     vec2 r = rim(d, s, vF.w); float in2 = step(d, 0.);
     float front = in2 * (exp(-abs(g - wipe) * 26.) * .8 + step(g, wipe) * (.10 + .20 * pow(clamp(g / max(wipe, .01), 0., 1.), 3.)));
-    front *= 1. - smoothstep(vE.w, vE.w + .07, vT); c = (vF.rgb * r.y * .55 + mix(vF.rgb, vec3(1.), .18 - .16 * vF.w) * r.x * 1.9) + mix(mid, hot, .5) * front * I; a = clamp(r.x * .9 + r.y * .28 + front * .30, 0., .92); a *= A; c *= A;
+    front *= 1. - smoothstep(vE.w, vE.w + .07, vT); c = (vF.rgb * r.y * .55 + mix(vF.rgb, vec3(1.), .18 - .16 * vF.w) * r.x * 1.9) + mix(mid, hot, .5) * front * I; a = clamp(r.x * .9 + r.y * .28 + front * .30, 0., .92); if (vF.w > .5) { vec4 z = zahnrand(d, s); c = z.rgb + mix(mid, hot, .5) * front * I * .8; a = clamp(z.a + front * .30, 0., .95); } a *= A; c *= A;
     float flash = 1. + 1.2 * smoothstep(.85, 1., wipe) * step(vT, vE.w + .02); c *= flash;
   } else if (k == 3) { // Runenkreis: drei Bänder drehen gegenläufig, wird von innen nach außen gezeichnet
     vec2 p = vP / vExt; float r = length(p); if (r > 1.) discard; float w = vF.w; float rs = r > .785 ? w : r > .5 ? -w * 1.7 : w * 2.6;
@@ -74,9 +80,11 @@ void main(){
 }`;
 
 export class Decals {
-  constructor(scene, tex, cap) { this.p = new Pool(scene, { name: 'boden', geometry: grid(12, 12), layout: LAYOUT, capacity: cap, vert: VERT, frag: FRAG, uniforms: { uDecals: { value: tex } }, order: 12 }); }
+  constructor(scene, tex, cap) { this.p = new Pool(scene, { name: 'boden', geometry: grid(12, 12), layout: LAYOUT, capacity: cap, vert: VERT, frag: FRAG, uniforms: { uDecals: { value: tex } }, order: 12 });
+    this.ring = new Pool(scene, { name: 'reif', geometry: reif(.82), layout: LAYOUT, capacity: 40, vert: VERT, frag: FRAG, uniforms: { uDecals: { value: tex } }, order: 12 }); this.konto = new Konto(420); }
   put(kind, x, z, yaw, ex, ez, birth, life, c0, c1, I, a, fin, fout, extra, edge, flag, y = .04) {
-    const d = this.p.d, o = this.p.alloc(birth + life);
+    if (kind > K.LINE && kind !== K.AURA && ex * ez > 2 && !this.konto.nimm(clock.value, birth + life, ex * ez)) return -1; // Schmuck hat eine Obergrenze (m²), Gefahrenflächen nie
+    const q = kind === K.AURA || kind === K.CIRCLE && !flag ? this.ring : this.p, d = q.d, o = q.alloc(birth + life); // dünner Rand: nur den Ring zeichnen
     d[o] = x; d[o + 1] = y; d[o + 2] = z; d[o + 3] = yaw; d[o + 4] = ex; d[o + 5] = ez; d[o + 6] = birth; d[o + 7] = life;
     d[o + 8] = c0[0]; d[o + 9] = c0[1]; d[o + 10] = c0[2]; d[o + 11] = kind; d[o + 12] = c1[0]; d[o + 13] = c1[1]; d[o + 14] = c1[2]; d[o + 15] = I;
     d[o + 16] = a; d[o + 17] = fin; d[o + 18] = fout; d[o + 19] = extra; d[o + 20] = edge[0]; d[o + 21] = edge[1]; d[o + 22] = edge[2]; d[o + 23] = flag; return o;

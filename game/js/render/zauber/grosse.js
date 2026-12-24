@@ -1,0 +1,98 @@
+// Die großen Zauber (Taste R) der sechs Helden, gemalt. Jeder hat ein Zeichen, das kein anderer hat:
+// Falkensturm = Flügel aus Stahlfedern, Himmelszorn = Riesenblitze im Wolkenring, Heilige Zuflucht = Sonnenuhr aus zwölf Federn,
+// Erdspalter = aufbrechende Erde, Tanz der tausend Schnitte = rote Pinselhiebe, Aschesturm = Aschewirbel mit brüllendem Ahnen.
+import { rnd, heightAt as H, WHITE, PALETTES } from '../vfx/core.js';
+import { FX } from '../vfx/particles.js';
+import { BILD } from './malerei.js';
+import { walkable } from '../../shared/map.js';
+const TAU = Math.PI * 2;
+const rand = (a, c, t, x, z, life, n, tempo) => a.d.put(9, x, z, 0, c.R / .96, c.R / .96, t, life, c.foe ? a.ENEMY : a.FRIEND, c.pal.mid, 1.1, n, .1, .5, tempo, WHITE, 0, .08); // Rand = genaue Trefferfläche
+
+export const FALKE = (a, c) => {
+  const { t, x, z, dx, dz, L, half, pal } = c, m = a.m, v = 26, T = L / v, y = H(x, z), ex = x + dx * L, ez = z + dz * L;
+  for (const s of [-1, 1]) m.fluegel(t - .03, x, y + 1.5, z, dx, dz, s, 6.4, 4.4, v, T, T + .75);
+  a.d.path(t, x, z, dx, dz, L, half, T + .7, pal, .55, T); const n = Math.round(L / 1.1);
+  for (let i = 0; i < n; i++) { const f = i / n, s = i % 2 ? 1 : -1, px = x + dx * L * f - dz * s * rnd(.6, 2.4), pz = z + dz * L * f + dx * s * rnd(.6, 2.4); m.feder(t + f * T + rnd(0, .1), px, H(px, pz) + rnd(1.2, 2.8), pz, rnd(.34, .6), dx * 2 - dz * s * rnd(.4, 1.6), rnd(.3, 1.4), dz * 2 + dx * s * rnd(.4, 1.6), rnd(1.1, 1.9)); a.w?.dust(t + f * T, px, pz, 1.2, -dz * s, dx * s, 3.4, .8, .5, .3); }
+  a.w?.dust(t + T, ex, ez, 6, dx, dz, 4, .95, .55, .5); a.w?.chips(t + T, ex, ez, 6, dx, dz, 3.6, .13); a.w?.burst(t + T, ex, H(ex, ez) + 1.1, ez, 1.9, null, .22); a.d.cracks(t + T, ex, ez, 1.8, 2.5, pal, .8, .08, 3);
+  a.light(t, x + dx * L * .5, z + dz * L * .5, L * .55, pal.mid, 2.4, T + .35); a.light(t + T, ex, ez, 8, pal.mid, 5, .5); a.shake(.2, x, z); a.shakeAt(T, .22, ex, ez);
+};
+
+export const ZORN = {
+  tele(a, c) { const { t, tx: x, tz: z, R, T, pal } = c, m = a.m, life = T + 4.4; rand(a, c, t, x, z, life - .2, 24, .02);
+    m.scheibe(t, x, z, BILD.sturm, R * 1.42, .5, life, { spin: .5, a: .9, g: .95, ein: 1.35, zucken: 2.2 }); m.scheibe(t + .1, x, z, BILD.sturm, R * 1.62, 1.7, life - .1, { zweite: true, spin: .85, a: .42, g: 1, ein: 1.4, zucken: 3 });
+    for (let i = 0; i < 9; i++) { const an = i * 2.4 + rnd(-.3, .3), r = R * rnd(1, 1.15), px = x + Math.cos(an) * r, pz = z + Math.sin(an) * r; m.blitz(t + .15 + i * (life - .8) / 9 + rnd(0, .2), px, pz, rnd(4.5, 6.5), .75, .2); }
+    a.light(t, x, z, R * 1.3, pal.mid, .9, life, 1); },
+  hit(a, c) { if (c.R > c.fullR - .1) return; const { t, tx: x, tz: z, R, pal } = c, m = a.m, y = H(x, z); m.blitz(t, x, z, 13.5, 1, .6); if (m.stufe > 1) m.blitz(t + .06, x + rnd(-.4, .4), z, 10, .7, .3);
+    a.d.cracks(t, x, z, R * .7, 3, pal, 2, .06, 2.2); a.w?.cracks(t, x, z, 2.6, 6); a.w?.chips(t, x, z, 14, 0, 0, 5, .17); a.w?.dust(t, x, z, 8, 0, 0, 5.5, .95, .5, .8); a.p.burst(FX.sparkBig, x, y + .3, z, 22, pal, 1.2, 0, 0, 0, 1, .3, t); a.p.one(FX.core, x, y + .8, z, pal, 2.4, 1, .16, t); a.light(t, x, z, R * 3, pal.mid, 9, .5); a.shake(.24, x, z); },
+};
+
+export const ZUFLUCHT = {
+  start(a, c, life) { const { t, x, z, R, pal } = c, m = a.m, y = H(x, z), e = a.camera.matrixWorld.elements; m.scheibe(t, x, z, BILD.siegel, R * 1.02, .05, life + .4, { rot: 0, a: .8, g: 1.15, add: .55, zeiger: .5, aus: .12 }); rand(a, c, t, x, z, life, 1, 0);
+    for (let i = 0; i < 12; i++) { const an = i / 12 * TAU, px = x + Math.sin(an) * R * .97, pz = z + Math.cos(an) * R * .97, d = i / 12 * .5, b = c.sim?.bridge; if (b && !walkable(px, pz, b.c, b.s, 0)) continue; m.steckfeder(t + d, px, pz, i % 3 ? 2.5 : 3.2, life - d + .25, ((px - x) * e[0] + (pz - z) * e[2]) / R * .2 + rnd(-.05, .05)); a.w?.cracks(t + d + .16, px, pz, .85, life - d, 0); a.w?.dust(t + d + .16, px, pz, 2, 0, 0, 2.6, .6, .5, .2); a.w?.chips(t + d + .16, px, pz, 1.5, 0, 0, 2.6, .09); a.light(t + d + .16, px, pz, 2.6, pal.mid, 2.6, .35); }
+    a.light(t, x, z, R * 1.3, pal.mid, 1, life, 1); a.p.burst(FX.mote, x, y + .2, z, 14, pal, .8, .2, 0, 0, 1, R * .9, t); a.shakeAt(.16, .14, x, z); },
+  run(a, c, k, dt) { const { t, x, z, R, pal } = c; for (let i = a.count(9, dt); i--;) { const an = Math.random() * TAU, r = R * Math.sqrt(Math.random()), px = x + Math.cos(an) * r, pz = z + Math.sin(an) * r; a.p.burst(FX.mote, px, H(px, pz) + .2, pz, 1, pal, .6, 0, 0, 0, 1, 0, t); } },
+};
+
+export const TANZ = (a, c) => {
+  const { t, x, z, R, pal, n } = c, m = a.m, y = H(x, z), w = n * 2.4, s = n % 2 ? 1 : -1; if (n === 0) rand(a, c, t, x, z, 2.1, 20, .05);
+  m.sichel(t, x, y + 1 + (n % 3) * .3, z, R * .86, w, s, rnd(-.2, .2), rnd(-.2, .2), .36); m.sichel(t + .07, x, y + .8, z, R * .55, w + 2.6, -s, rnd(-.35, .35), rnd(-.35, .35), .28, 1.3);
+  const l = c.targets; if (l) for (let i = 0; i < l.length && i < 6; i++) { const u = c.sim?.units.get(l[i]); if (!u || !a.visible(u.x, u.z)) continue; const g = H(u.x, u.z) + 1.1; m.schnitt(t + i * .02, u.x, g, u.z, rnd(1.2, 1.6), rnd(-1, 1) + (n % 2 ? .8 : 2.3)); a.w?.sparks(t + i * .02, u.x, g, u.z, 5, u.x - x, u.z - z, 6); a.light(t, u.x, u.z, 2.6, pal.mid, 3, .25); }
+  a.w?.dust(t, x, z, 3, Math.sin(w), Math.cos(w), 4, .8, .45, R * .5); if (n % 3 === 0) a.w?.burst(t, x, y + 1.2, z, 1.4, null, .16); a.shake(.08, x, z);
+};
+
+export const ASCHE = {
+  start(a, c, life) { const { t, x, z, R, pal } = c, m = a.m, y = H(x, z), e = a.camera.matrixWorld.elements, l = Math.hypot(e[8], e[10]) || 1, fx = -e[8] / l, fz = -e[10] / l; a.d.scorch(t, x, z, R * .92, life + 1, pal, .5, .25); a.d.cracks(t, x, z, R * .5, life + .5, pal, 1.1, .4, .45); rand(a, c, t, x, z, life, 28, .012);
+    m.scheibe(t, x, z, BILD.asche, R * 1.35, .45, life + .3, { spin: .75, a: .8, g: 1, ein: .5 }); m.scheibe(t + .1, x, z, BILD.asche, R * 1.55, 1.6, life, { zweite: true, spin: 1.15, a: .45, g: 1.1, ein: .45 });
+    for (let i = 0; i < (m.stufe > 1 ? 2 : 1); i++) m.maske(t + .1 + i * life * .5, x + fx * R * .4, y + 2.8, z + fz * R * .4, 3.9, Math.min(2.9, life * .5), .65);
+    a.w?.cracks(t, x, z, 3.2, life + 1); a.w?.chips(t, x, z, 16, 0, 0, 5.5, .19); a.w?.dust(t, x, z, 10, 0, 0, 7, 1.2, .55, 1.5); a.light(t, x, z, R * 1.35, pal.mid, 1.5, life, 1); a.light(t + .75, x + fx * R * .5, z + fz * R * .5, 7, pal.mid, 5, .8); a.shake(.3, x, z); a.shakeAt(.75, .18, x, z); },
+  run(a, c, k, dt) { const { t, x, z, R, pal } = c;
+    for (let i = a.count(34, dt); i--;) { const an = Math.random() * TAU, r = R * rnd(.86, .99), px = x + Math.cos(an) * r, pz = z + Math.sin(an) * r, s = rnd(.8, 1.4); a.p.one(FX.flame, px, H(px, pz), pz, pal, s, s * .8, rnd(.45, .75), t); }
+    for (let i = a.count(8, dt); i--;) { const an = Math.random() * TAU, r = R * Math.sqrt(Math.random()) * .8, px = x + Math.cos(an) * r, pz = z + Math.sin(an) * r, s = rnd(.4, .75); a.p.one(FX.flame, px, H(px, pz), pz, pal, s, s * .7, rnd(.35, .55), t); }
+    for (let i = a.count(34, dt); i--;) a.p.orbit(FX.ember, x, H(x, z) + rnd(.1, .8), z, pal, R * rnd(.3, 1.05), Math.random() * TAU, rnd(-1.5, -.8), rnd(.8, 2.6), -.4, rnd(.04, .10), rnd(.8, 1.5), t); },
+};
+
+// ---------- Elfen und Untote ----------
+const KERZE = PALETTES.holy;
+/** Herz des Waldes: der Hüter wurzelt, ein Bernsteinherz glüht unter ihm, Dornenranken schließen den Kreis */
+export const HERZ = (a, c) => { const { t, x, z, R, pal } = c, m = a.m, life = 5, e = a.camera.matrixWorld.elements; rand(a, c, t, x, z, life, 12, .02); m.scheibe(t, x, z, BILD.herz, Math.min(4.2, R * .55), .05, life + .3, { voll: true, spin: 0, a: 1, g: 1.3, add: .15, ein: .25, aus: .1, zucken: .6 }); m.scheibe(t, x, z, BILD.laub, R * 1.18, .5, life, { spin: .8, a: .75, g: .72, ein: .4 });
+  const n = m.stufe > 1 ? 16 : 10; for (let i = 0; i < n; i++) { const an = (i + rnd(-.2, .2)) / n * TAU, r = R * rnd(.86, .96), px = x + Math.cos(an) * r, pz = z + Math.sin(an) * r; m.wachse(t + rnd(0, .22), px, pz, 'ranke', rnd(1.7, 2.6), life - rnd(0, .4), -((px - x) * e[0] + (pz - z) * e[2]) / R * .35); a.w?.chips(t + .05, px, pz, 1.4, 0, 0, 2.6, .1); a.w?.dust(t + .05, px, pz, 1, 0, 0, 1.8, .6, .5, .2); }
+  a.w?.cracks(t, x, z, 2.6, life + 1); a.light(t, x, z, R, pal.mid, 3, 1.2); a.light(t, x, z, R * .7, pal.mid, 1.2, life, 1); a.shake(.24, x, z); };
+/** Mottenmal: zwei große Bernsteinmotten stürzen auf das Ziel, solange das Mal hält, umflattern es kleine */
+export const MOTTENMAL = (a, c) => { const { t, tx: x, tz: z, pal } = c, m = a.m, y = H(x, z); m.motte(t - .02, x, y + 3.1, z, 1.9, 1.3, { vy: -.9, weit: .12, schlag: 6, rot: 0 }); for (let i = 0; i < 6; i++) { const an = i / 6 * TAU; m.motte(t + rnd(0, .25), x + Math.cos(an) * 2.4, y + 1.6, z + Math.sin(an) * 2.4, rnd(.32, .5), 1.5, { vx: -Math.cos(an) * 1.5, vy: .4, vz: -Math.sin(an) * 1.5, weit: .4 }); }
+  a.d.shock(t + .2, x, z, 2.6, .4, pal, 1, .8); a.p.burst(FX.ember, x, y + 1.4, z, 12, pal, 1, .1, 0, 0, 1, .6, t); a.light(t, x, z, 5, pal.mid, 3, .8); };
+/** Herbstschlaf: Kupferlaub wirbelt um den Kreis und sinkt auf die Schlafenden */
+export const HERBST = (a, c) => { const { t, tx: x, tz: z, R, pal } = c, m = a.m, y = H(x, z), n = m.stufe > 1 ? 26 : 16; m.scheibe(t, x, z, BILD.laub, R * 1.12, .35, 4, { spin: 1.3, a: .85, g: .78, ein: .3, aus: .35 }); m.scheibe(t + .08, x, z, BILD.laub, R * .72, 1.3, 2.4, { zweite: true, spin: -1.7, a: .5, g: .85, ein: .3, aus: .5 });
+  for (let i = 0; i < n; i++) { const an = Math.random() * TAU, r = R * Math.sqrt(Math.random()); m.blatt(t + rnd(0, .7), x + Math.cos(an) * r, y + rnd(3, 6), z + Math.sin(an) * r, rnd(.16, .3), rnd(-.5, .5), rnd(-1.3, -.6), rnd(-.5, .5), rnd(2.2, 3.4)); }
+  for (let i = 0; i < 5; i++) { const an = Math.random() * TAU, r = R * rnd(.2, .7); m.motte(t + rnd(0, .4), x + Math.cos(an) * r, y + 1.8, z + Math.sin(an) * r, rnd(.35, .55), rnd(2.2, 3.2), { vy: .3, weit: .8 }); } a.d.shock(t, x, z, R, .7, pal, .8, R * .2); a.light(t, x, z, R * 1.1, pal.mid, 2.2, 1.6); };
+/** Totenzug: drei Geisterreiter ziehen die Bahn entlang, Kerzen säumen den Weg */
+export const TOTENZUG = {
+  start(a, c, life) { const { t, x, z, dx, dz, R, pal } = c, m = a.m, e = a.camera.matrixWorld.elements, s = dx * e[0] + dz * e[2] < 0 ? -1 : 1, v = 11, y = H(x, z);
+    for (let i = 0; i < 3; i++) { const o = (i - 1) * R * .7, b = i === 1 ? .8 : -.6; m.geist(t + i * .04, x - dz * o + dx * b, y + 2.2, z + dx * o + dz * b, BILD.reiter, i === 1 ? 3.6 : 2.9, life + .5, { vx: dx * v, vz: dz * v, seite: s, a: .9, g: .95 }); }
+    const n = Math.round(life * v / 3); for (let i = 1; i <= n; i++) for (const k of [-1, 1]) { const f = i * 3, px = x + dx * f - dz * k * R * .95, pz = z + dz * f + dx * k * R * .95; m.wachse(t + f / v, px, pz, 'kerze', rnd(1.6, 2.1), 2.6, 0, .2, 1.4); a.light(t + f / v, px, pz, 2.4, KERZE.mid, 1.6, 1.6); }
+    a.light(t, x, z, 6, pal.mid, 3, .8); a.shake(.2, x, z); },
+  run(a, c, k, dt) { const { t, x, z, dx, dz, R } = c; for (let i = a.count(9, dt); i--;) a.w?.dust(t, x + rnd(-R, R) * .6, z + rnd(-R, R) * .6, 1, -dx, -dz, 2.6, .8, .5, .3); },
+};
+/** Lebendig begraben: Arme greifen zu, der Sargdeckel schlägt über dem Opfer zu */
+export const BEGRABEN = (a, c) => { const { t, tx: x, tz: z, pal } = c, m = a.m, e = a.camera.matrixWorld.elements, l = Math.hypot(e[8], e[10]) || 1, fx = -e[8] / l, fz = -e[10] / l; a.w?.cracks(t, x, z, 2.3, 5); a.w?.chips(t, x, z, 14, 0, 0, 4.4, .16); a.w?.dust(t, x, z, 7, 0, 0, 4, 1, .55, .6);
+  m.wachse(t, x - fx * .9, z - fz * .9, 'deckel', 3.4, 1.6, 0, .16, 1.3); m.wachse(t, c.x - fx * .9, c.z - fz * .9, 'deckel', 3, 1.6, 0, .2, 1.2); for (let i = 0; i < 8; i++) { const an = (i + rnd(-.2, .2)) / 8 * TAU, r = rnd(1.7, 2.4), px = x + Math.cos(an) * r, pz = z + Math.sin(an) * r; m.wachse(t + rnd(0, .15), px, pz, i % 4 === 3 ? 'kette' : 'arm', rnd(2, 2.6), 1.6, -((px - x) * e[0] + (pz - z) * e[2]) * .16, .16); }
+  a.light(t, x, z, 5, pal.mid, 3.4, .7); a.shake(.24, x, z); a.shakeAt(1.45, .2, x, z); };
+/** Ruf der Gruft: eine klagende Geisterfrau erhebt sich, Arme und Kerzen brechen rings um den Kreis aus dem Boden */
+export const GRUFT = (a, c) => { const { t, x, z, tx, tz, R, pal } = c, m = a.m, e = a.camera.matrixWorld.elements, l = Math.hypot(e[8], e[10]) || 1; m.geist(t, x - e[8] / l * .8, H(x, z) + 2.5, z - e[10] / l * .8, BILD.klage, 2.7, 3.2, { vy: .3, a: .9, g: 1 }); rand(a, c, t, tx, tz, 3, 16, -.03);
+  const n = m.stufe > 1 ? 18 : 11; for (let i = 0; i < n; i++) { const an = i / n * TAU, r = R * (i % 3 ? rnd(.35, .85) : .95), px = tx + Math.cos(an) * r, pz = tz + Math.sin(an) * r; m.wachse(t + rnd(0, .35), px, pz, i % 3 ? 'arm' : 'kerze', i % 3 ? rnd(2, 2.6) : rnd(1.6, 2.1), 2.8, 0, .25, 1.35); a.w?.dust(t + .1, px, pz, 1, 0, 0, 1.6, .6, .5, .2); if (i % 3 === 0) a.light(t + .2, px, pz, 2.4, KERZE.mid, 1.4, 2.4); }
+  for (let i = 0; i < 3; i++) a.d.shock(t + i * .35, x, z, R * .9, .8, pal, .8, R * .5); a.light(t, x, z, R, pal.mid, 2.6, 1.2); a.shake(.2, x, z); };
+
+// ---------- kleine Zauber in derselben Malweise ----------
+/** Sturmruf: die Flügel öffnen sich über dem Hauptmann, Federn sinken herab */
+export const RUF = (a, c) => { const { t, x, z, dx, dz, R, pal } = c, m = a.m, y = H(x, z); for (const s of [-1, 1]) m.fluegel(t, x, y + 1.6, z, dx, dz, s, 4.2, 3, 0, 1, 1.1, 1.3);
+  for (let i = 0; i < 10; i++) { const an = i / 10 * TAU, r = rnd(1.2, 3.2); m.feder(t + rnd(.1, .4), x + Math.cos(an) * r, y + rnd(2, 3.2), z + Math.sin(an) * r, rnd(.3, .5), rnd(-.4, .4), rnd(0, .8), rnd(-.4, .4), rnd(1.2, 1.9)); }
+  a.d.shock(t, x, z, R, .55, pal, .9, R * .2); };
+/** ruhiges Sonnenuhr-Siegel statt Runenkreis */
+export const SIEGEL = (a, c, x, z, R, life) => a.m.scheibe(c.t, x, z, BILD.siegel, R, .05, life, { rot: 0, a: .75, g: 1.2, add: .6, zeiger: .22, aus: .45 });
+/** Wirbelhieb: fünf gemalte Sicheln im Kreis */
+export const WIRBEL = (a, c) => { const { t, x, z, R, pal } = c, m = a.m, y = H(x, z); for (let i = 0; i < 5; i++) { const an = i / 5 * TAU; m.sichel(t + i * .025, x + Math.sin(an) * R * .42, y + .8 + (i % 2) * .25, z + Math.cos(an) * R * .42, R * .72, -an, 1, rnd(-.12, .12), rnd(-.12, .12), .38, 1.5); a.w?.sparks(t + .05, x + Math.sin(an) * R * .85, y + .8, z + Math.cos(an) * R * .85, 4, Math.cos(an), -Math.sin(an), 7); }
+  a.w?.dust(t + .04, x, z, 7, 0, 0, 5, .85, .5, R * .5); a.d.shock(t + .05, x, z, R, .34, pal, .6, R * .2); a.light(t, x, z, R * 1.5, pal.mid, 2.2, .45); a.shake(.16, x, z); };
+/** Schattensprung: Rauch am alten Ort, zwei gekreuzte Hiebe am neuen */
+export const SPRUNG = (a, c) => { const { t, x, z, pal } = c, m = a.m, R = Math.max(c.R, 1.5), o = c.from, y = H(x, z); if (o && Math.hypot(o.x - x, o.z - z) > 1) { a.w?.dust(t, o.x, o.z, 5, 0, 0, 2.2, .9, .55, .3); a.s.rib.arc(t - .02, .34, o.x, H(o.x, o.z) + 1.1, o.z, x, y + 1.1, z, 1.7, .05, .34, pal, 1.0, .10); }
+  m.schnitt(t + .04, x, y + 1.2, z, R * 1.35, .75, .26); m.schnitt(t + .12, x, y + 1.2, z, R * 1.35, -.75, .26); m.sichel(t + .04, x, y + .9, z, R * 1.1, Math.random() * 6, 1, .15, 0, .3); a.w?.burst(t + .06, x, y + 1.1, z, 1.3, null, .2); a.w?.sparks(t + .06, x, y + 1, z, 8, 0, 1, 6); a.w?.dust(t + .05, x, z, 4, 0, 0, 3, .7, .5, .4); a.light(t + .05, x, z, 4.5, pal.mid, 4, .4); a.shake(.1, x, z); };
+/** Ahnenruf: ein Rauchgesicht steigt aus dem Boden und brüllt */
+export const AHNEN = (a, c) => { const { t, tx: x, tz: z, R, pal } = c, m = a.m, y = H(x, z); m.scheibe(t, x, z, BILD.asche, R * 1.05, .4, 1.3, { spin: 1.8, a: .7, g: 1.2, ein: .3, aus: .5 }); m.maske(t, x, y + 1.6, z, 2.6, 1.5, .28, .92); a.d.shock(t + .28, x, z, R, .5, pal, 1, R * .24); a.w?.dust(t, x, z, 6, 0, 0, 4, .9, .5, .8); a.p.burst(FX.ember, x, y + .8, z, 14, pal, 1.2, 0, 0, 0, 1, 1.2, t); a.light(t + .28, x, z, R, pal.mid, 3.4, .7); a.shakeAt(.28, .12, x, z); };
