@@ -110,7 +110,7 @@ export async function createView(canvas, { quality = 'high', standins = false } 
       view.resize(); place(0); arena.setSize(320, 180, camera.fov);
       try {
         umwelt?.vorwaermen(); hud.begin(W, H, dpr); for (const p of s.players || []) if (p) hud.hero(-999, -999, 9, { hp: 1, maxHp: 1, mana: 0, maxMana: 1, level: 1 }, 1, barColor[p.team], p.name, false); hud.draw(renderer);
-        await waerme({ renderer, scene, camera, zeichne: () => arena.render(camera, 0, cam.at()), schon: warmes, weiter, fortschritt: onProgress });
+        await waerme({ renderer, scene, camera, zeichne: () => arena.render(camera, 0, cam.at()), schon: warmes, weiter, fortschritt: onProgress, vorher: () => arena.raw.werferVorab?.() });
       } catch (e) { console.warn('Vorwärmen: ', e); } finally { sizes(); }
       if (!weiter()) return false; arena.render(camera, 0, cam.at()); await fertig(renderer); aufgebaut = s; return weiter();
     },

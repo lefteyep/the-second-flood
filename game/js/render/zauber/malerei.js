@@ -1,6 +1,7 @@
 // Gemalte Bilder für die großen Zauber: ein Bilderbogen (assets/fx/zauber.webp, 6 x 11 Einheiten), ein Zeichenaufruf. Bewegung und Aufbau rechnet der Shader.
 import * as THREE from 'three';
 import { Pool, Konto, clock, quad, reif, rnd, heightAt } from '../vfx/core.js';
+import { bildIn } from '../bilder.js';
 
 const LAYOUT = [['aA', 4], ['aB', 4], ['aC', 4], ['aD', 4], ['aE', 4], ['aF', 4]];
 /** Felder im Bogen: x, y, breite, höhe in Einheiten, y zählt von oben */
@@ -63,7 +64,7 @@ export class Malerei {
     const mk = (name, cap, order, geometry = quad()) => new Pool(root, { name, geometry, layout: LAYOUT, capacity: cap, vert: VERT, frag: FRAG, order, uniforms: { uAtlas: { value: this.tex }, uLicht: { value: new THREE.Vector3(.80, .74, .66) }, uGain: { value: 1 } } });
     this.flach = mk('zauber-flach', 24, 14, ring); this.hoch = mk('zauber', 220, 31); this.pools = [this.flach, this.hoch];
   }
-  async load(url, halb) { const im = new Image(); im.src = url; try { await im.decode(); } catch { console.warn('Zauberbilder fehlen'); return; } let q = im; if (halb) { q = document.createElement('canvas'); q.width = im.naturalWidth >> 1; q.height = im.naturalHeight >> 1; q.getContext('2d').drawImage(im, 0, 0, q.width, q.height); } this.tex.image = q; this.tex.needsUpdate = true; this.bereit = true; }
+  async load(url, halb) { if (!halb) { try { await bildIn(this.tex, url); this.bereit = true; } catch { console.warn('Zauberbilder fehlen'); } return; } const im = new Image(); im.src = url; try { await im.decode(); } catch { console.warn('Zauberbilder fehlen'); return; } let q = im; { q = document.createElement('canvas'); q.width = im.naturalWidth >> 1; q.height = im.naturalHeight >> 1; q.getContext('2d').drawImage(im, 0, 0, q.width, q.height); } this.tex.image = q; this.tex.needsUpdate = true; this.bereit = true; }
   /** Feste Obergrenze für große, durchsichtige Flächen: ist sie erreicht, fällt die neue weg. Hoch 8, mittel 4, niedrig 2 */
   platz(t, life) { return this.konto.nimm(clock.value, t + life, 1); }
   setQuality(n) { this.stufe = n === 'low' ? 0 : n === 'medium' ? 1 : 2; this.konto.max = [2, 4, 8][this.stufe]; this.hiebe.max = [10, 20, 34][this.stufe]; }
