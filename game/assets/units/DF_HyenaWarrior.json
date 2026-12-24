@@ -1,0 +1,1 @@
+{"walkSpeed": 1.729, "maxRate": 1.8, "hitFrac": 0.41, "speed": {"walk": 1.729}, "hit": {"attack": 0.391, "attack2": 0.391, "cast": 0.217}, "clips": {"idle": 1.0333, "walk": 1.0333, "attack": 0.7667, "attack2": 0.7667, "cast": 0.7667, "death": 0.7667, "ready": 1.0333}, "doppelseitig": true}

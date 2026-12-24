@@ -5,6 +5,7 @@ import { rnd, heightAt, PALETTES as P, WHITE } from './core.js';
 import { FX } from './particles.js';
 import { TUBE } from './shapes.js';
 import { FALKE, ZORN, ZUFLUCHT, TANZ, ASCHE, RUF, SIEGEL, WIRBEL, SPRUNG, AHNEN, HERZ, SPALTER, SPEERMAL, VORHANG, FERNSCHUSS, SILBERBAND, DAEMMERSTURM, TOTENZUG, BEGRABEN, GRUFT } from '../zauber/grosse.js';
+import { zeilen } from './voelker.js';
 const TAU = Math.PI * 2, H = heightAt, STONE = [.105, .092, .080], BURNT = [.045, .038, .034];
 const yaw = c => Math.atan2(c.dx, c.dz);
 
@@ -148,9 +149,12 @@ export const TABLE = {
   HE_Mourner_R: { pal: P.undead, tele: TELE.circle, hit: GRUFT },
 };
 
+Object.assign(TABLE, zeilen({ TELE, HIT, pop, rubble }));
+
 // Wirkungsart (sim/abilities.js, Feld k) -> Vorwarnung und Einschlag
 export const KIND = {
   circle: [TELE.circle, HIT.nova], cone: [TELE.cone, HIT.cone], line: [TELE.line, HIT.line], dash: [TELE.line, HIT.dash], chain: [TELE.gather, HIT.chain], heal: [TELE.circle, HIT.heal], buff: [TELE.circle, HIT.buff], shield: [TELE.circle, HIT.shield],
+  first: [TELE.line, HIT.line], wave: [TELE.line, HIT.zoneStart], leap: [TELE.circle, HIT.nova], stamp: [TELE.self, HIT.nova], mend: [TELE.gather, HIT.chain],
   dispel: [TELE.circle, HIT.dispel], blink: [TELE.spot, HIT.blink], clones: [TELE.gather, HIT.clones], summon: [TELE.spot, HIT.summon], raise: [TELE.circle, HIT.summon], zone: [TELE.circle, HIT.zoneStart], multi: [TELE.circle, HIT.strike], flurry: [TELE.self, HIT.flurry],
 };
 /** Notlösung ohne Sim-Tabelle: Art aus dem deutschen Text der CSV lesen */

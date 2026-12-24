@@ -22,10 +22,14 @@ export const PALETTES = {
   frost:  P('#f6ffff', '#9df4ff', '#2fc4e6', '#0b3c5c', '#a4c2cc', { circle: 4, rune: 72, mote: 52, emblem: 60 }),
   undead: P('#f6f2ff', '#cdc4ea', '#7a72a8', '#1a172c', '#77727e', { circle: 4, rune: 75, mote: 51, emblem: 59 }),
   shadow: P('#f4e4ff', '#b06cff', '#6a22d8', '#1c0840', '#54486a', { circle: 4, rune: 75, mote: 51, emblem: 59 }),
+  // Tideshell, Bronzehorn, Dunefang: circle -1 = kein rundes Bodenzeichen, nur ein Ring
+  tide:   P('#f2fffb', '#8fe6dc', '#1f9aa0', '#06343f', '#a9c6c4', { circle: -1, mote: 48, emblem: 71 }),
+  amber:  P('#fff0c2', '#ffb640', '#c8730e', '#4a2503', '#b9a78a', { circle: -1, rune: 75, mote: 48, emblem: 68 }),
+  salt:   P('#fff1dd', '#ff9a55', '#b8431a', '#3a0f06', '#c8ab86', { circle: -1, rune: 75, mote: 48, emblem: 65 }),
   arcane: P('#fff4ff', '#ff9aec', '#c23ad8', '#3c0c58', '#9a86a4', { circle: 0, rune: 72, mote: 51, emblem: 49 }),
 };
 // Palette eines Volks für unbekannte Helden (Name enthält ...)
-const RACE = [[/human|mensch/i, 'holy'], [/orc|ork/i, 'blood'], [/elf|elv|nacht|night|sylv|wald|druid/i, 'nature'], [/undead|untot|dead|bone|knochen|grab|scourge/i, 'undead'], [/frost|ice|eis|nord/i, 'frost'], [/demon|dämon|shadow|schatten|void/i, 'shadow']];
+const RACE = [[/tideshell/i, 'tide'], [/bronzehorn/i, 'amber'], [/dunefang/i, 'salt'], [/human|mensch/i, 'holy'], [/orc|ork/i, 'blood'], [/elf|elv|nacht|night|sylv|wald|druid/i, 'nature'], [/undead|untot|dead|bone|knochen|grab|scourge/i, 'undead'], [/frost|ice|eis|nord/i, 'frost'], [/demon|dämon|shadow|schatten|void/i, 'shadow']];
 const KEYS = ['moon', 'frost', 'arcane', 'nature', 'shadow'];
 export function paletteForRace(race = '') { for (const [r, n] of RACE) if (r.test(race)) return PALETTES[n]; let h = 0; for (const c of race) h = (h * 31 + c.charCodeAt(0)) >>> 0; return PALETTES[KEYS[h % KEYS.length]]; }
 export const TEAM = ['#3F7BE0', '#D8383D', '#3FAE5A', '#E3B53A'].map(lin);

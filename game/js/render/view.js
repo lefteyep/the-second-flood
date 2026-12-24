@@ -4,6 +4,7 @@
 //   view.menuScene({race, hero, team, offset})    -> Promise          Held auf Steinsockel; view.frame(0, dt) zeichnet ihn. offset -0.3..0.3 schiebt ihn zur Seite. menuScene(null) beendet.
 //   view.bars = 'damaged' | 'always' | 'off'      Lebensbalken der Soldaten
 //   view.bridgeAngle, view.muzzle(id, vec3), view.shake(a), view.depthTexture
+import { DAZU } from './ersatz.js';
 import { T } from '../texte/index.js';
 import * as THREE from 'three';
 import { filmAt, introPath, endPath, flutWelle, flutWeite } from './film.js';
@@ -76,7 +77,7 @@ export async function createView(canvas, { quality = 'high', standins = false } 
       const [u, h, a] = await Promise.all([text('data/units.csv'), text('data/heroes.csv'), text('data/abilities.csv')]);
       abilities ||= csv(a); abilitySpec ||= (await optional('../sim/abilities.js', () => import('../sim/abilities.js')))?.abilitySpec;
       const names = [...csv(u).filter(r => !races || races.includes(r.Race)).map(r => r.Name), ...csv(h).filter(r => heroes ? heroes.includes(r.Name) : !races || races.includes(r.Race)).map(r => r.Name)];
-      if (names.includes('HE_Shaman')) names.push('SU_FireTotem');
+      for (const n of [...names]) names.push(...(DAZU[n] || []));
       const part = [0, 0, 0], tell = l => onProgress(Math.min(1, part[0] * .45 + part[1] * .2 + part[2] * .35), l);
       if (!menu) crowd.behalte(names); const jobs = [];
       const want = corners || ['Human', 'Human', 'Human', 'Human'], key = want.join() + '|' + [...new Set([...want, ...(races || [])])].sort().join(); let boden = null;

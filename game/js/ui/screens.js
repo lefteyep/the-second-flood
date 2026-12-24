@@ -36,13 +36,13 @@ export function titleScreen(app) {
   const q = app.quickOpts(); note.textContent = T`${raceInfo(app.data, q.race).name} mit ${heroName(app.data, q.hero)}, ${q.teamSize === 1 ? T('jeder für sich') : q.teamSize + T(' Spieler je Team')}, Computer: ${LEVELS[q.difficulty].toLowerCase()}`;
   const stop = calm() ? null : embers(cv); return { el, dispose: () => stop?.() };
 }
-export function raceArt(r, name) { return h('div.art', { style: { backgroundImage: `url(${ASSET}art/volk_${r}.webp)`, backgroundPosition: ({ Human: '78% 20%', Orc: '26% 20%' })[r] || null } }); }
+export function raceArt(r, name) { return h('div.art', { style: { backgroundImage: `url(${ASSET}art/volk_${r}.webp)`, backgroundPosition: ({ Human: '78% 20%', Orc: '26% 20%' })[r] || null, '--schmal': ({ Human: '51% 20%', Orc: '54% 20%' })[r] || 'center 20%' } }); }
 export function raceColumns(data, value, onpick) {
   const el = h('div.voelker', { 'data-n': data.races.length, role: 'radiogroup' });
   const cols = data.races.map(r => {
     const t = raceInfo(data, r), b = h('span.knopf', T('Wählen'));
     const c = h('button.volk', { type: 'button', role: 'radio', style: { background: `radial-gradient(70% 60% at 50% 38%, ${t.tint}, #070a11)` }, onclick() { el.value = r; mark(); onpick(r); }, ondblclick() { onpick(r, true); } },
-      raceArt(r), h('div.grund'), h('div.wort', h('h2', t.name), h('p', `${t.passiveName}: ${t.short}`), h('p.leise', t.style), b)); c.b = b;
+      raceArt(r), h('div.grund'), h('div.wort', h('h2', t.name), h('p', `${t.passiveName}: ${t.short}`), h('p.leise', t.style), t.ersatz && h('p.leise.ersatz', T('Einige Figuren sind noch Platzhalter')), b)); c.b = b;
     const probe = new Image(); probe.onerror = () => c.insertBefore(img(ICON('emblem_' + r), 'zeichen', [ICON('up_Racial' + r), ICON('up_Racial')]), c.children[2]); probe.src = `${ASSET}art/volk_${r}.webp`;
     tip(b, () => [h('h4', t.passiveName), h('p', t.passive)]); return c;
   });

@@ -10,8 +10,9 @@ import { createUhr } from '../uhr.js';
 import { createRegler } from '../regler.js';
 
 const BASIS = new URL('../../../assets/arena/', import.meta.url).href;
-const ECKE = { Human: 'menschen', Orc: 'orcs', Undead: 'untote', Elf: 'elfen' };
-const STUNDE = { Human: '#ffe3b0', Orc: '#ffd27a', Elf: '#ff9a5c', Undead: '#8fb4ff' };
+const ECKE = { Human: 'menschen', Orc: 'orcs', Undead: 'untote', Elf: 'elfen', Tideshell: 'see', Bronzehorn: 'bronzehorn', Dunefang: 'duene' };
+const OHNE_HALLE = new Set(['Tideshell', 'Dunefang']);   // ihre Kasernen kommen als GLB über buildings.js
+const STUNDE = { Human: '#ffe3b0', Orc: '#ffd27a', Elf: '#ff9a5c', Undead: '#8fb4ff', Tideshell: '#c4e8ff', Bronzehorn: '#ffc27a', Dunefang: '#ffcf7a' };
 export const arenaKey = (corners, races = []) => corners.join() + '|' + [...new Set([...corners, ...races])].sort().join();
 const STEPS = [1, .92, .84, .76, .71, .66, .6, .56, .52, .5];   // feine Stufen fallen beim Wechsel kaum auf
 
@@ -63,7 +64,8 @@ export async function createArena({ renderer, scene, quality, corners, races = [
     /** ms = Abstand zweier Bilder; entscheidet nach der Zeit der Karte (regler.js) */
     adapt(ms) { if (!arena.dynamic) return; blind = uhr.n < 12 ? blind + 1 : 0; if (regler.melde(ms, blind ? 0 : uhr.hoch, uhr.da && blind < 600)) { step = regler.stufe; size(); } },
     /** Kaserne als Gruppe; stage '1' | '2' | '3' | 'ruin' */
-    halle: (race, stage, team) => ECKE[race] ? a.baue(ECKE[race] + (stage === 'ruin' ? '_ruine' : '_halle' + stage), teamColors[team]) : null,
+    hatHalle: race => !!ECKE[race] && !OHNE_HALLE.has(race),
+    halle: (race, stage, team) => arena.hatHalle(race) ? a.baue(ECKE[race] + (stage === 'ruin' ? '_ruine' : '_halle' + stage), teamColors[team]) : null,
     light(root, k = 1) { root.traverse(o => { for (const m of [o.material].flat()) if (m?.isMeshStandardMaterial) { m.envMap = a.T.env; m.envMapIntensity = k; m.needsUpdate = true; } }); },
     dispose() { if (a.weg) return a.weg(); for (const o of added) { o.removeFromParent(); o.traverse(m => { m.geometry?.dispose(); m.shadow?.dispose?.(); for (const x of [m.material].flat()) if (x) { for (const t of Object.values(x)) t?.isTexture && t.dispose(); x.dispose(); } }); } },
   };

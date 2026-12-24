@@ -1,0 +1,27 @@
+{
+ "walkSpeed": 2.6042,
+ "maxRate": 1.6,
+ "height": 4.49,
+ "hitFrac": 0.33,
+ "hit": {
+  "attack": 0.33,
+  "attack2": 0.47
+ },
+ "deathLand": {
+  "death": 0.7
+ },
+ "muzzle": [
+  0,
+  3.31,
+  3.16
+ ],
+ "clips": {
+  "idle": 2.1,
+  "walk": 0.8,
+  "ready": 1.5667,
+  "attack": 1.4667,
+  "attack2": 1.3667,
+  "hit1": 0.5,
+  "death": 1.5667
+ }
+}

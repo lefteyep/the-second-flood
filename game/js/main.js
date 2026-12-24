@@ -9,10 +9,12 @@ import { createStufe, STUFEN } from './stufe.js';
 import { createHud } from './ui/hud.js';
 import { createInput } from './input.js';
 import { createTutorial } from './ui/tutorial.js';
-import { modal, button, settingsBox, keysBox, confirmBox, closeAll, topModal, toggleFullscreen, hideTip } from './ui/widgets.js';
+import { modal, button, settingsBox, keysBox, confirmBox, volkstasten, closeAll, topModal, toggleFullscreen, hideTip } from './ui/widgets.js';
 import { aiNames, heroName, raceInfo } from './ui/texts.js';
 
-const PLAYABLE = ['Human', 'Orc']; // Völker mit fertigen Figuren
+const PLAYABLE = ['Human', 'Orc', 'Tideshell', 'Bronzehorn', 'Dunefang']; // Völker mit Figuren. Die letzten drei zeigt erst der Schalter neueVoelker in data/browser_tuning.json; zum Ausprobieren reicht ?voelker=neu in der Adresse
+const VOELKER_NEU = new URLSearchParams(location.search).get('voelker') === 'neu';
+const datei = async n => { const r = await fetch('data/' + n); if (!r.ok) throw new Error('Datei fehlt: ' + n); return n === 'browser_tuning.json' ? JSON.stringify({ ...await r.json(), neueVoelker: true }) : r.text(); };
 // Bausteine der Oberfläche. ?ui=neu tauscht sie gegen ./ui2 (Entwurf, wartet auf Freigabe).
 const UI = { titleScreen, setupScreen, loadingScreen, endScreen, errorScreen, lobbyScreen, createHud, createTutorial, settingsBox, paintPortraits }, NEU = new URLSearchParams(location.search).get('ui') === 'neu';
 const VERSION = '0.6.1', mock = window.__fwMock || {}, ui = document.getElementById('ui');
@@ -212,7 +214,7 @@ window.__fwStart = async o => { await ready; await start({ hints: false, ...o })
 const ready = (async () => {
   fit(); publish(); if (NEU) try { Object.assign(UI, await (await import('./ui2/index.js')).open(app)); } catch (e) { console.error('Neue Oberfläche', e); }
   const boot = UI.loadingScreen(app, null); boot.el.querySelector('h2').textContent = ''; setScreen(boot); boot.progress(.3, '');
-  try { const m = await import('./sim/data.js'); app.data = await m.loadData(); app.data.races = app.data.races.filter(r => PLAYABLE.includes(r)); await Promise.race([document.fonts?.ready, sleep(1500)]); } catch (e) { console.error(e); setScreen(UI.errorScreen(app, T('Das Spiel konnte nicht laden'), T('Eine Datei fehlt. Lade die Seite neu.'))); throw e; }
+  try { const m = await import('./sim/data.js'); app.data = await m.loadData(VOELKER_NEU ? datei : undefined); app.data.races = app.data.races.filter(r => PLAYABLE.includes(r)); if (app.data.races.some(r => PLAYABLE.indexOf(r) > 1)) volkstasten(); await Promise.race([document.fonts?.ready, sleep(1500)]); } catch (e) { console.error(e); setScreen(UI.errorScreen(app, T('Das Spiel konnte nicht laden'), T('Eine Datei fehlt. Lade die Seite neu.'))); throw e; }
   show('title');
 })(); ready.catch(() => {});
 void clear;

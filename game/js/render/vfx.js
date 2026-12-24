@@ -14,6 +14,7 @@ import { Shapes } from './vfx/shapes.js';
 import { Projectiles } from './vfx/projectiles.js';
 import { TABLE, KIND, TELE, HIT, ZONE, kindFromText } from './vfx/abilities.js';
 import { EVENTS, BUFFS, beam } from './vfx/combat.js';
+import { dauerzeichen } from './vfx/voelker.js';
 import { Malerei } from './zauber/malerei.js';
 export { PALETTES } from './vfx/core.js';
 
@@ -124,7 +125,7 @@ export function createVfx({ scene, camera, quality = 'high', renderer = null, sh
     update(sim, alpha = 1, time = 0, dt = 0) {
       if (!ready) return; clock.value += dt; dtNow = dt; const br = sim?.bridge; if (br && br.c !== undefined) arms.value.set(br.c, br.s, 1); else arms.value.z = 0; budget = Math.min(HITS[q], budget + HITS[q] * Math.min(1, dt * 60)); camera.updateMatrixWorld(); vp.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); m = vp.elements; const t = clock.value;
       s.rib.l.begin(); marks.p.begin(); icons.begin(); m2.marke.begin();
-      if (sim) { curSim = sim; curAlpha = alpha; updateZones(sim, dt); sim.units.forEach(eachUnit); proj.update(sim, alpha, dt); }
+      if (sim) { curSim = sim; curAlpha = alpha; updateZones(sim, dt); sim.units.forEach(eachUnit); if (sim.sonder) dauerzeichen(a, sim.sonder, sim, marks, alpha, teamPal); proj.update(sim, alpha, dt); }
       for (let i = 0; i < quakes.length; i++) if (quakes[i].t <= t) { a.shake(quakes[i].k, quakes[i].x, quakes[i].z); quakes[i].t = 1e9; }
       for (let i = fires.length - 1; i >= 0; i--) { const f = fires[i]; if (t > f.until) { fires[i] = fires[fires.length - 1]; fires.length--; continue; } if (dt <= 0 || !a.visible(f.x, f.z)) continue; const S = f.size; for (let k = a.count(7, dt); k--;) p.one(FX.flame, f.x + rnd(-.22, .22) * S, f.y, f.z + rnd(-.18, .18) * S, PALETTES.earth, S * rnd(.75, 1.05), S * .7, rnd(.5, .8), t); for (let k = a.count(1.8 * S, dt); k--;) p.burst(FX.ember, f.x, f.y + S, f.z, 1, PALETTES.earth, 1, 0, 0, 0, 1, .3 * S, t); if (S > 1) for (let k = a.count(1.4, dt); k--;) p.burst(FX.blackSmoke, f.x, f.y + S * 1.6, f.z, 1, PALETTES.earth, S * .8, 0, 0, 0, 1, .2, t); }
       for (let i = 0; i < lamps.length; i++) { const b = lamps[i], k = (t - b.t0) / b.life; b.l.intensity = k < 0 || k >= 1 ? 0 : b.I * Math.pow(1 - k, 1.8); }

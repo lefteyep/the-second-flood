@@ -1,0 +1,18 @@
+// node tools/voelker-meta.mjs <figur.glb> ...: misst Clipdauer, Schrittgeschwindigkeit (Fuß am Boden) und Trefferzeitpunkt (schnellste Hand) und schreibt sie als JSON neben die Figur. Vorhandene Angaben behalten Vorrang.
+import fs from 'node:fs'; import { NodeIO } from '@gltf-transform/core'; import { ALL_EXTENSIONS } from '@gltf-transform/extensions'; import { MeshoptDecoder } from 'meshoptimizer'; import * as THREE from 'three';
+await MeshoptDecoder.ready; const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
+for (const f of process.argv.slice(2)) {
+  const ziel = f.replace(/\.glb$/, '.json'), alt = fs.existsSync(ziel) ? JSON.parse(fs.readFileSync(ziel)) : {}, W = (await io.read(f)).getRoot(), K = new Map();
+  const bau = n => { const o = new THREE.Object3D(); o.name = n.getName(); o.position.fromArray(n.getTranslation()); o.quaternion.fromArray(n.getRotation()); o.scale.fromArray(n.getScale()); K.set(n, o); for (const c of n.listChildren()) o.add(bau(c)); return o; };
+  const R = new THREE.Object3D(); for (const n of W.listScenes()[0].listChildren()) R.add(bau(n)); const J = W.listSkins()[0].listJoints(), P = {}, hand = J; let fuss = [];
+  const m = { speed: {}, hit: {}, clips: {} }, v = new THREE.Vector3();
+  R.updateMatrixWorld(true); { const y = J.map(j => [j, K.get(j).getWorldPosition(new THREE.Vector3()).y]), top = Math.max(...y.map(q => q[1])); fuss = y.filter(q => q[1] < top * .12).map(q => q[0]); }      // Gelenke heißen b0, b1 ...: Füße sind die tiefsten
+  for (const a of W.listAnimations()) {
+    const T = a.listChannels().filter(c => K.has(c.getTargetNode())).map(c => { const s = c.getSampler(), k = c.getTargetPath(), A = s.getInput().getArray(), o = s.getOutput(), n = o.getElementSize(), B = []; for (let i = 0; i < o.getCount(); i++) B.push(...o.getElement(i, [])); return { o: K.get(c.getTargetNode())[{ translation: 'position', rotation: 'quaternion', scale: 'scale' }[k]], i: k === 'rotation' ? new THREE.QuaternionLinearInterpolant(A, B, 4) : new THREE.LinearInterpolant(A, B, n), e: A.at(-1) }; });
+    const D = Math.max(...T.map(t => t.e)), n = a.getName().split('|').pop().toLowerCase(), N = Math.max(8, Math.round(D * 30)); m.clips[n] = +D.toFixed(4); const spur = l => l.map(() => []), F = spur(fuss), H = spur(hand);
+    for (let i = 0; i <= N; i++) { for (const t of T) t.o.fromArray(t.i.evaluate(D * i / N)); R.updateMatrixWorld(true); fuss.forEach((j, k) => F[k].push(K.get(j).getWorldPosition(v).toArray())); hand.forEach((j, k) => H[k].push(K.get(j).getWorldPosition(v).toArray())); }
+    if (/^(walk|trot|run|panic)/.test(n)) { const s = []; for (const S of F) { const lo = Math.min(...S.map(p => p[1])), hi = Math.max(...S.map(p => p[1])); for (let i = 1; i < S.length; i++) if (S[i][1] < lo + (hi - lo) * .25 && S[i - 1][1] < lo + (hi - lo) * .25) s.push((S[i - 1][2] - S[i][2]) * N / D); } s.sort((a, b) => a - b); if (s.length) m.speed[n] = +Math.max(.4, s[s.length >> 1]).toFixed(3); }
+    if (/^(attack|cast)/.test(n)) { let b = 0, w = .41; for (const S of H) for (let i = 1; i < S.length; i++) { const d = Math.hypot(...S[i].map((x, k) => x - S[i - 1][k])); if (i / N > .15 && i / N < .75 && d > b) { b = d; w = i / N; } } m.hit[n] = +w.toFixed(3); }
+  }
+  const neu = { walkSpeed: m.speed.walk || 1.1, maxRate: 1.8, hitFrac: .41, ...m, ...alt, speed: { ...m.speed, ...alt.speed }, hit: { ...m.hit, ...alt.hit } }; if (!fuss.length) delete neu.speed; fs.writeFileSync(ziel, JSON.stringify(neu)); console.log(f.split('/').pop(), 'Füße', fuss.length, JSON.stringify(m.speed), JSON.stringify(m.hit), alt.walkSpeed ? 'vorhanden: ' + JSON.stringify(alt.speed) : '');
+}

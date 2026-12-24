@@ -21,13 +21,13 @@ export function createInput(app, { canvas, view, sim, session, hud, me, data }) 
   const pick = (x, y) => { try { return view.pick(x, y); } catch { return null; } };
   // Knapp daneben zählt: nächster sichtbarer Gegner im Umkreis von r Bildpunkten um den Mauszeiger
   function near(x, y, r) { let best = null, bd = r; for (const u of sim.units.values()) { if (u.team === team || u.dead || u.m?.invul || sim.hidden?.(u)) continue; const g = heightAt(u.x, u.z), a = view.project(u.x, g, u.z), b = view.project(u.x, g + 1.8, u.z); if (a.x < x - 120 || a.x > x + 120) continue; const d = Math.hypot(x - a.x, y - Math.max(Math.min(y, a.y), b.y)) - Math.abs(a.y - b.y) * .3; if (d < bd) { bd = d; best = u; } } return best; }
-  const reach = m => m === 'attack' ? 26 : 14, foe = (p, x, y, m) => { const u = p?.unitId != null ? sim.units.get(p.unitId) : null; return u && u.team !== team ? u : p?.barracksId != null ? u : near(x, y, reach(m)) ?? u; };
+  const reach = m => m === 'attack' ? 26 : m === 'beute' ? 40 : 14, foe = (p, x, y, m) => { const u = p?.unitId != null ? sim.units.get(p.unitId) : null; return u && u.team !== team ? u : p?.barracksId != null ? u : near(x, y, reach(m)) ?? u; };
   const onScreen = u => { const q = view.project(u.x, heightAt(u.x, u.z) + 1, u.z); return q.x > 40 && q.x < innerWidth - 40 && q.y > 40 && q.y < innerHeight - 190; };
   const look = (x, z) => { camT = performance.now(); view.cam.focus(x, z); };
   const api = {
     selection, get held() { return rec(); }, get heldNr() { return aktiv; }, get mode() { return mode; }, get aiming() { return aiming; }, get inspect() { return inspect; }, get rally() { return rally; },
-    setMode(m) { cancelAim(); mode = m; document.body.classList.toggle('ziel-a', m === 'attack'); document.body.classList.toggle('ziel-m', m === 'move' || m === 'ping'); },
-    select, selectHero, selectAll, castKey, orderGround, filterType, enable(b) { enabled = b; if (!b) { keys.clear(); cancelAim(); api.setMode(null); drop(); } }, update, stats: { move: 0, amove: 0, cast: 0, select: 0 },
+    setMode(m) { cancelAim(); mode = m; document.body.classList.toggle('ziel-a', m === 'attack' || m === 'beute'); document.body.classList.toggle('ziel-m', m === 'move' || m === 'ping'); },
+    select, selectHero, selectAll, castKey, sonder, orderGround, filterType, enable(b) { enabled = b; if (!b) { keys.clear(); cancelAim(); api.setMode(null); drop(); } }, update, stats: { move: 0, amove: 0, cast: 0, select: 0 },
     dispose() { maus.los(); off.forEach(f => f()); box.remove(); document.body.classList.remove('ziel-a', 'ziel-m'); },
   };
   function select(ids, add) { if (!add) selection.clear(); for (const i of ids) selection.add(i); const H = alle(); if (H.length > 1 && !selection.has(H[aktiv]?.heroId) && selection.has(H[1 - aktiv].heroId)) setzeHeld(1 - aktiv); inspect = null; rally = false; heroSel = false; view.setSelection([...selection]); }
@@ -52,6 +52,13 @@ export function createInput(app, { canvas, view, sim, session, hud, me, data }) 
     if (!a.range) return fire(k, u.x, u.z, null);
     if (mode) api.setMode(null); aiming = k; aimHeld = !click && settings.cast === 'hold'; document.body.classList.add('ziel-a'); preview();
   }
+  // Volksbefehle der Tasten T und C; sie hängen immer am ersten Helden
+  function sonder(i) {
+    const s = hud.volkstexte?.[i], S = sim.sonder, p = P(); if (!s || !S || !p) return; if (s.ziel && mode === 'beute') return api.setMode(null); const h = lebt(p), steht = s.id === 'lager' && S.camps[me];
+    if (!h) return deny('dead'); if (!steht && sim.time < (i ? S.ready2 : S.ready)[me]) return deny('cooldown'); hud.volksbefehl(s);
+    if (s.ziel) return api.setMode('beute'); if (s.id === 'lager') return submit(steht ? { t: 'camp', off: true } : { t: 'camp', x: h.x, z: h.z }); submit({ t: { stampede: 'stampede', flut: 'tide', wall: 'wall' }[s.id] });
+  }
+  function beute(x, y) { const u = foe(pick(x, y), x, y, 'beute'), s = hud.volkstexte?.[0]; api.setMode(null); if (!u || u.team === team) { hud.toast(s?.sagen.target); app.sound?.('nein'); return; } if (s) hud.volksbefehl(s); submit({ t: 'prey', target: u.id }); }
   function deny(r) { hud.toast(DENIED[r]); app.sound?.('nein'); }
   // Ein Druck kurz vor Ende von Abklingzeit oder Betäubung geht nicht verloren: er wird gemerkt und beim ersten möglichen Schritt ausgeführt
   function soon(u, k, no) { return no === 'cd' ? u.cd[k] <= .4 : no === 'stun' && u.buffs.every(b => !(b.m?.stun || b.m?.silence) || b.until - sim.time <= .4); }
@@ -69,6 +76,7 @@ export function createInput(app, { canvas, view, sim, session, hud, me, data }) 
     if (e.button !== 0) return;
     if (aiming) return fireAt(mx, my);
     if (mode === 'ping' || e.altKey) { const p = pick(mx, my); if (p) hud.ping(p.x, p.z); return api.setMode(null); }
+    if (mode === 'beute') return beute(mx, my);
     if (mode) return orderAt(mx, my, mode);
     down = { x: mx, y: my, add: e.shiftKey, all: e.ctrlKey };
   });
@@ -108,7 +116,7 @@ export function createInput(app, { canvas, view, sim, session, hud, me, data }) 
   const touches = new Map(); let tap = null, pinch = 0;
   function touchDown(e) { e.preventDefault(); document.body.classList.add('touch'); touches.set(e.pointerId, xy(e)); tap = touches.size === 1 ? { p: xy(e), t: performance.now() } : null; pinch = 0; if (aiming) { [mx, my] = xy(e); preview(); } }
   function touchMove(e) { const o = touches.get(e.pointerId); if (!o) return; const n = xy(e); touches.set(e.pointerId, n); if (tap && Math.hypot(n[0] - tap.p[0], n[1] - tap.p[1]) > 12) tap = null; if (aiming) { [mx, my] = n; return preview(); } if (touches.size === 1 && !tap) { const s = mpp(); camT = performance.now(); view.cam.pan(-(n[0] - o[0]) * s, -(n[1] - o[1]) * s / PITCH); } if (touches.size === 2) { const [a, b] = [...touches.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) view.cam.zoom((pinch - d) / 40); pinch = d; } }
-  function touchUp(e) { touches.delete(e.pointerId); const p = xy(e); if (aiming) return fireAt(...p); if (!tap) return; tap = null; if (mode) { if (mode === 'ping') { const q = pick(...p); if (q) hud.ping(q.x, q.z); return api.setMode(null); } return orderAt(...p, mode); } const q = pick(...p), u = q?.unitId != null ? sim.units.get(q.unitId) : null; if (u?.slot === me) return click(...p); if (selection.size || hero()) orderAt(...p, u || q?.barracksId != null || near(...p, 26) ? 'attack' : 'move'); }
+  function touchUp(e) { touches.delete(e.pointerId); const p = xy(e); if (aiming) return fireAt(...p); if (!tap) return; tap = null; if (mode) { if (mode === 'ping') { const q = pick(...p); if (q) hud.ping(q.x, q.z); return api.setMode(null); } if (mode === 'beute') return beute(...p); return orderAt(...p, mode); } const q = pick(...p), u = q?.unitId != null ? sim.units.get(q.unitId) : null; if (u?.slot === me) return click(...p); if (selection.size || hero()) orderAt(...p, u || q?.barracksId != null || near(...p, 26) ? 'attack' : 'move'); }
   // ---------- Tastatur
   on(window, 'keydown', e => {
     if (e.target.matches?.('input:not([type=range]), textarea, select')) return; const c = e.code;
@@ -121,7 +129,7 @@ export function createInput(app, { canvas, view, sim, session, hud, me, data }) 
     if (e.ctrlKey || e.altKey) return; const s = /^(?:Digit|Numpad)([1-6])$/.exec(c); if (s) return hud.buy(s[1] - 1);
     if (CAST[c]) return aiming === CAST[c] && !aimHeld ? fireAt(mx, my) : castKey(CAST[c]);
     switch (c) {
-      case 'KeyA': return api.setMode('attack'); case 'KeyM': return api.setMode('move'); case 'KeyG': return api.setMode('ping');
+      case 'KeyT': return sonder(0); case 'KeyC': return sonder(1); case 'KeyA': return api.setMode('attack'); case 'KeyM': return api.setMode('move'); case 'KeyG': return api.setMode('ping');
       case 'KeyS': { const ids = who(); if (ids) submit({ t: 'stop', ids }); return; } case 'KeyH': { const ids = who(); if (!ids) return; submit({ t: 'hold', ids }); } hud.toast(T('Stellung halten')); return;
       case 'F1': return selectHero(0); case 'F3': return selectHero(1); case 'KeyD': return selectHero(); case 'F2': case 'KeyF': return selectAll(); case 'KeyV': return toggleFullscreen(hud.toast);
       case 'Space': { const l = hud.lastSpot, q = l && l !== jumped ? l : hero() || l; jumped = l; if (q) look(q.x, q.z); return; } // erst zum Ereignis, beim nächsten Druck zurück zum Helden

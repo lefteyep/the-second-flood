@@ -5,8 +5,8 @@ import { tip, hideTip, refreshTip, button, fullButton, modal } from './widgets.j
 import { ICON, PORTRAIT, statTable, abIcon } from './screens.js';
 import { createMinimap } from './minimap.js';
 import { hiddenFrom } from './sicht.js';
-import { ability, heroInfo, heroName, unitName, shopRow, raceInfo, DENIED, FLUTTEXT, BUFFS, STREAK, ITEMS } from './texts.js';
-import { TEAM_COLORS, TEAM_NAMES } from '../shared/map.js';
+import { ability, heroInfo, heroName, unitName, shopRow, raceInfo, DENIED, FLUTTEXT, SONDERTEXT, BUFFS, STREAK, ITEMS } from './texts.js';
+import { MAP, TEAM_COLORS, TEAM_NAMES } from '../shared/map.js';
 const KEYS = ['Q', 'W', 'E', 'R'], SHOP = ['Tier', 'Weapon', 'Armor', 'Racial', 'HeroItem', 'Hero2'];
 export function createHud(app, { sim, data, me, session, view }) {
   const P = () => sim.players[me], R = () => input?.held || P(), hero = () => { const r = R(); return r?.heroAlive ? sim.units.get(r.heroId) : null; };   // R: der gerade gezeigte der bis zu zwei Helden
@@ -40,6 +40,25 @@ export function createHud(app, { sim, data, me, session, view }) {
   const held = h('div.held.tafel.fest', h('div.bildrahmen', bildnis, zweit), h('div.werteblock', h('div.heldname', heldText, effekte), lp.el, mp.el, h('div.unten', at, h('div.sachen', sachen))));
   function bar(c) { const f = h('i'), t = h('span'), g = c === 'leben' ? h('em') : null, e = h('div.' + c, g, f, t); return { el: e, set(v, m) { const x = m > 0 ? Math.max(0, Math.min(1, v / m)).toFixed(3) : 0; css(f, '--f', x); if (g) css(g, '--f', x); set(t, m > 0 ? `${Math.ceil(v)} / ${Math.round(m)}` : ''); cls(e, 'wenig', x < .3); } }; }
   const count = v => (Array.isArray(v) ? v.length : v || 0);
+  // ---------- Volksbefehle der neuen Völker (Tasten T und C) mit einer Zeile Stand darüber
+  const vText = SONDERTEXT[P()?.sonder] || [], vStand = h('div.volksstand'), vTasten = vText.map((s, i) => {
+    const z = h('div.zahl'), d = h('div.dreh'), b = h('button.taste.fest', { type: 'button', 'aria-label': s.name, onclick: () => input?.sonder(i) }, img(ICON('cmd_' + s.id)), d, z, h('kbd', s.key)); Object.assign(b, { s, i, z, d });
+    tip(b, () => { const p = sim.sonder?.P, an = steht(b), m = typeof s.mehr === 'function' ? s.mehr(p) : s.mehr; return p ? [h('h4', an ? T('Lager abbrechen') : s.name, h('span', s.key)), h('p', an ? T('Der Zeltochse zieht wieder mit dem Heer. Neue Truppen kommen aus der Kaserne.') : s.text(p)), m && !an && h('p.leise', m), h('div.k', h('span', s.pause(p) + T(' s Pause')))] : null; }); return b;
+  });
+  const volk = vText.length ? h('div.volkstasten' + (vTasten.length > 1 ? '' : '.eine'), vStand, h('div.reihe', vTasten)) : null, steht = b => b.s.id === 'lager' && !!sim.sonder?.camps[me];
+  let vLetzte = null; const vReady = {};
+  const lagerGrund = () => { const o = sim.sonder?.ox?.[me], h = sim.units.get(P().heroId); if (o && h && Math.hypot(o.x - h.x, o.z - h.z) > 20) return 'weit'; const q = o || h; return q && Math.hypot(q.x, q.z) < MAP.canyonOuter ? 'mitte' : 'target'; };
+  function volksbefehle() {
+    const S = sim.sonder; if (!volk || !S) return; const t = sim.time, p = P();
+    for (const b of vTasten) {
+      const an = steht(b), rest = an ? 0 : Math.max(0, ((b.i ? S.ready2 : S.ready)[me] || 0) - t), aus = b.s.id === 'lager' && !an && !S.ox[me]; css(b.d, '--cd', rest > 0 ? Math.min(1, rest / b.s.pause(S.P)).toFixed(3) : '0'); set(b.z, rest > 0 ? Math.ceil(rest) : ''); cls(b, 'laeuft', rest > 0); cls(b, 'fern', aus || !p.heroAlive); cls(b, 'zielt', an || (b.s.ziel && input?.mode === 'beute'));
+      if (vReady[b.i] && !rest) { b.classList.remove('bereit'); void b.offsetWidth; b.classList.add('bereit'); } vReady[b.i] = rest > 0;
+    }
+    let w = '', c = ''; if (p.sonder === 'flut') { const q = S.tide[p.team], n = Math.max(0, Math.ceil(q.next - t)); w = q.flood ? T`Flut, noch ${n} s` : T`Ebbe, noch ${n} s`; c = q.flood ? 'flut' : 'ebbe'; }
+    else if (p.sonder === 'lager') { w = S.camps[me] ? T('Lager steht') : S.ox[me] ? T('Zeltochse zieht mit') : T('Zeltochse unterwegs'); c = S.camps[me] ? 'an' : ''; }
+    else { const q = S.prey[p.team]; w = q ? T`Beute, noch ${Math.max(0, Math.ceil(q.until - t))} s: +${Math.round(q.bonus * 100)} %` : T('Keine Beute markiert'); c = q ? 'an' : ''; }
+    set(vStand, w); if (vStand._c !== c) { vStand._c = c; vStand.className = 'volksstand ' + c; }
+  }
   zeige(heroId);
   // ---------- Ausbau
   const kTitel = h('span'), kGold = h('span'), truppen = h('span'), waren = SHOP.map((what, i) => {
@@ -58,7 +77,7 @@ export function createHud(app, { sim, data, me, session, view }) {
   const freunde = h('div.freunde.fest', sim.players.filter(p => p && p.team === myTeam && p.slot !== me).map(p => { const n = h('span'), l = bar('leben'), t = h('span'), b = h('button.freund', { type: 'button', onclick: () => { const u = sim.units.get(p.heroId), q = u || sim.barracks.find(x => x.slot === p.slot); if (q) view.cam.focus(q.x, q.z); } }, img(p.hero ? PORTRAIT(p.hero) : ICON('up_Tier'), '', ICON('up_Hero')), h('div', h('span', n, t), l.el)); b.p = p; b.l = l; b.t = t; n.textContent = p.name; tip(b, () => [h('h4', p.name), h('p', `${p.hero ? heroName(data, p.hero) : T('Nur Heer')}, ${raceInfo(data, p.race).name}`)], 'unten'); return b; }));
   const meldungen = h('div.meldungen'), eckig = h('div.eckig.fest', tip(h('button.quadrat', { type: 'button', 'aria-label': T('Übersicht'), onclick: () => overview(!tafel) }, svg('tafel')), () => [h('h4', T('Übersicht'), h('span', 'Tab'))], 'unten'), fullButton(toast), tip(h('button.quadrat', { type: 'button', 'aria-label': T('Menü'), onclick: () => app.pauseMenu() }, svg('menue')), () => [h('h4', T('Menü'), h('span', T('Esc')))], 'unten'));
   const aT = h('h2'), aP = h('p'), ansage = h('div.ansage', { 'aria-live': 'polite' }, aT, aP), zuruf = h('div.zuruf', { role: 'status' }), rand = h('div.alarmrand'), wahl = h('div.auswahl.fest'), warten = h('div.warten.tafel'); warten.style.display = 'none'; ansage.style.visibility = 'hidden';
-  const zuschauer = h('div.zuschauer.tafel', { role: 'status' }, T('Du schaust zu')); el.append(rand, zuschauer, kopf, mitte, karte, tasten, wahl, held, ausbau, freunde, eckig, meldungen, ansage, zuruf, warten);
+  const zuschauer = h('div.zuschauer.tafel', { role: 'status' }, T('Du schaust zu')); el.append(rand, zuschauer, kopf, mitte, karte, tasten, wahl, held, ...(volk ? [volk] : []), ausbau, freunde, eckig, meldungen, ansage, zuruf, warten);
   function feed(icon, text, color, who, whoColor) { const m = h('div.meld', icon && svg(icon), who && h('b', { style: { color: whoColor } }, who), h('span', { style: { color: color || null } }, text)); meldungen.append(m); while (meldungen.children.length > 6) meldungen.firstChild.remove(); setTimeout(() => m.classList.add('geht-weg'), 7000); setTimeout(() => m.remove(), 7700); }
   function feedKill(k, v) { if (!k && sim.teamOut?.[v.team]) return; const m = h('div.meld', k ? h('b', { style: { color: TEAM_COLORS[k.team] } }, k.name) : h('b', T('Der Turm')), svg('schwert'), h('b', { style: { color: TEAM_COLORS[v.team] } }, v.name)); meldungen.append(m); while (meldungen.children.length > 6) meldungen.firstChild.remove(); setTimeout(() => m.classList.add('geht-weg'), 8000); setTimeout(() => m.remove(), 8700); }
   let zt = 0; function toast(t, schlecht = false) { set(zuruf, t); cls(zuruf, 'schlecht', schlecht); zuruf.classList.add('an'); clearTimeout(zt); zt = setTimeout(() => zuruf.classList.remove('an'), 1700); }
@@ -70,6 +89,15 @@ export function createHud(app, { sim, data, me, session, view }) {
   function ping(x, z, color) { mini.ping(x, z, color); view.orderMarker?.(x, z, 'cast'); spot(x, z); app.sound?.('ping', x, z); }
   let tafel = null, tafelAt = 0; function overview(on) { if (!on) { tafel?.remove(); tafel = null; return; } const n = h('div.uebersicht.stand.tafel.bleibt', statTable(sim, data, me)); tafel ? tafel.replaceWith(n) : el.append(n); tafel = n; }
   // ---------- Ereignisse
+  /** Ereignisse der Volksbefehle; true, wenn verbraucht */
+  function volksereignis(e) {
+    const k = e.type, wer = sim.players[e.slot]?.name;
+    if (k === 'tide') { if (e.team === myTeam) toast(e.flood ? T('Die Flut steigt: Schüsse schieben Gegner weg') : T('Ebbe: Treffer ziehen Gegner heran')); return true; }
+    if (k === 'campPitch') { spot(e.x, e.z); if (e.slot === me) toast(T('Das Lager steht. Neue Truppen kommen von hier.')); else if (sim.players[e.slot]?.team === myTeam) feed('', T`${wer} schlägt ein Lager auf`, '#e2bd6b'); return true; }
+    if (k === 'campPack') { if (e.slot === me) toast(T('Das Lager zieht weiter')); return true; }
+    if (k === 'prey') { const u = sim.units.get(e.target); if (u && (e.team === myTeam || u.slot === me)) { const n = u.kind === 'hero' ? heroName(data, u.type) : unitName(data, u.type); if (e.team === myTeam) { spot(u.x, u.z); feed('', T`Beute: ${n}`, '#ffb36b'); } else if (u.kind === 'hero') { announce(T('Du bist die Beute'), T('Lass dich nicht umzingeln'), { bad: true, prio: 2 }); alarm(); } } return true; }
+    return k === 'stampede' || k === 'shieldwall';
+  }
   const near = {}, once = (k, s) => { if (sim.time < (near[k] ?? -1e9) + s) return false; near[k] = sim.time; return true; };
   function events(list) {
     for (const e of list) {
@@ -91,8 +119,9 @@ export function createHud(app, { sim, data, me, session, view }) {
       else if (k === 'levelup') { const u = sim.units.get(e.id); if (u?.slot === me) { feed('', T`Heldenstufe ${e.level}`, '#e2bd6b'); refreshTip(); } }
       else if (k === 'respawn') { const u = sim.units.get(e.id); if (u?.slot === me && sim.time > 5) { toast(P().h2 ? T`${heroName(data, u.type)} ist zurück` : T('Dein Held ist zurück')); spot(u.x, u.z); } }
       else if (k === 'upgrade' && e.slot === me) { refreshTip(); const q = P().h2; if (e.what === 'Hero2' && q && !zweit.da) { zweit.da = true; toast(T`${heroName(data, q.hero)} kämpft jetzt für dich. Taste F3 wählt ihn.`); const b = sim.units.get(q.heroId); if (b) spot(b.x, b.z); } }
-      else if (k === 'denied' && e.slot === me) { toast(DENIED[e.reason] || T('Das geht gerade nicht'), true); app.sound?.('nein'); }
+      else if (k === 'denied' && e.slot === me) { const v = vLetzte && sim.time - vLetzte.t < 1.5 ? vLetzte.s.sagen[e.reason === 'target' && vLetzte.s.id === 'lager' ? lagerGrund() : e.reason] : null; vLetzte = null; toast(v || DENIED[e.reason] || T('Das geht gerade nicht'), true); app.sound?.('nein'); }
       else if (k === 'ping') ping(e.x, e.z);
+      else volksereignis(e);
     }
   }
   // ---------- laufende Anzeige
@@ -102,7 +131,7 @@ export function createHud(app, { sim, data, me, session, view }) {
     const rec = R(), u = hero(), p = P(); if (!p) return; if (rec.hero !== heroId) { zeige(rec.hero); last = 0; }
     if (u) for (const b of at) { const cd = u.cd?.[b.k] || 0, m = (typeof u.cdMax === 'object' ? u.cdMax?.[b.k] : 0) || b.a?.cooldown || 1; css(b.d, '--cd', cd > 0 ? Math.min(1, cd / m).toFixed(3) : '0'); set(b.z, cd > 0 ? (cd < 1 ? dec(Math.max(.1, cd)) : Math.ceil(cd)) : ''); if (ready[b.k] && cd <= 0) { b.classList.remove('bereit'); void b.offsetWidth; b.classList.add('bereit'); } ready[b.k] = cd > 0; cls(b, 'laeuft', cd > 0); }
     for (const b of at) cls(b, 'zielt', input?.aiming === b.k);
-    if (now - last < 90) return; last = now; cls(el, 'raus', !!sim.teamOut?.[myTeam] && !sim.over);
+    if (now - last < 90) return; last = now; volksbefehle(); cls(el, 'raus', !!sim.teamOut?.[myTeam] && !sim.over);
     set(uhr, clock(sim.time)); const B = sim.bridge; cls(bruecke, 'warnung', B?.state !== 'idle' && B?.enabled !== false); set(bruecke, !B || B.enabled === false ? '' : B.state === 'turn' ? T('Brücke dreht sich') : T`Brücke dreht in ${clock(Math.max(0, B.nextAt - sim.time))}`);
     for (const t of pips) { let any = false; for (const x of t.list) { any ||= x.b.alive; css(x.f, '--f', x.b.alive ? Math.max(.08, x.b.hp / x.b.maxHp).toFixed(3) : '0'); } cls(t, 'raus', !any); }
     const c = sim.center?.team ?? -1, bonus = data.match?.centerHoldBonusGoldPerSecond; css(mitteI, '--c', c >= 0 ? TEAM_COLORS[c] : '#6b6d74'); if (c === myTeam) { set(mitteText, T('Dein Team hält die Mitte: ')); set(mitteGold, T`+${dec(bonus)} Gold pro Sekunde`); } else { set(mitteText, c >= 0 ? T`Team ${TEAM_NAMES[c]} hält die Mitte` : (sim.center?.share || []).filter(x => x > 0).length > 1 ? T('Die Mitte ist umkämpft') : sim.time < (data.match?.barracksInvulnerableUntil || 0) ? T`Die Mitte ist frei. Kasernen geschützt bis ${clock(data.match.barracksInvulnerableUntil)}` : T('Die Mitte ist frei')); set(mitteGold, ''); }
@@ -135,5 +164,5 @@ export function createHud(app, { sim, data, me, session, view }) {
     for (const n of s.notices || []) if (!notices.has('n' + n.id)) { notices.add('n' + n.id); feed('', n.text, n.kind === 'warn' ? '#ffb09c' : ''); } for (const c of s.chat || []) if (!notices.has('c' + c.id)) { notices.add('c' + c.id); feed('', c.text, '', c.name, `color-mix(in srgb, ${TEAM_COLORS[Math.floor((c.slot || 0) / 3)]} 65%, #fff)`); }
   }
   function chat() { if (!session.online) return; const i = h('input.eingabe.fest', { maxLength: 120, placeholder: T('Nachricht an alle, Eingabetaste sendet'), style: { left: '50%', bottom: '32rem', width: '60rem', transform: 'translateX(-50%)' }, onkeydown(e) { e.stopPropagation(); if (e.key === 'Enter') { if (this.value.trim()) session.chat(this.value.trim()); this.remove(); } if (e.key === 'Escape') this.remove(); }, onblur() { setTimeout(() => this.remove(), 0); } }); el.append(i); i.focus(); }
-  return { el, update, toast, announce, feed, buy, ping, orderPing: (x, z, a) => mini.order(x, z, a), overview, chat, hist, get lastSpot() { return lastSpot; }, get overviewOpen() { return !!tafel; }, bind(i) { input = i; }, dispose() { hideTip(); clearTimeout(busy); el.remove(); } };
+  return { el, update, toast, announce, feed, buy, ping, volkstexte: vText, volksbefehl: s => { vLetzte = { s, t: sim.time }; }, orderPing: (x, z, a) => mini.order(x, z, a), overview, chat, hist, get lastSpot() { return lastSpot; }, get overviewOpen() { return !!tafel; }, bind(i) { input = i; }, dispose() { hideTip(); clearTimeout(busy); el.remove(); } };
 }
