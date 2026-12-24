@@ -1,5 +1,7 @@
 // Hängt Zauberlicht, Spuren und Druckwellen an fertige Stoffe, ohne deren Dateien zu ändern.
 import { uni, WELLE, LICHT, HOEHE, SPUR, RAUSCH } from './glsl.js';
+import { LK } from '../lichtkraft/schalter.js';
+import { uLK, KRAFT } from '../lichtkraft/karte.js';
 
 // Boden: Ruß, Glut in den Fugen, Reif, Nässe. Läuft nach dem Auftragen der Bodenfarbe.
 const BODEN = `
@@ -21,7 +23,7 @@ export function patchStoff(m, art) {
   if (!m?.isMeshStandardMaterial || m.userData.umwelt) return; m.userData.umwelt = art;
   const alt = m.onBeforeCompile, key = m.customProgramCacheKey, spur = art === 'bau';
   m.onBeforeCompile = function (s, r) {
-    alt.call(m, s, r); Object.assign(s.uniforms, uni);
+    alt.call(m, s, r); Object.assign(s.uniforms, uni); if (LK.karte) Object.assign(s.uniforms, uLK);
     if (BIEGT[art]) s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + WELLE).replace('#include <project_vertex>', `#include <project_vertex>
  if(uUM>0){ vec4 uq=vec4(transformed,1.);
  #ifdef USE_INSTANCING
@@ -29,16 +31,16 @@ export function patchStoff(m, art) {
  #endif
  uq=modelMatrix*uq; vec2 ud=uStoss(uq.xz)*${BIEGT[art]}; float ul=length(ud); mvPosition.xyz+=(viewMatrix*vec4(ud.x,${art === 'halm' ? '-ul*.35' : 'ul*.35'},ud.y,0.)).xyz; gl_Position=projectionMatrix*mvPosition; }`);
     let f = s.fragmentShader; if (!f.includes('#include <opaque_fragment>') || !f.includes('#include <color_fragment>')) { console.warn('umwelt: Stoff ohne Ansatzpunkt', m.name); return; }
-    f = f.replace('#include <common>', `#include <common>\nuniform vec4 uFlut;\n${LICHT}${spur ? HOEHE + SPUR + RAUSCH : ''}`)
+    f = f.replace('#include <common>', `#include <common>\nuniform vec4 uFlut;\n${LK.karte ? KRAFT : LICHT}${spur ? HOEHE + SPUR + RAUSCH : ''}`)
       .replace('#include <opaque_fragment>', `
  if(uFlut.y>.003){ float uW=(vec4(vViewPosition,0.)*viewMatrix).z; uW=cameraPosition.z-uW-uFlut.x; outgoingLight*=1.-uFlut.y*.62*smoothstep(62.,8.,uW); }
- if(uUN>0){ vec3 uP_=cameraPosition-(vec4(vViewPosition,0.)*viewMatrix).xyz, uN_=(vec4(normal,0.)*viewMatrix).xyz, uV_=normalize(cameraPosition-uP_); outgoingLight+=diffuseColor.rgb*uLicht(uP_,uN_,${art === 'figur' ? '.35' : spur ? '.12' : '.8'})*(1.-.6*metalness)${BIEGT[art] ? '' : '+uGlanz(uP_,uN_,uV_,roughnessFactor)*mix(vec3(.05),diffuseColor.rgb,metalness)'}; }
+${LK.karte ? ` if(uLO.w>.5){ vec3 uP_=cameraPosition-(vec4(vViewPosition,0.)*viewMatrix).xyz, uN_=(vec4(normal,0.)*viewMatrix).xyz, uD_, uS_; uKraft(uP_,uN_,normalize(cameraPosition-uP_),${art === 'figur' ? '.35' : spur ? '.12' : '.8'},roughnessFactor,uD_,uS_); outgoingLight+=diffuseColor.rgb*uD_*(1.-.6*metalness)${BIEGT[art] ? '' : '+uS_*mix(vec3(.05+.32*smoothstep(.45,.15,roughnessFactor)),diffuseColor.rgb,metalness)'}; }` : ` if(uUN>0){ vec3 uP_=cameraPosition-(vec4(vViewPosition,0.)*viewMatrix).xyz, uN_=(vec4(normal,0.)*viewMatrix).xyz, uV_=normalize(cameraPosition-uP_); outgoingLight+=diffuseColor.rgb*uLicht(uP_,uN_,${art === 'figur' ? '.35' : spur ? '.12' : '.8'})*(1.-.6*metalness)${BIEGT[art] ? '' : '+uGlanz(uP_,uN_,uV_,roughnessFactor)*mix(vec3(.05),diffuseColor.rgb,metalness)'}; }`}
 ${spur ? ' outgoingLight+=uGlut;' : ''}\n#include <opaque_fragment>`);
     if (spur) f = f.replace('#include <color_fragment>', `#include <color_fragment>\n vec3 uP=cameraPosition-(vec4(vViewPosition,0.)*viewMatrix).xyz, uN0=(vec4(normalize(vNormal),0.)*viewMatrix).xyz;${BODEN}`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor=mix(roughnessFactor,.13,uNass);');
     s.fragmentShader = f;
   };
-  m.customProgramCacheKey = () => key.call(m) + '|umw-' + art; m.needsUpdate = true;
+  m.customProgramCacheKey = () => key.call(m) + '|umw-' + art + (LK.karte ? '-lk' : ''); m.needsUpdate = true;
 }
 /** Flammen (eigene Shader der Arena) neigen sich im Druck */
 export function patchFlamme(m) {

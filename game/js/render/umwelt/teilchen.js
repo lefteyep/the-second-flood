@@ -1,7 +1,7 @@
 // Teilchen der Umwelt: was aufgewirbelt wird und liegen bleibt, stehender Dunst, Luft je Ecke. Bewegung komplett im Shader.
 import * as THREE from 'three';
 import { Pool, quad, clock, heightAt } from '../vfx/core.js';
-import { uni, WELLE, LICHT, DREH } from './glsl.js';
+import { uni, WELLE, LICHT, DREH } from './glsl.js'; import { AN } from '../arena/schnell.js';
 const rnd = (a, b) => a + (b - a) * Math.random(), eins = { value: 1 }, col = (h, k = 1) => new THREE.Color(h).multiplyScalar(k);
 export const ART = { GLUT: 0, KORN: 1, EIS: 2, BLATT: 3, FEDER: 4 };
 
@@ -84,8 +84,10 @@ export function createLuft(scene, n, ecken) {
 
 // ---------- Bodennebel je Ecke: liegt still, weicht dem Druck aus ----------
 const NEBEL = { Human: ['#b9c4cf', .13], Orc: ['#8a6a4c', .10], Elf: ['#c79a72', .11], Undead: ['#77719a', .22], Tideshell: ['#a9c6cc', .20], Bronzehorn: ['#b8a88c', .11], Dunefang: ['#c4a074', .16] };
+/** Achteck um den Kreis mit Radius .96, weiter außen ist der Nebel unsichtbar dünn: ein Viertel weniger Fläche als das Viereck */
+function achteck() { const r = .96 / Math.cos(Math.PI / 8), p = [0, 0, 0], i = []; for (let k = 0; k < 8; k++) { const w = (k + .5) * Math.PI / 4; p.push(Math.cos(w) * r, Math.sin(w) * r, 0); i.push(0, k + 1, (k + 1) % 8 + 1); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(i); return g; }
 export function createNebel(scene, n, ecken) {
-  const g = new THREE.InstancedBufferGeometry(), q = quad(); g.index = q.index; g.setAttribute('position', q.attributes.position); const A = new Float32Array(n * 4 * 4), B = new Float32Array(n * 4 * 4); let i = 0;
+  const g = new THREE.InstancedBufferGeometry(), q = AN.nebel ? achteck() : quad(); g.index = q.index; g.setAttribute('position', q.attributes.position); const A = new Float32Array(n * 4 * 4), B = new Float32Array(n * 4 * 4); let i = 0;
   ecken.forEach((e, t) => { const [f, a] = NEBEL[e] || NEBEL.Human, c = col(f), sx = t === 0 || t === 3 ? -1 : 1, sz = t < 2 ? -1 : 1; for (let k = 0; k < n; k++, i++) { const x = sx * rnd(38, 77), z = sz * rnd(38, 77); A.set([x, heightAt(x, z) + .5, z, rnd(3, 6.5)], i * 4); B.set([c.r, c.g, c.b, a * rnd(.6, 1.2)], i * 4); } });
   g.setAttribute('nA', new THREE.InstancedBufferAttribute(A, 4)); g.setAttribute('nB', new THREE.InstancedBufferAttribute(B, 4)); g.instanceCount = n * 4;
   const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: { ...uni, uT: clock },

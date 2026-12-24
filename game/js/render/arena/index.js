@@ -11,7 +11,7 @@ import { createKieferBild } from './kiefer.js';
 import { createFalkeBild } from './falke.js';
 import * as SCHNELL from './schnell.js';
 import { QUALITY } from '../post.js';
-import { createSchatten } from '../lichtsparen.js';
+import { createSchatten, SPAR } from '../lichtsparen.js';
 import { kompakt } from '../kompakt.js';
 import { createUhr } from '../uhr.js';
 import { createRegler } from '../regler.js';
@@ -75,7 +75,7 @@ export async function createArena({ renderer, scene, quality, corners, races = [
       warn += (goal - warn) * Math.min(1, dt * 4); a.warnung(warn < .003 ? 0 : warn);
     },
     /** zeichnet Szene samt Einheiten; at = { x, z, d } */
-    render(camera, dt, at) { if (++tick % 2 === 0 || dt === 0) a.schatten(); uhr.an(); a.bild(dt, camera, at); uhr.aus(); },
+    render(camera, dt, at) { if (dt === 0 || !SPAR.verteilt && ++tick % 2 === 0) a.schatten(); uhr.an(); a.bild(dt, camera, at); uhr.aus(); },
     /** Messung des Bildes schon vor render() beginnen, wenn vorher auf der Karte gerechnet wird (Flut); render() beendet sie */
     messen() { uhr.an(); },
     /** Rechenzeit der Grafikkarte je Bild in ms, 0 = unbekannt */

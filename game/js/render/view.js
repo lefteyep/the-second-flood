@@ -135,7 +135,7 @@ export async function createView(canvas, { quality = 'high', standins = false } 
       const turn = bridge(alpha);
       const spielt = view.buehne || sim; crowd.update(spielt, alpha, dt, camera, arena ? arena.height : post.height, turn);
       if (sim) { arena?.update(sim, view.bridgeAngle, dt); world?.update?.(sim, time, dt, alpha); buildings?.update?.(sim, time, dt, alpha); vfx?.update?.(spielt, alpha, time, dt); wucht?.update(sim, dt); }
-      umwelt?.update(dt, cam.at());
+      umwelt?.update(dt, cam.at(), spielt, alpha);
       decorate(alpha, dt); light?.fit(camera);
       const cpu = performance.now() - t0; view.stats.cpu += (cpu - view.stats.cpu) * .1; view.stats.cpuLast = cpu;
       view.vorBild?.(); if (arena) arena.render(camera, dt, film?.flut && flut?.weit ? { ...cam.at(), d: Math.max(46, shot.d) } : cam.at()); else post.render(scene, camera); if (!film && !(ganz && ganz < 2)) hud.draw(renderer);
@@ -195,8 +195,8 @@ export async function createView(canvas, { quality = 'high', standins = false } 
   async function umgebung(ecken) {
     try {
       umwelt ||= (await import('./umwelt/index.js')).createUmwelt({ renderer, scene, quality: q }); if (umweltFuer !== arena) { umweltFuer = arena; umwelt.arena(arena, ecken); }
-      if (buildings?.group) umwelt.stoffe(buildings.group, 'bau'); for (const t of crowd.types.values()) umwelt.stoff(t.material, 'figur'); if (vfx) { vfx.onLight = umwelt.licht; vfx.ohneLampen?.(); }
-    } catch (e) { console.error('Umwelt: ', e); umwelt = null; if (vfx) vfx.onLight = null; }
+      if (buildings?.group) umwelt.stoffe(buildings.group, 'bau'); for (const t of crowd.types.values()) umwelt.stoff(t.material, 'figur'); if (vfx) { vfx.onLight = umwelt.licht; vfx.onFluglicht = umwelt.fluglicht; vfx.ohneLampen?.(); }
+    } catch (e) { console.error('Umwelt: ', e); umwelt = null; if (vfx) vfx.onLight = vfx.onFluglicht = null; }
   }
   let aufgebaut = null, spaetHelden = []; const warmes = new WeakSet();
   // ---------- Die zweite Flut ----------

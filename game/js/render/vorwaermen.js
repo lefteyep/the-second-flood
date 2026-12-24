@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { gepackt } from './kompakt.js';
 import { luft } from './luft.js';
+import { WARM } from './arena/sicht.js';
 
 const kurz = () => new Promise(r => { let da = false; const ja = () => { if (!da) { da = true; r(); } }; requestAnimationFrame(ja); setTimeout(ja, 40); }); // setTimeout: läuft auch in verdeckten Fenstern weiter
 const flink = () => new Promise(r => setTimeout(r, 3));   // zwischen den Gruppen: nicht jedes Mal auf das nächste Bild des Schirms warten
@@ -37,8 +38,8 @@ function einmal(alle, gruppe, zeichne) {
       if (!g.drawRange.count) { stand.push([g.drawRange, 'count', 0]); g.drawRange.count = 3; }
       for (let p = o; p; p = p.parent) if (!p.visible) { an.set(p, 1); p.visible = true; }
     }
-    zeichne();
-  } finally { for (let i = stand.length - 1; i >= 0; i--) stand[i][0][stand[i][1]] = stand[i][2]; for (const p of an.keys()) p.visible = false; for (const [o, m] of masken) o.layers.mask = m; }
+    WARM.an = true; zeichne();
+  } finally { WARM.an = false; for (let i = stand.length - 1; i >= 0; i--) stand[i][0][stand[i][1]] = stand[i][2]; for (const p of an.keys()) p.visible = false; for (const [o, m] of masken) o.layers.mask = m; }
 }
 
 /**

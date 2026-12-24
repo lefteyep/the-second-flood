@@ -1,9 +1,20 @@
 // Schnelles Zeichnen der Arena, gleiches Bild: Rauschen aus einer Textur, Reihenfolge von vorn nach hinten, Unsichtbares zuletzt.
 // Wird von arena-modul.js benutzt; die Ansatzpunkte dort setzt tools/arena-schnell.mjs.
-// Zum Messen lässt sich jeder Teil einzeln abschalten: ?schnell=aus oder ?schnell=ordnung,rauschen,fels,schichten
+// Zum Messen lässt sich jeder Teil einzeln abschalten: ?schnell=aus (nichts), ?schnell=alt (nur ordnung, rauschen, fels, schichten), ?schnell=-karten (alles ohne diesen Teil), ?schnell=ordnung,fels (nur diese).
+// Mit ?schnell=messen ist alles an und lässt sich im laufenden Spiel umschalten: schalte('karten', false)
 import * as THREE from 'three';
 const wahl = new URLSearchParams(globalThis.location?.search || '').get('schnell');
-export const AN = Object.fromEntries(['ordnung', 'rauschen', 'fels', 'schichten'].map(k => [k, wahl === null || wahl.split(',').includes(k)]));
+// karten = Masken des Bodens in einem Bild, dunst = Schluchtdunst auf Fels je Eckpunkt, muster = gemaltes Felsmuster nur aus Richtungen, die zählen,
+// flecken = Schattenflecken unter Figuren, nebel = Bodennebel ohne leere Ecken, sicht = aus großen Netzen nur die Stücke zeichnen, die im Bild liegen (sicht.js)
+const ALT = ['ordnung', 'rauschen', 'fels', 'schichten'], NEU = ['karten', 'dunst', 'muster', 'flecken', 'nebel', 'sicht'], w = (wahl ?? '').split(',').filter(Boolean), ohne = w.filter(k => k[0] === '-').map(k => k.slice(1)), nur = w.filter(k => k[0] !== '-' && k !== 'messen').flatMap(k => k === 'alt' ? ALT : k);
+export const MESSEN = w.includes('messen'), AN = Object.fromEntries([...ALT, ...NEU].map(k => [k, !ohne.includes(k) && (!nur.length || nur.includes(k))]));
+const hoerer = [];
+/** f(name) läuft nach jedem Umschalten; nur mit ?schnell=messen */
+export const beiWechsel = f => { if (MESSEN) hoerer.push(f); };
+export function schalte(name, an) { if (!MESSEN || !NEU.includes(name) || AN[name] === an) return false; AN[name] = an; for (const f of hoerer) f(name); return true; }
+/** gehört zum Schlüssel der Stoffe: gleiche Angaben, anderer Schalter, anderes Programm */
+if (MESSEN) globalThis.__schnell = { schalte, AN, NEU };   // für das Messskript in der Konsole
+export const kennung = () => MESSEN ? NEU.map(k => +AN[k]).join('') : '';
 
 // ---------- Rauschen: dieselben Zufallswerte wie bisher, einmal ausgerechnet. Im Bereich -32 bis 31 deckungsgleich mit der Formel, danach wiederholt es sich ----------
 // Jeder Texturpunkt trägt vier Nachbarwerte (x, x+1, y+1, beides), so genügen zwei Zugriffe statt acht Formeln. Gemischt wird im Shader mit voller Genauigkeit:
@@ -39,12 +50,34 @@ export function ring(innen, aussen, n = 48) { const k = 1 / Math.cos(Math.PI / n
 // ---------- Fels: die Farbe der Ecke wechselt über 14 m, das rechnet jetzt der Eckpunkt statt jeder Bildpunkt ----------
 export function felsfarbe(s, f) {
   if (!AN.fels) return f.replace('#include <common>', '#include <common>\nuniform vec4 uVt[4];').replace('#include <color_fragment>', '#include <color_fragment>\n { float w_=(fb(vW*.16)-.5)*9.; vec2 q_=smoothstep(vec2(-7.),vec2(7.),vW.xz+w_); vec4 t_=mix(mix(uVt[0],uVt[1],q_.x),mix(uVt[3],uVt[2],q_.x),q_.y); float lu=dot(diffuseColor.rgb,vec3(.3,.6,.1)); diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(lu),diffuseColor.rgb,.25)*t_.rgb,t_.a); }');
-  return f.replace('#include <common>', '#include <common>\nvarying vec4 vFt;').replace('#include <color_fragment>', '#include <color_fragment>\n { float lu=dot(diffuseColor.rgb,vec3(.3,.6,.1)); diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(lu),diffuseColor.rgb,.25)*vFt.rgb,vFt.a); }');
+  return f.replace('#include <common>', '#include <common>\nvarying vec4 vFt;' + (AN.dunst ? ' varying float vNb;' : '')).replace('#include <color_fragment>', '#include <color_fragment>\n { float lu=dot(diffuseColor.rgb,vec3(.3,.6,.1)); diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(lu),diffuseColor.rgb,.25)*vFt.rgb,vFt.a); }');
 }
 export function felsEckpunkt(s, noise) {
   if (!AN.fels) return; s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec4 vFt; uniform vec4 uVt[4]; ${noise}`)
-    .replace('vW=(modelMatrix*q).xyz; }', 'vW=(modelMatrix*q).xyz; float w_=(fb(vW*.16)-.5)*9.; vec2 q_=smoothstep(vec2(-7.),vec2(7.),vW.xz+w_); vFt=mix(mix(uVt[0],uVt[1],q_.x),mix(uVt[3],uVt[2],q_.x),q_.y); }');
+    .replace('#include <common>', AN.dunst ? '#include <common>\nvarying float vNb;' : '#include <common>').replace('vW=(modelMatrix*q).xyz; }', 'vW=(modelMatrix*q).xyz; ' + (AN.dunst ? 'vNb=fb(vW*.11+vec3(uT*.03,0.,uT*.02)); ' : '') + 'float w_=(fb(vW*.16)-.5)*9.; vec2 q_=smoothstep(vec2(-7.),vec2(7.),vW.xz+w_); vFt=mix(mix(uVt[0],uVt[1],q_.x),mix(uVt[3],uVt[2],q_.x),q_.y); }');
 }
+
+/** FOG = Dunst der Schlucht. Sein Rauschen wechselt über mehrere Meter, auf den fein geteilten Felsen genügt es je Eckpunkt */
+export const dunst = FOG => AN.dunst && AN.fels ? FOG.replace('float w=fb(vW*.11+vec3(uT*.03,0.,uT*.02));', 'float w=vNb;') : FOG;
+
+// ---------- Boden: Erdmaske (r), Eckenschatten (g) und Feuerschein (b) liegen zusammen in <name>_k.webp ----------
+const TON = { land: [.3802, .2978, .2056], disc: [.2903, .2702, .2241], arm: [.2105, .1785, .1299] };   // Farbe des Feuerscheins bei voller Stärke
+/** f = fertiger Bodenshader von patch() */
+export function bodenmasken(f, flur, aomap) {
+  const t = (a, b) => { if (!f.includes(a)) console.warn('schnell: Bodenmaske, Stelle fehlt: ' + a.slice(0, 50)); f = f.replaceAll(a, b); };
+  t('#include <common>', '#include <common>\nuniform sampler2D kMap; vec3 kM;' + (f.includes('eMap') ? ' vec3 eZ;' : '') + (f.includes('pfMap') ? ' vec3 pZ;' : ''));
+  t('#include <map_fragment>', 'kM=texture2D(kMap,vMapUv).rgb;' + (f.includes('eMap,') ? ' eZ=texture2D(eMap,vMapUv).rgb;' : '') + (f.includes('pfMap,') ? ' pZ=texture2D(pfMap,vMapUv).rgb;' : '') + '\n#include <map_fragment>');
+  t('texture2D(glowMap,vMapUv).rgb', `kM.b*vec3(${TON[flur].join()})`);
+  t('#include <aomap_fragment>', aomap.replace('texture2D( aoMap, vAoMapUv ).r', 'kM.g'));
+  // Die Körner der Erde nur dort lesen, wo Erde liegt (ein Fünftel des Bodens)
+  if (f.includes('edMap,')) t('eD=texture2D(edMap,vW.xz*.3333).rgb; eM=texture2D(mMap,vMapUv).r; eM=smoothstep(.12,.55,eM+(eD.b-.5)*.45*step(.02,eM));', 'eD=vec3(.5); eM=0.; { vec2 q_=vW.xz*.3333, x_=dFdx(q_), y_=dFdy(q_); if(kM.r>=.02){ eD=textureGrad(edMap,q_,x_,y_).rgb; eM=smoothstep(.12,.55,kM.r+(eD.b-.5)*.45); } }');
+  const einmal = (n, z) => { const a = `texture2D(${n},vMapUv)`, i = f.indexOf(a) + a.length; if (i >= a.length) f = f.slice(0, i) + f.slice(i).replaceAll(a, z); };   // die erste Stelle ist das Lesen selbst
+  einmal('eMap', 'eZ'); einmal('pfMap', 'pZ'); return f;
+}
+
+// ---------- Randfelsen: das gemalte Muster kommt aus drei Richtungen, fast immer zählen nur eine oder zwei ----------
+export const muster = f => !AN.muster ? f : f.replace('g_/=g_.x+g_.y+g_.z; vec3 q_=vW*.27, d_=texture2D(dMap,q_.zy).rgb*g_.x+texture2D(dMap,q_.xz).rgb*g_.y+texture2D(dMap,q_.xy).rgb*g_.z;',
+  'g_/=g_.x+g_.y+g_.z; g_=max(g_-.05,0.); g_/=g_.x+g_.y+g_.z; vec3 q_=vW*.27, a_=dFdx(q_), b_=dFdy(q_), d_=vec3(0.); if(g_.x>0.) d_+=textureGrad(dMap,q_.zy,a_.zy,b_.zy).rgb*g_.x; if(g_.y>0.) d_+=textureGrad(dMap,q_.xz,a_.xz,b_.xz).rgb*g_.y; if(g_.z>0.) d_+=textureGrad(dMap,q_.xy,a_.xy,b_.xy).rgb*g_.z;');
 
 // ---------- Reihenfolge ----------
 // -2 bis -1 Figuren, 0 alles auf dem Boden, 2 Boden, 4 Fels, Basalt, Ketten und Gewichte in der Schlucht, 5 Tiefe, 6 Himmel. Was verdeckt ist, wirft die Karte vor dem Rechnen weg

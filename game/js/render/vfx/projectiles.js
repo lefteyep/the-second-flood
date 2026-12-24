@@ -70,6 +70,7 @@ export class Projectiles {
     else { pool = this.orb; spin = t * 9; s = kind === 'fire' ? 1.25 : 1; glow = 1; api.s.rib.streak(x - fx * 1.8, y - fy * 1.8, z - fz * 1.8, x, y, z, .22 * s, pal.mid, pal.core, 1.5); api.icon(x, y, z, .55 * s, pal.mid, .55, 48, 0);
       if (kind === 'fire' && Math.random() < this.dt * 22) api.p.one(FX.flame, x, y - .3, z, pal, .34, .15, .3, t); if (Math.random() < this.dt * 26) api.p.burst(FX.ember, x, y, z, 1, pal, .8, 0, 0, 0, 1, .05, t); }
     if (pool === this.orb && pal.circle === -1 && pal.emblem === 71) api.w?.wasser?.(t, x, y, z, Math.random() < this.dt * 40 ? 1 : 0, -fx, -fz, 1.5);
+    if (glow > .02 && kind !== 'towerbolt') api.fluglicht?.(x, y, z, pool === this.orb ? 5.2 + s : 5.5, pal.mid, pool === this.orb ? .75 * s : .8);
     const d = pool.d, o = pool.alloc(0); d[o] = x; d[o + 1] = y; d[o + 2] = z; d[o + 3] = spin; d[o + 4] = fx; d[o + 5] = fy; d[o + 6] = fz; d[o + 7] = s; d[o + 8] = pal.mid[0]; d[o + 9] = pal.mid[1]; d[o + 10] = pal.mid[2]; d[o + 11] = glow; d[o + 12] = mode;
   }
   setz(pool, x, y, z, spin, fx, fy, fz, s, mode) { const d = pool.d, o = pool.alloc(0); d[o] = x; d[o + 1] = y; d[o + 2] = z; d[o + 3] = spin; d[o + 4] = fx; d[o + 5] = fy; d[o + 6] = fz; d[o + 7] = s; d[o + 8] = d[o + 9] = d[o + 10] = d[o + 11] = 0; d[o + 12] = mode; }

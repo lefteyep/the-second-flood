@@ -3,7 +3,7 @@
 import { FLECK } from './figurenlicht.js';
 import * as THREE from 'three';
 import { MAP } from '../shared/map.js';
-import { TEAM_GLOW } from './materials.js';
+import { TEAM_GLOW } from './materials.js'; import { AN } from './arena/schnell.js';
 
 export const SHAPE = { SELECT: 0, HERO: 1, BLOB: 2, AREA: 3, RANGE: 4, LINE: 5, CONE: 6, ORDER: 7, HOVER: 8 };
 const P = MAP.plateau, fl = n => Number(n).toFixed(4);
@@ -16,20 +16,23 @@ export function createGround({ scene }) {
   const mat = new THREE.ShaderMaterial({ transparent: true, side: THREE.DoubleSide, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -8, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: { time: { value: 0 }, gain: { value: 1 } },
     vertexShader: `attribute vec4 gA, gB, gC, gD; varying vec2 p; varying vec4 col, par; varying vec2 ext;
       float H(vec2 w){ vec2 d = abs(w) - ${fl(P.c)}; float l = (d.x > 0. && d.y > 0.) ? 0. : length(d); float t = clamp(1. - (l - ${fl(P.r)}) / ${fl(P.ramp)}, 0., 1.); return ${fl(P.h)} * t*t*(3.-2.*t); }
-      void main(){ vec2 e = position.xy; if (gB.z == 2.) e *= sqrt(1. - .5 * e.yx * e.yx);      // Fleck unter Figuren: Kreis statt Viereck, die leeren Ecken kosten sonst ein Fünftel
+      void main(){ vec2 e = position.xy; if (gB.z == 2.) e *= sqrt(1. - .5 * e.yx * e.yx) * ${AN.flecken ? '.97' : '1.'};      // Fleck unter Figuren: Kreis statt Viereck, die leeren Ecken kosten sonst ein Fünftel
         p = e * gB.xy + vec2(0., gD.w); ext = gB.xy; col = gC; par = vec4(gB.z, gB.w, gD.x, gD.y);
         float s = sin(gA.w), c = cos(gA.w); vec2 w = gA.xz + vec2(p.x*c + p.y*s, p.y*c - p.x*s);
         gl_Position = projectionMatrix * viewMatrix * vec4(w.x, H(w) + gA.y, w.y, 1.); }`,
     // par: x Form, y Radius/Länge, z Fortschritt oder Breite, w Zusatz
     fragmentShader: `varying vec2 p; varying vec4 col, par; varying vec2 ext; uniform float time, gain;
+      float fleck(float q){ return ${FLECK}; }
+      float schein(float q){ return smoothstep(1., .72, q) * smoothstep(.25, .72, q) * .13 * max(0., gain * 2. - 1.); }
       float band(float d, float w){ float a = fwidth(d)*1.1; return smoothstep(w + a, w - a*.3, abs(d)); }
-      void main(){ int k = int(par.x + .5); float R = par.y, l = length(p), a = 0., glow = 0., dark = 0.; vec3 c = col.rgb; float I = 1.0;
+      void main(){ int k = int(par.x + .5);${AN.flecken ? ` if (k == 2) { float q = length(p/ext), g = schein(q) * col.a * gain; gl_FragColor = vec4(col.rgb * g * mix(1., gain, .8), max(g * .22, fleck(q) * col.a)); return; }   // Flecken sind fast die ganze Fläche: ohne Winkel und Ringe` : ''}
+        float R = par.y, l = length(p), a = 0., glow = 0., dark = 0.; vec3 c = col.rgb; float I = 1.0;
         float ang = atan(p.x, p.y);
         // Ringe unter Figuren: weicher Strich statt harter Kante, und auf der abgewandten Seite blasser, dort liegen Säume und Mäntel davor
         if (k == 0) { float d = l - R, h = mix(.35, 1., smoothstep(-.95, -.15, cos(ang))); a = exp(-d*d*1500.)*.85*h; glow = (exp(-abs(d)*8.)*.32 + (d < 0. ? .05*l/R : 0.))*h; I = .9; }
         else if (k == 1) { float d = l - R, h = mix(.22, 1., smoothstep(-.95, -.05, cos(ang))), tick = smoothstep(.80, .97, cos(ang*3. + time*.7));
           a = exp(-d*d*mix(1100., 420., tick))*mix(.72, .95, tick)*h; glow = (exp(-abs(d)*4.6)*.40 + (d < 0. ? .14*pow(l/R,3.) : 0.))*h; I = 1.; }
-        else if (k == 2) { float q = length(p/ext); dark = ${FLECK}; glow = smoothstep(1., .72, q) * smoothstep(.25, .72, q) * .13 * max(0., gain * 2. - 1.); }
+        else if (k == 2) { float q = length(p/ext); dark = fleck(q); glow = schein(q); }
         else if (k == 3) { float d = l - R; float dash = smoothstep(.15,.3, abs(fract(ang*${fl(12 / Math.PI / 2)} + time*.10)-.5)*2.);
           a = max(band(d, .06), band(l - R*.93, .025)*dash*.7); glow = exp(-abs(d)*3.)*.35*step(-R, d) + (d < 0. ? .10 + .16*pow(l/R, 4.) : 0.);
           float w = fract(time*.9); glow += (d < 0.) ? .16*smoothstep(.12,0.,abs(l/R - w))*(1.-w) : 0.; I = 1.4; }

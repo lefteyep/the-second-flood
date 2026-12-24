@@ -23,10 +23,12 @@ export function* schattenNetzTeile(geo) {
   g.setIndex(new THREE.BufferAttribute(n < 65535 ? Uint16Array.from(out) : out, 1)); return g;
 }
 const NUMMERN = new WeakMap();
+/** ?ohnegelenke: wie früher als ganze Zahlen, nur zum Vergleichen */
+export const GELENKE = !/[?&]ohnegelenke/.test(globalThis.location?.search || '');
 /** Gelenknummern als Bruchteile von 255 (der Shader rechnet zurück). Ganze Zahlen kennt der Shaderbau unter Windows (ANGLE, Direct3D) nicht als Regelfall:
  *  er übersetzt den Shader dafür ein zweites Mal, und zwar erst beim ersten Zeichnen und am Stück. So stockte das Spiel, wenn eine Figur mit neuer Shaderfassung auftrat */
 export function gelenke(a) {
-  if (!a || a.normalized) return a; let n = NUMMERN.get(a); if (n) return n;
+  if (!GELENKE || !a || a.normalized) return a; let n = NUMMERN.get(a); if (n) return n;
   if (a.isGLBufferAttribute) { if (a.type !== 5121) throw new Error('Gelenknummern: nur Uint8 erwartet, nicht ' + a.type); n = Object.assign(new THREE.GLBufferAttribute(a.buffer, a.type, a.itemSize, a.elementSize, a.count, true), { name: a.name }); }      // volle Modelle der Szenen, liegen schon auf der Karte
   else if (a.isInterleavedBufferAttribute && a.data.array instanceof Uint8Array) n = new THREE.InterleavedBufferAttribute(a.data, a.itemSize, a.offset, true);
   else if (!a.isInterleavedBufferAttribute && a.array instanceof Uint8Array) n = new THREE.BufferAttribute(a.array, a.itemSize, true);

@@ -12,9 +12,11 @@ import { uni, NL, NS } from './glsl.js';
 import { patchStoff, patchFlamme } from './stoffe.js';
 import { createSpuren } from './spuren.js';
 import { createBecken } from './becken.js';
+import { LK, STAERKE } from '../lichtkraft/schalter.js';
+import { createLichtkarte, jetzt, MAX } from '../lichtkraft/karte.js';
 import { Loses, Dunst, ART, createLuft, createNebel } from './teilchen.js';
 
-const STUFE = { low: { luft: 0, dichte: .35, licht: 3, karte: 1024 }, medium: { luft: .55, dichte: .7, licht: 6, karte: 2048 }, high: { luft: 1, dichte: 1, licht: NL, karte: 2048 } };
+const STUFE = { low: { luft: 0, dichte: .35, licht: 3, karte: 1024, lk: 256, viele: 12, sch: 0 }, medium: { luft: .55, dichte: .7, licht: 6, karte: 2048, lk: 384, viele: 32, sch: 2 }, high: { luft: 1, dichte: 1, licht: NL, karte: 2048, lk: 512, viele: MAX, sch: 4 } };
 const c = (h, k = 1) => new THREE.Color(h).multiplyScalar(k);
 // Was ein Element hinterlässt: Ruß, Glut, Reif, Nässe (0..1), Farbe von Glut und Dunst
 const EL = {
@@ -31,8 +33,8 @@ const SANFT = /^(buff|heal|dispel|summon|passive|aura)/; // Wirkungen ohne Einsc
 export function createUmwelt({ renderer: R, scene, quality = 'high' }) {
   let q = STUFE[quality] || STUFE.high, ecken = ['Human', 'Human', 'Human', 'Human'], luft = null, nebel = null, zeit = 0, dreh = null, ox = 0, oz = 0, weite = 30, namen = null;
   const wurzel = new THREE.Group(); wurzel.name = 'umwelt'; wurzel.matrixAutoUpdate = false; scene.add(wurzel);
-  const spuren = createSpuren(R, q.karte), becken = createBecken(R), loses = new Loses(wurzel, 1800), dunst = new Dunst(wurzel, 360);
-  const lichter = Array.from({ length: 24 }, () => ({ t0: 0, bis: -1, x: 0, y: 0, z: 0, r: 1, f: [0, 0, 0], k: 0, jetzt: 0 })), wellen = Array.from({ length: NS }, () => ({ t0: -99, x: 0, z: 0, k: 0, r: 1, dx: 0, dz: 0, g: 0, bis: -99 })), spaeter = [];
+  const spuren = createSpuren(R, q.karte), becken = createBecken(R), lk = LK.karte ? createLichtkarte(R, q.lk) : null, flug = Object.assign([], { n: 0 }), figuren = [], loses = new Loses(wurzel, 1800), dunst = new Dunst(wurzel, 360);
+  const lichter = Array.from({ length: LK.karte ? 48 : 24 }, () => ({ t0: 0, bis: -1, x: 0, y: 0, z: 0, r: 1, f: [0, 0, 0], k: 0, jetzt: 0 })), wellen = Array.from({ length: NS }, () => ({ t0: -99, x: 0, z: 0, k: 0, r: 1, dx: 0, dz: 0, g: 0, bis: -99 })), spaeter = [];
   const zahl = n => { n *= q.dichte; const k = Math.floor(n); return k + (Math.random() < n - k ? 1 : 0); };
   const ecke = (x, z) => x * x + z * z < 34 * 34 ? 'Mitte' : ecken[x < 0 ? (z < 0 ? 0 : 3) : (z < 0 ? 1 : 2)] || 'Human';
   const nah = (x, z, r = 0) => Math.abs(x - ox) < weite * 1.15 + r && Math.abs(z - oz) < weite * .95 + r;
@@ -61,18 +63,32 @@ export function createUmwelt({ renderer: R, scene, quality = 'high' }) {
     if (h > .06 && l < 7) { const w = Math.atan2(z, x); for (let i = 0; i < zahl(3); i++) loses.wurf(ART.EIS, Math.cos(w + i * .25) * 2.3, Math.sin(w + i * .25) * 2.3, zahl(5 + 12 * k), { auf: 3 + 3 * k, weit: 1.4, r: .5, gr: .05, h: .5, farbe: c('#8fb0b8'), dauer: 1.5 }); spuren.fleck(Math.cos(w) * 3.7, Math.sin(w) * 3.7, 1.5 + k, 0, 0, 0, .8); }
   }
 
-  const wahl = [];
+  const wahl = [], FARBE = [[1, .40, .11], [1, .56, .24], [1, .52, .20]], STARK = [1.05, .75, .42], WEIT = [9.5, 7.5, 5.5]; let feuer = null, auge = 1;
+  // Alle Lichter des Bildes in die Lichtkarte: Zauber, fliegende Geschosse, Feuer der Arena. Die wichtigsten zuerst, sie bekommen auch die Schatten
+  function kraft(dt, at, sim, alpha) {
+    const weit = weite * 1.2 + 3, mitte = at.z - weite * .12, U_ = feuer?.U, an = feuer ? U_.fx.value * feuer.AN.feuer : 0; lk.beginn(); figuren.length = 0;
+    if (q.sch && LK.schatten && sim?.units) for (const u of sim.units.values()) { if (u.dead || u.kind === 'barracks' || u.kind === 'tower') continue; const x = u.px + (u.x - u.px) * alpha, z = u.pz + (u.z - u.pz) * alpha; if (Math.abs(x - at.x) < weit && Math.abs(z - mitte) < weit) figuren.push(x, z, Math.max(.28, (u.radius || .5) * .72), 1.2 + (u.radius || .5) * 1.3); }
+    let summe = 0; for (const l of wahl) { l.rang = l.jetzt * l.r; summe += l.jetzt * l.r * l.r * Math.max(0, 1 - Math.hypot(l.x - at.x, l.z - mitte) / weit); }
+    if (an > 0) for (const f of feuer.FEUER) { f.w.copy(f.l).applyMatrix4(f.p.matrixWorld); if (Math.abs(f.w.x - at.x) > weit + 8 || Math.abs(f.w.z - mitte) > weit + 8 || f.w.y < -20) continue; const k = an * STARK[f.art] * (feuer.brennt?.(f.w.z) ?? 1) * (f.art === 2 ? 1 : .86 + .10 * Math.sin(zeit * 9 + f.s) * Math.sin(zeit * 5.3 + f.s * 2) + .05 * Math.sin(zeit * 17 + f.s * 3)); if (k > .02) { const o = f.lk ||= { f: FARBE[f.art], r: WEIT[f.art], fest: 1 }; o.x = f.w.x; o.y = f.w.y; o.z = f.w.z; o.jetzt = k; o.rang = k * o.r * .8; wahl.push(o); } }
+    for (let i = 0; i < flug.n; i++) { const o = flug[i]; o.rang = o.jetzt * o.r * .7; wahl.push(o); } flug.n = 0;
+    wahl.sort((a, b) => b.rang - a.rang); const n = Math.min(q.viele, wahl.length);
+    for (let i = 0; i < n; i++) { const l = wahl[i], b = heightAt(l.x, l.z), s = l.jetzt * (l.fest ? HELL : 11) * STAERKE.value; lk.lampe(l.x, l.y, l.z, l.r, l.f[0] * s, l.f[1] * s, l.f[2] * s, l.fest ? 1.3 : l.flug ? 1.4 : .5, b, i < q.sch ? figuren : null); } lk.male(at.x, mitte, weit);
+    // Auge: große Blitze machen das übrige Bild kurz bis zu 10 % dunkler, langsam zurück
+    const soll = LK.auge ? 1 - .10 * Math.min(1, Math.max(0, summe * STAERKE.value / (weite * weite) - .25) * 1.1) : 1; auge += (soll - auge) * Math.min(1, dt * (soll < auge ? 14 : 2.5)); jetzt.auge.value = auge;
+  }
   const U = {
-    wurzel, spuren, becken, get lichter() { return uni.uUN.value; }, extern: false,
+    /** Licht nur für dieses Bild, für alles was fliegt; f = Farbe */
+    fluglicht(x, y, z, r, f, k) { if (!lk || !nah(x, z, r) || flug.n >= 40) return; const o = flug[flug.n] ||= { f: [0, 0, 0], flug: 1 }; flug.n++; const m = Math.max(f[0], f[1], f[2], .001), w = .10; o.x = x; o.y = y; o.z = z; o.r = r; o.jetzt = k; o.f[0] = f[0] / m * .9 + w; o.f[1] = f[1] / m * .9 + w; o.f[2] = f[2] / m * .9 + w; },
+    lichtkarte: lk, wurzel, spuren, becken, get lichter() { return uni.uUN.value; }, extern: false,
     /** nach createArena; volk = Volk je Team */
     arena(a, volk) {
-      ecken = volk.slice(); dreh = a.raw.dreh; a.raw.welt.traverse(o => { for (const m of [o.material].flat()) { if (!m) continue; if (m.isShaderMaterial) { becken.patch(m); patchFlamme(m); continue; } if (!m.isMeshStandardMaterial) continue; patchStoff(m, m.alphaTest > 0 || /^Korn/.test(o.name) ? 'halm' : m.side === THREE.DoubleSide && /Banner|Tuch|Fahne/i.test(o.name) ? 'tuch' : 'bau'); } });
+      ecken = volk.slice(); dreh = a.raw.dreh; feuer = a.raw; a.raw.welt.traverse(o => { for (const m of [o.material].flat()) { if (!m) continue; if (m.isShaderMaterial) { becken.patch(m); patchFlamme(m); continue; } if (!m.isMeshStandardMaterial) continue; patchStoff(m, m.alphaTest > 0 || /^Korn/.test(o.name) ? 'halm' : m.side === THREE.DoubleSide && /Banner|Tuch|Fahne/i.test(o.name) ? 'tuch' : 'bau'); } });
       luft?.dispose(); nebel?.dispose(); luft = createLuft(wurzel, 1500, ecken); nebel = createNebel(wurzel, 16, ecken); U.setQuality(null); spuren.leeren();
     },
     stoffe(o, art) { o.traverse(k => { for (const m of [k.material].flat()) if (m?.isMeshStandardMaterial) patchStoff(m, art === 'bau' && m.customProgramCacheKey().startsWith('fwFlag') ? 'fahne' : art); }); },
     stoff: patchStoff,
     stoss(s) { if (s.nach > 0) spaeter.push({ ...s, t: zeit + s.nach, nach: 0 }); else treffen(s); },
-    licht(x, z, r, f, k, dauer, nach = 0, y = 1.3) { if (!nah(x, z, r)) return; let b = lichter[0]; for (const l of lichter) { if (l.bis < zeit) { b = l; break; } if (l.k < b.k) b = l; } b.t0 = zeit + nach; b.bis = b.t0 + dauer; b.dauer = dauer; b.x = x; b.z = z; b.y = heightAt(x, z) + y; b.r = r; b.k = k; /* etwas Weiß, damit der Stein seine Zeichnung behält */ const w = Math.max(f[0], f[1], f[2]) * .10; b.f[0] = f[0] * .9 + w; b.f[1] = f[1] * .9 + w + f[0] * .10; b.f[2] = f[2] * .9 + w; },
+    licht(x, z, r, f, k, dauer, nach = 0, y = 1.3) { if (!nah(x, z, r)) return; let b = lichter[0]; for (const l of lichter) { if (l.bis < zeit) { b = l; break; } if (l.k < b.k) b = l; } b.t0 = zeit + nach; b.bis = b.t0 + dauer; b.dauer = dauer; b.x = x; b.z = z; b.y = heightAt(x, z) + y; b.r = r; b.k = k; /* etwas Weiß, damit der Stein seine Zeichnung behält */ const w = Math.max(f[0], f[1], f[2]) * .10; b.f[0] = f[0] * .9 + w; b.f[1] = f[1] * .9 + w + f[0] * (lk ? -.08 : .10); b.f[2] = f[2] * .9 + w; },
     ereignis(e, sim, vfx) {
       if (U.extern && (e.type === 'impact' || e.type === 'barracksDown' || e.type === 'death' && e.kind !== 'hero')) return; const x = e.x, z = e.z;
       if (e.type === 'effect') {
@@ -86,20 +102,21 @@ export function createUmwelt({ renderer: R, scene, quality = 'high' }) {
       else if (e.type === 'barracksDown') { U.stoss({ art: 'einsturz', x, z, kraft: 1, radius: 10, element: 'feuer' }); for (let i = 0; i < 5; i++) U.stoss({ x: x + Math.cos(i * 1.26) * 6, z: z + Math.sin(i * 1.26) * 6, kraft: .45, radius: 4, element: i % 2 ? 'staub' : 'feuer', nach: .15 + i * .13 }); }
       else if (e.type === 'bridge' && e.state === 'turn') U.stoss({ x: .5, z: 1, kraft: .5, radius: 12, element: 'staub', sanft: true });
     },
-    update(dt, at) {
+    update(dt, at, sim, alpha = 1) {
       zeit += dt; ox = at.x; oz = at.z - at.d * .1; weite = at.d;
       if (dreh) { const e = dreh.matrixWorld.elements; uni.uUR.value.set(e[0], e[8]); }
       for (let i = spaeter.length - 1; i >= 0; i--) if (spaeter[i].t <= zeit) { treffen(spaeter[i]); spaeter[i] = spaeter[spaeter.length - 1]; spaeter.pop(); }
       wahl.length = 0; for (const l of lichter) { const k = (zeit - l.t0) / l.dauer; l.jetzt = k < 0 || k >= 1 || l.bis < 0 ? 0 : l.k * Math.min(1, (zeit - l.t0) * 30 + .3) * Math.pow(1 - k, 1.6); if (l.jetzt > .01) wahl.push(l); }
-      if (wahl.length > q.licht) wahl.sort((a, b) => b.jetzt * b.r - a.jetzt * a.r); const n = uni.uUN.value = Math.min(q.licht, wahl.length); for (let i = 0; i < n; i++) { const l = wahl[i]; uni.uUL.value[i].set(l.x, l.y, l.z, l.r); uni.uUC.value[i].set(l.f[0] * l.jetzt * HELL, l.f[1] * l.jetzt * HELL, l.f[2] * l.jetzt * HELL, 0); }
+      { if (wahl.length > q.licht) wahl.sort((a, b) => b.jetzt * b.r - a.jetzt * a.r); const n = uni.uUN.value = Math.min(q.licht, wahl.length); for (let i = 0; i < n; i++) { const l = wahl[i], h = l.jetzt * HELL * (lk ? STAERKE.value : 1); uni.uUL.value[i].set(l.x, l.y, l.z, l.r); uni.uUC.value[i].set(l.f[0] * h, l.f[1] * h, l.f[2] * h, 0); } } // Wasser im Becken und Teilchen lesen diese kurze Liste, auch neben der Lichtkarte
+      if (lk) kraft(dt, at, sim, alpha);
       let m = 0; for (const w of wellen) if (w.bis > zeit) { uni.uUS.value[m].set(w.x, w.z, zeit - w.t0, w.k); uni.uUD.value[m++].set(w.r, w.dx, w.dz, w.g); } uni.uUM.value = m;
       spuren.update(dt); if (weite < 60 && Math.hypot(ox, oz) < weite * 1.2 + 4) becken.update(dt); luft?.update(at); loses.p.flush(); dunst.p.flush();
     },
     setQuality(n) { if (n && STUFE[n]) q = STUFE[n]; luft?.menge(q.luft); if (nebel) nebel.mesh.visible = q.luft > 0; },
     /** die kleinen Rechenbilder (Spuren, Wasser) einmal laufen lassen, danach wieder leer */
-    vorwaermen() { spuren.fleck(0, 0, 1, 0, 0, 0, 0); spuren.update(.2); becken.tropfen(0, 0, .1, 0); becken.update(.02); U.reset(); },
-    reset() { for (const l of lichter) l.bis = -1; for (const w of wellen) w.bis = -99; spaeter.length = 0; spuren.leeren(); loses.p.clear(); dunst.p.clear(); },
-    dispose() { luft?.dispose(); nebel?.dispose(); spuren.dispose(); becken.dispose(); loses.p.dispose(); dunst.p.dispose(); wurzel.removeFromParent(); },
+    vorwaermen() { lk?.vorwaermen(); spuren.fleck(0, 0, 1, 0, 0, 0, 0); spuren.update(.2); becken.tropfen(0, 0, .1, 0); becken.update(.02); U.reset(); },
+    reset() { auge = jetzt.auge.value = 1; flug.n = 0; for (const l of lichter) l.bis = -1; for (const w of wellen) w.bis = -99; spaeter.length = 0; spuren.leeren(); loses.p.clear(); dunst.p.clear(); },
+    dispose() { lk?.dispose(); luft?.dispose(); nebel?.dispose(); spuren.dispose(); becken.dispose(); loses.p.dispose(); dunst.p.dispose(); wurzel.removeFromParent(); },
   };
   return U;
 }

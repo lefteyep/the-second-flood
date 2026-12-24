@@ -59,11 +59,13 @@ function* bakeTeile(root, skeleton, bind, animations, stab) {
 
 const VORN = -2;      // Figuren vor der Arena (0 und höher) zeichnen: Boden hinter ihnen wird verworfen, bevor er berechnet ist. Je Bild zwischen -2 und -1, nahe Netze zuerst
 const KEEP = ['position', 'normal', 'uv', 'skinIndex', 'skinWeight'];
+const KUGEL = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 3);
 class Layer { // ein Zeichenaufruf
   constructor(geo, material, cap, shadow, depth) {
     const g = new THREE.InstancedBufferGeometry(); for (const k of KEEP) if (geo.attributes[k] && !(shadow && (k === 'normal' || k === 'uv'))) /* Schatten ohne Normalen: sonst baut three dafür einen zweiten Shader */ g.setAttribute(k, k === 'skinIndex' ? gelenke(geo.attributes[k]) : geo.attributes[k]); g.setIndex(geo.index);
     this.data = new Float32Array(cap * STRIDE); this.buf = new THREE.InstancedInterleavedBuffer(this.data, STRIDE, 1); this.buf.setUsage(THREE.DynamicDrawUsage);
     ['iA', 'iB', 'iC', 'iD', 'iE'].forEach((k, i) => g.setAttribute(k, new THREE.InterleavedBufferAttribute(this.buf, 4, i * 4)));
+    g.boundingSphere = KUGEL;      // three.js will sie beim ersten Zeichnen zum Sortieren und rechnet sie sonst aus allen Punkten, 5 bis 15 ms je Netz. Ausgesiebt wird hier nichts, die Reihenfolge macht renderOrder
     g.instanceCount = 0; this.range = { start: 0, count: 0 }; this.cap = cap; this.n = 0; this.da = true;      // da = liegt auf der Karte und darf gezeichnet werden; feine Figuren legen ihre Stufen erst bei Bedarf hoch
     const mesh = this.mesh = new THREE.Mesh(g, material); mesh.userData.schicht = this; mesh.renderOrder = VORN; mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.visible = false;
     if (shadow) { mesh.layers.set(1); mesh.castShadow = true; mesh.customDepthMaterial = depth; } else { mesh.receiveShadow = true; }
@@ -117,13 +119,14 @@ class UnitType {
     this.geo = [l0.geometry, l1.geometry, l2.geometry]; this.fine = l2 !== l1;      // fine = neue Figur mit drei Stufen
     this.tris = this.geo.map(g => (g.index ? g.index.count : g.attributes.position.count) / 3);
     const cap = this.hero ? 24 : CAP, netze = new Map(), dunkel = g => { if (!netze.has(g)) netze.set(g, DUNKEL.get(g) || schattenNetz(g)); return netze.get(g); }; for (const g of new Set(this.geo)) kurz(g);
-    this.layers = [new Layer(l0.geometry, this.material, cap), new Layer(l1.geometry, this.material, cap), new Layer(dunkel(l2.geometry), shadowBase, cap, true, this.depth), ...(this.fine ? [new Layer(l2.geometry, this.material, cap)] : [])];
     // Feine Figur: beliebig viele Stufen mit bekannter Abweichung (extras.fehlerMm, in mm; ab 100 nur für den Schatten, tools/fehlermm.mjs schreibt sie). Gewählt wird nach Bildpunkten, nicht nach fester Entfernung
     const f = []; root.traverse(o => { const n = o.isSkinnedMesh ? [o.userData.fehlerMm, o.geometry.userData.fehlerMm].filter(v => v !== undefined) : [], e = n.length ? Math.max(...n) : undefined; /* stehen zwei Werte in der Datei, gilt der größere */ if (e !== undefined) f.push({ geo: o.geometry, err: e < 100 ? e / 1000 : Infinity, tri: o.geometry.index.count / 3 }); });
     this.lod = null; if (f.length > 1) { f.sort((a, b) => b.tri - a.tri); for (const x of f) { kurz(x.geo); x.bild = new Layer(x.geo, this.material, cap); x.schatten = new Layer(x.tri < 2e4 ? dunkel(x.geo) : x.geo, shadowBase, cap, true, this.depth); } this.lod = f; this.sh = f.length - 1; if (!meta.doppelseitig) this.material.side = THREE.FrontSide; this.layers = f.flatMap(x => [x.bild, x.schatten]); }
+    else this.layers = [new Layer(l0.geometry, this.material, cap), new Layer(l1.geometry, this.material, cap), new Layer(dunkel(l2.geometry), shadowBase, cap, true, this.depth), ...(this.fine ? [new Layer(l2.geometry, this.material, cap)] : [])];      // alte Figuren mit festen Stufen
     if (UMRISS && this.hero) { this.umrissStoff = createUnitOutlineMaterial(this.uniforms); const g = this.lod ? this.lod.findLast(x => x.err < Infinity).geo : l1.geometry; this.umriss = new Layer(g, this.umrissStoff, cap); this.umriss.mesh.renderOrder = 20; this.umriss.mesh.receiveShadow = false; this.layers.push(this.umriss); }
     // Durchscheinende Teile (Geisterbänder): ein kleines eigenes Netz, nach der Arena weich darüber gezeichnet, ohne Schatten
     if (geist) { this.geistStoff = createUnitGhostMaterial(this.uniforms, src.map, src.roughnessMap || src.metalnessMap); this.geist = new Layer(geist.geometry, this.geistStoff, cap); this.geist.mesh.renderOrder = 6; this.geist.mesh.receiveShadow = false; this.layers.push(this.geist); }
+    for (const l of this.layers) l.mesh.userData.reichweite = Math.max(this.height * 1.15, this.radius);      // so weit kann ein Schatten vom Standort reichen (m), für lichtsparen.js
   }
   dispose() { this.layers.forEach(l => l.dispose()); this.material.dispose(); this.umrissStoff?.dispose(); this.geistStoff?.dispose(); this.depth.dispose(); this.bones.dispose(); this.geo.forEach(g => g.dispose()); for (const k of ['map', 'normalMap', 'roughnessMap', 'emissiveMap']) this.material[k]?.dispose(); }
 }
@@ -191,13 +194,24 @@ export function createCrowd({ scene, renderer = null, camera = null, heightAt, b
     if (!t.lod || !renderer) return; const l = t.lod, F = crowd.fein, k = stufeBei(t, renderer.domElement.height * 1.45 / 30), n = stufeBei(t, renderer.domElement.height * 1.45 / 16); for (const x of t.layers) x.da = false;
     if (spaet) (l.find(x => x.tri < 35000 && x.err < Infinity) || l[0]).bild.da = true; else for (let i = n; i <= k; i++) l[i].bild.da = true;
     (l.find(x => x.tri <= F.schattenMax) || l.at(-1)).schatten.da = true;
+    for (const x of t.layers) x.bleibt = x.da;
   }
   /** die gewünschte Schicht, oder die nächstliegende, die schon da ist */
+  let takt = 0;      // zählt die Aufrufe von crowd.raeume, etwa einer je Sekunde
   function vorhanden(t, i, art) {
-    const l = t.lod, x = l[i][art]; if (x.da) return x; if (!istSanft()) { x.da = true; return x; } wunsch.add(x);
-    for (let d = 1; d < l.length; d++) for (const y of [l[i + d], l[i - d]]) if (y?.[art].da && (y.err < Infinity || art === 'schatten')) return y[art]; x.da = true; return x;
+    const l = t.lod, x = l[i][art]; x.takt = takt; if (x.da) return x; if (!istSanft()) { x.da = true; return x; } wunsch.add(x);
+    for (let d = 1; d < l.length; d++) for (const y of [l[i + d], l[i - d]]) if (y?.[art].da && (y.err < Infinity || art === 'schatten')) { y[art].takt = takt; return y[art]; } x.da = true; return x;
   }
   function erfuelle() { let s = 0; for (const l of wunsch) { const n = groesse(l); if (s && s + n > JE_BILD) break; s += n; wunsch.delete(l); if (!l.mesh.parent) continue; anlegen(l); l.da = true; } }
+  const RUHE = 25;      // so viele Sekunden muss etwas ungenutzt sein, bevor es von der Karte geht
+  /** Netzstufen, die lange niemand gezeichnet hat (meist die ganz feinen nach dem Heranzoomen), wieder von der Karte nehmen. Sie bleiben im Arbeitsspeicher und kommen bei Bedarf zurück.
+   *  Schichten, die sich Punkte teilen, gehen nur zusammen: three.js löscht mit einem Netz alle seine Puffer */
+  function duenne(t) {
+    if (!t.lod || t.nutzer) return 0; const fest = l => l.bleibt || l === t.umriss || takt - (l.takt ?? -1e9) < RUHE, teile = l => { const g = l.mesh.geometry; return [g.index, ...KEEP.map(k => g.attributes[k])].filter(Boolean).map(a => a.isInterleavedBufferAttribute ? a.data : a); };
+    let weg = t.layers.filter(l => l.da && l.takt !== undefined && !fest(l)); if (!weg.length) return 0;
+    for (let n = -1; n !== weg.length;) { n = weg.length; const belegt = new Set(t.layers.filter(l => l.da && !weg.includes(l)).flatMap(teile)); weg = weg.filter(l => !teile(l).some(a => belegt.has(a))); }
+    for (const l of weg) { l.da = false; l.mesh.visible = false; l.mesh.geometry.dispose(); } return weg.length;
+  }
   const auf = f => { const vor = renderer.getRenderTarget(); try { renderer.setRenderTarget(buehne().rt); return f(); } finally { renderer.setRenderTarget(vor); } };
   /** zeichnet eine Schicht einmal ins Nichts: danach liegt ihr Netz auf der Karte */
   function anlegen(l) { const m = l.mesh, g = m.geometry, n = g.instanceCount, s = m.visible, b = buehne(); g.instanceCount = 1; m.visible = true; b.s.children = [m]; try { auf(() => renderer.render(b.s, b.c)); } finally { b.s.children = []; g.instanceCount = n; m.visible = s; } }
@@ -262,7 +276,7 @@ export function createCrowd({ scene, renderer = null, camera = null, heightAt, b
     /** nach dem Vorwärmen: die leeren Netze gehen, ihre Werkstoffe bleiben ohne Bilder zurück und halten nur das fertige Programm fest */
     fassungenFertig() { for (const m of proben.values()) if (m.parent) { m.removeFromParent(); const s = m.material; s.map = s.normalMap = s.roughnessMap = s.metalnessMap = s.aoMap = null; m.geometry = new THREE.BufferGeometry(); } },
     /** noch hinter dem Ladebild: der kleine Shader zum Hochladen soll nicht erst mitten in der Partie entstehen */
-    vorab() { const t = types.values().next().value; if (t && renderer) anlegen(t.layers.find(da)); },
+    vorab() { const t = types.values().next().value; if (t && renderer) for (const schatten of [false, true]) { const l = t.layers.find(l => l.da && l.mesh.castShadow === schatten); if (l) anlegen(l); } },
     /** kleidet den Werkstoff jeder neuen Figur ein (Zauberlicht der Umwelt), gesetzt von view.js */
     stoff: null,
     setQuality(q) { const F = crowd.fein, u = q === 'ultra'; F.ohneBild = u; F.budget = u ? 8e6 : q === 'high' ? 5e6 : q === 'medium' ? 3e6 : 1.5e6; F.schattenMax = u ? 17000 : 8800; F.budgetSchatten = u || q === 'high' ? 1.5e6 : .8e6; if (u) q = 'high'; lodPx = q === 'high' ? 125 : q === 'medium' ? 155 : 220; },
@@ -271,6 +285,18 @@ export function createCrowd({ scene, renderer = null, camera = null, heightAt, b
       runde++; fehl.clear(); const soll = new Set(names), da = new Set(names.map(n => ERSATZ[n]?.datei || FILES[n] || n)); crowd.clear(); for (const f of vorrat.keys()) if (!da.has(f)) vorrat.delete(f);
       for (const t of types.values()) if (t.nutzer) da.add(t.datei);
       for (const [n, t] of types) if (!soll.has(n) && !da.has(t.datei)) { types.delete(n); loading.delete(n); dateien.delete(FILES[n] || t.datei); t.dispose(); }
+    },
+    /** Einmal je Sekunde: gibt frei, was in dieser Partie nicht mehr gebraucht wird. `kommt` = Namen aller Figuren, die noch auftreten können (vorausschau.js).
+     *  Eine Figur geht erst, wenn RUHE Sekunden lang keine mehr stand oder lag, und höchstens eine je Aufruf. Fehlt sie wider Erwarten doch, lädt loadType sie neu wie jede späte Figur */
+    raeume(kommt) {
+      takt++; const da = new Set(); for (const r of recs.values()) da.add(r.t); for (const r of corpses) da.add(r.t);
+      const datei = new Map(); for (const t of types.values()) datei.set(t.datei, (datei.get(t.datei) || 0) + 1);
+      for (const [n, t] of types) {
+        if (da.has(t) || kommt.has(n) || t.dummy || t.nutzer || t.neu || datei.get(t.datei) > 1) { t.leer = 0; continue; }
+        if ((t.leer = (t.leer || 0) + 1) < RUHE) continue;
+        types.delete(n); loading.delete(n); dateien.delete(ERSATZ[n]?.datei || FILES[n] || n); t.dispose(); return n;
+      }
+      for (const t of types.values()) if (duenne(t)) return ''; return '';
     },
     clear() { recs.clear(); wunsch.clear(); corpses.length = 0; for (const t of types.values()) for (const l of t.layers) { l.n = 0; l.flush(); } },
     get: id => recs.get(id),

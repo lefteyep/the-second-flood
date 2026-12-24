@@ -23,6 +23,7 @@ export { PALETTES } from './vfx/core.js';
 const ASSETS = new URL('../../assets/fx/', import.meta.url).href, CAP = { low: 1400, medium: 2600, high: 4200 }, DENS = { low: .5, medium: .8, high: 1 }, HITS = { low: 6, medium: 11, high: 16 }, LAMPS = { low: 0, medium: 0, high: 3 };
 const mixPal = (base, c) => { const m = (k, w) => new Float32Array([base[0] * k + c[0] * w, base[1] * k + c[1] * w, base[2] * k + c[2] * w]); return { core: m(.65, .5), hot: m(.10, 1.1), mid: m(0, 1), deep: m(0, .18), dust: PALETTES.steel.dust, circle: 0, rune: 72, runes: 3, mote: 51, emblem: 49 }; };
 
+const FLAMME = [1, .40, .11];
 export function createVfx({ scene, camera, quality = 'high', renderer = null, shake = null, muzzle = null, crowd = null }) {
   const root = new THREE.Group(); root.name = 'effekte'; root.matrixAutoUpdate = false; scene.add(root);
   const tex = n => { const t = new THREE.Texture(); t.colorSpace = THREE.NoColorSpace; t.name = n; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 4; t.premultiplyAlpha = false; return t; };
@@ -48,6 +49,8 @@ export function createVfx({ scene, camera, quality = 'high', renderer = null, sh
     count(rate, dt) { const n = rate * dt * p.density; let k = Math.floor(n); if (Math.random() < n - k) k++; return k > 12 ? 12 : k; },
     // Umwelt beleuchtet Boden und Figuren schon, eine zweite Lichtscheibe wäre doppelt
     light(t, x, z, R, col, I, life, steady = 0) { lamp[0] = col[0]; lamp[1] = col[1] + .13 * col[0]; lamp[2] = col[2]; if (api.onLight) { if (steady) api.onLight(x, z, R * 1.1, lamp, Math.min(.6, I * .4), life, t - clock.value); else api.onLight(x, z, R * 1.5, lamp, Math.min(2.6, I * .42), life * 1.5, t - clock.value); return; } if (steady) { for (let i = dauer.length; i--;) if (dauer[i] < t) dauer.splice(i, 1); if (dauer.length > 1) return; dauer.push(t + life); R = Math.min(R, 9); } lights.flash(t, x, z, R, lamp, Math.min(1.25, I * .24), life, steady); if (steady || !lamps.length || I < 3) return; let b = lamps[0]; for (let i = 1; i < lamps.length; i++) if (lamps[i].t0 + lamps[i].life < b.t0 + b.life) b = lamps[i]; b.t0 = t; b.life = life; b.I = I * R * 1.1; b.l.color.setRGB(col[0], col[1], col[2]); b.l.position.set(x, heightAt(x, z) + 2.6, z); b.l.distance = R * 1.7; },
+    /** Licht, das nur in diesem Bild brennt und mitfliegt */
+    fluglicht(x, y, z, r, f, k) { api.onFluglicht?.(x, y, z, r, f, k); },
     shake(k, x, z) { if (shake && a.visible(x, z)) shake(k); }, shakeAt(delay, k, x, z) { for (let i = 0; i < quakes.length; i++) if (quakes[i].t > 1e8) { const o = quakes[i]; o.t = clock.value + delay; o.k = k; o.x = x; o.z = z; return; } },
     icon(x, y, z, size, col, alpha, cell, rot) { const D = icons.d, o = icons.alloc(0); D[o] = x; D[o + 1] = y; D[o + 2] = z; D[o + 3] = size; D[o + 4] = col[0]; D[o + 5] = col[1]; D[o + 6] = col[2]; D[o + 7] = alpha; D[o + 8] = cell; D[o + 9] = rot; },
     raceP: r => paletteForRace(r), heroPal(u) { return TABLE[u.type + '_Q'] ? (u.race === 'Human' ? PALETTES.steel : PALETTES.blood) : paletteForRace(u.race); },
@@ -121,7 +124,7 @@ export function createVfx({ scene, camera, quality = 'high', renderer = null, sh
     setQuality(n) { if (!CAP[n]) return; q = n; m2.setQuality(n); nat.setQuality(n); d.konto.max = n === 'low' ? 140 : n === 'medium' ? 260 : 420; p.density = DENS[n]; p.front.cap = CAP[n]; p.backP.cap = CAP[n] >> 1; for (const o of [p.front, p.backP]) { o.geometry.instanceCount = o.cap; if (o.head >= o.cap) o.head = 0; o.first = o.head; o.n = 0; } },
     handle,
     /** Empfänger für Lichtblitze (Umwelt): (x, z, reichweite, farbe, stärke, dauer, verzögerung) */
-    onLight: null,
+    onLight: null, onFluglicht: null,
     /** Lampen entfernen, wenn die Umwelt das Zauberlicht übernimmt: sie blieben dunkel, kosteten aber in jedem Bildpunkt. Vor dem Vorwärmen rufen */
     ohneLampen() { for (const b of lamps) b.l.removeFromParent(); lamps.length = 0; },
     /** Art, Palette und Reichweite einer Fähigkeit */
@@ -131,7 +134,7 @@ export function createVfx({ scene, camera, quality = 'high', renderer = null, sh
       s.rib.l.begin(); marks.p.begin(); icons.begin(); m2.marke.begin(); nat.begin();
       if (sim) { curSim = sim; curAlpha = alpha; updateZones(sim, dt); sim.units.forEach(eachUnit); if (sim.sonder) { if (!nat.stand && sim.players.some(p => p && (p.sonder === 'lager' || p.sonder === 'beute'))) nat.laden(ASSETS + 'herde.webp', renderer); dauerzeichen(a, sim.sonder, sim, marks, alpha, teamPal); } nat.update(a, dt, FX, PALETTES); proj.update(sim, alpha, dt); }
       for (let i = 0; i < quakes.length; i++) if (quakes[i].t <= t) { a.shake(quakes[i].k, quakes[i].x, quakes[i].z); quakes[i].t = 1e9; }
-      for (let i = fires.length - 1; i >= 0; i--) { const f = fires[i]; if (t > f.until) { fires[i] = fires[fires.length - 1]; fires.length--; continue; } if (dt <= 0 || !a.visible(f.x, f.z)) continue; const S = f.size; for (let k = a.count(7, dt); k--;) p.one(FX.flame, f.x + rnd(-.22, .22) * S, f.y, f.z + rnd(-.18, .18) * S, PALETTES.earth, S * rnd(.75, 1.05), S * .7, rnd(.5, .8), t); for (let k = a.count(1.8 * S, dt); k--;) p.burst(FX.ember, f.x, f.y + S, f.z, 1, PALETTES.earth, 1, 0, 0, 0, 1, .3 * S, t); if (S > 1) for (let k = a.count(1.4, dt); k--;) p.burst(FX.blackSmoke, f.x, f.y + S * 1.6, f.z, 1, PALETTES.earth, S * .8, 0, 0, 0, 1, .2, t); }
+      for (let i = fires.length - 1; i >= 0; i--) { const f = fires[i]; if (t > f.until) { fires[i] = fires[fires.length - 1]; fires.length--; continue; } if (!a.visible(f.x, f.z)) continue; const S = f.size; a.fluglicht(f.x, f.y + 1.2, f.z, 5 + 3 * S, FLAMME, (.55 + .1 * Math.sin(t * 11 + f.id * 2)) * Math.min(1.4, S)); if (dt <= 0) continue; for (let k = a.count(7, dt); k--;) p.one(FX.flame, f.x + rnd(-.22, .22) * S, f.y, f.z + rnd(-.18, .18) * S, PALETTES.earth, S * rnd(.75, 1.05), S * .7, rnd(.5, .8), t); for (let k = a.count(1.8 * S, dt); k--;) p.burst(FX.ember, f.x, f.y + S, f.z, 1, PALETTES.earth, 1, 0, 0, 0, 1, .3 * S, t); if (S > 1) for (let k = a.count(1.4, dt); k--;) p.burst(FX.blackSmoke, f.x, f.y + S * 1.6, f.z, 1, PALETTES.earth, S * .8, 0, 0, 0, 1, .2, t); }
       for (let i = 0; i < lamps.length; i++) { const b = lamps[i], k = (t - b.t0) / b.life; b.l.intensity = k < 0 || k >= 1 ? 0 : b.I * Math.pow(1 - k, 1.8); }
       for (let i = 0; i < pools.length; i++) pools[i].flush(); s.rib.l.flush(); marks.p.flush(); icons.flush();
     },

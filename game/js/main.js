@@ -7,7 +7,7 @@ import { settings, onChange, change, touched } from './ui/settings.js';
 import { titleScreen, setupScreen, loadingScreen, endScreen, errorScreen, paintPortraits } from './ui/screens.js';
 import { lobbyScreen } from './ui/lobby.js';
 import { createStufe, STUFEN } from './stufe.js';
-import { createVorausschau } from './vorausschau.js';
+import { createVorausschau, kannNochKommen } from './vorausschau.js';
 import { DAZU } from './render/ersatz.js';
 import { sanft } from './render/luft.js';
 import { createHud } from './ui/hud.js';
@@ -166,13 +166,14 @@ function begin(o, sim, session) {
 }
 // Figuren, die erst im Lauf der Partie auftreten: Einheiten ab Kasernenstufe 2 und zweite Helden (ab Minute 5). Jede braucht 20 bis 40 MB auf der Grafikkarte, und viele kauft nie jemand.
 // Darum kommen vorab nur die Dateien in den Arbeitsspeicher, und die Figur entsteht in kleinen Stücken, sobald ihr Kauf absehbar ist (vorausschau.js)
-const VORLAUF = 20;
+const VORLAUF = 20, RAEUMEN = !/[?&]ohneraeumen/.test(location.search);      // ?ohneraeumen: nichts freigeben, zum Vergleichen
 async function nachladen(g) {
   const C = view.crowd, von = performance.now(); if (!C?.loadType) return; const helden = r => app.data.race[r]?.heroes, alle = new Set(g.o.players.map(p => p.hero)), absehbar = createVorausschau(g.sim, helden, VORLAUF);
   const holen = [...C.rest || []]; if (g.sim.T?.hero2) holen.push(...[...new Set(g.sim.players.flatMap(p => p && helden(p.race) || []))].filter(n => !alle.has(n))); let i = 0, bilder = false;
   const vor = (async () => { for (; i < holen.length && game === g; i++) { await C.vorholen?.(holen[i]); await sleep(300); } })();
   while (game === g && !g.over) {
     for (const n of absehbar()) if (!alle.has(n)) { alle.add(n); for (const x of [n, ...(DAZU[n] || [])]) try { await C.loadType(x); } catch (e) { warnOnce('Figur', e); } if (game !== g) return; }
+    if (RAEUMEN && !document.hidden && !g.kauf && !regie?.laeuft) C.raeume?.(kannNochKommen(g.sim, helden, g.team, DAZU));
     if (!bilder && performance.now() - von > 40000) { bilder = true; if (g.sim.T?.hero2) for (const n of helden(g.sim.players[g.me].race)) new Image().src = bildUrl(`art/held_${n}.webp`); }   // Bilder der Heldenwahl
     await sleep(1000);
   }

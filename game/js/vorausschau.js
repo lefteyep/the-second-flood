@@ -1,3 +1,15 @@
+/** Alle Figuren, die in dieser Partie noch auftreten können. Eine Kaserne schickt nur die Einheiten der untersten und ihrer jetzigen Stufe, dazu ab Stufe 5 das Belagerungsgerät; die Stufen dazwischen kommen nie wieder.
+ *  dazu = Figuren, die zu einer anderen gehören (render/ersatz.js), team = das eigene Team: seine Helden braucht die Schlussszene */
+export function kannNochKommen(sim, helden, team, dazu = {}) {
+  const N = new Set();
+  for (const p of sim.players) {
+    if (!p) continue; if (p.alive || p.team === team) { if (p.hero) N.add(p.hero); if (p.h2) N.add(p.h2.hero); }
+    if (!p.alive) continue; const E = sim.data.race[p.race].units; N.add(E[0]); for (let i = Math.min(p.tier, 4); i < E.length; i++) N.add(E[i]);
+    if (!p.h2) for (const n of helden(p.race) || []) N.add(n);
+  }
+  for (const r of sim.returns || []) N.add(r.type); for (const c of sim.corpses || []) if (sim.time - c.t < 15) N.add(c.type); for (const q of sim.glocke?.tote || []) N.add(q.type);
+  for (const n of [...N]) for (const x of dazu[n] || []) N.add(x); return N;
+}
 // Welche Figuren stehen gleich zum ersten Mal auf dem Feld? Zweite Helden und die Einheiten höherer Kasernenstufen.
 // Wer den Kauf in höchstens `vorlauf` Sekunden bezahlen kann, dessen Figur wird jetzt geladen. Einheiten kommen erst mit der nächsten Welle nach dem Ausbau, für sie reicht weniger Vorlauf (`ausbau`).
 // Computerspieler legen ihre Wahl früh fest (brain.h2Wahl in sim/ai.js), bei Menschen kommen beide übrigen Helden des Volks in Frage.
