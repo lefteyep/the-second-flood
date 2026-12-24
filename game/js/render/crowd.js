@@ -419,7 +419,7 @@ export function createCrowd({ scene, renderer = null, camera = null, heightAt, b
   function each(u) {
     let r = recs.get(u.id); const dt = A.dt, al = A.alpha; crowd.stats.units++; const sim = A.sim;
     if (!r) {
-      let t = types.get(WECHSEL[u.type] && u.id % 3 === 0 && types.has(WECHSEL[u.type]) ? WECHSEL[u.type] : u.type), leih = null; if (!t || t.dummy) { crowd.loadType(u.type); leih = leihe(u, sim); t = leih || t || dummy(u.type); }
+      let t = types.get(WECHSEL[u.type] && !globalThis.FW_SCHAU && u.id % 3 === 0 && types.has(WECHSEL[u.type]) ? WECHSEL[u.type] : u.type), leih = null; if (!t || t.dummy) { crowd.loadType(u.type); leih = leihe(u, sim); t = leih || t || dummy(u.type); }
       r = (pool.pop() || new Rec()).reset(u.id, t, u); r.leih = leih ? u.type : null; r.leihS = 0; recs.set(u.id, r);
     }
     r.stamp = stamp; r.u = u; r.age += dt; if (r.leih) { r.leihS += dt; if (!(crowd.stats.leihe[r.leih] > r.leihS)) crowd.stats.leihe[r.leih] = r.leihS; }

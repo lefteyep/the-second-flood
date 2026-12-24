@@ -41,7 +41,7 @@ export function createAudio({ settings } = {}) {
   const packs = new Map();   // Stimmen liegen in eigenen Paketen je Volk und Held, geladen wird nur, wer mitspielt
   const get = f => fetch(new URL(f, BASE)).then(r => { if (!r.ok) throw new Error(f); return r.arrayBuffer(); });
   const pack = n => { let p = packs.get(n); if (!p) packs.set(n, p = get(n).catch(e => { packs.delete(n); throw e; })); return p; };
-  const bytes = f => { const q = man?.pack?.[f]; return q ? pack(q[2] || 'sfx.bin').then(b => b.slice(q[0], q[0] + q[1])) : get(f); };
+  const bytes = f => { const q = man?.pack?.[f]; return q ? pack(q[2] || 'sfx.bin').then(b => b.slice(q[0], q[0] + q[1])) : man?.pack && /^(sfx|voice)\//.test(f) ? Promise.reject(new Error(f)) : get(f); };   // im gepackten Bau fehlen Töne abgeschalteter Völker: nicht erst danach fragen
   const manifest = () => manP ??= fetch(new URL('manifest.json', BASE)).then(r => { if (!r.ok) throw new Error('Ton-Verzeichnis fehlt'); return r.json(); }).then(m => man = m).catch(e => { manP = null; throw e; });
   function file(f, loop) {
     if (buf.has(f)) return Promise.resolve(buf.get(f)); if (pend.has(f)) return pend.get(f);
