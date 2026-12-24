@@ -163,7 +163,7 @@ async function nachladen(g) {
   await vor;
 }
 // Kamerafahrten: schwarze Balken und eine Zeile Text, die Bedienoberfläche ist solange ausgeblendet
-function curtain(g, title, sub, cls = '', ab) { const n = h('div.film' + cls, ab === undefined ? null : { style: { '--ab': ab + 's' } }, h('div.schrift', h('h2', title), h('p', sub))); ui.append(n); g.hud.el.classList.add('zu'); return () => { n.classList.add('weg'); setTimeout(() => n.remove(), 500); }; }
+function curtain(g, title, sub, cls = '', ab) { const n = h('div.film' + cls, ab === undefined ? null : { style: { '--ab': ab + 's' } }, h('div.schrift', h('h2', title), h('p', sub))); ui.append(n); g.hud.el.classList.add(cls === '.flut' ? 'ruht' : 'zu'); return () => { n.classList.add('weg'); setTimeout(() => n.remove(), 500); }; }
 function intro(g, u) {
   const p = g.sim.players[g.me], close = curtain(g, heroName(app.data, p.hero), raceInfo(app.data, p.race).name); let on = true; g.imFilm = true;
   const end = e => { if (!on) return; if (e?.key === 'Escape') { e.preventDefault(); e.stopPropagation(); } on = g.imFilm = false; close(); film(false); for (const t of ['pointerdown', 'keydown', 'wheel']) window.removeEventListener(t, end, true); if (game !== g) return; if (view.filming) view.film(null); regie?.beende(); g.hud.el.classList.remove('zu'); if (g.o.hints && !g.over) g.tut = UI.createTutorial({ sim: g.sim, me: g.me, input: g.input, hud: g.hud, view, session: g.session, einfuehrung: g.o.einfuehrung }); };
@@ -174,7 +174,7 @@ function intro(g, u) {
 function flut(g) {
   if (!view.film || !view.flut || view.filming || document.hidden) return; const u = g.sim.players[g.me], b = g.sim.bById.get(u?.barracksId), close = curtain(g, T('Die zweite Flut'), T('Nichts hält sie auf'), '.flut'); let on = true;
   if (b) view.cam.focus(b.x * .88, b.z * .88 + 3); g.input.enable(false);
-  const end = () => { if (!on) return; on = false; close(); for (const t of ['pointerdown', 'keydown', 'wheel']) window.removeEventListener(t, end, true); if (game !== g) return; if (view.flutfilm) view.film(null); if (!g.over) { g.input.enable(true); requestAnimationFrame(() => requestAnimationFrame(() => { if (game === g && !g.over) g.hud.el.classList.remove('zu'); })); } }; // Kamerasprung und Bedienoberfläche nicht in dasselbe Bild
+  const end = () => { if (!on) return; on = false; close(); for (const t of ['pointerdown', 'keydown', 'wheel']) window.removeEventListener(t, end, true); if (game !== g) return; if (view.flutfilm) view.film(null); if (!g.over) g.input.enable(true); requestAnimationFrame(() => requestAnimationFrame(() => g.hud.el.classList.remove('ruht'))); }; // Kamerasprung und Bedienoberfläche nicht in dasselbe Bild
   for (const t of ['pointerdown', 'keydown', 'wheel']) window.addEventListener(t, end, true); g.off.push(end); view.film('flut', null, end);
 }
 function finale(g, won) {

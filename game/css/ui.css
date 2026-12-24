@@ -131,6 +131,8 @@ input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; hei
 
 /* ---------- Spielansicht ---------- */
 .hud { position: fixed; inset: 0; pointer-events: none; } .hud > * { position: absolute; } .hud .fest { pointer-events: auto; } .hud.zu > :not(.bleibt) { visibility: hidden; }
+/* Flutfilm: unsichtbar, aber fertig gemalt. Mit visibility müsste der Browser beim Überspringen alles auf einmal neu malen (Lücke von 50 bis 100 ms) */
+.hud.ruht { opacity: .001; } .hud.ruht * { pointer-events: none !important; }
 .kopf { top: -.6rem; left: 50%; transform: translateX(-50%); height: 9.6rem; display: grid; grid-template-columns: 1fr 19rem 1fr; align-items: center; padding: .8rem 2.6rem .5rem; min-width: 62rem; }
 .kopf .seite { display: flex; gap: 2.6rem; justify-content: flex-end; } .kopf .seite:last-child { justify-content: flex-start; }
 .pips { display: flex; gap: .8rem; position: relative; padding: .5rem 0; } .pips.eigen::after { content: ''; position: absolute; left: 0; right: 0; bottom: -.5rem; height: .25rem; background: var(--gold); }
