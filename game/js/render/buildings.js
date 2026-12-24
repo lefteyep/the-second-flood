@@ -213,16 +213,16 @@ export function createBuildings({ scene: parent, quality = 'high', renderer = nu
     const m = new THREE.Mesh(ig, flagMaterial(tex, emblem, time, false)); m.customDepthMaterial = flagMaterial(tex, emblem, time, true); m.castShadow = q !== 'low'; m.receiveShadow = true; m.frustumCulled = false; group.add(m); return { mesh: m, at, n, count: 0 };
   }
   async function load(a, b) {
-    const o = Array.isArray(a) || a == null ? { races: a, onProgress: b } : a, tell = o.onProgress || b || (() => {}); if (arena) return tell(1);
+    const o = Array.isArray(a) || a == null ? { races: a, onProgress: b } : a, tell = o.onProgress || b || (() => {}); if (arena && !o.races?.some(r => !arena.hatHalle(r))) return tell(1);
     index ||= await fetch(new URL('index.json', DIR)).then(r => r.ok ? r.json() : {}).catch(() => ({})); const have = Object.keys(index); if (!have.length) { console.warn('Kasernen: keine Modelle gefunden'); return; }
-    const want = o.races || have, list = [...new Set(want.map(r => index[r] ? r : have[0]))].filter(r => !kits.has(r)); let done = 0; const total = list.length * 5 || 1;
+    const want = arena ? o.races.filter(r => !arena.hatHalle(r)) : o.races || have, list = [...new Set(want.map(r => index[r] ? r : have[0]))].filter(r => !kits.has(r)); let done = 0; const total = list.length * 5 || 1;
     await Promise.all(list.map(async r => {
       const kit = { race: r }; kits.set(r, kit);
       await Promise.all(STAGES.map(async s => { try { if (index[r].stages.includes(s)) kit[s] = await loadModel(r, s); } catch (e) { console.warn(`Kaserne ${r}_${s}: ${e.message}`); } tell(++done / total); }));
       try { const f = index[r].flags ? r : have.find(x => index[x].flags); const t = await new THREE.TextureLoader().loadAsync(new URL(`${f}_flags.webp`, DIR).href); t.colorSpace = THREE.NoColorSpace; t.premultiplyAlpha = false; t.anisotropy = 4; kit.flags = flagMesh(t, new THREE.Color(...(index[r].emblem || [.85, .8, .65]))); } catch (e) { console.warn('Fahnen ' + r + ': ' + e.message); }
       tell(++done / total);
     }));
-    sourcesDirty = true; tell(1);
+    warm.done = false; sourcesDirty = true; tell(1);
   }
   // ---------- Bauten aus der Arena: je Kaserne vier Gruppen (Stufen und Ruine), Ruß und Treffer über die Tönung ----------
   const BOX = new THREE.Box3(), FARBE = new THREE.Color();

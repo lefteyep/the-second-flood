@@ -1,6 +1,7 @@
 // Gleicht Völker (raceBySize) und Helden (heroes.*.Power) aus.
 //   node tools/sim/tune.mjs <blöcke> <größe> <start> <ausgabe.json> [zusatz.json]   spielt mit zufällig leicht verstellten Werten
 //   node tools/sim/tune.mjs fit <ausgabe1.json> [ausgabe2.json …] [--write]          rechnet daraus die neuen Werte, --write trägt sie ein
+// --neue: die ersten vier Völker und ihre Helden bleiben, wie sie sind; nur die danach werden angeglichen
 // Statt einzelne Quoten zu vergleichen, werden alle Aufstellungen gemeinsam ausgewertet (Plackett-Luce). Zählt vor allem der Sieg, die Plätze dahinter nur wenig. Alte Ausgaben lassen sich weiter mitverwenden, solange die Regeln gleich sind.
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -14,11 +15,11 @@ if (!isMainThread && workerData?.tune) {
   parentPort.on('message', async ([b, rot]) => {
     const r = mul(b * 104729 + 17), x = {}, y = {}; for (let i = 0; i < 5; i++) r(); for (const h of H) x[h] = (r() - 0.5) * 0.4; for (const q of R) y[q] = (r() - 0.5) * 0.12;
     const over = merge(extra, { heroes: Object.fromEntries(H.map(h => [h, { Power: (base.heroes[h].Power ?? 1) * Math.exp(x[h]) }])), raceBySize: { [size]: Object.fromEntries(R.map(q => [q, (base.tuning.raceBySize?.[size]?.[q] ?? 1) * Math.exp(y[q])])) } });
-    const g = play(await loadWith(over), { ai: extra._ai || 'normal' }, b, rot, size); for (const h of H) x[h] += Math.log(base.heroes[h].Power ?? 1); for (const q of R) y[q] += Math.log(base.tuning.raceBySize?.[size]?.[q] ?? 1); // gespeichert wird der wirklich gespielte Wert
+    const g = play(await loadWith(over), { ai: extra._ai || 'normal', auswahl: R.length > 4 }, b, rot, size); for (const h of H) x[h] += Math.log(base.heroes[h].Power ?? 1); for (const q of R) y[q] += Math.log(base.tuning.raceBySize?.[size]?.[q] ?? 1); // gespeichert wird der wirklich gespielte Wert
     parentPort.postMessage({ size, b, rot, x, y, win: g.win, out: g.out, t: g.t, teams: [0, 1, 2, 3].map(t => { const p = g.p.filter(p => p.team === t); return { race: p[0].race, heroes: p.filter(q => q.hero).map(q => q.hero) }; }) });
   });
 } else if (process.argv[2] === 'fit') {
-  const files = process.argv.slice(3).filter(f => !f.startsWith('--')), G = files.flatMap(f => JSON.parse(readFileSync(f, 'utf8'))), data = await loadWith({}), H = Object.keys(data.heroes), RC = data.races, sizes = [...new Set(G.map(g => g.size))].sort();
+  const files = process.argv.slice(3).filter(f => !f.startsWith('--')), G = files.flatMap(f => JSON.parse(readFileSync(f, 'utf8'))), data = await loadWith(process.argv.includes('--neue') ? { neueVoelker: true } : {}), H = Object.keys(data.heroes), RC = data.races, sizes = [...new Set(G.map(g => g.size))].sort();
   const T0 = JSON.parse(readFileSync(FILE, 'utf8')); for (const g of G) { g.x = Object.fromEntries(H.map(h => [h, g.x[h] - Math.log(T0.heroes[h]?.Power ?? 1)])); g.y = Object.fromEntries(RC.map(q => [q, g.y[q] - Math.log(T0.raceBySize?.[g.size]?.[q] ?? 1)])); } // Abstand zu den Werten, die jetzt eingetragen sind
   const avgH = {}; for (const g of G) { const a = avgH[g.size] ??= []; for (const t of g.teams) a.push(t.heroes.length); } for (const s in avgH) avgH[s] = avgH[s].reduce((a, b) => a + b, 0) / avgH[s].length; // Helden je Ecke
   const names = [], ix = k => { let i = names.indexOf(k); if (i < 0) i = names.push(k) - 1; return i; };
@@ -33,9 +34,9 @@ if (!isMainThread && workerData?.tune) {
   const t = JSON.parse(readFileSync(FILE, 'utf8')), bar = q => sizes.reduce((a, s) => a + (s === 3 ? 1 : 1) * q(s), 0) / sizes.length;
   // Held: Abstand zum Schnitt des eigenen Volks, gemittelt über die Teamgrößen; Rest gleicht das Volk je Größe aus
   for (const q of RC) { const l = data.race[q].heroes, dH = {}; const mean = s => l.reduce((a, h) => a + W(`h${s}${h}`), 0) / l.length;
-    for (const h of l) { const d = bar(s => (W(`h${s}${h}`) - mean(s)) / Math.max(0.4, W('bh' + s))), old = t.heroes[h]?.Power ?? 1, neu = Math.min(2, Math.max(0.55, old * Math.exp(-0.9 * Math.max(-0.45, Math.min(0.45, d))))); dH[h] = Math.log(neu / old); console.log(` ${h.slice(3).padEnd(12)} ${sizes.map(s => `${s}: ${(W(`h${s}${h}`) - mean(s)).toFixed(2)}±${se(`h${s}${h}`).toFixed(2)}`).join('  ')}   Stärke ${old} -> ${neu.toFixed(3)}`); (t.heroes[h] ??= {}).Power = +neu.toFixed(3); }
+    for (const h of l) { const d = bar(s => (W(`h${s}${h}`) - mean(s)) / Math.max(0.4, W('bh' + s))), old = t.heroes[h]?.Power ?? 1, neu = process.argv.includes('--neue') && RC.indexOf(q) < 4 ? old : Math.min(2, Math.max(0.55, old * Math.exp(-0.9 * Math.max(-0.45, Math.min(0.45, d))))); dH[h] = Math.log(neu / old); console.log(` ${h.slice(3).padEnd(12)} ${sizes.map(s => `${s}: ${(W(`h${s}${h}`) - mean(s)).toFixed(2)}±${se(`h${s}${h}`).toFixed(2)}`).join('  ')}   Stärke ${old} -> ${neu.toFixed(3)}`); (t.heroes[h] ??= {}).Power = +neu.toFixed(3); }
     for (const s of sizes) { const nH = avgH[s], u = W(`r${s}${q}`) + nH * mean(s) + nH * W('bh' + s) * l.reduce((a, h) => a + dH[h], 0) / l.length; (t._u ??= {})[s + q] = u; } }
-  for (const s of sizes) { const m = RC.reduce((a, q) => a + t._u[s + q], 0) / 4; for (const q of RC) { const old = t.raceBySize[s][q] ?? 1, neu = old * Math.exp(-0.9 * (t._u[s + q] - m) / Math.max(4, W('br' + s))); console.log(` ${s} je Team ${q.padEnd(7)} ${(t._u[s + q] - m).toFixed(2)}  Faktor ${old} -> ${neu.toFixed(3)}`); t.raceBySize[s][q] = +neu.toFixed(3); } }
+  for (const s of sizes) { const alt = RC.slice(0, 4), m = alt.reduce((a, q) => a + t._u[s + q], 0) / 4; for (const q of RC) { if (process.argv.includes('--neue') && alt.includes(q)) continue; const old = t.raceBySize[s][q] ?? 1, neu = old * Math.exp(-0.9 * (t._u[s + q] - m) / Math.max(4, W('br' + s))); console.log(` ${s} je Team ${q.padEnd(7)} ${(t._u[s + q] - m).toFixed(2)}  Faktor ${old} -> ${neu.toFixed(3)}`); t.raceBySize[s][q] = +neu.toFixed(3); } }
   delete t._u; if (t.raceBySize[1] && t.raceBySize[3] && !sizes.includes(2)) t.raceBySize[2] = Object.fromEntries(RC.map(q => [q, +Math.sqrt(t.raceBySize[1][q] * t.raceBySize[3][q]).toFixed(3)]));
   if (process.argv.includes('--write')) { writeFileSync(FILE, JSON.stringify(t, null, 1)); console.log('eingetragen'); }
 } else {

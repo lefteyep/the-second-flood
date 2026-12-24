@@ -13,11 +13,14 @@ export const de = s => T(schluessel(s));
 export const RACES = {
   Human: { name: T('Menschen'), short: T('schützt vor Fernkämpfern'), passive: T('Fußsoldaten halten den Schild hoch und nehmen 20 % weniger Fernkampfschaden.'), style: T('Standfest. Stark in geschlossener Front.'), tint: '#2a4f96' },
   Orc: { name: T('Orcs'), short: T('schneller, wenn verwundet'), passive: T('Unter halbem Leben schlagen Orcs 20 % schneller zu.'), style: T('Wild. Stark im Ansturm und in langen Kämpfen.'), tint: '#8f2a18' },
+  Tideshell: { short: T('zäh gegen Fernkämpfer'), passive: T('Schildsoldaten nehmen 15 % weniger Fernkampfschaden.'), style: T('Zäh und langsam. Bei Flut schieben sie Gegner weg, bei Ebbe ziehen sie sie heran.'), tint: '#1f5a63', ersatz: true },
+  Bronzehorn: { short: T('mehr Leben, mehr Schaden'), passive: T('Maskenkrieger nehmen 10 % weniger Fernkampfschaden.'), style: T('Immer unterwegs. Ihr Zeltochse zieht mit, und neue Truppen kommen aus seinem Lager.'), tint: '#5b4a2c', ersatz: true },
+  Dunefang: { short: T('schneller, wenn verwundet'), passive: T('Unter halbem Leben greifen Dunefang 15 % schneller an.'), style: T('Ein Rudel auf der Jagd. Umzingelte Beute nimmt mehr Schaden.'), tint: '#7a4520', ersatz: true },
 };
 const RACE_NAMES = { Elf: T('Elfen'), Undead: T('Untote'), Dwarf: T('Zwerge'), Nightelf: T('Nachtelfen'), Naga: T('Naga'), Demon: T('Dämonen') };
 export function raceInfo(data, r) {
   const t = RACES[r] || {}, up = data?.upgrades?.['Racial' + r];
-  return { id: r, name: t.name || de(data?.race?.[r]?.DisplayDE || RACE_NAMES[r] || r), passiveName: up?.DisplayDE ? de(up.DisplayDE) : t.passiveName || T('Volksfähigkeit'), short: t.short || de(up?.Note || ''), passive: t.passive || de(up?.Note || ''), style: t.style || '', tint: t.tint || '#39505a' };
+  return { id: r, name: t.name || de(data?.race?.[r]?.DisplayDE || RACE_NAMES[r] || r), passiveName: up?.DisplayDE ? de(up.DisplayDE) : t.passiveName || T('Volksfähigkeit'), short: t.short || de(up?.Note || ''), passive: t.passive || de(up?.Note || ''), style: t.style || '', tint: t.tint || '#39505a', ersatz: !!t.ersatz };
 }
 export const HEROES = {
   HE_Captain: { role: T('Front'), text: T('Führt von vorn. Stärkt alle Soldaten in ihrer Nähe.') },
@@ -26,6 +29,12 @@ export const HEROES = {
   HE_Warlord: { role: T('Front'), text: T('Geht mitten hinein. Je mehr Gegner um ihn stehen, desto besser.') },
   HE_BladeDancer: { role: T('Heldenjagd'), text: T('Springt Helden an und ist wieder weg, bevor Hilfe kommt.') },
   HE_Shaman: { role: T('Fläche'), text: T('Totems, Feuer und Blutrausch. Stark, wo lange gekämpft wird.') },
+  HE_Iva: { role: T('Heldenjagd'), text: T('Zieht einzelne Gegner mit der Harpune aus der Reihe.') },
+  HE_Anchor: { role: T('Front und Schutz'), text: T('Hält Gegner fest und schützt alle, die hinter ihm stehen.') },
+  HE_Tarek: { role: T('Front'), text: T('Der Häuptling geht voran und gibt seinen Leuten Schilde aus Bernstein.') },
+  HE_Nara: { role: T('Sturm'), text: T('Reitet mit gesenkter Lanze durch die Reihen.') },
+  HE_Rauk: { role: T('Front'), text: T('Treibt das Rudel an und springt mitten in die Gegner.') },
+  HE_Hekka: { role: T('Fläche'), text: T('Schwingt eine schwere Kugel an der Kette. Stark gegen dichte Gruppen.') },
 };
 // {a} Wert der Stufe, {r} Radius, {w} Reichweite
 const AB = {
@@ -53,6 +62,30 @@ const AB = {
   HE_Shaman_W: T('Verbündete im Kreis greifen 8 Sekunden lang {a} % schneller an.'),
   HE_Shaman_E: T('Gefallene Soldaten kämpfen mit {a} % Chance kurz weiter.'),
   HE_Shaman_R: T('Der Boden brennt 6 Sekunden lang. {a} Schaden je Sekunde.'),
+  HE_Iva_Q: T('Die Harpune trifft den ersten Gegner bis {w} m weit, macht {a} Schaden und zieht ihn heran.'),
+  HE_Iva_W: T('{a} Schaden an allen Gegnern im Umkreis von {r} m. Stößt sie 1,5 m weg.'),
+  HE_Iva_E: T('Nach 6 Sekunden ohne Treffer wächst eine Schale. Sie fängt {a} Schaden ab.'),
+  HE_Iva_R: T('Eine Welle läuft {w} m geradeaus. {a} Schaden an Gegnern, Verbündete auf dem Weg werden etwas geheilt.'),
+  HE_Anchor_Q: T('Wirft den Anker {w} m weit. {a} Schaden, Getroffene sind 2,5 Sekunden lang 40 % langsamer.'),
+  HE_Anchor_W: T('Verbündete im Umkreis von {r} m nehmen 6 Sekunden lang {a} % weniger Schaden.'),
+  HE_Anchor_E: T('Verbündete im Umkreis von {r} m haben {a} mehr Rüstung.'),
+  HE_Anchor_R: T('Zieht alle Gegner im Umkreis von {r} m heran. {a} Schaden und 1 Sekunde Betäubung.'),
+  HE_Tarek_Q: T('{a} Schaden in einem breiten Bogen vor dem Helden. Getroffene sind 1,5 Sekunden langsamer.'),
+  HE_Tarek_W: T('Verbündete im Umkreis von {r} m tragen 6 Sekunden lang einen Schild aus Bernstein. Er fängt {a} Schaden ab.'),
+  HE_Tarek_E: T('Der Held nimmt {a} % weniger Schaden.'),
+  HE_Tarek_R: T('Die Axt spaltet den Boden auf {w} m Länge. {a} Schaden und 1,2 Sekunden Betäubung.'),
+  HE_Nara_Q: T('Stürmt bis zu {w} m durch die Reihen. {a} Schaden an allen auf dem Weg.'),
+  HE_Nara_W: T('Stößt mit der Lanze zu. {a} Schaden an allen Gegnern in einer Linie von {w} m.'),
+  HE_Nara_E: T('Verbündete Soldaten im Umkreis von {r} m laufen {a} % schneller.'),
+  HE_Nara_R: T('Der Ochse stampft dreimal. Jedes Mal {a} Schaden und 0,5 Sekunden Betäubung im Umkreis von {r} m.'),
+  HE_Rauk_Q: T('Verbündete im Umkreis von {r} m laufen 6 Sekunden lang 15 % schneller und machen {a} % mehr Schaden.'),
+  HE_Rauk_W: T('Rammt sich bis zu {w} m durch die Reihen. {a} Schaden, Gegner werden 2 m weggestoßen.'),
+  HE_Rauk_E: T('{a} % mehr Schaden gegen Helden unter halbem Leben.'),
+  HE_Rauk_R: T('Springt bis zu {w} m weit. Bei der Landung {a} Schaden und 1,2 Sekunden Betäubung im Umkreis von {r} m.'),
+  HE_Hekka_Q: T('Die Kugel fliegt an der Kette {w} m weit. {a} Schaden und 0,5 Sekunden Betäubung.'),
+  HE_Hekka_W: T('{a} Schaden an allen Gegnern im Umkreis von {r} m. Stößt sie 1 m weg.'),
+  HE_Hekka_E: T('Wen Hekka trifft, der wird 3 Sekunden lang {a} % schlechter geheilt.'),
+  HE_Hekka_R: T('Drei Drehungen mit je 30 % des Schadens, dann ein Sprung bis {w} m. Die Landung macht {a} Schaden.'),
 };
 export const heroName = (data, id) => de(data?.heroes?.[id]?.DisplayDE || id);
 export function heroInfo(data, id) {
@@ -67,7 +100,7 @@ export function ability(data, hero, key, level = 1) {
   if (!tpl) { tpl = de(r.TextDE || r.Effect).replace(/^passiv:\s*/i, ''); tpl = tpl.charAt(0).toUpperCase() + tpl.slice(1); if (!/[.!]$/.test(tpl)) tpl += '.'; if (+r.Amount1 && !tpl.includes('{a}')) tpl += T(' Wert: {a}.'); }
   return { key, name: de(r.DisplayDE), passive, text: fill(tpl, level), next: +r.AmountPerLevel ? dec(val(level + 1)) : null, now: dec(val(level)), cooldown: +r.Cooldown, mana: +r.Mana, range: +r.Range, radius: +r.Radius, row: r };
 }
-export const unitName = (data, t) => de(data?.units?.[t]?.DisplayDE || data?.heroes?.[t]?.DisplayDE || ({ SU_FireTotem: T('Feuertotem') })[t] || String(t).replace(/^\w\w_/, ''));
+export const unitName = (data, t) => de(data?.units?.[t]?.DisplayDE || data?.heroes?.[t]?.DisplayDE || ({ SU_FireTotem: T('Feuertotem'), SU_Zeltochse: T('Zeltochse') })[t] || String(t).replace(/^\w\w_/, ''));
 export const ITEMS = [[T('Königsklinge'), 'item_1'], [T('Smaragdring'), 'item_2'], [T('Sturmstiefel'), 'item_3'], [T('Runenamulett'), 'item_4'], [T('Donnerhammer'), 'item_5'], [T('Kriegskrone'), 'item_6']];
 /** Zeilen im Ausbaufeld: Name, Wirkung, Preis, Stand */
 export function shopRow(data, p, what) {
@@ -81,10 +114,24 @@ export function shopRow(data, p, what) {
   if (what === 'HeroItem') { const it = ITEMS[Math.min(n, 5)]; return { name: price == null ? T('Alle Gegenstände') : it[0], price, icon: price == null ? 'up_HeroItem' : it[1], level: n, max: 6, text: T('Der Held wird um 20 % stärker, eigene Soldaten in seiner Nähe machen 8 % mehr Schaden.'), more: T('Ein Gegenstand für den Helden. Es gibt sechs Plätze.') }; }
   const w = what === 'Weapon'; return { name: price == null ? (w ? T('Waffen') : T('Rüstung')) : `${w ? T('Waffen') : T('Rüstung')} ${n + 1}`, price, icon: 'up_' + what, level: n, max: u[what]?.MaxLevel || 9, text: w ? T('Alle Soldaten machen 11 % mehr Schaden.') : T('Neue Soldaten haben 9 % mehr Leben.'), more: w ? T('Wirkt sofort, auch bei Soldaten, die schon kämpfen.') : T('Wirkt bei allen Soldaten, die ab jetzt kommen.') };
 }
-export const DENIED = { gold: T('Nicht genug Gold'), mana: T('Nicht genug Mana'), cooldown: T('Noch nicht bereit'), max: T('Schon voll ausgebaut'), dead: T('Dein Held ist gefallen'), range: T('Zu weit weg'), level: T('Noch nicht gelernt'), passive: T('Diese Fähigkeit wirkt von allein'), hero: T('Dir fehlt noch der Held'), invulnerable: T('Die Kaserne ist noch geschützt'), stunned: T('Dein Held ist betäubt'), target: T('Hier gibt es kein Ziel'), barracks: T('Deine Kaserne steht nicht mehr'), early: T('Der zweite Held kommt ab Minute 5'), alive: T('Beide Helden kämpfen schon'), flut: T('Erst wenn das Wasser fort ist') };
+export const DENIED = { gold: T('Nicht genug Gold'), mana: T('Nicht genug Mana'), cooldown: T('Noch nicht bereit'), max: T('Schon voll ausgebaut'), dead: T('Dein Held ist gefallen'), range: T('Zu weit weg'), level: T('Noch nicht gelernt'), passive: T('Diese Fähigkeit wirkt von allein'), hero: T('Dir fehlt noch der Held'), invulnerable: T('Die Kaserne ist noch geschützt'), stunned: T('Dein Held ist betäubt'), target: T('Hier gibt es kein Ziel'), barracks: T('Deine Kaserne steht nicht mehr'), early: T('Der zweite Held kommt ab Minute 5'), alive: T('Beide Helden kämpfen schon'), flut: T('Erst wenn das Wasser fort ist'), cd: T('Noch nicht bereit') };
+/** Volksbefehle der Tasten T und C. zahl(P) liefert die Werte aus den Regeln; sagen = Meldung bei Ablehnung; ziel = danach einen Gegner anklicken */
+export const SONDERTEXT = {
+  lager: [
+    { id: 'lager', key: 'T', name: T('Lager aufschlagen'), kurz: T('Lager'), text: P => T`Der Zeltochse bleibt stehen. Neue Truppen kommen dann aus dem Lager statt aus der Kaserne. Verbündete im Umkreis von ${dec(P.lager.healRadius)} m heilen dort schneller.`, mehr: T('Der Ochse muss nah beim Helden sein, nicht in der Mitte, nicht an der Schlucht und nicht vor einer Kaserne der Gegner.'), pause: P => P.lager.cooldown, sagen: { target: T('Hier ist kein Platz für das Lager'), weit: T('Der Zeltochse ist zu weit weg'), mitte: T('In der Mitte geht das nicht'), dead: T('Der Zeltochse ist nicht da') } },
+    { id: 'stampede', key: 'C', name: T('Ochsensturm'), kurz: T('Sturm'), text: P => T`Nahkämpfer im Umkreis von ${dec(P.sturm.radius)} m stürmen ${dec(P.sturm.dur)} Sekunden lang los, ${Math.round((P.sturm.speed - 1) * 100)} % schneller. Ihr erster Schlag trifft doppelt und stößt weg.`, mehr: '', pause: P => P.sturm.cooldown, sagen: {} },
+  ],
+  flut: [
+    { id: 'flut', key: 'T', name: T('Gezeiten wenden'), kurz: T('Gezeiten'), text: P => T`Bei Flut schieben Schützen und Helden die Gegner weg. Bei Ebbe zieht jeder Treffer sie heran. Alle ${dec(P.flut.period)} Sekunden wechselt es von selbst.`, mehr: T('Die Taste wendet die Gezeiten sofort.'), pause: P => P.flut.callCd, sagen: {} },
+    { id: 'wall', key: 'C', name: T('Schildwall'), kurz: T('Schilde'), text: P => T`Nahkämpfer im Umkreis von ${dec(P.wand.radius)} m heben ${dec(P.wand.dur)} Sekunden lang die Schilde. Sie nehmen ${Math.round((1 - P.wand.take) * 100)} % weniger Schaden und gehen langsamer.`, mehr: '', pause: P => P.wand.cooldown, sagen: {} },
+  ],
+  beute: [
+    { id: 'beute', key: 'T', name: T('Beute markieren'), kurz: T('Beute'), ziel: true, text: P => T`Danach einen Gegner anklicken. Dein Team macht ${dec(P.beute.time)} Sekunden lang bis zu ${Math.round(P.beute.bonus * 100)} % mehr Schaden an ihm, je mehr ihr ihn umzingelt.`, mehr: P => T`Fällt die Beute, heilt das Rudel. Entkommt sie, wird es ${dec(P.beute.slowDur)} Sekunden lang langsamer.`, pause: P => P.beute.cooldown, sagen: { target: T('Klicke einen Gegner in der Nähe deiner Truppen an') } },
+  ],
+};
 /** Meldungen der zweiten Flut je Abschnitt: Überschrift, Zeile darunter */
 export const FLUTTEXT = { zeichen: [T('Die Vögel fliehen nach Süden'), T('Etwas kommt aus dem Norden')], horn: [T('Im Norden bricht das Eis'), T('Bald schweigen die Waffen. Nutzt die Zeit.')], horizont: [T('Eine weiße Linie am Horizont'), T('Die Flut holt jedes Heer. Nur die Kasernen bleiben stehen.')], vorbei: [T('Das Wasser ist fort'), T('Alle beginnen im selben Augenblick neu')] };
-export const BUFFS = { haste: T('Eile'), warcry: T('Kriegsschrei'), weaken: T('Geschwächt'), stun: T('Betäubt'), slow: T('Verlangsamt'), bless: T('Segen'), sanctuary: T('Unverwundbar'), bloodlust: T('Blutrausch') };
+export const BUFFS = { haste: T('Eile'), warcry: T('Kriegsschrei'), weaken: T('Geschwächt'), stun: T('Betäubt'), slow: T('Verlangsamt'), bless: T('Segen'), sanctuary: T('Unverwundbar'), bloodlust: T('Blutrausch'), rudel: T('Ruf des Rudels'), leitochse: T('Leitochse'), schweresee: T('Schwere See'), stampede: T('Ochsensturm'), shieldwall: T('Schildwall') };
 export const STREAK = { 2: T('Doppelschlag'), 3: T('Blutspur'), 4: T('Heldenbrecher'), 5: T('Unaufhaltsam'), 6: T('Schrecken der Brücke'), 7: T('Legende') };
 export const TIPS = [
   T('Die Mitte bringt jedem im Team 2,5 Gold pro Sekunde. Dafür braucht ihr dort mehr als die Hälfte der Truppen.'),
@@ -104,6 +151,9 @@ const NAMEN = {
   Human: ['Hartwin', 'Isolde', 'Mechthild', 'Volkmar', 'Gerlind', 'Osric', 'Eckhart', 'Konrad', 'Runa', 'Aldric', 'Hedda', 'Walram'],
   Orc: ['Urgash', 'Morgra', 'Drazhul', 'Skarn', 'Yagga', 'Brokk', 'Ruzga', 'Tharg', 'Vashka', 'Gromul', 'Zugrat', 'Harka'],
   Elf: ['Ithriel', 'Saelis', 'Vaedrin', 'Nyssa', 'Orelen', 'Lirath', 'Caeron', 'Ysmere', 'Thalanor', 'Elowen', 'Merisel', 'Aurien'],
+  Tideshell: ['Runar', 'Marit', 'Joris', 'Sigrun', 'Tjark', 'Hallveig', 'Enno', 'Ragna', 'Skeggi', 'Wiebke', 'Eyvind', 'Dagny'],
+  Bronzehorn: ['Batu', 'Saran', 'Temur', 'Oyuna', 'Jorek', 'Altan', 'Mirka', 'Dorji', 'Tuya', 'Boran', 'Ildiko', 'Kesh'],
+  Dunefang: ['Zakkar', 'Sahiri', 'Morrak', 'Tiruk', 'Yezra', 'Karrash', 'Nimra', 'Dhuul', 'Razeen', 'Okkat', 'Shurra', 'Harrak'],
   Undead: ['Mordrec', 'Vesna', 'Ansgar', 'Sabine', 'Corvin', 'Ulrike', 'Nerasch', 'Oswin', 'Leichart', 'Irmgard', 'Veit', 'Radomir'],
 };
 export const aiNames = race => [...(NAMEN[race] || NAMEN.Human)];

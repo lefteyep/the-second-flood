@@ -29,13 +29,13 @@ export const UI = { klick: 'ui_click', click: 'ui_click', hover: 'ui_hover', zur
 export const SHOOT = { bolt: 'bow', arrow: 'bow', axe: 'axethrow', cannonball: 'cannon', magic: 'magicshot', fire: 'magicshot', towerbolt: 'tower_shot' };
 export const IMPACT = { bolt: 'bolthit', arrow: 'bolthit', axe: 'axehit', cannonball: 'cannonhit', magic: 'magichit', fire: 'firehit', towerbolt: 'bolthit' };
 
-const FEMALE = /Captain|BladeDancer|queen|ess$|witch|maiden|lady|dancer|oracle|banshee|huntress|priestess/i;
+const FEMALE = /HE_(Iva|Nara|Hekka)|AmberCaller|Captain|BladeDancer|queen|ess$|witch|maiden|lady|dancer|oracle|banshee|huntress|priestess/i;
 export const isFemale = t => FEMALE.test(t || '');
 export function voiceOf(race, sfx, kind) { // eigene Stimme, sonst Mensch mit anderer Lage
   const r = (race || 'human').toLowerCase(); if (sfx[`${kind}_${r}`]) return { id: r, rate: 1 };
   const deep = /undead|untot|dead|demon|daemon|dwarf|zwerg|troll|giant|nord/.test(r), high = /elf|elv|fey|fae|nymph/.test(r); return { id: deep ? 'orc' : 'human', rate: deep ? .88 : high ? 1.12 : 1 };
 }
-const MACHINE = /cannon|catapult|ballista|wagon|golem|machine|engine|ram$|tower|turm/i, BEAST = /beast|bear|wolf|boar|dragon|drake|hydra|treant|spider|stag|owl|worm|giant|colossus|abomination|unicorn|rhino/i;
+const MACHINE = /cannon|catapult|ballista|wagon|golem|machine|engine|ram$|tower|turm/i, BEAST = /TentOx|Zeltochse|OxRider|Mastodon|HarpoonCrab|CrabRider|beast|bear|wolf|boar|dragon|drake|hydra|treant|spider|stag|owl|worm|giant|colossus|abomination|unicorn|rhino/i;
 export function deathSound(e, d, sfx) {
   const t = e.utype || ''; if (MACHINE.test(t)) return ['building_hit', .85]; if (BEAST.test(t) && (d?.Radius ?? 1) >= 1.2) return ['die_beast', 1]; const v = voiceOf(e.race, sfx, 'die'); return ['die_' + v.id, v.rate * ((d?.Radius ?? .5) >= .85 ? .78 : 1)];
 }
@@ -58,9 +58,16 @@ const FAMILY = [
   [/blitz|donner|gewitter/i, 'HE_StormMage_W', 'HE_StormMage_R'], [/natur|wurzel|dorn|wald|blatt|ranke|mond|stern|wind|pfeil|baum|hain|bluete|blüte|wild/i, 'gen_nature', 'gen_nature'], [/feuer|flamm|asche|brand|glut|brenn/i, 'HE_Shaman_Q', 'HE_Shaman_R'],
   [/schrei|gebruell|gebrüll|\bruf/i, 'HE_Warlord_W', 'HE_Warlord_W'], [/spalt|beben|erd|stampf|riss|fels|stein/i, 'HE_Warlord_R', 'HE_Warlord_R'], [/sturmlauf|ansturm/i, 'HE_Captain_R', 'HE_Captain_R'], [/spring|sprung|klinge|schnitt|dolch/i, 'HE_BladeDancer_Q', 'HE_BladeDancer_R'], [/wirbel|rundum|hieb|schlag|stoss|stoß/i, 'HE_Warlord_Q', 'HE_Captain_Q'], [/doppelg|trugbild|unsichtbar|schleier/i, 'HE_BladeDancer_W', 'HE_BladeDancer_W'],
 ];
+// Tideshell, Bronzehorn, Dunefang haben noch keine eigenen Klänge: der passendste vorhandene, etwas tiefer oder höher. [Klang, Tonhöhe]
+const GELIEHEN = {
+  HE_Iva_Q: ['HE_Captain_Q', 1.1], HE_Iva_W: ['HE_Warlord_Q', 1.12], HE_Iva_R: ['HE_StormMage_Q', .72], HE_Anchor_Q: ['HE_Warlord_R', 1.1], HE_Anchor_W: ['HE_Captain_W', .84], HE_Anchor_R: ['HE_StormMage_Q', .62],
+  HE_Tarek_Q: ['HE_Warlord_Q', .9], HE_Tarek_W: ['HE_Warlord_W', .84], HE_Tarek_R: ['HE_Warlord_R', .88], HE_Nara_Q: ['HE_Captain_R', .86], HE_Nara_W: ['HE_Captain_Q', .95], HE_Nara_R: ['HE_Warlord_R', 1],
+  HE_Rauk_Q: ['HE_Warlord_W', 1.1], HE_Rauk_W: ['HE_Captain_R', .9], HE_Rauk_R: ['HE_Warlord_R', .92], HE_Hekka_Q: ['HE_Captain_Q', .85], HE_Hekka_W: ['HE_Warlord_Q', 1], HE_Hekka_R: ['HE_Warlord_Q', .86],
+};
 const memo = new Map(), AT = { HE_Captain_Q: 'dir', HE_Captain_R: 'dir', HE_Warlord_R: 'dir' };
 export function pickAbility(hero, key, part, row, sfx) {
   const own = `${hero}_${key}_${part}`; if (sfx[own]) return { name: own, rate: 1, at: AT[`${hero}_${key}`] || (row?.Range > 0 ? 'point' : 'self') };
+  const g = GELIEHEN[`${hero}_${key}`]; if (g) return { name: `${g[0]}_${part}`, rate: g[1], at: row?.Range > 0 ? 'point' : 'self' };
   if (!memo.has(own)) { const t = `${row?.DisplayDE || ''} ${row?.Effect || ''}`, f = FAMILY.find(q => q[0].test(row?.DisplayDE || '')) || FAMILY.find(q => q[0].test(t)); let b = f ? f[key === 'R' ? 2 : 1] : /schaden/i.test(t) ? 'HE_WarPriest_W' : 'HE_Captain_W'; if (!sfx[`${b}_${part}`]) b = 'gen_shadow'; let s = 0; for (const c of hero + key) s = (s * 31 + c.charCodeAt(0)) >>> 0; memo.set(own, { name: `${b}_${part}`, rate: (key === 'R' ? .86 : .94) + (s % 7) * .02, at: row?.Range > 0 ? 'point' : 'self' }); }
   return memo.get(own);
 }

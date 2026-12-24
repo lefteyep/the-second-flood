@@ -98,7 +98,8 @@ export class Nav {
     for (let t = n - 1; ; t = t > 3 ? t - 4 : 0) { const m = P[t], a = m % N - H + 0.5, b = Math.floor(m / N) - H + 0.5; if (t === 0 || this.los(cfg, x, z, a, b)) { out.x = a; out.z = b; return true; } }
   }
   // schiebt einen Punkt auf den nächsten begehbaren Boden; c,s = echter Brückenwinkel
-  resolve(p, m, c, s) {
+  // mo = Abstand zu Bäumen und Felsen: Große Einheiten halten an Schlucht und Brücke mehr Abstand (m), passen aber durch jede Lücke, durch die der Weg führt
+  resolve(p, m, c, s, mo = m) {
     let x = p.x, z = p.z; const W = MAP.walkHalf; x = x < -W ? -W : x > W ? W : x; z = z < -W ? -W : z > W ? W : z;
     let r2 = x * x + z * z; const f = MAP.fountainRadius + m;
     if (r2 < f * f) { const r = Math.sqrt(r2) || 1; if (r2 < 1e-9) x = f; else { x *= f / r; z *= f / r; } }
@@ -112,8 +113,8 @@ export class Nav {
           else { let U = u, V = v; if (b === dv) V = v < 0 ? -w : w; else U = u < 0 ? -w : w; x = U * c - V * s; z = U * s + V * c; }
         }
       } else if (r2 > 1600) {
-        for (const o of OBSTACLES) { const dx = x - o.x, dz = z - o.z, R = o.r + m, q = dx * dx + dz * dz; if (q < R * R) { const l = Math.sqrt(q) || 1; x = o.x + (q ? dx / l : 1) * R; z = o.z + dz / l * R; } }
-        for (const o of this.buildings) { const dx = x - o.x, dz = z - o.z, R = MAP.barracksRadius + m * 0.6, q = dx * dx + dz * dz; if (q < R * R) { const l = Math.sqrt(q) || 1; x = o.x + (q ? dx / l : 1) * R; z = o.z + dz / l * R; } }
+        for (const o of OBSTACLES) { const dx = x - o.x, dz = z - o.z, R = o.r + mo, q = dx * dx + dz * dz; if (q < R * R) { const l = Math.sqrt(q) || 1; x = o.x + (q ? dx / l : 1) * R; z = o.z + dz / l * R; } }
+        for (const o of this.buildings) { const dx = x - o.x, dz = z - o.z, R = MAP.barracksRadius + mo * 0.6, q = dx * dx + dz * dz; if (q < R * R) { const l = Math.sqrt(q) || 1; x = o.x + (q ? dx / l : 1) * R; z = o.z + dz / l * R; } }
       }
     }
     p.x = x; p.z = z;

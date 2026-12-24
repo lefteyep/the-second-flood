@@ -4,9 +4,11 @@ import { BILD } from '../zauber/malerei.js';
 import { FX } from './particles.js';
 import { TUBE } from './shapes.js';
 import { pop, rubble, HIT } from './abilities.js';
+import { BEFEHLE } from './voelker.js';
 const TAU = Math.PI * 2, WOODCOL = [.13, .085, .05];
 
 export const EVENTS = {
+  ...BEFEHLE,
   hit(a, e, sim) { // Metallfunken im Nahkampf; Fernkampf macht 'impact', Zauber machen ihre eigene Wirkung
     if (a.wucht && e.dtype !== 'Magic' || e.spell || !a.visible(e.x, e.z)) return; const u = sim.units.get(e.id), v = sim.units.get(e.target); if (!u) return; const dx = u.x - e.x, dz = u.z - e.z, l = Math.hypot(dx, dz); if (l > 3.6 + u.radius) return;
     const big = u.radius >= .8 || u.kind === 'hero', cost = big ? 1.6 : 1; if (!a.spend(cost, big || e.crit)) return; const k = (v?.radius ?? .5) / (l || 1), x = e.x + dx * k, z = e.z + dz * k, y = H(x, z) + (u.kind === 'hero' ? 1.35 : 1.15) + rnd(-.15, .25), magic = e.dtype === 'Magic', pal = magic ? a.palOf(u.type, u.team) : P.steel, t = a.t;
@@ -36,7 +38,7 @@ export const EVENTS = {
   death(a, e) {
     const { x, z } = e; if (!a.visible(x, z)) return; const g = H(x, z), t = a.t; if (e.kind === 'summon' || e.clone) { const pal = e.clone ? P.spirit : a.palOf(e.utype, e.team); a.p.burst(FX.wisp, x, g + .7, z, 4, pal, 1, 0, 0, 0, 1, .3, t); a.p.burst(FX.ember, x, g + .6, z, 8, pal, 1, 0, 0, 0, 1, .4, t); a.p.burst(FX.smoke, x, g + .6, z, 2, pal, .7, 0, 0, 0, 1, .2, t); return; }
     if (e.kind === 'hero') { const T = a.teamPal[e.team]; a.d.shock(t, x, z, 5.5, .6, T, 1.4, 1.8); a.s.tubes.add(TUBE.BEAM, t + .1, x, z, 1.1, .5, 11, .9, T, 1.3); a.d.rune(t, x, z, 2.2, 1.6, a.raceP(e.race), 1.4, .5, .15, .6, .5); a.p.burst(FX.ember, x, g + .8, z, 24, T, 1.3, 0, 0, 0, 1, .7, t); a.p.burst(FX.dust, x, g + .2, z, 9, T, 1.4, 0, 0, 0, 1, .5, t); a.p.one(FX.flare, x, g + 1.4, z, T, 1.8, .4, .25, t); a.light(t, x, z, 9, T.mid, 5, .8); a.shake(.2, x, z); return; }
-    const big = /Cannon|WarBeast|Siege|Ogre|Knight|Rider/.test(e.utype); const d = big ? .45 : .30; if (!a.spend(.7, big)) return; // Staub, wenn der Körper aufschlägt
+    const big = /Cannon|WarBeast|Siege|Ogre|Knight|Rider|TentOx|HarpoonCrab|Mastodon|WolfBlade/.test(e.utype); const d = big ? .45 : .30; if (!a.spend(.7, big)) return; // Staub, wenn der Körper aufschlägt
     if (!a.wucht) a.p.burst(FX.dust, x, g + .15, z, big ? 6 : 3, P.steel, big ? 1.4 : .85, d, 0, 0, 1, big ? .8 : .35, t); if (big && !a.wucht) { a.d.dustRing(t + d, x, z, 1.6, 2.5); a.p.burst(FX.chip, x, g + .2, z, 5, P.steel, 1, d, 0, 0, 1, .5, t); } if (/Cannon/.test(e.utype)) { a.p.burst(FX.fire, x, g + .7, z, 2, P.earth, .9, .05, 0, 0, 1, .3, t); a.p.burst(FX.blackSmoke, x, g + 1, z, 3, P.earth, .9, .1, 0, 0, 1, .4, t); }
   },
   spawn(a, e, sim) {
@@ -79,5 +81,9 @@ export const BUFFS = {
   root:      { form: 5, pal: P.nature, icon: 53, fx: FX.dust, rate: .5 },
   silence:   { form: 2, pal: P.shadow, icon: 70, spin: 0 },
   poison:    { form: 2, pal: P.undead, icon: 59, spin: .8, fx: FX.ember, rate: 2 },
+  stampede:  { form: 1, pal: P.amber, icon: 68, spin: 1.6, fx: FX.dust, rate: 2.4 },
+  shieldwall:{ form: 4, pal: P.tide, icon: 61, spin: 0 },
+  rudel:     { form: 1, pal: P.salt, icon: 65, spin: 1.2, fx: FX.mote, rate: .5 },
+  tau:       { form: 4, pal: P.tide, icon: 61, spin: .3 },
   dance:     { form: 1, pal: P.blood, spin: 9 },
 };

@@ -60,6 +60,9 @@ const LUFT = {
   Orc: [['#ff7a22', 3.0, .034, -.75, 0, .55], ['#4a4038', .55, .050, .30, 1, .45]],
   Elf: [['#ffd27a', 1.7, .032, -.05, 0, .5], ['#c8622a', .75, .100, .55, 2, .5]],
   Undead: [['#9fd8c8', 1.5, .060, -.12, 3, .22], ['#8f86a8', .60, .046, .22, 1, .78]],
+  Tideshell: [['#e6fbff', 1.7, .030, .10, 0, .6], ['#cfe3e6', .60, .055, .12, 1, .4]],
+  Bronzehorn: [['#ffd890', 1.6, .030, .05, 0, .4], ['#e8e4da', .70, .055, .30, 1, .6]],
+  Dunefang: [['#ffd9a0', 1.5, .028, .02, 0, .35], ['#c9a473', .62, .050, .10, 1, .65]],
   Mitte: [['#ffe2a6', 1.35, .026, .04, 0, .85], ['#d9cdb8', .50, .040, .10, 1, .15]],
 };
 const BOX = [46, 8.5, 36];
@@ -80,7 +83,7 @@ export function createLuft(scene, n, ecken) {
 }
 
 // ---------- Bodennebel je Ecke: liegt still, weicht dem Druck aus ----------
-const NEBEL = { Human: ['#b9c4cf', .13], Orc: ['#8a6a4c', .10], Elf: ['#c79a72', .11], Undead: ['#77719a', .22] };
+const NEBEL = { Human: ['#b9c4cf', .13], Orc: ['#8a6a4c', .10], Elf: ['#c79a72', .11], Undead: ['#77719a', .22], Tideshell: ['#a9c6cc', .20], Bronzehorn: ['#b8a88c', .11], Dunefang: ['#c4a074', .16] };
 export function createNebel(scene, n, ecken) {
   const g = new THREE.InstancedBufferGeometry(), q = quad(); g.index = q.index; g.setAttribute('position', q.attributes.position); const A = new Float32Array(n * 4 * 4), B = new Float32Array(n * 4 * 4); let i = 0;
   ecken.forEach((e, t) => { const [f, a] = NEBEL[e] || NEBEL.Human, c = col(f), sx = t === 0 || t === 3 ? -1 : 1, sz = t < 2 ? -1 : 1; for (let k = 0; k < n; k++, i++) { const x = sx * rnd(38, 77), z = sz * rnd(38, 77); A.set([x, heightAt(x, z) + .5, z, rnd(3, 6.5)], i * 4); B.set([c.r, c.g, c.b, a * rnd(.6, 1.2)], i * 4); } });

@@ -149,6 +149,11 @@ export function createAudio({ settings } = {}) {
       case 'siege': if (e.slot === me) play('siege'); else { const u = U(e.id); if (u) play('siege', { x: u.x, z: u.z, vol: -5 }); } break;
       // Die zweite Flut: Musik verstummt mit den Waffen, dann nur noch Wasser; das Rauschen der Wand folgt der Front (scan)
       case 'flut': if (e.phase === 'zeichen') play('flut_zeichen'); else if (e.phase === 'horn') play('flut_horn'); else if (e.phase === 'horizont') play('flut_eis', { at: 2 }); else if (e.phase === 'stille') { vorFlut = wantMusic; music('keine'); } else if (e.phase === 'sinkt') play('flut_ablauf'); else if (e.phase === 'vorbei' && vorFlut) { music(vorFlut); vorFlut = null; } break;
+      case 'campPitch': play('building_hit', { x: e.x, z: e.z, rate: .8 }); play('roar_beast', { x: e.x, z: e.z, rate: .8, vol: -5 }); break;
+      case 'stampede': play('roar_beast', { x: e.x, z: e.z, rate: .9 }); play('HE_Captain_R_cast', { x: e.x, z: e.z, rate: .8, vol: -2 }); break;
+      case 'shieldwall': play('shield_h', { x: e.x, z: e.z, rate: .85, vol: 3 }); break;
+      case 'tide': if (e.team === my) play('HE_StormMage_Q_cast', { rate: e.flood ? .7 : .58, vol: -8, prio: 3 }); break;
+      case 'prey': { const u = U(e.target); if (u) play('HE_Warlord_W_cast', { x: u.x, z: u.z, rate: 1.15, vol: -4 }); break; }
       case 'finalPhase': play('final_phase'); music('final'); break;
       case 'firstBlood': play('first_blood'); break;
       case 'streak': play('streak', { variant: e.count >= 7 ? 2 : e.count >= 5 ? 1 : 0, vol: e.slot === me ? 1 : teamOf(e.slot) === my ? -2 : -5 }); break;

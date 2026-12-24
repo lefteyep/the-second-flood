@@ -32,7 +32,7 @@ HE_Huntress,W,Laubschritt,weicht 6 m zurueck und ist unsichtbar; Angriff oder Za
 HE_Huntress,E,Faehrte,passiv: mehr Schaden gegen Helden unter 50% Leben (Prozent),12,5,0,0,0,0,0
 HE_Huntress,R,Daemmermal,markiert einen Helden 8 s: er bleibt sichtbar und nimmt mehr Schaden von allen (Prozent); stirbt er dabei ist die halbe Abklingzeit weg,20,7,0,14,80,150,0.3
 HE_MothSeer,Q,Daemmersturm,ein Wirbel aus Daemmerlicht haftet 6 s an einem Ziel; Schaden pro Sekunde; stirbt es springt er zum naechsten Gegner im Radius,34,10,7,10,9,80,0.25
-HE_MothSeer,W,Rindenschlaf,huellt einen Verbuendeten oder Helden 2 s ein: unverwundbar aber handlungsunfaehig; danach geheilt,130,45,0,9,16,90,0.1
+HE_MothSeer,W,Silberband,ein Band aus Mondlicht springt zu bis zu 5 verletzten Verbuendeten und heilt jeden,85,27,6,10,12,90,0.25
 HE_MothSeer,E,Mondblende,passiv: normale Angriffe von Gegnern im Umkreis gehen daneben (Prozent),5,2,8,0,0,0,0
 HE_MothSeer,R,Herbstschlaf,Gegner im Kreis schlafen ein: Soldaten 4 s und Helden 2 s; Schaden weckt auf und trifft beim Wecken staerker,90,45,7,12,95,220,0.6
 HE_GraveKing,Q,Grabsteinwurf,Grabstein schlaegt ein; Schaden und stoesst Gegner 3 m vom Einschlag weg,95,26,3.5,8,10,75,0.4
@@ -47,3 +47,27 @@ HE_Mourner,Q,Klagelied,Schaden im Kreis; getroffene Helden koennen 2 s nicht zau
 HE_Mourner,W,Grabnebel,Nebel fuer 6 s: Fernkaempfer im Nebel treffen nur noch bis 3 m; Gegner darin sind langsamer (Prozent),15,3,6,11,18,90,0.3
 HE_Mourner,E,Totengelaeut,passiv: jede vierte Faehigkeit kostet kein Mana und wirkt staerker (Prozent),20,8,0,0,0,0,0
 HE_Mourner,R,Ruf der Gruft,Gegner im Kreis gehen ohne anzugreifen auf Selka zu: Soldaten 3 s und Helden 1.5 s; am Ende Schaden,140,60,8,9,95,220,0.6
+HE_Tarek,Q,Weiter Rundschlag,Schaden in einem breiten Kegel; Gegner 1.5 s langsamer,100,28,4.8,4.8,9,70,0.35
+HE_Tarek,W,Ruf der Ochsen,Bruellen: Verbuendete tragen 6 s einen Bernsteinschild,90,26,9,0,18,85,0.25
+HE_Tarek,E,Winterfell,passiv: weniger Schaden (Prozent),4,2.5,0,0,0,0,0
+HE_Tarek,R,Bergspalter,Axt kracht in den Boden; Riss in einer Linie; Schaden und 1.2 s Betaeubung,270,118,1.6,15,78,150,0.55
+HE_Nara,Q,Gesenkte Lanze,Ansturm auf dem Ochsen; Schaden auf dem Weg,100,28,2,11,10,75,0.3
+HE_Nara,W,Lanzenstoss,Stoss nach vorn; Schaden in einer Linie,95,27,1.1,7,8,65,0.25
+HE_Nara,E,Leitochse,passiv: Verbuendete Soldaten laufen schneller (Prozent),4,2,10,0,0,0,0
+HE_Nara,R,Steigender Ochse,Der Ochse baeumt sich auf und stampft dreimal; Schaden je Stampfer und 0.5 s Betaeubung,120,50,6,0,82,160,0.45
+HE_Iva,Q,Harpune am Tau,trifft den ersten Gegner auf der Linie und zieht ihn heran; Schaden,110,34,0.7,12,10,75,0.35
+HE_Iva,W,Weiter Schwung,Rundschlag; Schaden und stoesst Gegner 1.5 m weg,85,25,4.2,0,10,70,0.3
+HE_Iva,E,Schalenpanzer,passiv: nach 6 s ohne Treffer entsteht eine Schale; sie faengt so viel Schaden ab,75,36,0,0,0,0,0
+HE_Iva,R,Stoss mit der Welle,eine Welle laeuft 18 m geradeaus; Schaden an Gegnern; Verbuendete auf dem Weg heilen etwas,230,105,3.5,18,82,160,0.6
+HE_Anchor,Q,Ankerwurf,Anker schlaegt ein; Schaden und 40% langsamer fuer 2.5 s,95,27,3.5,10,10,75,0.45
+HE_Anchor,W,Tau halten,Verbuendete im Umkreis nehmen 6 s weniger Schaden (Prozent),14,2.5,8,0,18,85,0.25
+HE_Anchor,E,Schwere See,passiv: Verbuendete im Umkreis +1 Ruestung je Stufe,1,1,10,0,0,0,0
+HE_Anchor,R,Sog,Anker reisst Gegner im Kreis zu sich; Schaden und 1 s Betaeubung,230,100,7,0,85,170,0.55
+HE_Rauk,Q,Ruf des Rudels,Geheul: Verbuendete +15% Tempo und so viel mehr Schaden fuer 6 s (Prozent),12,2,10,0,16,75,0.3
+HE_Rauk,W,Schulterramme,rammt sich durch die Reihe; Schaden und stoesst Gegner 2 m weg,95,27,1.8,7,9,70,0.2
+HE_Rauk,E,Blutspur,passiv: mehr Schaden gegen Helden unter 50% Leben (Prozent),12,5,0,0,0,0,0
+HE_Rauk,R,Der Boden bricht,Sprung bis 10 m; bei der Landung Schaden im Kreis und 1.2 s Betaeubung,260,115,5.5,10,80,155,0.4
+HE_Hekka,Q,Geworfene Kugel,die Kugel fliegt an der Kette in einer Linie; Schaden und 0.5 s Betaeubung,95,27,1.1,9,9,70,0.4
+HE_Hekka,W,Volle Drehung,Schaden rundum und stoesst Gegner 1 m weg,90,26,4.6,0,9,70,0.3
+HE_Hekka,E,Rostige Wunden,passiv: getroffene Ziele werden 3 s lang schlechter geheilt (Prozent),20,8,0,0,0,0,0
+HE_Hekka,R,Drei Drehungen,drei Rundschlaege mit je 30% Schaden; dann Sprung bis 7 m und voller Schaden bei der Landung,240,105,5,7,82,165,0.4

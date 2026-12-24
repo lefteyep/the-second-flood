@@ -55,5 +55,44 @@
    0.075,
    0.05
   ]
+ },
+ "Tideshell": {
+  "stages": [
+   "1",
+   "2",
+   "3",
+   "ruin"
+  ],
+  "flags": true,
+  "emblem": [
+   0.84,
+   0.78,
+   0.62
+  ],
+  "rubble": [
+   0.4,
+   0.39,
+   0.38
+  ]
+ },
+ "Dunefang": {
+  "stages": [
+   "1",
+   "2",
+   "3",
+   "ruin"
+  ],
+  "flags": true,
+  "emblem": [
+   0.2,
+   0.13,
+   0.08
+  ],
+  "rubble": [
+   0.42,
+   0.3,
+   0.18
+  ],
+  "platzhalter": true
  }
 }

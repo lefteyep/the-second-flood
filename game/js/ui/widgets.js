@@ -62,6 +62,8 @@ export const KEYS = [
   [T('7 bis 9'), T('Gruppe wählen, zweimal: hinspringen')], [T('Leertaste'), T('Zum letzten Ereignis')], [T('Pfeiltasten'), T('Kamera bewegen')], [T('Mausrad'), T('Näher und weiter')],
   [T('Mittlere Maustaste'), T('Kamera ziehen')], [T('G, dann Klick'), T('Stelle für das Team markieren')], ['Tab', T('Übersicht aller Spieler')], [T('Esc oder F10'), T('Menü')],
 ];
+/** Nur wenn eines der Völker mit eigenen Befehlen spielbar ist */
+export const volkstasten = () => { if (!KEYS.some(k => k[0] === 'T C')) KEYS.splice(8, 0, ['T C', T('Befehle deines Volkes')]); };
 export function keysBox(onclose) {
   const m = modal(T('Steuerung'), [h('div.tasten', KEYS.flatMap(([k, t]) => [h('span', h('kbd', k)), h('span', t)])),
     h('p.leise', { style: { marginTop: '2.4rem', maxWidth: '96rem' } }, T('Mit Touchpad: Zwei-Finger-Tippen ist der Rechtsklick, mit zwei Fingern streichen zoomt. M und dann Klick bewegt ohne Rechtsklick.')),
