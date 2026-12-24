@@ -1,0 +1,826 @@
+{
+"HE_Anchor_Q_cast": {
+"s": 0.85,
+"quelle": [
+"27-metal-audio-samples-sfx/dull_metal_collision_01_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_02_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_03_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_04_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_05_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_06_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_07_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_08_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_09_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_10_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_11_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_12_44k_32bit_stereo.wav",
+"80-cc0-rpg-sfx/chain_01.ogg",
+"80-cc0-rpg-sfx/chain_02.ogg",
+"fantasy-sound-effects-tinysized-sfx/metal-hammer-hit-01.wav",
+"rpg-sound-pack/chainmail1.wav",
+"rpg-sound-pack/chainmail2.wav",
+"eigene Klangerzeugung"
+]
+},
+"HE_Anchor_Q_hit": {
+"s": 2.2,
+"quelle": [
+"27-metal-audio-samples-sfx/dull_metal_collision_01_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_02_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_03_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_04_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_05_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_06_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_07_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_08_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_09_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_10_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_11_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_12_44k_32bit_stereo.wav",
+"40-cc0-water-splash-slime-sfx/splash_01.ogg",
+"80-cc0-rpg-sfx/chain_01.ogg",
+"80-cc0-rpg-sfx/chain_02.ogg",
+"battle-at-sea/cannon_hit_wall_no_splash.ogg",
+"fantasy-sound-effects-tinysized-sfx/metal-hammer-hit-01.wav",
+"rpg-sound-pack/chainmail1.wav",
+"rpg-sound-pack/chainmail2.wav",
+"sea-and-river-wave-sounds/VistulaShort_0.mp3",
+"eigene Klangerzeugung"
+]
+},
+"HE_Anchor_R_cast": {
+"s": 1.0,
+"quelle": [
+"27-metal-audio-samples-sfx/dull_metal_collision_01_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_02_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_03_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_04_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_05_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_06_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_07_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_08_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_09_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_10_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_11_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_12_44k_32bit_stereo.wav",
+"80-cc0-rpg-sfx/chain_01.ogg",
+"80-cc0-rpg-sfx/chain_02.ogg",
+"fantasy-sound-effects-tinysized-sfx/metal-hammer-hit-01.wav",
+"rpg-sound-pack/chainmail1.wav",
+"rpg-sound-pack/chainmail2.wav",
+"sea-and-river-wave-sounds/VistulaShort_0.mp3",
+"eigene Klangerzeugung"
+]
+},
+"HE_Anchor_R_hit": {
+"s": 2.7,
+"quelle": [
+"27-metal-audio-samples-sfx/dull_metal_collision_05_44k_32bit_stereo.wav",
+"40-cc0-water-splash-slime-sfx/splash_01.ogg",
+"40-cc0-water-splash-slime-sfx/splash_02.ogg",
+"40-cc0-water-splash-slime-sfx/splash_05.ogg",
+"40-cc0-water-splash-slime-sfx/splash_11.ogg",
+"battle-at-sea/cannon_hit_wall_no_splash.ogg",
+"beach-ocean-waves",
+"sea-and-river-wave-sounds/VistulaShort_0.mp3",
+"eigene Klangerzeugung"
+]
+},
+"HE_Anchor_W_cast": {
+"s": 0.6,
+"quelle": [
+"eigene Klangerzeugung (hafen.py, Stein auf Stein)",
+"eigene Stimmdatei ack_tideshell_1",
+"eigene Klangerzeugung"
+]
+},
+"HE_Anchor_W_hit": {
+"s": 2.3,
+"quelle": [
+"VSCO-2-CE OldTrombone (als Muschelhorn geformt)",
+"beach-ocean-waves",
+"eigene Klangerzeugung (hafen.py, Stein auf Stein)",
+"sea-and-river-wave-sounds/VistulaShort_0.mp3",
+"eigene Klangerzeugung"
+]
+},
+"HE_Hekka_Q_cast": {
+"s": 0.6,
+"quelle": [
+"27-metal-audio-samples-sfx/dull_metal_collision_01_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_02_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_03_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_04_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_05_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_06_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_07_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_08_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_09_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_10_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_11_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_12_44k_32bit_stereo.wav",
+"80-cc0-rpg-sfx/chain_01.ogg",
+"80-cc0-rpg-sfx/chain_02.ogg",
+"fantasy-sound-effects-tinysized-sfx/metal-hammer-hit-01.wav",
+"rpg-sound-pack/chainmail1.wav",
+"rpg-sound-pack/chainmail2.wav",
+"eigene Klangerzeugung"
+]
+},
+"HE_Hekka_Q_hit": {
+"s": 1.5,
+"quelle": [
+"27-metal-audio-samples-sfx/dull_metal_collision_01_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_03_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_04_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_06_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_07_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_09_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_10_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_12_44k_32bit_stereo.wav",
+"80-cc0-rpg-sfx/chain_01.ogg",
+"80-cc0-rpg-sfx/chain_02.ogg",
+"battle-at-sea/cannon_hit_wall_no_splash.ogg",
+"fantasy-sound-effects-tinysized-sfx/metal-hammer-hit-01.wav",
+"rpg-sound-pack/chainmail1.wav",
+"rpg-sound-pack/chainmail2.wav",
+"eigene Klangerzeugung"
+]
+},
+"HE_Hekka_R_cast": {
+"s": 0.6,
+"quelle": [
+"27-metal-audio-samples-sfx/dull_metal_collision_01_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_02_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_03_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_04_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_05_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_06_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_07_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_08_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_09_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_10_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_11_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_12_44k_32bit_stereo.wav",
+"80-cc0-rpg-sfx/chain_01.ogg",
+"80-cc0-rpg-sfx/chain_02.ogg",
+"fantasy-sound-effects-tinysized-sfx/metal-hammer-hit-01.wav",
+"rpg-sound-pack/chainmail1.wav",
+"rpg-sound-pack/chainmail2.wav",
+"eigene Klangerzeugung"
+]
+},
+"HE_Hekka_R_ende": {
+"s": 2.1,
+"quelle": [
+"27-metal-audio-samples-sfx/dull_metal_collision_01_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_02_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_03_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_04_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_05_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_06_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_07_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_08_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_09_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_10_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_11_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_12_44k_32bit_stereo.wav",
+"80-cc0-rpg-sfx/chain_01.ogg",
+"80-cc0-rpg-sfx/chain_02.ogg",
+"battle-at-sea/cannon_hit_wall_no_splash.ogg",
+"eigene Stimmdatei ack_dunefang_2",
+"fantasy-sound-effects-tinysized-sfx/metal-hammer-hit-01.wav",
+"rpg-sound-pack/chainmail1.wav",
+"rpg-sound-pack/chainmail2.wav",
+"eigene Klangerzeugung"
+]
+},
+"HE_Hekka_R_hit": {
+"s": 1.1,
+"quelle": [
+"27-metal-audio-samples-sfx/dull_metal_collision_01_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_02_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_03_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_04_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_05_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_06_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_07_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_08_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_09_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_10_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_11_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_12_44k_32bit_stereo.wav",
+"80-cc0-rpg-sfx/chain_01.ogg",
+"80-cc0-rpg-sfx/chain_02.ogg",
+"fantasy-sound-effects-tinysized-sfx/metal-hammer-hit-01.wav",
+"rpg-sound-pack/chainmail1.wav",
+"rpg-sound-pack/chainmail2.wav",
+"eigene Klangerzeugung"
+]
+},
+"HE_Hekka_W_cast": {
+"s": 0.6,
+"quelle": [
+"27-metal-audio-samples-sfx/dull_metal_collision_01_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_02_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_03_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_04_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_05_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_06_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_07_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_08_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_09_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_10_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_11_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_12_44k_32bit_stereo.wav",
+"80-cc0-rpg-sfx/chain_01.ogg",
+"80-cc0-rpg-sfx/chain_02.ogg",
+"fantasy-sound-effects-tinysized-sfx/metal-hammer-hit-01.wav",
+"rpg-sound-pack/chainmail1.wav",
+"rpg-sound-pack/chainmail2.wav",
+"eigene Klangerzeugung"
+]
+},
+"HE_Hekka_W_hit": {
+"s": 1.1,
+"quelle": [
+"27-metal-audio-samples-sfx/dull_metal_collision_01_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_02_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_03_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_04_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_05_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_06_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_07_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_08_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_09_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_10_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_11_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_12_44k_32bit_stereo.wav",
+"80-cc0-rpg-sfx/chain_01.ogg",
+"80-cc0-rpg-sfx/chain_02.ogg",
+"fantasy-sound-effects-tinysized-sfx/metal-hammer-hit-01.wav",
+"rpg-sound-pack/chainmail1.wav",
+"rpg-sound-pack/chainmail2.wav",
+"eigene Klangerzeugung"
+]
+},
+"HE_Iva_Q_cast": {
+"s": 0.7,
+"quelle": [
+"scrapes/scrape-4.ogg",
+"eigene Klangerzeugung"
+]
+},
+"HE_Iva_Q_hit": {
+"s": 1.3,
+"quelle": [
+"40-cc0-water-splash-slime-sfx/splash_05.ogg",
+"eigene Klangerzeugung (hafen.py, Stein auf Stein)",
+"medieval-sound-effects-weapon-impacts/Spear Norse Sword Blade on Blade.wav",
+"eigene Klangerzeugung"
+]
+},
+"HE_Iva_R_cast": {
+"s": 1.1,
+"quelle": [
+"VSCO-2-CE OldTrombone (als Muschelhorn geformt)",
+"beach-ocean-waves",
+"sea-and-river-wave-sounds/VistulaShort_0.mp3",
+"eigene Klangerzeugung"
+]
+},
+"HE_Iva_R_hit": {
+"s": 3.6,
+"quelle": [
+"40-cc0-water-splash-slime-sfx/splash_01.ogg",
+"40-cc0-water-splash-slime-sfx/splash_02.ogg",
+"40-cc0-water-splash-slime-sfx/splash_05.ogg",
+"40-cc0-water-splash-slime-sfx/splash_07.ogg",
+"40-cc0-water-splash-slime-sfx/splash_09.ogg",
+"40-cc0-water-splash-slime-sfx/splash_11.ogg",
+"40-cc0-water-splash-slime-sfx/splash_13.ogg",
+"beach-ocean-waves",
+"sea-and-river-wave-sounds/VistulaShort_0.mp3",
+"eigene Klangerzeugung"
+]
+},
+"HE_Iva_W_cast": {
+"s": 0.6,
+"quelle": [
+"40-cc0-water-splash-slime-sfx/splash_02.ogg",
+"eigene Klangerzeugung"
+]
+},
+"HE_Iva_W_hit": {
+"s": 1.5,
+"quelle": [
+"40-cc0-water-splash-slime-sfx/splash_11.ogg",
+"40-cc0-water-splash-slime-sfx/splash_13.ogg",
+"sea-and-river-wave-sounds/VistulaShort_0.mp3",
+"eigene Klangerzeugung"
+]
+},
+"HE_Nara_Q_cast": {
+"s": 0.7,
+"quelle": [
+"baby-animals-sounds-pack/Moo.ogg",
+"kenney_impactsounds/footstep_concrete_000.ogg",
+"kenney_impactsounds/footstep_concrete_004.ogg",
+"kenney_impactsounds/footstep_grass_002.ogg",
+"kenney_impactsounds/footstep_grass_004.ogg",
+"kenney_impactsounds/impactSoft_heavy_000.ogg",
+"kenney_impactsounds/impactSoft_heavy_001.ogg",
+"steampunk-fantasy-voices/Cow_Die_001.wav",
+"steampunk-fantasy-voices/Cow_Hurt_001.wav",
+"steampunk-fantasy-voices/Cow_Hurt_002.wav",
+"steampunk-fantasy-voices/Cow_See_001.wav",
+"eigene Klangerzeugung"
+]
+},
+"HE_Nara_Q_hit": {
+"s": 1.8,
+"quelle": [
+"baby-animals-sounds-pack/Moo.ogg",
+"kenney_impactsounds/footstep_concrete_000.ogg",
+"kenney_impactsounds/footstep_concrete_001.ogg",
+"kenney_impactsounds/footstep_concrete_002.ogg",
+"kenney_impactsounds/footstep_concrete_003.ogg",
+"kenney_impactsounds/footstep_concrete_004.ogg",
+"kenney_impactsounds/footstep_grass_000.ogg",
+"kenney_impactsounds/footstep_grass_001.ogg",
+"kenney_impactsounds/footstep_grass_002.ogg",
+"kenney_impactsounds/footstep_grass_003.ogg",
+"kenney_impactsounds/footstep_grass_004.ogg",
+"kenney_impactsounds/impactSoft_heavy_000.ogg",
+"kenney_impactsounds/impactSoft_heavy_001.ogg",
+"kenney_impactsounds/impactSoft_heavy_002.ogg",
+"kenney_impactsounds/impactSoft_heavy_003.ogg",
+"medieval-sound-effects-weapon-impacts/Spear Sabre Blade on Blade.wav",
+"steampunk-fantasy-voices/Cow_Die_001.wav",
+"steampunk-fantasy-voices/Cow_Hurt_001.wav",
+"steampunk-fantasy-voices/Cow_Hurt_002.wav",
+"steampunk-fantasy-voices/Cow_See_001.wav",
+"eigene Klangerzeugung"
+]
+},
+"HE_Nara_R_cast": {
+"s": 1.0,
+"quelle": [
+"baby-animals-sounds-pack/Moo.ogg",
+"steampunk-fantasy-voices/Cow_Die_001.wav",
+"steampunk-fantasy-voices/Cow_Hurt_001.wav",
+"steampunk-fantasy-voices/Cow_Hurt_002.wav",
+"steampunk-fantasy-voices/Cow_See_001.wav",
+"eigene Klangerzeugung"
+]
+},
+"HE_Nara_R_hit": {
+"s": 1.5,
+"quelle": [
+"battle-at-sea/cannon_hit_wall_no_splash.ogg",
+"kenney_impactsounds/footstep_concrete_000.ogg",
+"kenney_impactsounds/footstep_concrete_001.ogg",
+"kenney_impactsounds/footstep_grass_002.ogg",
+"kenney_impactsounds/impactSoft_heavy_000.ogg",
+"kenney_impactsounds/impactSoft_heavy_002.ogg",
+"eigene Klangerzeugung"
+]
+},
+"HE_Nara_W_cast": {
+"s": 0.4,
+"quelle": [
+"eigene Klangerzeugung"
+]
+},
+"HE_Nara_W_hit": {
+"s": 0.8,
+"quelle": [
+"medieval-sound-effects-weapon-impacts/Mace Spear Haft.wav",
+"medieval-sound-effects-weapon-impacts/Spear Katana Blade on Blade.wav",
+"eigene Klangerzeugung"
+]
+},
+"HE_Rauk_Q_cast": {
+"s": 0.6,
+"quelle": [
+"eigene Stimmdatei attack_dunefang_5",
+"eigene Klangerzeugung"
+]
+},
+"HE_Rauk_Q_hit": {
+"s": 3.4,
+"quelle": [
+"VSCO-2-CE Giant Drum",
+"creepy-incoherent-chanting/chant16",
+"creepy-incoherent-chanting/chant23",
+"eigene Stimmdatei ack_dunefang_2",
+"eigene Stimmdatei ack_dunefang_4",
+"eigene Stimmdatei attack_dunefang_4",
+"eigene Stimmdatei attack_dunefang_7",
+"eigene Klangerzeugung"
+]
+},
+"HE_Rauk_R_cast": {
+"s": 0.7,
+"quelle": [
+"eigene Stimmdatei attack_dunefang_10",
+"eigene Klangerzeugung"
+]
+},
+"HE_Rauk_R_ende": {
+"s": 2.6,
+"quelle": [
+"27-metal-audio-samples-sfx/dull_metal_collision_05_44k_32bit_stereo.wav",
+"battle-at-sea/cannon_hit_wall_no_splash.ogg",
+"eigene Stimmdatei attack_dunefang_3",
+"scrapes/scrape-1.ogg",
+"scrapes/scrape-2.ogg",
+"scrapes/scrape-7.ogg",
+"scrapes/scrape-8.ogg",
+"eigene Klangerzeugung"
+]
+},
+"HE_Rauk_R_hit": {
+"s": 0.8,
+"quelle": [
+"kenney_impactsounds/footstep_concrete_000.ogg",
+"kenney_impactsounds/footstep_grass_001.ogg",
+"kenney_impactsounds/impactSoft_heavy_004.ogg",
+"eigene Klangerzeugung"
+]
+},
+"HE_Rauk_W_cast": {
+"s": 0.42,
+"quelle": [
+"eigene Stimmdatei attack_dunefang_6",
+"eigene Klangerzeugung"
+]
+},
+"HE_Rauk_W_hit": {
+"s": 1.5,
+"quelle": [
+"27-metal-audio-samples-sfx/dull_metal_collision_08_44k_32bit_stereo.wav",
+"battle-at-sea/cannon_hit_wall_no_splash.ogg",
+"eigene Stimmdatei attack_dunefang_4",
+"eigene Stimmdatei attack_dunefang_7",
+"kenney_impactsounds/footstep_concrete_000.ogg",
+"kenney_impactsounds/footstep_concrete_001.ogg",
+"kenney_impactsounds/footstep_concrete_002.ogg",
+"kenney_impactsounds/footstep_concrete_003.ogg",
+"kenney_impactsounds/footstep_grass_000.ogg",
+"kenney_impactsounds/footstep_grass_001.ogg",
+"kenney_impactsounds/footstep_grass_002.ogg",
+"kenney_impactsounds/footstep_grass_003.ogg",
+"kenney_impactsounds/footstep_grass_004.ogg",
+"kenney_impactsounds/impactSoft_heavy_002.ogg",
+"kenney_impactsounds/impactSoft_heavy_003.ogg",
+"kenney_impactsounds/impactSoft_heavy_004.ogg",
+"scrapes/scrape-2.ogg",
+"scrapes/scrape-3.ogg",
+"scrapes/scrape-5.ogg",
+"eigene Klangerzeugung"
+]
+},
+"HE_Tarek_Q_cast": {
+"s": 0.6,
+"quelle": [
+"eigene Stimmdatei attack_bronzehorn_4",
+"eigene Klangerzeugung"
+]
+},
+"HE_Tarek_Q_hit": {
+"s": 1.4,
+"quelle": [
+"27-metal-audio-samples-sfx/dull_metal_collision_08_44k_32bit_stereo.wav",
+"battle-at-sea/cannon_hit_wall_no_splash.ogg",
+"kenney_impactsounds/footstep_concrete_000.ogg",
+"kenney_impactsounds/footstep_concrete_001.ogg",
+"kenney_impactsounds/footstep_concrete_002.ogg",
+"kenney_impactsounds/footstep_concrete_003.ogg",
+"kenney_impactsounds/footstep_concrete_004.ogg",
+"kenney_impactsounds/footstep_grass_000.ogg",
+"kenney_impactsounds/footstep_grass_001.ogg",
+"kenney_impactsounds/footstep_grass_003.ogg",
+"kenney_impactsounds/footstep_grass_004.ogg",
+"kenney_impactsounds/impactSoft_heavy_001.ogg",
+"kenney_impactsounds/impactSoft_heavy_002.ogg",
+"kenney_impactsounds/impactSoft_heavy_003.ogg",
+"kenney_impactsounds/impactSoft_heavy_004.ogg",
+"eigene Klangerzeugung"
+]
+},
+"HE_Tarek_R_cast": {
+"s": 0.9,
+"quelle": [
+"eigene Stimmdatei attack_bronzehorn_1",
+"eigene Klangerzeugung"
+]
+},
+"HE_Tarek_R_hit": {
+"s": 2.8,
+"quelle": [
+"27-metal-audio-samples-sfx/dull_metal_collision_05_44k_32bit_stereo.wav",
+"battle-at-sea/cannon_hit_wall_no_splash.ogg",
+"scrapes/scrape-1.ogg",
+"scrapes/scrape-2.ogg",
+"scrapes/scrape-4.ogg",
+"scrapes/scrape-6.ogg",
+"scrapes/scrape-7.ogg",
+"eigene Klangerzeugung"
+]
+},
+"HE_Tarek_W_cast": {
+"s": 0.5,
+"quelle": [
+"VCSL Hand Bells, Nepalese",
+"baby-animals-sounds-pack/Moo.ogg",
+"steampunk-fantasy-voices/Cow_Die_001.wav",
+"steampunk-fantasy-voices/Cow_Hurt_001.wav",
+"steampunk-fantasy-voices/Cow_Hurt_002.wav",
+"steampunk-fantasy-voices/Cow_See_001.wav",
+"eigene Klangerzeugung"
+]
+},
+"HE_Tarek_W_hit": {
+"s": 2.6,
+"quelle": [
+"VCSL Hand Bells, Nepalese",
+"baby-animals-sounds-pack/Moo.ogg",
+"steampunk-fantasy-voices/Cow_Die_001.wav",
+"steampunk-fantasy-voices/Cow_Hurt_001.wav",
+"steampunk-fantasy-voices/Cow_Hurt_002.wav",
+"steampunk-fantasy-voices/Cow_See_001.wav",
+"eigene Klangerzeugung"
+]
+},
+"beute": {
+"s": 3.2,
+"quelle": [
+"VSCO-2-CE Giant Drum",
+"eigene Stimmdatei ack_dunefang_2",
+"eigene Stimmdatei ack_dunefang_4",
+"eigene Stimmdatei attack_dunefang_3",
+"eigene Stimmdatei attack_dunefang_4",
+"eigene Stimmdatei attack_dunefang_7",
+"scrapes/scrape-1.ogg",
+"scrapes/scrape-3.ogg",
+"eigene Klangerzeugung"
+]
+},
+"gezeit_ebbe": {
+"s": 3.2,
+"quelle": [
+"VSCO-2-CE OldTrombone (als Muschelhorn geformt)",
+"beach-ocean-waves",
+"sea-and-river-wave-sounds/VistulaShort_0.mp3",
+"eigene Klangerzeugung"
+]
+},
+"gezeit_flut": {
+"s": 3.4,
+"quelle": [
+"40-cc0-water-splash-slime-sfx/splash_01.ogg",
+"40-cc0-water-splash-slime-sfx/splash_02.ogg",
+"40-cc0-water-splash-slime-sfx/splash_05.ogg",
+"40-cc0-water-splash-slime-sfx/splash_07.ogg",
+"40-cc0-water-splash-slime-sfx/splash_11.ogg",
+"40-cc0-water-splash-slime-sfx/splash_13.ogg",
+"VSCO-2-CE OldTrombone (als Muschelhorn geformt)",
+"beach-ocean-waves",
+"sea-and-river-wave-sounds/VistulaShort_0.mp3",
+"eigene Klangerzeugung"
+]
+},
+"harpune_1": {
+"s": 0.45,
+"quelle": [
+"eigene Klangerzeugung"
+]
+},
+"harpune_2": {
+"s": 0.45,
+"quelle": [
+"eigene Klangerzeugung"
+]
+},
+"harpune_3": {
+"s": 0.45,
+"quelle": [
+"eigene Klangerzeugung"
+]
+},
+"harpune_gross_1": {
+"s": 0.8,
+"quelle": [
+"27-metal-audio-samples-sfx/dull_metal_collision_03_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_06_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_09_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_12_44k_32bit_stereo.wav",
+"35-wooden-crackshitsdestructions/impactwood07.mp3.flac",
+"80-cc0-rpg-sfx/chain_02.ogg",
+"fantasy-sound-effects-tinysized-sfx/metal-hammer-hit-01.wav",
+"rpg-sound-pack/chainmail2.wav",
+"eigene Klangerzeugung"
+]
+},
+"harpune_gross_2": {
+"s": 0.8,
+"quelle": [
+"27-metal-audio-samples-sfx/dull_metal_collision_03_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_06_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_09_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_12_44k_32bit_stereo.wav",
+"35-wooden-crackshitsdestructions/impactwood07.mp3.flac",
+"80-cc0-rpg-sfx/chain_02.ogg",
+"fantasy-sound-effects-tinysized-sfx/metal-hammer-hit-01.wav",
+"rpg-sound-pack/chainmail2.wav",
+"eigene Klangerzeugung"
+]
+},
+"harpune_treffer_1": {
+"s": 0.5,
+"quelle": [
+"40-cc0-water-splash-slime-sfx/splash_07.ogg",
+"medieval-sound-effects-weapon-impacts/Spear Spear Blade on Haft.wav",
+"eigene Klangerzeugung"
+]
+},
+"harpune_treffer_2": {
+"s": 0.5,
+"quelle": [
+"40-cc0-water-splash-slime-sfx/splash_07.ogg",
+"medieval-sound-effects-weapon-impacts/Axe Spear Blade on haft.wav",
+"eigene Klangerzeugung"
+]
+},
+"harpune_treffer_3": {
+"s": 0.5,
+"quelle": [
+"40-cc0-water-splash-slime-sfx/splash_01.ogg",
+"medieval-sound-effects-weapon-impacts/Axe Spear Blade on haft.wav",
+"eigene Klangerzeugung"
+]
+},
+"harpune_wucht_1": {
+"s": 1.0,
+"quelle": [
+"27-metal-audio-samples-sfx/dull_metal_collision_03_44k_32bit_stereo.wav",
+"40-cc0-water-splash-slime-sfx/splash_13.ogg",
+"battle-at-sea/cannon_hit_wall_no_splash.ogg",
+"eigene Klangerzeugung"
+]
+},
+"harpune_wucht_2": {
+"s": 1.0,
+"quelle": [
+"27-metal-audio-samples-sfx/dull_metal_collision_03_44k_32bit_stereo.wav",
+"40-cc0-water-splash-slime-sfx/splash_13.ogg",
+"battle-at-sea/cannon_hit_wall_no_splash.ogg",
+"eigene Klangerzeugung"
+]
+},
+"lager_ab": {
+"s": 1.7,
+"quelle": [
+"VCSL Hand Bells, Nepalese",
+"baby-animals-sounds-pack/Moo.ogg",
+"steampunk-fantasy-voices/Cow_Die_001.wav",
+"steampunk-fantasy-voices/Cow_Hurt_001.wav",
+"steampunk-fantasy-voices/Cow_Hurt_002.wav",
+"steampunk-fantasy-voices/Cow_See_001.wav",
+"eigene Klangerzeugung"
+]
+},
+"lager_auf": {
+"s": 3.0,
+"quelle": [
+"35-wooden-crackshitsdestructions/impactwood09.mp3.flac",
+"35-wooden-crackshitsdestructions/impactwood12.mp3.flac",
+"35-wooden-crackshitsdestructions/impactwood14.mp3.flac",
+"VCSL Hand Bells, Nepalese",
+"baby-animals-sounds-pack/Moo.ogg",
+"medieval-sound-effects-weapon-impacts/Mace Spear Haft.wav",
+"steampunk-fantasy-voices/Cow_Die_001.wav",
+"steampunk-fantasy-voices/Cow_Hurt_001.wav",
+"steampunk-fantasy-voices/Cow_Hurt_002.wav",
+"steampunk-fantasy-voices/Cow_See_001.wav",
+"eigene Klangerzeugung"
+]
+},
+"loop_magma": {
+"s": 12.0,
+"quelle": [
+"40-cc0-water-splash-slime-sfx/splash_01.ogg",
+"40-cc0-water-splash-slime-sfx/splash_02.ogg",
+"40-cc0-water-splash-slime-sfx/splash_05.ogg",
+"40-cc0-water-splash-slime-sfx/splash_11.ogg",
+"40-cc0-water-splash-slime-sfx/splash_13.ogg",
+"sea-and-river-wave-sounds/VistulaShort_0.mp3",
+"eigene Klangerzeugung"
+]
+},
+"magma_bruch": {
+"s": 5.5,
+"quelle": [
+"40-cc0-water-splash-slime-sfx/splash_01.ogg",
+"40-cc0-water-splash-slime-sfx/splash_02.ogg",
+"40-cc0-water-splash-slime-sfx/splash_05.ogg",
+"40-cc0-water-splash-slime-sfx/splash_11.ogg",
+"40-cc0-water-splash-slime-sfx/splash_13.ogg",
+"sea-and-river-wave-sounds/VistulaShort_0.mp3",
+"eigene Klangerzeugung"
+]
+},
+"ochsensturm": {
+"s": 3.6,
+"quelle": [
+"VCSL Hand Bells, Nepalese",
+"baby-animals-sounds-pack/Moo.ogg",
+"kenney_impactsounds/footstep_concrete_000.ogg",
+"kenney_impactsounds/footstep_concrete_001.ogg",
+"kenney_impactsounds/footstep_concrete_002.ogg",
+"kenney_impactsounds/footstep_concrete_003.ogg",
+"kenney_impactsounds/footstep_concrete_004.ogg",
+"kenney_impactsounds/footstep_grass_000.ogg",
+"kenney_impactsounds/footstep_grass_001.ogg",
+"kenney_impactsounds/footstep_grass_002.ogg",
+"kenney_impactsounds/footstep_grass_003.ogg",
+"kenney_impactsounds/footstep_grass_004.ogg",
+"kenney_impactsounds/impactSoft_heavy_000.ogg",
+"kenney_impactsounds/impactSoft_heavy_001.ogg",
+"kenney_impactsounds/impactSoft_heavy_002.ogg",
+"kenney_impactsounds/impactSoft_heavy_003.ogg",
+"kenney_impactsounds/impactSoft_heavy_004.ogg",
+"steampunk-fantasy-voices/Cow_Die_001.wav",
+"steampunk-fantasy-voices/Cow_Hurt_001.wav",
+"steampunk-fantasy-voices/Cow_Hurt_002.wav",
+"steampunk-fantasy-voices/Cow_See_001.wav",
+"eigene Klangerzeugung"
+]
+},
+"schildwall": {
+"s": 2.1,
+"quelle": [
+"27-metal-audio-samples-sfx/dull_metal_collision_01_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_02_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_03_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_04_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_05_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_06_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_07_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_08_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_09_44k_32bit_stereo.wav",
+"battle-at-sea/cannon_hit_wall_no_splash.ogg",
+"beach-ocean-waves",
+"eigene Stimmdatei attack_tideshell_6",
+"eigene Stimmdatei attack_tideshell_7",
+"eigene Stimmdatei attack_tideshell_8",
+"medieval-sound-effects-weapon-impacts/Axe Spear Haft on Haft.wav",
+"medieval-sound-effects-weapon-impacts/Mace Spear Haft.wav",
+"medieval-sound-effects-weapon-impacts/Spear Spear Haft on Haft.wav",
+"eigene Klangerzeugung"
+]
+},
+"zahn_1": {
+"s": 0.5,
+"quelle": [
+"eigene Klangerzeugung"
+]
+},
+"zahn_2": {
+"s": 0.5,
+"quelle": [
+"eigene Klangerzeugung"
+]
+},
+"zahn_3": {
+"s": 0.5,
+"quelle": [
+"eigene Klangerzeugung"
+]
+},
+"zahn_treffer_1": {
+"s": 0.45,
+"quelle": [
+"35-wooden-crackshitsdestructions/impactwood08.mp3.flac",
+"medieval-sound-effects-weapon-impacts/Mace Spear Haft.wav",
+"eigene Klangerzeugung"
+]
+},
+"zahn_treffer_2": {
+"s": 0.45,
+"quelle": [
+"35-wooden-crackshitsdestructions/impactwood13.mp3.flac",
+"medieval-sound-effects-weapon-impacts/Mace Spear Haft.wav",
+"eigene Klangerzeugung"
+]
+},
+"zahn_treffer_3": {
+"s": 0.45,
+"quelle": [
+"35-wooden-crackshitsdestructions/impactwood06.mp3.flac",
+"medieval-sound-effects-weapon-impacts/Mace Spear Haft.wav",
+"eigene Klangerzeugung"
+]
+}
+}

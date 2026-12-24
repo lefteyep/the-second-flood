@@ -1,6 +1,10 @@
 // Tabellen: Lautstärke (dB), Vorrang, Höchstzahl gleichzeitiger Stimmen, Mindestabstand (s), Musikabsenkung (dB).
 // Neue Helden und Völker brauchen hier nichts: pickAbility, voiceOf, deathSound und hitSound wählen nach Text, Schadensart und Rolle.
 export const SOUND = {
+  glocke_schlag: { vol: 0, prio: 9, max: 8, gap: .4, pitch: 0, jit: 0, duck: -4, bus: 'big', wait: true }, glocke_blick: { vol: 2, prio: 11, max: 1, gap: 3, pitch: 0, jit: 0, duck: -12, bus: 'big', wait: true }, glocke_zu: { vol: -1, prio: 7, max: 1, gap: 3, pitch: 0, bus: 'big', wait: true }, glocke_ende: { vol: -1, prio: 7, max: 1, gap: 3, pitch: 0, bus: 'big' }, loop_wach: { vol: 2 },
+  auferstehung: { vol: -4, prio: 2, max: 4, gap: .08, far: 1.4, pitch: .8 }, $_auftakt: { vol: 0, prio: 9, max: 1, gap: 3, pitch: 0, jit: 0, bus: 'big', wait: true }, magma_bruch: { vol: 0, prio: 8, max: 1, gap: 3, far: 2.2, pitch: 0, bus: 'big' }, loop_magma: { vol: 1 },
+  gezeit_flut: { vol: -4, prio: 3, max: 2, gap: .5, far: 1.4, pitch: .3 }, gezeit_ebbe: { vol: -4, prio: 3, max: 2, gap: .5, far: 1.4, pitch: .3 }, schildwall: { vol: 0, prio: 5, max: 2, gap: .3, far: 1.6, pitch: .4 }, ochsensturm: { vol: 1, prio: 6, max: 2, gap: .5, far: 2, pitch: .3, duck: -4 }, lager_auf: { vol: -1, prio: 4, max: 2, gap: .5, far: 1.6 }, lager_ab: { vol: -4, prio: 2, max: 1, gap: .5 }, beute: { vol: 0, prio: 5, max: 2, gap: .3, far: 1.6, pitch: .4 },
+  harpune: { vol: -6, prio: .8, max: 5, gap: .035, pitch: 1.4, jit: 2 }, harpune_treffer: { vol: -6, prio: .9, max: 5, gap: .03, pitch: 1.4, jit: 2 }, harpune_gross: { vol: -4, prio: 1.8, max: 3, gap: .1, far: 1.3, pitch: 1 }, harpune_wucht: { vol: -4, prio: 1.8, max: 3, gap: .1, far: 1.3, pitch: 1 }, zahn: { vol: -6, prio: .8, max: 4, gap: .05, pitch: 1.6 }, zahn_treffer: { vol: -6, prio: .9, max: 5, gap: .035, pitch: 1.4 },
   hammer_warn: { vol: 1, prio: 9, max: 1, gap: 6, pitch: 0, duck: -6, bus: 'big' }, hammer_schlag: { vol: 5, prio: 12, max: 1, gap: 3, far: 7, pitch: 0, duck: -16, bus: 'big', wait: true }, hammer_glut: { vol: -1, prio: 6, max: 1, gap: 3, far: 2.5, pitch: 0, bus: 'big' }, hammer_sterneisen: { vol: -1, prio: 8, max: 1, gap: 3, pitch: 0, duck: -6, bus: 'big', wait: true }, hammer_kalt: { vol: -3, prio: 5, max: 1, gap: 3, far: 2, pitch: 0 }, loop_sterneisen: { vol: 3 },
   strom_warn: { vol: 0, prio: 9, max: 1, gap: 6, far: 6, pitch: 0, duck: -5, bus: 'big' }, strom_bruch: { vol: 3, prio: 11, max: 1, gap: 3, far: 7, pitch: 0, duck: -12, bus: 'big', wait: true }, strom_zu: { vol: -2, prio: 5, max: 1, gap: 3, far: 4, pitch: 0, bus: 'big' }, loop_strom: { vol: 3 },
   maelis_schuss: { vol: -7, prio: 1.6, max: 2, gap: .08, pitch: 1 }, maelis_treffer: { vol: -6, prio: 1.8, max: 2, gap: .08, pitch: 1 }, $_band: { vol: -5, prio: 4, max: 2, gap: 0, pitch: 0, jit: 0, far: 1.4 },
@@ -33,8 +37,10 @@ export const SOUND = {
 };
 export const UI = { klick: 'ui_click', click: 'ui_click', hover: 'ui_hover', zurueck: 'ui_back', back: 'ui_back', open: 'ui_open', oeffnen: 'ui_open', nein: 'denied', ping: 'ui_ping', bereit: 'ui_ready', ready: 'ui_ready', kauf: 'purchase', buy: 'purchase', zaehler: 'count' };
 export const SHOOT = { bolt: 'bow', arrow: 'bow', axe: 'axethrow', cannonball: 'cannon', magic: 'magicshot', fire: 'magicshot', towerbolt: 'tower_shot' };
-// Helden mit eigenem Geschossklang: [Abschuss, Treffer]
-export const GESCHOSS = { HE_MothSeer: ['maelis_schuss', 'maelis_treffer'] };
+// Figuren mit eigenem Geschossklang: [Abschuss, Treffer]
+export const GESCHOSS = { HE_MothSeer: ['maelis_schuss', 'maelis_treffer'], TS_Harpooner: ['harpune', 'harpune_treffer'], TS_HarpoonCrab: ['harpune_gross', 'harpune_wucht'], DF_TuskThrower: ['zahn', 'zahn_treffer'] };
+// Zauber mit mehreren Wirkungen: was die 1., 2., ... Wirkung seit dem Ausholen klingen lässt (null = nichts zu hören, danach 'hit')
+export const FOLGE = { HE_Nara_R: [null], HE_Rauk_R: ['hit', 'ende'], HE_Hekka_R: [null, 'hit', 'hit', 'hit', 'ende'] };
 export const IMPACT = { bolt: 'bolthit', arrow: 'bolthit', axe: 'axehit', cannonball: 'cannonhit', magic: 'magichit', fire: 'firehit', towerbolt: 'bolthit' };
 
 const FEMALE = /Captain|BladeDancer|queen|ess$|witch|maiden|lady|dancer|oracle|banshee|huntress|priestess|harpooner|outrider|skullhyena|AmberCaller|HE_(Iva|Nara|Hekka)/i;
@@ -44,7 +50,7 @@ export const volkId = r => { const k = String(r || 'human').toLowerCase(); retur
 // Heldenstimmen heißen nach der Rolle, weil die Namen noch wechseln können: hier die Kennung aus heroes.csv eintragen
 export const ROLLE = { HE_Rauk: 'HE_HammerWolf', HE_Hekka: 'HE_SkullHyena', HE_Tarek: 'HE_AxeChief', HE_Nara: 'HE_Outrider', HE_Iva: 'HE_Harpooner', HE_Anchor: 'HE_AnchorBearer' };
 /** Lautstärketabelle für alles, was keinen eigenen Eintrag hat */
-export const eintrag = n => SOUND[n] || SOUND[/^HE_\w+_(start|move|attack|q|w|r|kill|die)(_de)?$/.test(n) ? '$_voice' : /_cast$/.test(n) ? '$_cast' : /_hit$/.test(n) ? '$_hit' : /^ruf_/.test(n) ? '$_ruf' : /_band_[a-e]$/.test(n) ? '$_band' : /^loop_ecke_/.test(n) ? '$_ecke' : '$_' + (/^(ack|attack|hurt|die)_/.exec(n)?.[1] || '')] || SOUND['*'];
+export const eintrag = n => SOUND[n] || SOUND[/^HE_\w+_(start|move|attack|q|w|r|kill|die)(_de)?$/.test(n) ? '$_voice' : /_cast$/.test(n) ? '$_cast' : /_(hit|ende)$/.test(n) ? '$_hit' : /^auftakt_/.test(n) ? '$_auftakt' : /^ruf_/.test(n) ? '$_ruf' : /_band_[a-e]$/.test(n) ? '$_band' : /^loop_ecke_/.test(n) ? '$_ecke' : '$_' + (/^(ack|attack|hurt|die)_/.exec(n)?.[1] || '')] || SOUND['*'];
 export const isFemale = t => FEMALE.test(t || '');
 export function voiceOf(race, sfx, kind) { // eigene Stimme, sonst Mensch mit anderer Lage
   const r = volkId(race); if (sfx[`${kind}_${r}`]) return { id: r, rate: 1 };
@@ -73,16 +79,9 @@ const FAMILY = [
   [/blitz|donner|gewitter/i, 'HE_StormMage_W', 'HE_StormMage_R'], [/natur|wurzel|dorn|wald|blatt|ranke|mond|stern|wind|pfeil|baum|hain|bluete|blüte|wild/i, 'gen_nature', 'gen_nature'], [/feuer|flamm|asche|brand|glut|brenn/i, 'HE_Shaman_Q', 'HE_Shaman_R'],
   [/schrei|gebruell|gebrüll|\bruf/i, 'HE_Warlord_W', 'HE_Warlord_W'], [/spalt|beben|erd|stampf|riss|fels|stein/i, 'HE_Warlord_R', 'HE_Warlord_R'], [/sturmlauf|ansturm/i, 'HE_Captain_R', 'HE_Captain_R'], [/spring|sprung|klinge|schnitt|dolch/i, 'HE_BladeDancer_Q', 'HE_BladeDancer_R'], [/wirbel|rundum|hieb|schlag|stoss|stoß/i, 'HE_Warlord_Q', 'HE_Captain_Q'], [/doppelg|trugbild|unsichtbar|schleier/i, 'HE_BladeDancer_W', 'HE_BladeDancer_W'],
 ];
-// Tideshell, Bronzehorn, Dunefang haben noch keine eigenen Klänge: der passendste vorhandene, etwas tiefer oder höher. [Klang, Tonhöhe]
-const GELIEHEN = {
-  HE_Iva_Q: ['HE_Captain_Q', 1.1], HE_Iva_W: ['HE_Warlord_Q', 1.12], HE_Iva_R: ['HE_StormMage_Q', .72], HE_Anchor_Q: ['HE_Warlord_R', 1.1], HE_Anchor_W: ['HE_Captain_W', .84], HE_Anchor_R: ['HE_StormMage_Q', .62],
-  HE_Tarek_Q: ['HE_Warlord_Q', .9], HE_Tarek_W: ['HE_Warlord_W', .84], HE_Tarek_R: ['HE_Warlord_R', .88], HE_Nara_Q: ['HE_Captain_R', .86], HE_Nara_W: ['HE_Captain_Q', .95], HE_Nara_R: ['HE_Warlord_R', 1],
-  HE_Rauk_Q: ['HE_Warlord_W', 1.1], HE_Rauk_W: ['HE_Captain_R', .9], HE_Rauk_R: ['HE_Warlord_R', .92], HE_Hekka_Q: ['HE_Captain_Q', .85], HE_Hekka_W: ['HE_Warlord_Q', 1], HE_Hekka_R: ['HE_Warlord_Q', .86],
-};
-const memo = new Map(), AT = { HE_Captain_Q: 'dir', HE_Captain_R: 'dir', HE_Warlord_R: 'dir' };
+const memo = new Map(), AT = { HE_Captain_Q: 'dir', HE_Captain_R: 'dir', HE_Warlord_R: 'dir', HE_Iva_Q: 'dir', HE_Iva_R: 'dir', HE_Tarek_Q: 'dir', HE_Tarek_R: 'dir', HE_Nara_Q: 'dir', HE_Nara_W: 'dir', HE_Rauk_W: 'dir', HE_Hekka_Q: 'dir', HE_Hekka_R: 'self' };
 export function pickAbility(hero, key, part, row, sfx) {
   const own = `${hero}_${key}_${part}`; if (sfx[own]) return { name: own, rate: 1, at: AT[`${hero}_${key}`] || (row?.Range > 0 ? 'point' : 'self') };
-  const g = GELIEHEN[`${hero}_${key}`]; if (g) return { name: `${g[0]}_${part}`, rate: g[1], at: row?.Range > 0 ? 'point' : 'self' };
   if (!memo.has(own)) { const t = `${row?.DisplayDE || ''} ${row?.Effect || ''}`, f = FAMILY.find(q => q[0].test(row?.DisplayDE || '')) || FAMILY.find(q => q[0].test(t)); let b = f ? f[key === 'R' ? 2 : 1] : /schaden/i.test(t) ? 'HE_WarPriest_W' : 'HE_Captain_W'; if (!sfx[`${b}_${part}`]) b = 'gen_shadow'; let s = 0; for (const c of hero + key) s = (s * 31 + c.charCodeAt(0)) >>> 0; memo.set(own, { name: `${b}_${part}`, rate: (key === 'R' ? .86 : .94) + (s % 7) * .02, at: row?.Range > 0 ? 'point' : 'self' }); }
   return memo.get(own);
 }

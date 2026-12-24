@@ -1,0 +1,95 @@
+{
+"auferstehung_1": {
+"s": 4.97,
+"quelle": [
+"27-metal-audio-samples-sfx/dull_metal_collision_03_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_05_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_08_44k_32bit_stereo.wav",
+"battle-at-sea/cannon_hit_wall_no_splash.ogg",
+"scrapes/scrape-7.ogg",
+"eigene Klangerzeugung"
+]
+},
+"auferstehung_2": {
+"s": 4.97,
+"quelle": [
+"27-metal-audio-samples-sfx/dull_metal_collision_03_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_05_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_08_44k_32bit_stereo.wav",
+"battle-at-sea/cannon_hit_wall_no_splash.ogg",
+"scrapes/scrape-7.ogg",
+"eigene Klangerzeugung"
+]
+},
+"auferstehung_3": {
+"s": 4.97,
+"quelle": [
+"27-metal-audio-samples-sfx/dull_metal_collision_03_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_05_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_08_44k_32bit_stereo.wav",
+"battle-at-sea/cannon_hit_wall_no_splash.ogg",
+"scrapes/scrape-7.ogg",
+"eigene Klangerzeugung"
+]
+},
+"auftakt_glocke": {
+"s": 4.0,
+"quelle": [
+"VCSL Tubular Bells 1",
+"eigene Klangerzeugung"
+]
+},
+"auftakt_nacht": {
+"s": 4.0,
+"quelle": [
+"eigene Klangerzeugung"
+]
+},
+"glocke_blick": {
+"s": 7.0,
+"quelle": [
+"27-metal-audio-samples-sfx/dull_metal_collision_03_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_05_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_08_44k_32bit_stereo.wav",
+"battle-at-sea/cannon_hit_wall_no_splash.ogg",
+"creepy-incoherent-chanting",
+"eigene Klangerzeugung (hafen.py, Stein auf Stein)",
+"scrapes/scrape-2.ogg",
+"scrapes/scrape-6.ogg",
+"eigene Klangerzeugung"
+]
+},
+"glocke_ende": {
+"s": 4.4,
+"quelle": [
+"27-metal-audio-samples-sfx/dull_metal_collision_03_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_05_44k_32bit_stereo.wav",
+"27-metal-audio-samples-sfx/dull_metal_collision_08_44k_32bit_stereo.wav",
+"battle-at-sea/cannon_hit_wall_no_splash.ogg",
+"creepy-incoherent-chanting",
+"eigene Klangerzeugung"
+]
+},
+"glocke_schlag": {
+"s": 6.5,
+"quelle": [
+"VCSL Tubular Bells 1",
+"eigene Klangerzeugung"
+]
+},
+"glocke_zu": {
+"s": 4.6,
+"quelle": [
+"creepy-incoherent-chanting",
+"scrapes/scrape-8.ogg",
+"eigene Klangerzeugung"
+]
+},
+"loop_wach": {
+"s": 14.0,
+"quelle": [
+"creepy-incoherent-chanting",
+"eigene Klangerzeugung"
+]
+}
+}

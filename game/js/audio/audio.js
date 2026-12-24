@@ -2,7 +2,7 @@
 // Öffentlich: createAudio() -> { load, unlock, setMatch, setListener, handle, update, ui, feedback, music, setVolume, muted, stats }
 // Zwei Aufrufarten für update: update(sim, dt) nach handle(...)/setListener(...) oder kurz update(events, sim, view).
 import { BLITZE } from '../sim/flut.js';
-import { SOUND, WEAPON, eintrag, volkId, ROLLE, GESCHOSS, UI, pickAbility, voiceOf, isFemale, deathSound, hitSound, SHOOT, IMPACT, cavalryKind } from './sounds.js';
+import { SOUND, WEAPON, eintrag, volkId, ROLLE, GESCHOSS, FOLGE, UI, pickAbility, voiceOf, isFemale, deathSound, hitSound, SHOOT, IMPACT, cavalryKind } from './sounds.js';
 import { createVolksmusik } from './musik.js';
 import { createStimmen } from './stimmen.js';
 
@@ -61,13 +61,14 @@ export function createAudio({ settings } = {}) {
   function prefer() { // Helden dieser Schlacht zuerst, der eigene ganz vorn; dazu die Rufe der beteiligten Völker
     const own = sim?.players?.[me], P = (sim?.players || []).filter(p => p && p !== own), rolle = q => ROLLE[q] || q, h = [...new Set(P.map(p => p.hero).filter(Boolean).map(rolle))], v = [...new Set([own, ...P].filter(Boolean).map(p => volkId(p.race)))], all = Object.keys(man.sfx).filter(n => de ? !man.sfx[n + '_de'] : !/_de$/.test(n));
     want(all.filter(n => h.some(x => n.startsWith(x + '_'))), true); want(all.filter(n => v.some(x => n.endsWith('_' + x) || n.endsWith(`_${x}_de`))), true); if (own?.hero) want(all.filter(n => n.startsWith(rolle(own.hero) + '_')), true);
+    if (sim.glocke?.R?.an) want(['glocke_schlag', 'glocke_blick', 'auferstehung', 'auftakt_glocke'], true); if (sim.nacht?.R?.an) want(['auftakt_nacht'], true);
   }
 
   // ---------- eine Stimme abspielen
   /** o: { x, z, vol(dB), prio, rate, bus, at } ohne x: mittig */
   function play(name, o = {}) {
     if (!ctx || !man || ctx.state !== 'running' || muted) return null; const d = eintrag(name), m = man.sfx[name]; if (!m) return null;
-    const now = ctx.currentTime, gap = d.gap ?? .03; if (now - (last.get(name) ?? -9) < gap) { st.dropped++; return null; }
+    const now = ctx.currentTime, gap = d.gap ?? .03; if (now + (o.at || 0) - (last.get(name) ?? -9) < gap) { st.dropped++; return null; }
     let g = db((d.vol || 0) + (o.vol || 0)), p = 0, cut = 0, score = (o.prio ?? d.prio ?? 1);
     if (o.x != null) {
       const dx = o.x - L.x, dz = o.z - L.z, h = clamp(L.h, 12, 60), r = Math.hypot(dx, dz), ref = h * .75 * (d.far || 1), k = r / ref; g *= clamp(34 / (h + 6), .55, 1.15) / (1 + k * k * .9);
@@ -80,7 +81,7 @@ export function createAudio({ settings } = {}) {
     if (!b) { want([name], true); if (d.wait && !o.late) { const t0 = now; file(m.f[i]).then(() => { if (ctx.currentTime - t0 < .7) play(name, { ...o, late: true }); }).catch(() => {}); } return null; }
     const s = ctx.createBufferSource(), a = ctx.createGain(); s.buffer = b; s.playbackRate.value = (o.rate || 1) * 2 ** (rnd(-1, 1) * (d.pitch ?? .7) / 12); a.gain.value = g * db(rnd(-1, 1) * (d.jit ?? 1.2));
     let node = s; if (cut) { const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = cut; f.Q.value = .4; node.connect(f); node = f; } node.connect(a); node = a; if (o.x != null && ctx.createStereoPanner) { const q = ctx.createStereoPanner(); q.pan.value = p; node.connect(q); node = q; }
-    node.connect(bus[o.bus || d.bus || 'fx']); const v = { name, score, s, a, node }; voices.add(v); active.set(name, n + 1); last.set(name, now); st.played++;
+    node.connect(bus[o.bus || d.bus || 'fx']); const v = { name, score, s, a, node }; voices.add(v); active.set(name, n + 1); last.set(name, now + (o.at || 0)); st.played++;
     s.onended = () => { if (voices.delete(v)) active.set(name, Math.max(0, (active.get(name) || 1) - 1)); try { node.disconnect(); } catch { /* schon weg */ } }; s.start(now + (o.at || 0)); if (d.duck) duck(d.duck, b.duration); return v;
   }
   function stopVoice(v, t) { const n = ctx.currentTime; v.a.gain.cancelScheduledValues(n); v.a.gain.setTargetAtTime(0, n, t / 3); try { v.s.stop(n + t * 2); } catch { /* läuft nicht mehr */ } if (voices.delete(v)) active.set(v.name, Math.max(0, (active.get(v.name) || 1) - 1)); }
@@ -115,9 +116,10 @@ export function createAudio({ settings } = {}) {
   let sting = null, filmEnd = 0;
   function intro(on) {
     if (!ctx || !man || !sim) return; const n = ctx.currentTime, race = volkId(sim.players?.[me]?.race), hero = sim.players?.[me]?.hero, m = man.music[race + '_intro'];
-    if (!on) { if (!filmEnd) return; const early = n < filmEnd - 2; filmEnd = 0; if (sting?.g && early) { sting.g.gain.setTargetAtTime(0, n, .15); try { sting.s.stop(n + 1); } catch { /* aus */ } } if (early) { volk.now(); if (!sting?.said) talk.line(hero, 'start', { prio: 9 }); } clearTimeout(sting?.t); sting = null; return; }
-    if (!m) return; filmEnd = n + 8.2; const me_ = sting = { t: 0 }; file(m.f).then(b => { if (sting !== me_) return; const late = ctx.currentTime - n; if (late > 2.5) return; const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = b; s.connect(g).connect(bus.duck); s.start(0, late); Object.assign(me_, { s, g }); s.onended = () => buf.delete(m.f); }).catch(() => {});
-    me_.t = setTimeout(() => { if (sting === me_) { me_.said = true; talk.line(hero, 'start', { prio: 9 }); } }, 4700);
+    if (!on) { if (!filmEnd) return; const early = n < filmEnd - 2; filmEnd = 0; if (early) for (const v of [...voices]) if (/^auftakt_/.test(v.name)) stopVoice(v, .4); if (sting?.g && early) { sting.g.gain.setTargetAtTime(0, n, .15); try { sting.s.stop(n + 1); } catch { /* aus */ } } if (early) { volk.now(); if (!sting?.said) talk.line(hero, 'start', { prio: 9 }); } clearTimeout(sting?.t); sting = null; return; }
+    if (!m) return; const karte = sim.nacht?.R?.an ? 'auftakt_nacht' : sim.glocke?.R?.an ? 'auftakt_glocke' : '', vor = karte ? 2.4 : 0; if (karte) play(karte); filmEnd = n + 8.2 + vor;   // auf diesen Karten beginnt der Flug 2,4 s früher, bei Hirsch oder König
+    const me_ = sting = { t: 0 }; file(m.f).then(b => { if (sting !== me_) return; const late = ctx.currentTime - n - vor; if (late > 2.5) return; const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = b; s.connect(g).connect(bus.duck); s.start(late < 0 ? n + vor : 0, Math.max(0, late)); Object.assign(me_, { s, g }); s.onended = () => buf.delete(m.f); }).catch(() => {});
+    me_.t = setTimeout(() => { if (sting === me_) { me_.said = true; talk.line(hero, 'start', { prio: 9 }); } }, 4700 + vor * 1000);
   }
 
   // ---------- Ereignisse
@@ -125,7 +127,7 @@ export function createAudio({ settings } = {}) {
   const talk = createStimmen({ play, de: () => de, man: () => man, now: () => ctx.currentTime, dur: n => buf.get(man.sfx[n]?.f[0])?.duration || 1.8, heard: (x, z) => Math.hypot(x - L.x, z - L.z) < L.h * 1.3 });
   /** Sprache der Rufe: 'de' nimmt die deutschen Fassungen (…_de), wo es sie gibt. Sonst Englisch */
   let de = settings?.voice === 'de'; function setVoice(l) { de = l === 'de'; if (sim && man) prefer(); }
-  const flug = new Map(); let nacht = 0, strom = false, ackAt = 0, alarmAt = 0, hitTok = 6, dieTok = 4;
+  const flug = new Map(); const folge = new Map(); let nacht = 0, strom = false, schlagNr = 0, ackAt = 0, alarmAt = 0, hitTok = 6, dieTok = 4;
   function alarm(x, z) { if (!ctx || ctx.currentTime < alarmAt) return; alarmAt = ctx.currentTime + 9; play('alarm'); }
   let vorFlut = null, schlug = false, donner = 0;
   function handle(events, s = sim, slot = me) {
@@ -134,7 +136,7 @@ export function createAudio({ settings } = {}) {
       case 'swing': { const u = U(e.id); if (!u) break; const big = u.radius >= .85; if (u.kind === 'hero' || big || Math.random() < .22) play(WEAPON[def(u.type)?.Weapon]?.[1] || (big && man.sfx.swing_h ? 'swing_h' : 'swing'), { x: u.x, z: u.z, vol: mine(u) && u.kind === 'hero' ? 2 : big ? 0 : -4, prio: mine(u) ? 2 : .5 }); if (u.kind !== 'hero' ? Math.random() < .05 : !talk.fight(u, mine(u)) && Math.random() < .12 && !talk.has(u.type)) say(u, 'attack', -4); break; }
       case 'hit': { if (e.spell || e.dtype === 'Pierce') break; const t = U(e.target), a = U(e.id); if (a && a.melee === false) break; hits.push({ e, a, t, d: (e.x - L.x) ** 2 + (e.z - L.z) ** 2 - (a?.id === hero ? 1e4 : 0) }); break; }
       case 'shoot': { const q = sim.projectiles.get(e.proj), u = U(e.id), k = q?.kind || 'bolt', x = u?.x ?? q?.x, z = u?.z ?? q?.z; const g = GESCHOSS[u?.type]; if (g) { if (flug.size > 99) flug.clear(); flug.set(e.proj, g[1]); } if (x != null) play(g?.[0] || SHOOT[k] || (/^(fire|magic)/.test(k) ? 'magicshot' : 'bow'), { x, z, prio: u?.id === hero ? 3 : undefined }); break; }
-      case 'impact': { const w = e.wucht, n = flug.get(e.proj) || IMPACT[e.kind] || 'magichit'; flug.delete(e.proj); play(n, { x: e.x, z: e.z, vol: w ? (w.kraft - .4) * 5 : 0 }); if (w && /^(bolthit|axehit)$/.test(n) && (w.stoff === 'schild' || w.stoff === 'stahl')) play(w.stoff === 'schild' ? 'shield' : 'steel', { x: e.x, z: e.z, vol: -6, rate: 1.12, prio: .5 }); break; }
+      case 'impact': { const w = e.wucht, n = flug.get(e.proj) || IMPACT[e.kind] || 'magichit'; flug.delete(e.proj); play(n, { x: e.x, z: e.z, vol: w ? (w.kraft - .4) * 5 : 0 }); if (w && /^(bolthit|axehit|harpune_treffer|zahn_treffer)$/.test(n) && (w.stoff === 'schild' || w.stoff === 'stahl')) play(w.stoff === 'schild' ? 'shield' : 'steel', { x: e.x, z: e.z, vol: -6, rate: 1.12, prio: .5 }); break; }
       case 'death': { if (e.flut) break; const own = e.slot === me; if (e.kind === 'hero' && !e.clone) { talk.killed(e, U(e.killer), own, hero); play('hero_death', own ? { vol: 2, prio: 9 } : { x: e.x, z: e.z, vol: -4 }); break; } if (e.kind === 'summon' || e.clone) { play('magichit', { x: e.x, z: e.z, rate: .8 }); break; } if (dieTok < 1) break; dieTok--; const [n, r] = deathSound(e, def(e.utype), man.sfx); play(n, { x: e.x, z: e.z, rate: r }); break; }
       case 'gold': if (e.slot === me) play('gold', { vol: e.reason === 'kill' ? 0 : 4 }); break;
       case 'cast': talk.cast(e, eigen(e.id)); // auch der Zauberklang
@@ -143,7 +145,7 @@ export function createAudio({ settings } = {}) {
       case 'levelup': { const u = U(e.id); if (eigen(e.id)) play('levelup'); else if (u) play('levelup', { x: u.x, z: u.z, vol: -9, prio: 1 }); break; }
       case 'respawn': { const u = U(e.id); if (e.id === hero || mine(u)) { play('respawn'); if (u) talk.line(u.type, 'start', { at: .7 }); } else if (u) play('respawn', { x: u.x, z: u.z, vol: -8, prio: 1 }); break; }
       case 'upgrade': if (e.slot === me) { const t = /^Tier/.test(e.what); play(t ? 'tier_up' : 'purchase'); if (t) play('ruf_' + volkId(sim.players?.[me]?.race), { at: 1.1 }); } break;
-      case 'hammer': { const n = { warn: 'hammer_warn', schlag: 'hammer_schlag', glut: 'hammer_glut', sterneisen: 'hammer_sterneisen', kalt: 'hammer_kalt' }[e.state]; if (n) play(n, /warn|sterneisen/.test(n) ? {} : { x: 0, z: 0 }); break; }   // Karte Amboss
+      case 'hammer': { const n = { warn: 'hammer_warn', schlag: 'hammer_schlag', glut: 'hammer_glut', sterneisen: 'hammer_sterneisen', kalt: 'hammer_kalt' }[e.state]; if (n) play(n, /warn|sterneisen/.test(n) ? {} : { x: 0, z: 0 }); if (e.state === 'schlag') play('magma_bruch', { x: 0, z: 0, at: .7 }); break; }   // Karte Amboss
       case 'nacht': if (e.state === 'warn') { nacht = 1; play('nacht_warn'); } else if (e.state === 'nacht') { nacht = 2; play('nacht_beginn'); } else { for (const v of [...voices]) if (/^nacht_/.test(v.name)) stopVoice(v, .5); if (nacht === 2 && !sim.flut?.laeuft) play('nacht_ende'); nacht = 0; } break;   // Karte Hirsch; kommt die große Flut dazwischen, bricht alles ab und bleibt still
       case 'strom': { const H = sim.hafen, q = { x: -70 * (H?.dx || 0), z: -70 * (H?.dz || 0) }; if (e.state === 'warn') play('strom_warn', q); else if (e.state === 'bruch') { play('strom_bruch', q); strom = true; } else if (strom) { strom = false; play('strom_zu', { x: 0, z: 0 }); } break; }   // Karte Hafen; 'zu' ohne 'bruch' heißt: die große Flut hat die Warnung abgebrochen
       case 'bridge': if (e.state === 'warn') play('bridge_warn', { vol: Math.hypot(L.x, L.z) > 55 ? -5 : 0 }); else if (e.state === 'idle') play('bridge_stop', { x: 0, z: 0 }); break;
@@ -154,11 +156,16 @@ export function createAudio({ settings } = {}) {
       case 'siege': if (e.slot === me) play('siege'); else { const u = U(e.id); if (u) play('siege', { x: u.x, z: u.z, vol: -5 }); } break;
       // Die zweite Flut: Musik verstummt mit den Waffen, dann nur noch Wasser; das Rauschen der Wand folgt der Front (scan)
       case 'flut': if (e.phase === 'zeichen') play('flut_zeichen'); else if (e.phase === 'horn') play('flut_horn'); else if (e.phase === 'horizont') play('flut_eis', { at: 2 }); else if (e.phase === 'stille') { vorFlut = wantMusic; music('keine'); } else if (e.phase === 'sinkt') play('flut_ablauf'); else if (e.phase === 'vorbei' && vorFlut) { music(vorFlut); vorFlut = null; } break;
-      case 'campPitch': play('building_hit', { x: e.x, z: e.z, rate: .8 }); play('roar_beast', { x: e.x, z: e.z, rate: .8, vol: -5 }); break;
-      case 'stampede': play('roar_beast', { x: e.x, z: e.z, rate: .9 }); play('HE_Captain_R_cast', { x: e.x, z: e.z, rate: .8, vol: -2 }); break;
-      case 'shieldwall': play('shield_h', { x: e.x, z: e.z, rate: .85, vol: 3 }); break;
-      case 'tide': if (e.team === my) play('HE_StormMage_Q_cast', { rate: e.flood ? .7 : .58, vol: -8, prio: 3 }); break;
-      case 'prey': { const u = U(e.target); if (u) play('HE_Warlord_W_cast', { x: u.x, z: u.z, rate: 1.15, vol: -4 }); break; }
+      // Volksbefehle von Bronzehorn, Tideshell und Dunefang
+      case 'campPitch': play('lager_auf', { x: e.x, z: e.z }); break;
+      case 'campPack': { const u = U(e.id); if (u) play('lager_ab', { x: u.x, z: u.z }); break; }
+      case 'stampede': play('ochsensturm', { x: e.x, z: e.z, vol: e.slot === me ? 2 : 0 }); break;
+      case 'shieldwall': play('schildwall', { x: e.x, z: e.z, vol: e.slot === me ? 2 : 0 }); break;
+      case 'tide': { const n = e.flood ? 'gezeit_flut' : 'gezeit_ebbe'; if (e.team === my) play(n); else for (const u of sim.units.values()) if (u.team === e.team && u.kind === 'hero' && !u.dead) { play(n, { x: u.x, z: u.z, vol: -3, prio: 2 }); break; } break; }
+      case 'prey': { const u = U(e.target); if (u) play('beute', { x: u.x, z: u.z, vol: e.team === my || mine(u) ? 2 : 0 }); break; }
+      case 'rise': { const u = U(e.id); if (u) play('auferstehung', { x: u.x, z: u.z, vol: -7, prio: 1 }); break; }
+      case 'glocke': if (e.state === 'blick') { if (schlagNr < 12) play('glocke_schlag'); play('glocke_blick', { at: .3 }); (e.ids || []).slice(0, 4).forEach((id, i) => { const u = U(id); if (u) play('auferstehung', { x: u.x, z: u.z, at: 1.3 + i * .32 }); }); }
+        else if (e.state === 'zu') { if (schlagNr < 12) play('glocke_schlag'); play('glocke_zu', { at: 1.5 }); } else if (e.state === 'ende' && !sim.flut?.laeuft) play('glocke_ende'); if (e.state !== 'ende') schlagNr = 0; break;   // Karte Glocke; die zwölf Schläge zählt scan() mit
       case 'finalPhase': play('final_phase'); music('final'); break;
       case 'firstBlood': play('first_blood'); break;
       case 'streak': play('streak', { variant: e.count >= 7 ? 2 : e.count >= 5 ? 1 : 0, vol: e.slot === me ? 1 : teamOf(e.slot) === my ? -2 : -5 }); break;
@@ -168,7 +175,8 @@ export function createAudio({ settings } = {}) {
     hits.sort((a, b) => a.d - b.d); for (const h of hits) { if (hitTok < 1) break; hitTok--; const [n, r, v] = hitSound(h.e, def(h.a?.type), def(h.t?.type)); play(n, { x: h.e.x, z: h.e.z, rate: r, vol: (v || 0) + (h.a?.id === hero ? 3 : 0) + (h.e.crit ? 2 : 0) + (h.e.wucht ? (h.e.wucht.kraft - .45) * 5 : 0), prio: h.a?.id === hero ? 3 : undefined }); if (h.e.crit) play('flesh', { x: h.e.x, z: h.e.z }); if (h.t && h.t.kind !== 'hero' && h.t.race && (h.e.wucht ? h.e.wucht.kraft > .5 : h.e.crit) && Math.random() < .3) say(h.t, 'hurt', -3); }
   }
   function ability(e, part, own) {
-    const r = pickAbility(e.hero, e.key, part, D()?.abilities?.[e.hero]?.[e.key], man.sfx); if (!r) return; const target = part === 'hit' && !['self', 'dir'].includes(r.at) && e.tx != null, p = part === 'hit' && e.points?.[0], x = p ? p[0] : target ? e.tx : e.x, z = p ? p[1] : target ? e.tz : e.z;
+    const F = FOLGE[`${e.hero}_${e.key}`]; if (F) { const i = folge.get(e.id) || 0; if (part === 'cast') folge.set(e.id, 0); else { folge.set(e.id, i + 1); if (F[i] === null) return; part = F[i] || 'hit'; } }
+    const r = pickAbility(e.hero, e.key, part, D()?.abilities?.[e.hero]?.[e.key], man.sfx); if (!r) return; if (part === 'ende') part = 'hit'; const target = part === 'hit' && !['self', 'dir'].includes(r.at) && e.tx != null, p = part === 'hit' && e.points?.[0], x = p ? p[0] : target ? e.tx : e.x, z = p ? p[1] : target ? e.tz : e.z;
     play(r.name, { x, z, rate: r.rate, vol: own ? 3 : e.key === 'R' ? 0 : -2, prio: own ? 7 : e.key === 'R' ? 5 : 3 });
   }
   function say(u, kind, v = 0, center) { const w = voiceOf(u.race || def(u.type)?.Race, man.sfx, kind); if (!w) return; const f = isFemale(u.type) && man.sfx[`ack_${w.id}f`] && u.kind === 'hero'; const k = f ? `ack_${w.id}f` : `${kind}_${w.id}`; play(de && man.sfx[k + '_de'] ? k + '_de' : k, { ...(center ? {} : { x: u.x, z: u.z }), vol: v, rate: w.rate * (u.radius >= .85 ? .8 : 1) }); }
@@ -200,6 +208,9 @@ export function createAudio({ settings } = {}) {
     const H = sim.hafen, hq = H ? L.z * H.dx - L.x * H.dz : 0; loop('loop_strom', H?.phase === 'strom' ? clamp(1.2 - Math.abs(hq) / 50, .3, 1) : 0, H ? hq * H.dz / 40 : 0);
     const N = sim.nacht, nachts = N?.phase === 'nacht'; loop('loop_nacht', nachts ? 1 : 0); if (nachts && duckTo < ctx.currentTime + .75) duck(-7, 1.7);   // nachts tritt die Musik zurück
     let mond = 0, mp = 0; if (nachts) for (const k of N.kegel) { const w = clamp(1.3 - Math.hypot(k.x - L.x, k.z - L.z) / 30, 0, 1); if (w > mond) { mond = w; mp = (k.x - L.x) / 30; } } loop('loop_mond', mond, mp);   // Mondlicht klingt, wo es gerade steht
+    const hs = sim.hammer?.fiel >= 0 ? sim.time - sim.hammer.fiel : -1; loop('loop_magma', hs > 1 && hs < 46 ? clamp(1.2 - dc / 45, 0, 1) * clamp((46 - hs) / 24, 0, 1) : 0, -L.x / 60);   // das Magma erkaltet nach dem Schlag
+    const G = sim.glocke, gl = G?.phase === 'laeuten' ? 12 - (G.schlag - sim.time) : -1, nr = Math.floor(gl + .2); if (gl < 0) schlagNr = 0; else if (nr > schlagNr && nr <= 12) { schlagNr = nr; play('glocke_schlag', { at: Math.max(0, nr - gl), vol: nr * .55 - 6.6 }); }   // zwölf Schläge, jede Sekunde einer, immer näher
+    loop('loop_wach', G?.phase === 'wach' ? 1 : 0);
     loop('loop_sterneisen', sim.hammer?.phase === 'glut' ? clamp(1.2 - dc / 45, 0, 1) : 0, -L.x / 60);
     const ecke = new Map(); for (const b of sim.barracks || []) { const n = 'loop_ecke_' + volkId(sim.players?.[b.slot]?.race); if (!b.alive || !man.sfx[n]) continue; const w = clamp(1.25 - Math.hypot(b.x - L.x, b.z - L.z) / 48, 0, 1); if (w >= (ecke.get(n)?.[0] ?? 0)) ecke.set(n, [w, (b.x - L.x) / 40]); } for (const [n, [w, p]] of ecke) loop(n, w, p);
     loop('loop_bridge', sim.bridge?.state === 'turn' ? clamp(1.25 - dc / 75, .3, 1) : 0, -L.x / 60);
