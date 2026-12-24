@@ -7,7 +7,7 @@
 import { DAZU } from './ersatz.js';
 import { T } from '../texte/index.js';
 import * as THREE from 'three';
-import { filmAt, introPath, endPath, flutWelle, flutWeite } from './film.js';
+import { filmAt, introPath, endPath, flutFahrt } from './film.js';
 import { MAP, heightAt, barracksPos, OBSTACLES, onArm, TEAM_COLORS } from '../shared/map.js';
 import { createLighting, createEnvironment } from './lighting.js';
 import { createPost, QUALITY } from './post.js';
@@ -105,7 +105,7 @@ export async function createView(canvas, { quality = 'high', standins = false } 
       await Promise.all(jobs); if (!wucht && !standins) { const m = await optional('./wucht/wucht.js', () => import('./wucht/wucht.js')); try { if (m) { const w = m.createWucht({ scene, camera, crowd, cam, vfx, quality: q }); await w.load(); wucht = w; vfx?.setWucht?.(true, w.teilchen); } } catch (e) { console.error('Wucht: ', e); } }
       if (arena) { if (buildings?.group) arena.light(buildings.group, 1); vfx?.setGain?.(.45); await umgebung(want); }
       if (wucht && umwelt && !umwelt.extern) { umwelt.extern = true; wucht.on(s => umwelt.stoss(s)); }
-      if (arena && !flut && mitFlut) try { flut = (await import('./flut/index.js')).createFlutbild({ renderer, scene, quality: q, stil: arena.flutstil }); } catch (e) { console.error('Flut: ', e); flut = null; }
+      if (arena && !flut && mitFlut) try { flut = (await import('./flut/index.js')).createFlutbild({ renderer, scene, quality: q, stil: arena.flutstil, bauten: () => buildings?.alleBauen(sim, time) }); } catch (e) { console.error('Flut: ', e); flut = null; }
       if (arena) { ruhen(arena.raw); for (const k of ['ochse', 'amboss', 'hafen', 'hirsch', 'glocke', 'kiefer', 'falke', 'falke-dreh']) { arena[k]?.gruppe?.traverse(o => { o.matrixAutoUpdate = true; }); arena[k]?.ferne?.traverse(o => { o.matrixAutoUpdate = true; }); }; } if (warmlauf || !arena) { await gepackt(); if (warmlauf) warm(); } onProgress(1, T('Bereit'));
     },
     /** nach load, noch hinter dem Ladebildschirm: baut die Partie auf und zeichnet jedes Netz einmal, damit im Spiel nichts zum ersten Mal übersetzt oder hochgeladen wird. false = abgebrochen */
@@ -113,7 +113,7 @@ export async function createView(canvas, { quality = 'high', standins = false } 
       view.setMatch(s, slot); if (!arena) { warm(); aufgebaut = s; return true; }
       view.resize(); place(0); arena.setSize(320, 180, camera.fov);
       try {
-        umwelt?.vorwaermen(); hud.begin(W, H, dpr); for (const p of s.players || []) if (p) hud.hero(-999, -999, 9, { hp: 1, maxHp: 1, mana: 0, maxMana: 1, level: 1 }, 1, barColor[p.team], p.name, false); hud.draw(renderer);
+        umwelt?.vorwaermen(); flut?.vorwaermen(); hud.begin(W, H, dpr); for (const p of s.players || []) if (p) hud.hero(-999, -999, 9, { hp: 1, maxHp: 1, mana: 0, maxMana: 1, level: 1 }, 1, barColor[p.team], p.name, false); hud.draw(renderer);
         await waerme({ renderer, scene, camera, zeichne: () => arena.render(camera, 0, cam.at()), schon: warmes, weiter, fortschritt: onProgress, vorher: () => arena.raw.werferVorab?.() });
       } catch (e) { console.warn('Vorwärmen: ', e); } finally { sizes(); }
       if (!weiter()) return false; arena.render(camera, 0, cam.at()); await fertig(renderer); aufgebaut = s; return weiter();
@@ -162,7 +162,7 @@ export async function createView(canvas, { quality = 'high', standins = false } 
     /** Kamerafahrten. kind: 'intro' (Held, dann Spielkamera) oder 'end' (umkreist den Punkt); null bricht ab */
     film(kind, at, done) {
       const end = { x: cam.tx, z: cam.tz, d: cam.th, p: pitchAt(cam.th) }, from = film ? { ...shot } : { x: cam.x, z: cam.z, d: cam.height, p: pitchAt(cam.height) };
-      film = !kind ? null : kind === 'flut' ? { t: 0, done, flut: 1, path: flutWelle() } : { t: 0, done, path: kind === 'intro' ? auftakt(introPath(at, end)) : endPath(at, from) }; if (!film) weit(false); place(0);
+      film = !kind ? null : kind === 'flut' ? { t: 0, done, flut: 1, path: flutFahrt(end, 42.4) } : { t: 0, done, path: kind === 'intro' ? auftakt(introPath(at, end)) : endPath(at, from) }; if (!film) weit(false); place(0);
     },
     get filming() { return !!film; },
     get flutfilm() { return !!film?.flut; },
@@ -200,8 +200,7 @@ export async function createView(canvas, { quality = 'high', standins = false } 
   function flutbild(alpha, dt) {
     if (!flut) return; const F = sim?.flut, s = F && F.t0 >= 0 ? sim.time - .05 * (1 - alpha) - F.t0 : -1; if (s < 0 || s > 100) { if (crowd.flut) { crowd.flut = null; arena.flut(0, 0, 0, false); flut.update(-1, 0); } return; }
     if (film?.flut && !film.gestellt) { film.gestellt = 1; film.t = Math.max(film.t, s - flut.ZEIT.stille); weit(true); place(0); }
-    const front = flut.frontZ(s); if (!ganz && front > -90 && camera.position.z - front < 5) ganz = 1e-3; else if (ganz) ganz += dt;
-    if (film?.flut === 1 && ganz > .45) { const T = Math.max(6, flut.ZEIT.ende - s + 1.2), e = { x: cam.tx, z: cam.tz, d: cam.th, p: pitchAt(cam.th) }; film = { t: 0, done: film.done, flut: 2, gestellt: 1, path: flutWeite(e, T) }; place(0); }
+    const front = flut.frontZ(s); if (!ganz && front > -90 && camera.position.y < 9 && camera.position.z - front < 5) ganz = 1e-3; else if (ganz) ganz += dt;
     const nah = front > -200 && front < 120 ? clamp(1 - Math.abs(camera.position.z - front) / 150, 0, 1) : 0; if (nah > 0) cam.trauma = Math.max(cam.trauma, .10 + .42 * nah * nah);
     flut.update(s, dt, ganz, camera, cam.at()); arena.flut(flut.licht, flut.nass, dt, s > flut.ZEIT.kante + 6 && s < flut.ZEIT.ende + 1, flut.blitz); flut.sonne(arena.raw.sun); crowd.flut = flut;
   }

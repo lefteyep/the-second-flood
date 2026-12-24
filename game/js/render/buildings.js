@@ -316,6 +316,8 @@ export function createBuildings({ scene: parent, quality = 'high', renderer = nu
     for (const n of m.nodes.flag) { if (f.count >= f.n) return; const w = world(r, [n.x, n.y, n.z], k), i = f.count++, a = r.yaw + n.yaw; f.at.iPos.setXYZW(i, w[0], w[1] + dy, w[2], (r.seed * 3.1 + i * 1.7) % 20); f.at.iDir.setXYZW(i, Math.sin(a), 0, Math.cos(a), n.s * k); f.at.iCol.setXYZW(i, c.r * dim, c.g * dim, c.b * dim, n.name.includes('pennant') ? 1 : 0); }
   }
 
+  let alle = false;   // auch Bauten außerhalb des Bildes aufstellen (Höhenbild der Flut)
+  const alleBauen = (sim, t) => { alle = true; try { update(sim, t, 0); } finally { alle = false; } };
   function update(sim, t, dt) {
     if (!sim) return; if (sim !== lastSim) setMatch(sim); dt = Math.min(dt || 0, .1); time.value = t;
     for (const k of kits.values()) { for (const s of STAGES) if (k[s]) k[s].mesh.count = 0; if (k.flags) k.flags.count = 0; }
@@ -325,7 +327,7 @@ export function createBuildings({ scene: parent, quality = 'high', renderer = nu
       const f = b.hp / b.maxHp, lv = b.alive ? f < .15 ? 3 : f < .30 ? 2 : f < .60 ? 1 : 0 : 0; if (lv !== r.dmg) { r.dmg = lv; sourcesDirty = true; }
       const ch = b.alive ? clamp((.75 - f) * .95, 0, .62) : .5; r.char += (ch - r.char) * Math.min(1, dt * 1.5); r.shield += ((b.invulnerable && b.alive ? 1 : 0) - r.shield) * Math.min(1, dt * 1.2); r.flash = Math.max(0, r.flash - dt * 4.5);
       const t0 = r.t; if (r.t < 9) r.t = Math.min(9, r.t + dt); if (t0 < .75 && r.t >= .75) sourcesDirty = true; if (r.fall >= 0 && r.fall < 9) { const a = r.fall; r.fall = Math.min(9, r.fall + dt); if (a < 1 && r.fall >= 1) sourcesDirty = true; }
-      r.visible = true; if (camera) { SP.center.set(r.x, r.y + 5, r.z); SP.radius = 15; r.visible = FR.intersectsSphere(SP); } const fertig = zeichne(r); if (!r.visible) continue;
+      r.visible = true; if (camera && !alle) { SP.center.set(r.x, r.y + 5, r.z); SP.radius = 15; r.visible = FR.intersectsSphere(SP); } const fertig = zeichne(r); if (!r.visible) continue;
       if (r.shield > .01 && !r.down) { schutz.mesh.setMatrixAt(ns, M.compose(P.set(r.x, r.y + .08, r.z), Q.identity(), S3.set(7.4, 1, 7.4))); schutz.at.iK.setXY(ns++, r.shield, r.seed); }
       if (np < MAX) { patch.mesh.setMatrixAt(np, M.compose(P.set(r.x, r.y + .05, r.z), Q.setFromEuler(E.set(0, r.yaw, 0)), S3.set(8.6, 1, 8.6))); patch.at.iK.setXY(np++, 1, r.seed); }
       if (fertig) r.pick.scale.y = r.down ? 2.5 : Math.min(form(r, r.stage).h, 9);
@@ -358,7 +360,7 @@ export function createBuildings({ scene: parent, quality = 'high', renderer = nu
   const api = { group, pickables, load,
     /** Bauten aus der Arena nehmen; vor dem Entladen der Arena mit null rufen */
     setArena(a) { if (a === arena) return; clear(); masse.clear(); lastSim = null; arena = a; },
-    update, handle, setMatch, clear,
+    update, alleBauen, handle, setMatch, clear,
     muzzle(id, out = new THREE.Vector3(), nr = 0) { const r = recs.get(id); if (!r) return null; const m = form(r, r.stage), n = m?.nodes.muzzle; const p = n?.length ? n[nr % n.length] : { x: 0, y: (m?.h || 6) * .72, z: 1.2 }; const w = world(r, [p.x, p.y, p.z]); return out.set(w[0], w[1], w[2]); },
     top(id) { const r = recs.get(id); if (!r) return 0; return r.y + (r.down ? 2.5 : (form(r, r.stage)?.h || 6)); },
     setQuality(n) { q = n; for (const k of kits.values()) if (k.flags) k.flags.mesh.castShadow = n !== 'low'; sourcesDirty = true; },

@@ -134,7 +134,7 @@ const sky = new THREE.HemisphereLight(new THREE.Color(.38, .53, .84), new THREE.
 
 // ---------- Werkstoffe ----------
 const std = o => new THREE.MeshStandardMaterial({ roughness: .88, metalness: 0, ...o }), noT = o => patch(new THREE.MeshBasicMaterial(o));
-const flame = (a, b) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: 2, uniforms: { m: { value: T.flamme }, uT: U.t, a: { value: col(a) }, b: { value: col(b) } },
+const flame = (a, b) => new THREE.ShaderMaterial({ name: 'feuer', transparent: true, depthWrite: false, side: 2, uniforms: { m: { value: T.flamme }, uT: U.t, a: { value: col(a) }, b: { value: col(b) } },
   vertexShader: 'varying vec2 v; varying float s; void main(){ v=uv; vec4 o=modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.); s=o.x*3.7+o.z*2.3; vec3 sc=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),1.); vec3 r=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]); vec3 w=o.xyz+r*position.x*sc.x+vec3(0.,.86,-.5)*position.y*sc.y; gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }',
   fragmentShader: `varying vec2 v; varying float s; uniform sampler2D m; uniform float uT; uniform vec3 a,b; void main(){ vec2 q=v; float y=v.y; q.x+=(sin(y*7.-uT*7.+s)*.05+sin(y*13.-uT*11.+s*2.)*.025)*y; q.y=y*(1.05+.12*sin(uT*8.+s)); float t=texture2D(m,clamp(q,.004,.996)).r; float k=t*(1.-smoothstep(.15,1.,y)); gl_FragColor=vec4(mix(a,b,smoothstep(.25,.95,k))*(k*1.5+.75),smoothstep(0.,.75,t)*(1.-smoothstep(.45,1.,y))*smoothstep(0.,.13,y-.55*(v.x-.5)*(v.x-.5))); }` });
 const MAT = {

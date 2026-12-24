@@ -10,7 +10,6 @@ export const RACES = {
   Undead: { name: 'Untote', art: 'Zäh. Manche Gefallene stehen wieder auf.', light: '#5d5a78', crest: 'Untote', buy: 'Wiederkehr' },
 };
 export const raceOf = (data, r) => RACES[r] || { name: raceInfo(data, r).name, art: '', light: '#39505a', crest: 'Menschen', buy: 'Schildwall' };
-export const FACE = { HE_Captain: 'yrsa', HE_StormMage: 'orvell', HE_WarPriest: 'tamrin', HE_Warlord: 'gorrak', HE_BladeDancer: 'shezra', HE_Shaman: 'urmok', HE_Warden: 'thessar', HE_Huntress: 'sunnive', HE_MothSeer: 'maelis', HE_GraveKing: 'hadrek', HE_Gaoler: 'morrin', HE_Mourner: 'selka' };
 const HERO = {
   HE_Captain: 'Führt von vorn und stärkt alle Soldaten in ihrer Nähe.', HE_StormMage: 'Trifft ganze Gruppen aus der Ferne. Selbst zerbrechlich.', HE_WarPriest: 'Heilt und schützt die Truppen.',
   HE_Warlord: 'Geht mitten hinein. Je mehr Gegner, desto besser.', HE_BladeDancer: 'Springt Helden an und ist schnell wieder weg.', HE_Shaman: 'Totems, Feuer und Blutrausch für lange Kämpfe.',

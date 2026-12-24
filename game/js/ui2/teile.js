@@ -1,11 +1,11 @@
 // Bausteine der neuen Oberfläche: Pfade, Bilder, Größe.
 import { h, img } from '../ui/dom.js';
 import { settings } from '../ui/settings.js';
-import { raceOf, FACE } from './texte.js';
+import { raceOf } from './texte.js';
 export const A = new URL('../../assets/ui2/', import.meta.url).href;
 export const ALT = new URL('../../assets/ui/', import.meta.url).href;
 export const crest = (data, r) => `${A}symbole/WAPPEN_${raceOf(data, r).crest}.webp`;
-export const faceUrl = (id, big) => (FACE[id] ? `${A}bilder/${FACE[id]}${big && id === 'HE_Captain' ? '-gross' : ''}.jpg` : `${A}teile/helm.webp`);
+export const faceUrl = id => `${ALT}art/portrait_${id}.webp`; // dieselben gemalten Köpfe wie in der Heldenwahl
 export const face = (id, big, c = '') => img(faceUrl(id, big), c, `${A}teile/helm.webp`);
 export const icon = n => `${A}symbole/${n}.webp`;
 export const skillIcon = (hero, k) => img(icon(hero + '_' + k), '', `${A}teile/platz_matt.webp`);

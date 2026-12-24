@@ -37,10 +37,10 @@ export function endPath(at, from, d = 9) {
 
 // ---------- Die zweite Flut. Kamera an festem Ort (cx, cy, cz) mit Neigung p (negativ = Blick nach oben) und Drehung w
 const D = 20, ort = (t, cx, cy, cz, p, w = 0) => { const a = p * Math.PI / 180, b = w * Math.PI / 180; return { t, x: cx - Math.sin(b) * Math.cos(a) * D, z: cz - Math.cos(b) * Math.cos(a) * D, d: D, p, w, h: cy - Math.sin(a) * D }; };
-/** Teil 1: Blick von der Mitte nach Norden, die Fliehenden kommen auf die Kamera zu; Zeit 0 = die Waffen sinken */
-export const flutWelle = () => [ort(0, 4, 15, 50, 17, 7), ort(4.6, 1, 8.5, 45, 3.5, 2), ort(9.5, -1, 6.8, 43, 0, -2), ort(13.5, -1, 5.6, 42, -4.5, -1.5), ort(16.3, 0, 4.6, 43, -13, 0), ort(19, 0, 4.4, 45, -17, 1), ort(30, 0, 4.4, 45, -17, 1)];
-/** Teil 2: über dem ertrunkenen Land, dann hinunter zur eigenen Kaserne; T = Dauer */
-export function flutWeite(end, T) {
-  const s = end.x < 0 ? 1 : -1; return [
-    { t: 0, x: -s * 44, z: end.z < 0 ? -40 : 40, d: 60, p: 34, w: s * 26, h: 6 }, { t: T * .42, x: -s * 30, z: end.z < 0 ? -30 : 28, d: 66, p: 42, w: s * 10, h: 4 }, { t: T * .72, x: 0, z: 4, d: 60, p: 47, w: -s * 4, h: 0 }, { t: T * .84, x: end.x * .35, z: end.z * .35, d: 50, p: 49, w: 0, h: 0 }, { t: T, x: end.x, z: end.z, d: end.d, p: end.p, w: 0, h: 0 }];
+/** Hoch über der Südseite, Blick nach Norden: erst der Horizont mit der Welle, dann von oben, wie sie über das ganze Feld läuft, zuletzt hinunter zur eigenen Kaserne.
+ *  Zeit 0 = die Waffen sinken (s 45), end = Spielkamera, T = Zeit bis alle zurück sind */
+export function flutFahrt(end, T) {
+  const s = end.x < 0 ? 1 : -1;
+  return [ort(0, 12, 34, 84, 20, 4), ort(7, 6, 52, 94, 27, 2), ort(12, 0, 68, 100, 33.5, 0), ort(18, -3, 78, 103, 38, -1), ort(23, -s * 6, 76, 100, 39, -s * 3), ort(29, -s * 14, 64, 84, 41, -s * 8),
+    { t: T - 5, x: end.x * .3, z: end.z * .3, d: 58, p: 46, w: -s * 5, h: 1 }, { t: T, x: end.x, z: end.z, d: end.d, p: end.p, w: 0, h: 0 }];
 }

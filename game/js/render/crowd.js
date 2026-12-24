@@ -273,12 +273,12 @@ export function createCrowd({ scene, heightAt, base = new URL('../../assets/unit
   }
   function fortgespuelt(r) {
     const c = r.t.clips, k = c.swept2 && r.v > .5 ? c.swept2 : c.swept || r.t.death; r.play(k, .1); r.ta = c.swept ? r.v * k.dur : 0; r.rate = .8 + r.v * .5; r.act = 0; r.tintT = 0; r.u = null; r.dead = 0; r.end = k; r.sink = -1;
-    r.flut = { t: 0, D: 1.5 + r.v * 2.2, dx: (hash(r.id * 5) - .5) * 5, h: 5 + 15 * hash(r.id * 7), spin: c.swept ? 0 : 3 + 3 * r.v, z: r.z - crowd.flut.front, dreh: (hash(r.id * 11) - .5) * 5 }; corpses.push(r);
+    r.flut = { t: 0, D: 4 + r.v * 3, x: r.x, y: r.y, z: r.z, vx: (hash(r.id * 5) - .5) * 5, vy: 3 + 4 * hash(r.id * 7), vz: 9, spin: c.swept ? 0 : 3 + 3 * r.v, dreh: (hash(r.id * 11) - .5) * 5 }; corpses.push(r);
   }
   /** erst die Wand hinauf, dann im Wasser vor der nächsten Woge, dann weg */
   function treibt(r, dt) {
-    const f = r.flut, W = crowd.flut; if (!f || !W) return false; f.t += dt; const k = f.t / f.D; if (k >= 1) return false;
-    r.x += f.dx * dt; r.z = W.front + 1.5 + 4.5 * Math.sin(Math.min(1, k * 1.6) * 1.57) - 9 * k * k; r.y = heightAt(r.x, r.z) + .6 + f.h * k * (1.9 - k) + .5 * Math.sin(f.t * 5 + r.v * 9); r.yaw += f.dreh * dt; r.taumel = f.spin * f.t; r.age += dt; advance(r, dt); write(r, r.y, 1 - .35 * k); return true;
+    const f = r.flut, W = crowd.flut; if (!f || !W) return false; f.t += dt; const sinkt = Math.max(0, f.t - f.D), h = r.t.height * r.scale; W.strom.schwimmt(f, Math.min(dt, .1), h * .45 + sinkt * 2.2); if (sinkt > 1.6 || f.y < -24) return false;
+    r.x = f.x; r.y = f.y; r.z = f.z; r.yaw += f.dreh * dt * (f.nass ? 1 : .2); if (f.nass) r.taumel += f.spin * dt; r.age += dt; advance(r, dt); write(r, r.y, 1 - .25 * Math.min(1, f.t / f.D)); return true;
   }
   function each(u) {
     let r = recs.get(u.id); const dt = A.dt, al = A.alpha; crowd.stats.units++; const sim = A.sim;
