@@ -307,26 +307,6 @@ export function createUnitOutlineMaterial(uniforms) {
   return m;
 }
 
-/** Uhr für das sanfte Wehen der Geister, crowd.js stellt sie je Bild */
-export const geistZeit = { value: 0 };
-// Durchscheinende Geister (Netz GEIST in der Figurdatei): Farbe aus der Farbtextur, Dichte aus dem Metallkanal. Der Rand wird über den Blickwinkel weich, zu den Enden hin wehen und verblassen sie
-export function createUnitGhostMaterial(uniforms, map, orm) {
-  const m = new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, fog: false });
-  m.defines = { FW_DEPTH: '' };
-  m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, uniforms, { uGeistT: geistZeit, uGeistO: { value: orm } });
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + CROWD_PARS + 'uniform float uGeistT; uniform sampler2D uGeistO; varying vec3 vGp; varying vec3 vGn; varying vec3 vGv; varying float vGa;')
-      .replace('#include <begin_vertex>', `fwSkin( position, normal ); vec3 transformed = fwPos;
-        { float w = iB.w * ( 0.008 + 0.055 * ( 1.0 - texture2D( uGeistO, uv ).b ) ), t = uGeistT + iA.x * 1.7 + iA.z; transformed += w * vec3( sin( t * 1.3 + position.y * 5.0 ), 0.35 * sin( t * 0.9 + 1.0 ), cos( t * 1.1 + position.y * 4.0 ) ); }`)
-      .replace('#include <project_vertex>', '#include <project_vertex>\n vGp = position; vGn = ( viewMatrix * vec4( fwNor, 0.0 ) ).xyz; vGv = - mvPosition.xyz; vGa = iD.w;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n uniform float uGeistT; uniform sampler2D uGeistO; varying vec3 vGp; varying vec3 vGn; varying vec3 vGv; varying float vGa;')
-      .replace('#include <opaque_fragment>', `float nv = abs( dot( normalize( vGn ), normalize( vGv ) ) ), dichte = texture2D( uGeistO, vMapUv ).b, zug = 0.84 + 0.16 * sin( vGp.y * 26.0 + sin( vGp.x * 19.0 + uGeistT ) * 2.0 - uGeistT * 1.6 );
-        gl_FragColor = vec4( diffuseColor.rgb * ( 0.92 + 0.35 * ( 1.0 - nv ) ), 0.72 * smoothstep( 0.06, 0.85, nv ) * dichte * zug * vGa );`);
-  };
-  m.customProgramCacheKey = () => 'fwUnitGeist';
-  return m;
-}
-
 export function createUnitDepthMaterial(uniforms) {
   const m = new THREE.MeshDepthMaterial();
   m.defines = { FW_DEPTH: '' };

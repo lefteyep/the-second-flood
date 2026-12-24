@@ -3,7 +3,7 @@
 import { gepackt, kompakt } from './kompakt.js';
 import * as THREE from 'three';
 import { gltfLoader } from './gltf.js';
-import { createUnitMaterial, createUnitDepthMaterial, createUnitOutlineMaterial, createUnitGhostMaterial, geistZeit, TEAM_CLOTH } from './materials.js';
+import { createUnitMaterial, createUnitDepthMaterial, createUnitOutlineMaterial, TEAM_CLOTH } from './materials.js';
 import { onTurntable } from '../shared/map.js';
 import { dummyModel } from './dummy.js';
 import { gelenke, schattenNetz, schattenNetzTeile, kurz } from './schattennetz.js';
@@ -91,8 +91,8 @@ function* vorbereiten(gltf, meta) {
 class UnitType {
   constructor(name, gltf, meta) {
     this.name = name; this.ersatz = ERSATZ[name] || null; this.datei = this.ersatz?.datei || name; this.groesse = this.ersatz?.groesse || meta?.groesse || 1; this.dummy = !!gltf.dummy; this.hero = name.startsWith('HE_'); this.meta = meta;
-    const root = gltf.scene; root.updateMatrixWorld(true); let l0 = null, l1 = null, l2 = null, geist = null;
-    root.traverse(o => { if (!o.isSkinnedMesh) return; if (o.name === 'GEIST' || o.parent?.name === 'GEIST') { geist = o; return; } if (/LOD2/.test(o.name) || /LOD2/.test(o.parent?.name)) l2 ||= o; else if (/LOD1/.test(o.name) || /LOD1/.test(o.parent?.name)) l1 ||= o; else l0 ||= o; });
+    const root = gltf.scene; root.updateMatrixWorld(true); let l0 = null, l1 = null, l2 = null;
+    root.traverse(o => { if (!o.isSkinnedMesh) return; if (/LOD2/.test(o.name) || /LOD2/.test(o.parent?.name)) l2 ||= o; else if (/LOD1/.test(o.name) || /LOD1/.test(o.parent?.name)) l1 ||= o; else l0 ||= o; });
     if (!l0) throw new Error(name + ': kein Mesh LOD0 mit Knochen'); l1 ||= l0; l2 ||= l1;
     // Sicherheitsnetz: Gewichte normieren
     for (const m of new Set([l0, l1, l2])) { const w = m.geometry.attributes.skinWeight; if (w && !m.geometry.userData.fwGewogen && w.array instanceof Float32Array && !w.isInterleavedBufferAttribute) m.normalizeSkinWeights(); if (!m.geometry.attributes.normal) m.geometry.computeVertexNormals(); }
@@ -122,17 +122,14 @@ class UnitType {
     const f = []; root.traverse(o => { const n = o.isSkinnedMesh ? [o.userData.fehlerMm, o.geometry.userData.fehlerMm].filter(v => v !== undefined) : [], e = n.length ? Math.max(...n) : undefined; /* stehen zwei Werte in der Datei, gilt der größere */ if (e !== undefined) f.push({ geo: o.geometry, err: e < 100 ? e / 1000 : Infinity, tri: o.geometry.index.count / 3 }); });
     this.lod = null; if (f.length > 1) { f.sort((a, b) => b.tri - a.tri); for (const x of f) { kurz(x.geo); x.bild = new Layer(x.geo, this.material, cap); x.schatten = new Layer(x.tri < 2e4 ? dunkel(x.geo) : x.geo, shadowBase, cap, true, this.depth); } this.lod = f; this.sh = f.length - 1; if (!meta.doppelseitig) this.material.side = THREE.FrontSide; this.layers = f.flatMap(x => [x.bild, x.schatten]); }
     if (UMRISS && this.hero) { this.umrissStoff = createUnitOutlineMaterial(this.uniforms); const g = this.lod ? this.lod.findLast(x => x.err < Infinity).geo : l1.geometry; this.umriss = new Layer(g, this.umrissStoff, cap); this.umriss.mesh.renderOrder = 20; this.umriss.mesh.receiveShadow = false; this.layers.push(this.umriss); }
-    // Durchscheinende Teile (Geisterbänder): ein kleines eigenes Netz, nach der Arena weich darüber gezeichnet, ohne Schatten
-    if (geist) { this.geistStoff = createUnitGhostMaterial(this.uniforms, src.map, src.roughnessMap || src.metalnessMap); this.geist = new Layer(geist.geometry, this.geistStoff, cap); this.geist.mesh.renderOrder = 6; this.geist.mesh.receiveShadow = false; this.layers.push(this.geist); }
   }
-  dispose() { this.layers.forEach(l => l.dispose()); this.material.dispose(); this.umrissStoff?.dispose(); this.geistStoff?.dispose(); this.depth.dispose(); this.bones.dispose(); this.geo.forEach(g => g.dispose()); for (const k of ['map', 'normalMap', 'roughnessMap', 'emissiveMap']) this.material[k]?.dispose(); }
+  dispose() { this.layers.forEach(l => l.dispose()); this.material.dispose(); this.umrissStoff?.dispose(); this.depth.dispose(); this.bones.dispose(); this.geo.forEach(g => g.dispose()); for (const k of ['map', 'normalMap', 'roughnessMap', 'emissiveMap']) this.material[k]?.dispose(); }
 }
 
 // Shader-Fassung einer Figur: h Held, l mit Leuchtbild, d doppelseitig, f Federn. Die Fassungen der Figuren, die erst im Lauf der Partie laden, entstehen schon hinter dem Ladebild (crowd.fassungen),
 // sonst hält ihr erstes Bild die Partie rund 50 ms an. tests/render/fassungen.mjs vergleicht die beiden Listen mit den Dateien.
 export const LEUCHTET = /^(BH_.*|EL_(RootRam|ThornWeaver)|OR_(Berserker|Ogre)|SU_FireTotem|UN_(CoffinThrower|CryptColossus|GraveGhoul|Necromancer)|HE_(Gaoler|GraveKing|Mourner|StormMage|Warlord|MothSeer|Nara|Tarek|WarPriest))$/;
 export const DOPPELT = /^(BH_(AmberCaller|Axeman|HornArcher|MaskWarrior|OxRider)|DF_(HyenaWarrior|SaltCaller|TuskThrower|WolfBlade)|HE_(Hekka|Iva|Rauk|MothSeer|Nara|Tarek|WarPriest)|HU_Cannon)$/;
-export const GEISTER = /^UN_Necromancer$/;      // Figuren mit dem durchscheinenden Netz GEIST
 const kennung = (name, l, d) => (name.startsWith('HE_') ? 'h' : '') + (l ? 'l' : '') + (d ? 'd' : '') + (name.startsWith('HU_') ? 'f' : '');
 const ERSTE = { HU_: 'HU_Footman', OR_: 'OR_Warrior', EL_: 'EL_BarkGuard', UN_: 'UN_GraveGuard', BH_: 'BH_MaskWarrior', TS_: 'TS_ShieldSoldier', DF_: 'DF_HyenaWarrior' };      // der Fußsoldat jedes Volks, springt ein, solange eine Figur noch lädt
 const WAR = 4;      // so lange bleibt nach dem letzten Schlag die Kampfhaltung (s)
@@ -254,10 +251,6 @@ export function createCrowd({ scene, renderer = null, camera = null, heightAt, b
         crowd.stoff?.(s); const p = { material: s }; if (crowd.env) dress(p);
         const m = new THREE.Mesh((t.layers.find(x => x.da && !x.mesh.castShadow) || t.layers[0]).mesh.geometry, s); m.name = 'probe-' + k; m.renderOrder = VORN; m.frustumCulled = false; m.matrixAutoUpdate = false; m.visible = false; m.receiveShadow = true; group.add(m); proben.set(k, m);
       }
-      if (!proben.has('geist') && namen.some(n => GEISTER.test(n)) && ![...types.values()].some(t => t.geist)) {
-        const t = [...types.values()].find(t => !t.dummy); if (!t) return;
-        const m = new THREE.Mesh((t.layers.find(x => x.da && !x.mesh.castShadow) || t.layers[0]).mesh.geometry, createUnitGhostMaterial(t.uniforms, t.material.map, t.material.roughnessMap)); m.name = 'probe-geist'; m.renderOrder = 6; m.frustumCulled = false; m.matrixAutoUpdate = false; m.visible = false; group.add(m); proben.set('geist', m);
-      }
     },
     /** nach dem Vorwärmen: die leeren Netze gehen, ihre Werkstoffe bleiben ohne Bilder zurück und halten nur das fertige Programm fest */
     fassungenFertig() { for (const m of proben.values()) if (m.parent) { m.removeFromParent(); const s = m.material; s.map = s.normalMap = s.roughnessMap = s.metalnessMap = s.aoMap = null; m.geometry = new THREE.BufferGeometry(); } },
@@ -297,7 +290,7 @@ export function createCrowd({ scene, renderer = null, camera = null, heightAt, b
     /** Trefferbewegung, wenn das Modell eine hat und die Figur gerade steht. Nie über einen eigenen laufenden Schlag. */
     reactClip(r, name) { const l = r.t.react[name].length ? r.t.react[name] : r.t.react.hit; if (!l.length || r.act >= 2 || r.act === 1 && r.e < r.hitAt + .12 || r.speed > .6) return; r.play(l[(Math.random() * l.length) | 0], .05); r.act = 3; r.e = 0; r.rate = 1; r.war = WAR; },
     /** ein Bild: Sim-Zustand -> Instanzdaten. bridgeTurn = Drehung der Scheibe seit dem letzten Bild (rad) */
-    update(sim, alpha, dt, camera, pxH, bridgeTurn = 0) { geistZeit.value += dt;
+    update(sim, alpha, dt, camera, pxH, bridgeTurn = 0) {
       stamp++; A.alpha = alpha; A.dt = dt; A.sim = sim;
       M.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); const e = M.elements;
       for (let i = 0; i < 5; i++) { const s = i & 1 ? 1 : -1, w = i >> 1, a = e[3] + s * e[w], b = e[7] + s * e[4 + w], c = e[11] + s * e[8 + w], d = e[15] + s * e[12 + w]; const l = Math.sqrt(a * a + b * b + c * c); PL[i * 4] = a / l; PL[i * 4 + 1] = b / l; PL[i * 4 + 2] = c / l; PL[i * 4 + 3] = d / l; }
@@ -435,8 +428,8 @@ export function createCrowd({ scene, renderer = null, camera = null, heightAt, b
     const col = TEAM_CLOTH[r.team], ra = row(r.a, r.ta), rb = r.b && r.blend > 0 ? row(r.b, r.tb) : 0, bl = r.blend * r.blend * (3 - 2 * r.blend);
     const q = r.hold > 0 && r.shiver ? Math.sin(stamp * 2.6) * r.shiver : 0, wx = x + r.ox + r.hx * q, wz = z + r.oz + r.hz * q; if (r.dead >= 0) px *= .6;      // Zittern im Augenblick des schweren Schlags
     const lod = t.lod ? stufe(t, px / t.height * sc) : t.fine ? L[px >= lodPx * 2.4 ? 0 : px >= lodPx * .72 ? 1 : 3] : L[px >= (t.hero ? lodPx * .55 : lodPx) ? 0 : 1], sh = t.lod ? vorhanden(t, t.sh, 'schatten') : L[2], yaw = r.yaw + r.look;
-    for (let pass = r.vis ? 0 : 1; pass < 4; pass++) { if (pass === 2 && !(r.vis && t.umriss && r.dead < 0 && !crowd.film) || pass === 3 && !(r.vis && t.geist && r.dead < 0)) continue;
-      const l = pass === 3 ? t.geist : pass === 2 ? t.umriss : pass ? sh : lod; if (l.n >= l.cap) continue; if (!pass && !l.n) l.mesh.renderOrder = VORN + Math.min(r.fern, 300) * .003; const o = l.n++ * STRIDE, D = l.data;
+    for (let pass = r.vis ? 0 : 1; pass < (r.vis && t.umriss && r.dead < 0 && !crowd.film ? 3 : 2); pass++) {
+      const l = pass === 2 ? t.umriss : pass ? sh : lod; if (l.n >= l.cap) continue; if (!pass && !l.n) l.mesh.renderOrder = VORN + Math.min(r.fern, 300) * .003; const o = l.n++ * STRIDE, D = l.data;
       D[o] = wx; D[o + 1] = y; D[o + 2] = wz; D[o + 3] = yaw; D[o + 4] = ra; D[o + 5] = rb; D[o + 6] = bl; D[o + 7] = sc;
       D[o + 8] = col.r; D[o + 9] = col.g; D[o + 10] = col.b; D[o + 11] = r.flash; D[o + 12] = r.tint; D[o + 13] = r.tintS; D[o + 14] = r.tone; D[o + 15] = dark; const w = r.t.lang ? 0 : 1; D[o + 16] = r.bx * w; D[o + 17] = r.bz * w; D[o + 18] = r.tw * w; D[o + 19] = r.taumel;
     }
