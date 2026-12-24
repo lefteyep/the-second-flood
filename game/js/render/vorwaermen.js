@@ -4,6 +4,7 @@
 // in kleinen Gruppen und winziger Auflösung, durch dieselben Durchgänge wie im Spiel (Schatten, Bild, Nachbearbeitung).
 import * as THREE from 'three';
 import { gepackt } from './kompakt.js';
+import { luft } from './luft.js';
 
 const kurz = () => new Promise(r => { let da = false; const ja = () => { if (!da) { da = true; r(); } }; requestAnimationFrame(ja); setTimeout(ja, 40); }); // setTimeout: läuft auch in verdeckten Fenstern weiter
 const flink = () => new Promise(r => setTimeout(r, 3));   // zwischen den Gruppen: nicht jedes Mal auf das nächste Bild des Schirms warten
@@ -42,25 +43,30 @@ function einmal(alle, gruppe, zeichne) {
 
 /**
  * scene, camera; zeichne() = ein ganzes Bild in kleiner Auflösung; schon = WeakSet der bereits gewärmten Netze (wird ergänzt)
+ * vorher() = Arbeit, die vor dem ersten Zeichnen in kleinen Stücken fertig werden soll; je = höchstens so viele Netze auf einmal
  * weiter() liefert false, wenn das Laden abgebrochen wurde. fortschritt(0..1)
  */
-export async function waerme({ renderer: R, scene, camera, zeichne, schon = new WeakSet(), je = 24, weiter = () => true, fortschritt = () => {} }) {
+export async function waerme({ renderer: R, scene, camera, zeichne, schon = new WeakSet(), je = 24, weiter = () => true, fortschritt = () => {}, vorher = null }) {
   const alle = sammle(scene), neu = alle.filter(o => !schon.has(o)); if (!neu.length) { await gepackt(); return 0; } neu.forEach(schattenstoff);
-  // 1. Alle Shader auf einmal anstoßen: der Treiber übersetzt sie nebeneinander statt nacheinander. Das Ziel zählt mit (ein Bildpuffer, nicht der Schirm)
+  // 1. Alle Shader anstoßen, bevor auf den ersten gewartet wird: der Treiber übersetzt sie nebeneinander statt nacheinander. In kleinen Stücken, damit das Menü davor weiterläuft. Das Ziel zählt mit (ein Bildpuffer, nicht der Schirm)
   const rt = new THREE.WebGLRenderTarget(4, 4), alt = R.getRenderTarget();
   try {
-    R.setRenderTarget(rt); const m = R.compile(scene, camera); R.setRenderTarget(alt); const t = performance.now(), offen = new Set(m);
+    const m = new Set(); let n = 0; const stueck = { traverse(f) { const t = performance.now(); do f(neu[n++]); while (n < neu.length && performance.now() - t < 5); }, traverseVisible() {} };   // compile() fragt nur nach den Netzen; Lichter und Nebel kommen aus der ganzen Szene
+    await luft(); while (n < neu.length && weiter()) { const ziel = R.getRenderTarget(); R.setRenderTarget(rt); try { for (const x of R.compile(stueck, camera, scene)) m.add(x); } finally { R.setRenderTarget(ziel); } await luft(); }
+    const t = performance.now(), offen = new Set(m);
     while (offen.size && performance.now() - t < 20000 && weiter()) { for (const x of offen) { const p = R.properties.get(x).currentProgram; if (!p || p.isReady()) offen.delete(x); } fortschritt(.5 * (1 - offen.size / Math.max(1, m.size))); await kurz(); }
   } catch (e) { console.warn('Vorwärmen, Übersetzen:', e); } finally { R.setRenderTarget(alt); rt.dispose(); }
   await gepackt(); if (!weiter()) return 0;   // das Packen lief neben dem Übersetzen weiter; gezeichnet wird erst mit fertigen Bildern
   // Bilder einzeln hochladen und dazwischen Luft lassen: mehrere große in einem Zug halten sonst das Menü an, hinter dem vorgeladen wird
   const bilder = new Set(); for (const o of neu) for (const x of [o.material].flat()) for (const t of [...Object.values(x), ...Object.values(x.uniforms || {}).map(u => u?.value)]) if (t?.isTexture && !t.isRenderTargetTexture && t.version > 0 && t.image?.width >= 512) bilder.add(t);
   for (const t of bilder) { if (!weiter()) return 0; try { R.initTexture(t); } catch (e) { console.warn('Vorwärmen, Bild:', e); } await new Promise(r => setTimeout(r)); }
+  try { await vorher?.(); } catch (e) { console.warn('Vorwärmen, Schattennetze:', e); }
   // 2. Jedes Netz einmal wirklich zeichnen. Gleiche Stoffe nebeneinander, damit je Gruppe wenig Neues dazukommt
   neu.sort((a, b) => ([a.material].flat()[0].id - [b.material].flat()[0].id) || a.id - b.id);
-  for (let i = 0; i < neu.length && weiter(); i += je) {
-    const g = neu.slice(i, i + je); try { einmal(alle, g, zeichne); } catch (e) { console.warn('Vorwärmen:', e); } for (const o of g) schon.add(o);
-    fortschritt(.5 + .5 * Math.min(1, (i + je) / neu.length)); await fertig(R, 8000, flink);
+  for (let i = 0, n = Math.min(4, je); i < neu.length && weiter();) {   // klein anfangen: in den ersten Gruppen steckt fast alles Neue
+    const g = neu.slice(i, i + n); i += n; try { einmal(alle, g, zeichne); } catch (e) { console.warn('Vorwärmen:', e); } for (const o of g) schon.add(o);
+    n = Math.min(je, n * 2);
+    fortschritt(.5 + .5 * Math.min(1, i / neu.length)); await fertig(R, 8000, flink);
   }
   return neu.length;
 }
