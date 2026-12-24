@@ -1,6 +1,7 @@
 {
  "_hinweis": "Liegt über den CSV-Dateien. Erklärung: js/sim/README.md, Abschnitt Feinwerte",
  "neueVoelker": false,
+ "dritteHelden": false,
  "regeln": {
   "mitte": true,
   "schlaege": true,
@@ -51,6 +52,20 @@
   "barracksArmor": 0,
   "attackBase": 1.05,
   "bounty": 1.15,
+  "heldBySize": {
+   "HE_Haldor": {
+    "2": 0.72,
+    "3": 0.72
+   },
+   "HE_Batur": {
+    "2": 0.93,
+    "3": 1
+   },
+   "HE_Varga": {
+    "2": 1.4,
+    "3": 1.5
+   }
+  },
   "supportBySize": {
    "1": 1,
    "2": 0.8,
@@ -318,6 +333,21 @@
    "Power": 1.301,
    "Radius": 1.1,
    "Range": 3.1
+  },
+  "HE_Batur": {
+   "Power": 1.35,
+   "Radius": 1.04,
+   "Range": 2.8
+  },
+  "HE_Haldor": {
+   "Power": 0.82,
+   "Radius": 0.83,
+   "Range": 3.08
+  },
+  "HE_Varga": {
+   "Power": 1.3,
+   "Radius": 0.9,
+   "Range": 3.3
   },
   "HE_Hekka": {
    "Power": 0.769,

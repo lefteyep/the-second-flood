@@ -16,9 +16,14 @@ function strike(sim, h, p, c, u, ox, oz, f = 1) {
   if (p.poison) sim.addBuff(u, 'poison', p.poisonDur || 4, { dot: c.amount * p.poison / (p.poisonDur || 4) }, h);
   if (p.debuff) sim.addBuff(u, p.debuff.id, p.debuff.dur, mods(p.debuff.m, c.amount), h);
   if (p.knock && u.radius < 1.3) { let x = u.x - ox, z = u.z - oz; const l = Math.sqrt(x * x + z * z) || 1; sim.shove(u, x / l * p.knock, z / l * p.knock); }
+  if (p.tide) { let x = u.x - ox, z = u.z - oz; const l = Math.sqrt(x * x + z * z) || 1, w = p.tide * (u.siege ? 1 / 3 : 1), d = flutBei(sim, h) ? w : -Math.max(0, Math.min(w, l - u.radius - h.radius)); if (d) sim.shove(u, x / l * d, z / l * d); }
   if (p.pull) { const x = ox - u.x, z = oz - u.z, l = Math.sqrt(x * x + z * z) || 1, d = Math.min(l, p.pull); sim.shove(u, x / l * d, z / l * d); }
 }
 const foes = (sim, h, x, z, r) => sim.query(x, z, r).filter(u => u.team !== h.team);
+
+const flutBei = (sim, h) => !!sim.sonder?.tide[h.team]?.flood; // Gezeiten des Teams; ohne Gezeiten gilt Ebbe
+const rundum = (sim, h, p, c, b) => { if (p.rund) for (const u of foes(sim, h, b.x, b.z, p.rund)) if (u !== b) sim.hurt(u, c.amount * p.anteil, 'Magic', h, { spell: true }); }; // Nachbarn des Getroffenen bekommen einen Teil des Schadens, sonst nichts
+const luecke = (a, b) => Math.sqrt((a.x - b.x) * (a.x - b.x) + (a.z - b.z) * (a.z - b.z)) - a.radius - b.radius;
 
 export const FX = {
   circle(sim, h, p, c) { // Kreis am Ziel oder um den Helden; leech: Anteil als Heilung
@@ -59,7 +64,7 @@ export const FX = {
   first(sim, h, p, c) { // erster Getroffener auf der Linie; heroes: fliegt über Soldaten hinweg; hook: zieht heran
     const L = c.range, w = c.radius; let b = null, bd = 1e9; for (const u of foes(sim, h, h.x + c.dx * L / 2, h.z + c.dz * L / 2, L / 2 + 1)) { if ((p.heroes && u.kind !== 'hero') || u.fixed || (u.m.invis && !u.m.marked)) continue; const x = u.x - h.x, z = u.z - h.z, a = x * c.dx + z * c.dz, q = Math.abs(-x * c.dz + z * c.dx); if (a > 0 && a < L + u.radius && q < w + u.radius && a < bd) { bd = a; b = u; } }
     if (p.heroes) { const g = sim.data.abilities[c.hero]?.[c.key]?.Group || 0, e = b ? bd : L; if (g) for (const u of foes(sim, h, h.x + c.dx * L / 2, h.z + c.dz * L / 2, L / 2 + 1)) { if (u.kind === 'hero') continue; const x = u.x - h.x, z = u.z - h.z, a = x * c.dx + z * c.dz, q = Math.abs(-x * c.dz + z * c.dx); if (a > 0 && a < e + u.radius && q < w + u.radius) strike(sim, h, p, c, u, h.x, h.z, g); } } // Fernschuss: durchschlägt Soldaten bis zum Helden
-    c.points = [[h.x, h.z], b ? [b.x, b.z] : [h.x + c.dx * L, h.z + c.dz * L]]; if (!b) return []; strike(sim, h, p, c, b, h.x, h.z, p.far && bd >= p.farFrom ? p.far : 1);
+    c.points = [[h.x, h.z], b ? [b.x, b.z] : [h.x + c.dx * L, h.z + c.dz * L]]; if (!b) return []; strike(sim, h, p, c, b, h.x, h.z, p.far && bd >= p.farFrom ? p.far : 1); rundum(sim, h, p, c, b);
     const g = sim.data.abilities[c.hero]?.[c.key]?.Group || 0; if (g && p.hook) for (const u of foes(sim, h, h.x, h.z, 4)) if (u !== b && u.kind !== 'hero') strike(sim, h, p, c, u, h.x, h.z, g); // Kettenwurf: der Schwung trifft auch Soldaten um Morrin
     if (p.hook && !b.dead && !b.siege && !b.m.invul && !b.m.leash) { const d = Math.max(0, Math.sqrt((b.x - h.x) * (b.x - h.x) + (b.z - h.z) * (b.z - h.z)) - h.radius - b.radius - 0.3), l = d + h.radius + b.radius + 0.3 || 1; if (d > 0.5) { b.dash = { vx: (h.x - b.x) / l * 30, vz: (h.z - b.z) / l * 30, left: d / 30, fly: true }; b.swing = -1; b.casting = null; } }
     return [b.id];
@@ -70,6 +75,12 @@ export const FX = {
   sleep(sim, h, p, c) { const l = foes(sim, h, c.tx, c.tz, c.radius); for (const u of l) sim.addBuff(u, 'sleep', u.kind === 'hero' ? p.heroDur : p.dur, { stun: 1, sleep: c.amount }, h); return l.map(u => u.id); },
   muster(sim, h, p, c) { const ids = [], n = Math.max(1, Math.floor(c.amount + 1e-6)), t = sim.data.race[h.race].units[0]; for (let i = 0; i < n; i++) { const a = i / n * TAU; ids.push(sim.addRaised(h, t, c.tx + cos(a) * 1.2, c.tz + sin(a) * 1.2, p.dur, 1).id); } return ids; },
   wave(sim, h, p, c) { const f = p.speed || 11; sim.addZone({ kind: h.type + '_' + c.key, x: h.x, z: h.z, radius: c.radius, team: h.team, dur: c.range / f, every: 0.05, src: h, p, amount: c.amount, dx: c.dx, dz: c.dz, length: c.range, vx: c.dx * f, vz: c.dz * f, once: [] }); return []; },
+  netz(sim, h, p, c) { const u = c.target; if (!u || u.dead) return []; c.points = [[h.x, h.z], [u.x, u.z]]; strike(sim, h, sim.sonder?.preyOf(h.team) === u.id ? { ...p, root: p.prey } : p, c, u, h.x, h.z); return [u.id]; }, // markierte Beute hängt länger fest
+  ruecken(sim, h, p, c) { // Satz hinter das Ziel, bei der Landung ein Stoß; angebunden oder festgewurzelt nur der Stoß
+    const u = c.target; if (!u || u.dead) return []; const x = u.x - h.x, z = u.z - h.z, l = Math.sqrt(x * x + z * z) || 1, d = l + u.radius + h.radius + 0.2, f = p.speed, still = h.m.leash || h.m.root; h.swing = -1;
+    if (!still) h.dash = { fly: true, vx: x / l * f, vz: z / l * f, left: d / f, p: null, c }; sim.addTask({ left: 1, every: 1, delay: still ? 0.05 : d / f + 0.05, h, p, c: { ...c, target: u }, fn: 'rueckenstoss' }); return [];
+  },
+  stoesse(sim, h, p, c) { if (!c.target || c.target.dead) return []; h.order = { k: 'attack', target: c.target.id, x: c.target.x, z: c.target.z }; sim.addTask({ left: p.n, every: p.every, h, p, c: { ...c }, fn: 'stoss' }); return []; },
   leash(sim, h, p, c) { const u = c.target; if (!u || u.dead) return []; sim.addBuff(u, 'leash', p.dur, { leash: 1 }, h); const b = u.buffs.find(b => b.id === 'leash'); if (b) Object.assign(b, { ax: u.x, az: u.z, r: c.radius, dmg: c.amount, next: 0 }); return [u.id]; },
   bury(sim, h, p, c) { const u = c.target; if (!u || u.dead || u.m.invul) return []; for (const v of [h, u]) { v.casting = null; v.swing = -1; sim.addBuff(v, 'buried', p.dur, { invul: 1, stun: 1 }, h); } sim.addTask({ left: 1, every: 1, delay: p.dur + 0.05, h, p, c: { ...c, target: u }, fn: 'unbury' }); return [u.id]; },
   lure(sim, h, p, c) { const l = foes(sim, h, c.tx, c.tz, c.radius); for (const u of l) { const d = u.kind === 'hero' ? p.heroDur : p.dur; sim.addBuff(u, 'lure', d, { lure: 1 }, h); sim.addTask({ left: 1, every: 1, delay: d, h, p, c: { ...c, target: u }, fn: 'strikeTarget' }); } return l.map(u => u.id); },
@@ -96,6 +107,11 @@ export const FX = {
   flurry(sim, h, p, c) { h.swing = -1; sim.addBuff(h, 'dance', p.n * p.every, { invul: 1 }, h); sim.addTask({ left: p.n, every: p.every, h, p, c: { ...c }, fn: 'flurryStrike' }); return []; },
 };
 export const TASKS = {
+  rueckenstoss(sim, t) { const { h, p, c } = t, u = c.target; if (h.dead || h.m.stun || u.dead || luecke(h, u) > 3) return; sim.face(h, u.x, u.z); h.target = u.id; h.order = { k: 'attack', target: u.id, x: u.x, z: u.z }; strike(sim, h, p, c, u, h.x, h.z); rundum(sim, h, p, c, u); sim.effect(h, c, [u.id], u.x, u.z, c.radius); },
+  stoss(sim, t) { // mehrere Stöße auf ein Ziel; fällt es dabei, ist die Fähigkeit sofort wieder bereit
+    const { h, p, c } = t, u = c.target; if (h.dead || h.m.stun) { t.left = 0; return; } if (!u.dead) { if (luecke(h, u) > c.range + 1) { t.left = 0; return; } sim.face(h, u.x, u.z); strike(sim, h, p, c, u, h.x, h.z); sim.effect(h, c, [u.id], u.x, u.z, c.radius); }
+    if (u.dead) { h.cd[c.key] = 0; t.left = 0; sim.ev({ type: 'bereit', id: h.id, key: c.key }); }
+  },
   land(sim, t) { const { h, p, c } = t; if (h.dead) return; const l = FX.circle(sim, h, { ...p, at: 'self' }, c); sim.effect(h, c, l, h.x, h.z, c.radius); },
   stampStrike(sim, t) { const { h, p, c } = t; if (h.dead || h.m.stun) { t.left = 0; return; } const l = FX.circle(sim, h, { ...p, at: 'self', amt: p.share ?? 1 }, c); sim.effect(h, c, l, h.x, h.z, c.radius); if (t.left <= 1 && p.leap) FX.leap(sim, h, p.leap, c); },
   healTarget(sim, t) { sim.heal(t.c.target, t.c.amount, t.h); },

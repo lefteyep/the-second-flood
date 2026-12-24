@@ -29,6 +29,7 @@ export async function loadData(fetchText) {
   return buildData({ units: u, heroes: h, abilities: a, upgrades: up, damage: dt, match: JSON.parse(mj), tuning, ai });
 }
 export const NEUE_VOELKER = ['Bronzehorn', 'Tideshell', 'Dunefang'];
+export const DRITTE_HELDEN = ['HE_Haldor', 'HE_Batur', 'HE_Varga']; // Schalter dritteHelden in browser_tuning.json: false nimmt sie überall heraus
 // Schalter für einzelne Regeln: browser_tuning.json, Eintrag "regeln". false schaltet nur diese Regel aus.
 export const REGELN = {
   mitte: { match: { centerHealPct: 0.0075, centerCooldownRate: 1.2 } }, // Einheiten in der Mitte heilen langsam, Helden laden dort 20 % schneller auf
@@ -41,7 +42,7 @@ export function buildData({ units, heroes, abilities, upgrades, damage, match, t
   const d = { races: [], raceList: [], units: {}, heroes: {}, abilities: {}, upgrades: {}, damage: {}, match: merge({ finalPhaseGrowth: 0.10, ...match }, tuning.match || {}), tuning, ai };
   const byRace = {}, race = n => byRace[n] ??= (d.raceList.push(byRace[n] = { name: n, units: [], heroes: [], racial: null }), d.races.push(n), byRace[n]);
   for (const r of parseCSV(units)) { Object.assign(r, tuning.units?.['*'], tuning.units?.[r.Name]); d.units[r.Name] = r; race(r.Race).units[r.Tier] = r.Name; }
-  for (const r of parseCSV(heroes)) { Object.assign(r, tuning.heroes?.['*'], tuning.heroes?.[r.Name]); r.Power ??= 1; if (r.Power !== 1) { const f = Math.sqrt(r.Power); for (const k of ['Health', 'HealthPerLevel', 'Damage']) r[k] = Math.round(r[k] * f); } d.heroes[r.Name] = r; race(r.Race).heroes.push(r.Name); }
+  for (const r of parseCSV(heroes)) { if (!tuning.dritteHelden && DRITTE_HELDEN.includes(r.Name)) continue; Object.assign(r, tuning.heroes?.['*'], tuning.heroes?.[r.Name]); r.Power ??= 1; if (r.Power !== 1) { const f = Math.sqrt(r.Power); for (const k of ['Health', 'HealthPerLevel', 'Damage']) r[k] = Math.round(r[k] * f); } d.heroes[r.Name] = r; race(r.Race).heroes.push(r.Name); }
   for (const l of d.raceList) l.heroes.sort((x, y) => d.heroes[x].BuildOrder - d.heroes[y].BuildOrder);
   for (const r of parseCSV(abilities)) { Object.assign(r, tuning.abilities?.[r.Hero + '_' + r.Key]); (d.abilities[r.Hero] ??= {})[r.Key] = r; }
   for (const r of parseCSV(upgrades)) { Object.assign(r, tuning.upgrades?.[r.Name]); r.growth = growth(r.CostGrowth); d.upgrades[r.Name] = r; const m = /^Racial(.+)$/.exec(r.Name); if (m && byRace[m[1]]) byRace[m[1]].racial = r; }
