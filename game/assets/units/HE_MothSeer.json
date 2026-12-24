@@ -1,27 +1,80 @@
 {
- "walkSpeed": 1.187,
- "height": 2.6,
- "hitFrac": 0.45,
+ "height": 2.15,
  "muzzle": [
-  0.95,
-  1.18,
-  1.83
+  -0.4,
+  1.87,
+  0.3
  ],
- "clips": {
-  "idle": 2.1,
-  "walk": 1.0333,
-  "attack": 1.0,
-  "death": 1.15,
-  "cast": 1.15,
-  "ult": 1.35
+ "stab": {
+  "joint": 20,
+  "punkt": [
+   -0.4052,
+   0.982,
+   0.667
+  ],
+  "hand": {
+   "joint": 13,
+   "clips": [
+    "attack3",
+    "cast",
+    "castw"
+   ]
+  }
  },
- "maxRate": 2.3,
- "verts": [
-  11671,
-  4320
- ],
- "tris": [
-  12000,
-  4063
- ]
+ "walkSpeed": 1.35,
+ "maxRate": 1.8,
+ "hitFrac": 0.41,
+ "speed": {
+  "walk": 1.35,
+  "walk2": 1.2,
+  "run": 4.7,
+  "run2": 4.7,
+  "panic": 5.4
+ },
+ "hit": {
+  "attack": 0.383,
+  "attack2": 0.383,
+  "attack3": 0.383,
+  "cast": 0.193,
+  "castw": 0.0989,
+  "ult": 0.1622
+ },
+ "deathLand": {
+  "death": 1.4667,
+  "death2": 0.9333,
+  "death3": 1.0667
+ },
+ "clips": {
+  "idle": 4.4,
+  "idle2": 5.3333,
+  "idle3": 5,
+  "ready": 3.3333,
+  "ready2": 3.6667,
+  "ready3": 4,
+  "walk": 1.2,
+  "walk2": 1.2333,
+  "run": 0.8,
+  "run2": 0.8,
+  "attack": 1.5667,
+  "attack2": 1.5667,
+  "attack3": 1.5667,
+  "cast": 1.9,
+  "castw": 3.0333,
+  "ult": 3.7,
+  "hit1": 0.4,
+  "hit2": 0.4,
+  "hithard": 1.1,
+  "block1": 0.5,
+  "block2": 0.5,
+  "death": 2.6333,
+  "death2": 2.3,
+  "death3": 2.3667,
+  "victory": 5,
+  "victory2": 4,
+  "awe": 3.6667,
+  "panic": 2.2,
+  "brace": 2,
+  "swept": 2,
+  "swept2": 2.3333
+ }
 }
