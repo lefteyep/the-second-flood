@@ -17,7 +17,7 @@ export const RACES = {
   Undead: { short: T('manche Gefallene stehen wieder auf'), passive: T('18 % der gefallenen einfachen Soldaten stehen noch einmal mit 30 % Leben auf.'), style: T('Zäh. Stark, wo viele fallen.'), tint: '#4a3566' },
   Tideshell: { short: T('zäh gegen Fernkämpfer'), passive: T('Schildsoldaten nehmen 15 % weniger Fernkampfschaden.'), style: T('Zäh und langsam. Bei Flut schieben sie Gegner weg, bei Ebbe ziehen sie sie heran.'), tint: '#1f5a63', ersatz: true },
   Bronzehorn: { short: T('mehr Leben, mehr Schaden'), passive: T('Maskenkrieger nehmen 10 % weniger Fernkampfschaden.'), style: T('Immer unterwegs. Ihr Zeltochse zieht mit, und neue Truppen kommen aus seinem Lager.'), tint: '#5b4a2c', ersatz: true },
-  Dunefang: { short: T('schneller, wenn verwundet'), passive: T('Unter halbem Leben greifen Dunefang 15 % schneller an.'), style: T('Ein Rudel auf der Jagd. Umzingelte Beute nimmt mehr Schaden.'), tint: '#7a4520', ersatz: true },
+  Dunefang: { short: T('schneller, wenn verwundet'), passive: T('Unter halbem Leben greifen Dunefang 15 % schneller an.'), style: T('Ein Rudel auf der Jagd. Umzingelte Beute nimmt mehr Schaden.'), tint: '#7a4520' },
 };
 const RACE_NAMES = { Elf: T('Elfen'), Undead: T('Untote'), Dwarf: T('Zwerge'), Nightelf: T('Nachtelfen'), Naga: T('Naga'), Demon: T('Dämonen') };
 export function raceInfo(data, r) {
