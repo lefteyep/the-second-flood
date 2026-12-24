@@ -5,6 +5,7 @@
 //   play(kind, x, z, {race, team, radius, tx, tz})      eine Wirkung von Hand auslösen (Menü, Heldenvorschau)
 //   reset(), setQuality('low'|'medium'|'high'), stats, dispose()
 import * as THREE from 'three';
+import { kompaktIn } from './kompakt.js';
 import { gain, clock, arms, PALETTES, paletteForRace, Pool, FRIEND, ENEMY, WHITE, TEAM, quad, heightAt, rnd } from './vfx/core.js';
 import { Particles, FX } from './vfx/particles.js';
 import { Decals, Marks, Lights } from './vfx/decals.js';
@@ -18,7 +19,7 @@ export { PALETTES } from './vfx/core.js';
 const ASSETS = new URL('../../assets/fx/', import.meta.url).href, CAP = { low: 1400, medium: 2600, high: 4200 }, DENS = { low: .5, medium: .8, high: 1 }, HITS = { low: 6, medium: 11, high: 16 }, LAMPS = { low: 0, medium: 0, high: 3 };
 const mixPal = (base, c) => { const m = (k, w) => new Float32Array([base[0] * k + c[0] * w, base[1] * k + c[1] * w, base[2] * k + c[2] * w]); return { core: m(.65, .5), hot: m(.10, 1.1), mid: m(0, 1), deep: m(0, .18), dust: PALETTES.steel.dust, circle: 0, rune: 72, runes: 3, mote: 51, emblem: 49 }; };
 
-export function createVfx({ scene, camera, quality = 'high', shake = null, muzzle = null }) {
+export function createVfx({ scene, camera, quality = 'high', renderer = null, shake = null, muzzle = null }) {
   const root = new THREE.Group(); root.name = 'effekte'; root.matrixAutoUpdate = false; scene.add(root);
   const tex = n => { const t = new THREE.Texture(); t.colorSpace = THREE.NoColorSpace; t.name = n; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 4; t.premultiplyAlpha = false; return t; };
   const T = { particles: tex('particles'), decals: tex('decals'), shapes: tex('shapes') }; let ready = false, specOf = null, q = quality, budget = 0, localTeam = -1, autoTeam = -1;
@@ -105,8 +106,8 @@ export function createVfx({ scene, camera, quality = 'high', shake = null, muzzl
     setGain(k) { gain.value = k; },
     group: root, palettes: PALETTES, teamPalettes: teamPal, abilities: TABLE, kinds: KIND,
     async load() {
-      const url = n => ASSETS + n + '.webp'; await Promise.all(Object.keys(T).map(async n => { const im = new Image(); im.src = url(n); await im.decode(); const half = q === 'low'; let src = im; if (half) { const cv = document.createElement('canvas'); cv.width = im.naturalWidth >> 1; cv.height = im.naturalHeight >> 1; cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height); src = cv; } T[n].image = src; T[n].needsUpdate = true; }));
-      await m2.load(ASSETS + 'zauber.webp', q === 'low');
+      const url = n => ASSETS + n + '.webp'; await Promise.all(Object.keys(T).map(async n => { const im = new Image(); im.src = url(n); await im.decode(); const half = q === 'low'; let src = im; if (half) { const cv = document.createElement('canvas'); cv.width = im.naturalWidth >> 1; cv.height = im.naturalHeight >> 1; cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height); src = cv; } T[n].image = src; T[n].needsUpdate = true; if (n === 'particles') T[n] = kompaktIn(root, T[n]); renderer?.initTexture(T[n]); }));
+      await m2.load(ASSETS + 'zauber.webp', q === 'low'); if (m2.bereit) m2.tex = kompaktIn(root, m2.tex);
       try { specOf = (await import('../sim/abilities.js')).abilitySpec || null; } catch { specOf = null; } api.setQuality(q); ready = true; return api;
     },
     setLocalTeam(t) { localTeam = t ?? -1; },

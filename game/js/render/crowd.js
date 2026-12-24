@@ -84,7 +84,7 @@ class UnitType {
     const box = new THREE.Box3().setFromObject(root); this.height = meta.height || Math.max(.5, box.max.y); this.radius = Math.max(this.height * .75, .9, -box.min.x, box.max.x, -box.min.z, box.max.z);      // lange Körper (Reiter, Vierbeiner) verschwinden sonst am Bildrand
     this.walkSpeed = meta.walkSpeed || c.walk?.clip?.userData?.speed || 2; this.maxRate = meta.maxRate || 9; this.hitFrac = meta.hitFrac || .4; this.muzzle = meta.muzzle || [0, this.height * .7, .5];
     const src = Array.isArray(l0.material) ? l0.material[0] : l0.material;
-    { const neu = new Map(); for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap']) { const t = src[k]; if (!t) continue; t.anisotropy = 4; if (!neu.has(t)) neu.set(t, kompakt(null, t)); src[k] = neu.get(t); } }
+    { const neu = new Map(); for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap']) { const t = src[k]; if (!t) continue; t.anisotropy = 4; if (!neu.has(t)) neu.set(t, kompakt(null, t, 512, k === 'normalMap' ? 'normal' : 'farbe')); src[k] = neu.get(t); } }
     this.uniforms = { uBones: { value: b.texture }, uBonesInv: { value: b.inv }, uUnitH: { value: this.height } };
     this.material = createUnitMaterial({ map: src.map, normalMap: src.normalMap, ormMap: src.roughnessMap || src.metalnessMap, emissiveMap: src.emissiveMap, uniforms: this.uniforms, roughness: src.roughness, metalness: src.metalness, doubleSided: src.side === THREE.DoubleSide, hero: this.hero });
     if (src.normalScale) this.material.normalScale.copy(src.normalScale);
@@ -154,6 +154,11 @@ export function createCrowd({ scene, heightAt, base = new URL('../../assets/unit
       await Promise.all([next(), next(), next()]);
     },
     setQuality(q) { const F = crowd.fein, u = q === 'ultra'; F.ohneBild = u; F.budget = u ? 8e6 : q === 'high' ? 5e6 : q === 'medium' ? 3e6 : 1.5e6; F.schattenMax = u ? 17000 : 8800; F.budgetSchatten = u || q === 'high' ? 1.5e6 : .8e6; if (u) q = 'high'; lodPx = q === 'high' ? 125 : q === 'medium' ? 155 : 220; },
+    /** Figuren, die in der nächsten Partie fehlen, ganz freigeben (Netze, Bilder, Knochen). Erst nach dem Ende der alten Partie rufen */
+    behalte(names) {
+      const soll = new Set(names); crowd.clear();
+      for (const [n, t] of types) if (!soll.has(n) && !t.nutzer) { types.delete(n); loading.delete(n); t.dispose(); }
+    },
     clear() { recs.clear(); corpses.length = 0; for (const t of types.values()) for (const l of t.layers) { l.n = 0; l.flush(); } },
     get: id => recs.get(id),
     /** Trefferreaktion von außen: name = hit1, hit2, hithard, block1, block2. Läuft nur, wenn die Figur gerade nicht schlägt und nicht geht; liefert true, wenn sie spielt */
@@ -200,14 +205,14 @@ export function createCrowd({ scene, heightAt, base = new URL('../../assets/unit
     },
     /** einzelne Figur für Porträt und Menü: { mesh, height, play(name), update(dt) } */
     async solo(name, team = 0) {
-      const t = await crowd.loadType(name), l = new Layer(t.geo[0], t.material, 1), sh = new Layer(t.geo[0], shadowBase, 1, true, t.depth), d = l.data;
+      const t = await crowd.loadType(name); t.nutzer = (t.nutzer || 0) + 1; const l = new Layer(t.geo[0], t.material, 1), sh = new Layer(t.geo[0], shadowBase, 1, true, t.depth), d = l.data;
       let clip = t.idle, tt = 0, b = null, tb = 0, blend = 0; const c = TEAM_CLOTH[team];
       const o = { type: t, group: new THREE.Group(), height: t.height, yaw: 0, x: 0, y: 0, z: 0, speed: 1, flash: 0,
         play(n) { b = clip; tb = tt; blend = 1; clip = t.clips[n] || t.idle; tt = 0; },
         pose(n, u) { clip = t.clips[n] || t.idle; tt = u * clip.dur; blend = 0; },
         update(dt) { tt += dt * o.speed; if (!clip.loop && tt >= clip.dur) o.play('idle'); blend = Math.max(0, blend - dt * 4);
           d[0] = o.x; d[1] = o.y; d[2] = o.z; d[3] = o.yaw; d[4] = row(clip, tt); d[5] = b ? row(b, tb) : 0; d[6] = blend * blend * (3 - 2 * blend); d[7] = 1; d[8] = c.r; d[9] = c.g; d[10] = c.b; d[11] = o.flash; d[12] = 0; d[13] = 0; d[14] = 1.04; d[15] = 1; d[16] = d[17] = d[18] = d[19] = 0; sh.data.set(d); l.n = sh.n = 1; l.flush(); sh.flush(); },
-        dispose() { l.dispose(); sh.dispose(); } };
+        dispose() { if (!o.weg) { o.weg = true; t.nutzer--; } l.dispose(); sh.dispose(); } };
       o.group.add(l.mesh, sh.mesh); o.update(0); return o;
     },
   };

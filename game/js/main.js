@@ -64,6 +64,8 @@ async function start(opts = {}) {
 }
 const startOnline = (m, lobby) => run({ seed: m.seed, teamSize: m.teamSize, bridge: m.bridge, players: m.players, me: m.localSlot, race: m.players.find(p => p.slot === m.localSlot)?.race, lobby, hints: false });
 
+// Die Grafikkarte wurde zurückgesetzt (Treiber, Speicher voll): Gepackte Bilder liegen nur noch dort, also mit neuer Leinwand von vorn
+function grafikWeg() { endGame(); closeAll(); const n = canvas.cloneNode(); canvas.replaceWith(n); canvas = n; view = null; app.state = 'fehler'; setScreen(UI.errorScreen(app, 'Die Grafikkarte wurde zurückgesetzt', 'Die Schlacht ist leider verloren gegangen. Starte im Hauptmenü eine neue.')); }
 let ticket = 0;
 async function run(o) {
   if (game) endGame(); const my = ++ticket, stale = () => my !== ticket; closeAll(); app.state = 'loading'; const load = UI.loadingScreen(app, o); setScreen(load); music('menu');
@@ -71,7 +73,7 @@ async function run(o) {
   try {
     tell(.02, T('Schlachtfeld wird vorbereitet')); await nextFrame();
     const [simMod, sesMod, viewMod] = await Promise.all([mock.sim || import('./sim/sim.js'), import('./net/session.js'), mock.view || import('./render/view.js')]); if (stale()) return;
-    if (!view) { try { view = await viewMod.createView(canvas, { quality: settings.quality }); } catch (e) { console.error(e); const n = canvas.cloneNode(); canvas.replaceWith(n); canvas = n; throw new Error('grafik'); } }
+    if (!view) { try { view = await viewMod.createView(canvas, { quality: settings.quality }); canvas.addEventListener?.('webglcontextlost', grafikWeg, { once: true }); } catch (e) { console.error(e); const n = canvas.cloneNode(); canvas.replaceWith(n); canvas = n; throw new Error('grafik'); } }
     const races = [...new Set(o.players.map(p => p.race))], heroes = [...new Set(o.players.map(p => p.hero).filter(Boolean))];
     const corners = [0, 1, 2, 3].map(t => o.players.find(p => Math.floor(p.slot / 3) === t)?.race || 'Human');
     await view.load({ races, heroes, corners, warmlauf: !view.vorwaermen, onProgress: (f, l) => { if (!stale()) tell(.05 + f * .7, l); } }); if (stale()) return;

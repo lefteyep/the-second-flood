@@ -78,7 +78,7 @@ export async function createView(canvas, { quality = 'high', standins = false } 
       const names = [...csv(u).filter(r => !races || races.includes(r.Race)).map(r => r.Name), ...csv(h).filter(r => heroes ? heroes.includes(r.Name) : !races || races.includes(r.Race)).map(r => r.Name)];
       if (names.includes('HE_Shaman')) names.push('SU_FireTotem');
       const part = [0, 0, 0], tell = l => onProgress(Math.min(1, part[0] * .45 + part[1] * .2 + part[2] * .35), l);
-      const jobs = [];
+      if (!menu) crowd.behalte(names); const jobs = [];
       const want = corners || ['Human', 'Human', 'Human', 'Human'], key = want.join() + '|' + [...new Set([...want, ...(races || [])])].sort().join(); let boden = null;
       if (!standins && (arena ? arena.key !== key : !world)) jobs.push(boden = (async () => {
         try { const m = await import('./arena/index.js'); buildings?.setArena?.(null); arena?.dispose(); arena = null; arena = await m.createArena({ renderer, scene, quality: q, corners: want, races: races || [], teamColors: TEAM_COLORS, onProgress: f => { part[0] = f; tell(T('Arena')); } }); crowd.setEnv(arena.env, .5); ground.gain = .5; W = 0; }

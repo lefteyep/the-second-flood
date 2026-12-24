@@ -4,6 +4,7 @@
 //   wucht.on(fn)              meldet starke Wirkungen an die Umgebung: { art, x, y, z, dx, dz, kraft, radius, farbe, licht, dauer, held, taste, element }, Objekt wird wiederverwendet
 //   e.wucht = { kraft 0..1, stoff: 'schild'|'stahl'|'leder'|'stein', schwer } hängt danach am Ereignis, zum Beispiel für den Ton
 import * as THREE from 'three';
+import { kompaktIn } from '../kompakt.js';
 import { clock, heightAt, rnd } from '../vfx/core.js';
 import { Teilchen } from './teilchen.js';
 import { push, bite, MASS } from './koerper.js';
@@ -72,7 +73,7 @@ export function createWucht({ scene, camera, crowd, cam, vfx = null, quality = '
 
   return {
     group: root, teilchen: p, stat, kraft,
-    async load() { await p.load(URL_ATLAS); ready = true; this.setQuality(quality); return this; },
+    async load() { await p.load(URL_ATLAS); p.tex = kompaktIn(root, p.tex); ready = true; this.setQuality(quality); return this; },
     setLocal(slot) { local = slot; }, setQuality(n) { const q = Q[n] || Q.high; p.density = q[0]; p.staub.max = 110 * q[0]; rate = q[1]; crowd.maxBodies = q[2]; },
     on(fn) { hear.push(fn); return () => hear.splice(hear.indexOf(fn), 1); }, tell,
     events(list, sim) {
