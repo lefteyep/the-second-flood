@@ -71,6 +71,11 @@ const TEAM = `
     diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * vFwTeam.rgb * 1.32, fwMask );
     diffuseColor.a = 1.0;
   #endif
+  #ifdef FW_HERO_FILL
+    // read from afar: with growing distance the cloak gains colour, so near it is the dark wool of the artwork and in battle a clear blue shape
+    float fwFar = smoothstep( FW_HERO_FAR.x, FW_HERO_FAR.y, length( vViewPosition ) );
+    diffuseColor.rgb *= 1.0 + 2.8 * fwFar * smoothstep( 0.3, 0.7, fwMask );
+  #endif
   #ifdef FW_GRADIENT
     diffuseColor.rgb *= mix( FW_GRADIENT, 1.10, smoothstep( 0.02, 0.78, vFwMisc.x ) );
   #endif
@@ -82,6 +87,10 @@ const RIM = `
       outgoingLight = ( outgoingLight - totalEmissiveRadiance ) * FW_BOOST + totalEmissiveRadiance;   // Figuren heben sich vom Boden ab
     #endif
     #ifdef FW_HERO_FILL
+      #ifdef FW_TEAM
+        // heavy wool does not mirror the sky: without this, dark fold walls seen at a flat angle turn into pale grey strips
+        outgoingLight = max( outgoingLight - ( reflectedLight.indirectSpecular + reflectedLight.directSpecular ) * FW_BOOST * 0.9 * smoothstep( 0.3, 0.7, fwMask ), 0.0 );
+      #endif
       // soft warm light from the camera side, only for heroes: lifts them out of the shade, hardly visible in the sun
       outgoingLight += diffuseColor.rgb * vec3( 1.0, 0.94, 0.86 ) * FW_HERO_FILL * ( 0.25 + 0.75 * saturate( dot( normal, geometryViewDir ) ) ) * ( 1.0 - 0.6 * saturate( average( outgoingLight ) / max( average( diffuseColor.rgb ), 0.01 ) * 0.5 ) );
     #endif
@@ -195,7 +204,7 @@ export function createUnitMaterial({ map, normalMap, ormMap, emissiveMap, unifor
   if (emissiveMap) { m.emissiveMap = emissiveMap; m.emissive.set(0xffffff); m.emissiveIntensity = 2.4; }
   m.envMapIntensity = 1.15;
   m.defines = { ...m.defines, FW_TEAM: '', FW_WRAP: '0.34', FW_RIM: hero ? '0.80' : '0.72', FW_RIM_WIDE: hero ? '0.45' : '0.40', FW_RIM_LOW: hero ? '0.02' : '0.35', FW_BOOST: hero ? '1.42' : '1.36', FW_GRADIENT: hero ? '0.80' : '0.52' };
-  if (hero) m.defines.FW_HERO_FILL = '0.75';
+  if (hero) { m.defines.FW_HERO_FILL = '0.75'; m.defines.FW_HERO_FAR = 'vec2( 11.0, 24.0 )'; }
   if (FLAECHE) Object.assign(m.defines, { FW_WRAP: '0.22', FW_RIM: hero ? '0.42' : '0.34', FW_BOOST: hero ? '1.46' : '1.40' });
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, uniforms); patchFragment(s);
@@ -223,7 +232,7 @@ export function createUnitMaterial({ map, normalMap, ormMap, emissiveMap, unifor
       .replace('#include <opaque_fragment>', `{ float gm = max( outgoingLight.r, max( outgoingLight.g, outgoingLight.b ) ); outgoingLight *= min( 1.0, ( 1.1 + 0.9 * ( 1.0 - exp( - max( gm - 1.1, 0.0 ) / 0.9 ) ) ) / max( gm, 0.001 ) ); }
       #include <opaque_fragment>`);
     } else // Stahl matt statt verchromt (Werte aus der Probe-Arena)
-    s.fragmentShader = s.fragmentShader.replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n { float me = metalnessFactor; metalnessFactor = me * .5; diffuseColor.rgb *= mix( 1., .66, me ); roughnessFactor = ' + ( hero ? 'mix( roughnessFactor, clamp( roughnessFactor * .8 + .14, .26, 1. ), me )' : 'clamp( roughnessFactor * .7 + .30, .42, 1. )' ) + '; }');
+    s.fragmentShader = s.fragmentShader.replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n { float me = metalnessFactor; metalnessFactor = me * .5; diffuseColor.rgb *= mix( 1., .66, me );' + ( hero ? ' diffuseColor.rgb *= 1.0 + me * fwFar * mix( -0.12, 0.70, smoothstep( 0.56, 0.68, vFwMisc.x ) );' : '' ) + ' roughnessFactor = ' + ( hero ? 'mix( roughnessFactor, clamp( roughnessFactor * .8 + .14, .26, 1. ), me )' : 'clamp( roughnessFactor * .7 + .30, .42, 1. )' ) + '; }');
     s.vertexShader = s.vertexShader
       .replace('#include <common>', '#include <common>\n' + FRAG_PARS + CROWD_PARS)
       .replace('#include <uv_vertex>', '#include <uv_vertex>\n fwSkin( position, normal );')

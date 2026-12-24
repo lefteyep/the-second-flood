@@ -59,7 +59,7 @@ let werk = null, karte = null; const NEIN = /[?&]roh\b/.test(globalThis.location
 export const speicher = { vorher: 0, nachher: 0, bilder: 0 };
 const atem = () => new Promise(r => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); r(); }; c.port2.postMessage(0); });   // lässt Eingaben und Bilder dazwischen, ohne die Bremse von setTimeout
 /** Karte anmelden. Der Pack-Shader ist groß, sein Bau beginnt darum sofort und nebenher */
-export function kompaktMit(R) { karte = R; werk = null; geprueft = {}; aus.bc7 = aus.bc5 = false; schlange.length = 0; if (!NEIN && kann(R)) baueWerk(R); }
+export function kompaktMit(R) { karte = R; werk = null; geprueft = {}; aus.bc7 = aus.bc5 = false; for (const j of schlange.splice(0)) frei(j); if (!NEIN && kann(R)) baueWerk(R); }
 const kann = (R, was = 'bptc') => R.extensions.has('EXT_texture_compression_' + was);
 function baueWerk(R) {
   const m = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: 'void main(){ gl_Position=vec4(position.xy,0.,1.); }', fragmentShader: FS, uniforms: { t: { value: null }, stufe: { value: 0 }, srgb: { value: false }, normale: { value: false }, kopf: { value: false } }, depthTest: false, depthWrite: false, blending: THREE.NoBlending, toneMapped: false }), q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m); q.frustumCulled = false;
@@ -79,22 +79,27 @@ export function kompakt(R, t, gross = 512, art = 'farbe') {
   const out = new THREE.CompressedTexture([], w, h, nrm ? THREE.RED_GREEN_RGTC2_Format : THREE.RGBA_BPTC_Format, THREE.UnsignedByteType, t.mapping, t.wrapS, t.wrapT, t.magFilter, THREE.LinearMipmapLinearFilter, t.anisotropy, t.colorSpace);   // version bleibt 0: three lädt selbst nichts hoch
   out.name = t.name; out.channel = t.channel; out.repeat.copy(t.repeat); out.offset.copy(t.offset); const j = { R, t, out, w, h, nrm, weg: false, tex: null };
   out.addEventListener('dispose', () => { j.weg = true; if (j.tex) { R.getContext().deleteTexture(j.tex); j.tex = null; } R.properties.remove(out); });
-  schlange.push(j); laeuft ||= arbeite().finally(() => { laeuft = null; }); return out;
+  schlange.push(j); starte(); return out;
 }
+// Kommt ein Bild in dem Augenblick, in dem die letzte Runde endet, hat sie es nicht mehr gesehen: dann beginnt sofort eine neue. Jede Runde nimmt jedes Bild genau einmal, darum endet das immer
+function starte() { laeuft ||= arbeite().finally(() => { laeuft = null; if (schlange.length) starte(); }); }
 /** fertig, wenn alle bisher angemeldeten Bilder auf der Karte liegen */
 export async function gepackt() { while (laeuft) await laeuft; }
+const hoechstens = (p, ms) => Promise.race([p, new Promise(r => setTimeout(r, ms))]);
 const schlange = []; let laeuft = null;
 
 async function arbeite() {
-  await atem(); await werk?.bereit; const unterwegs = [];
+  await atem(); await hoechstens(werk?.bereit, 20000); const unterwegs = [];
   while (schlange.length) {
     const j = schlange.shift(), was = j.nrm ? 'bc5' : 'bc7' + j.t.colorSpace, erstes = !geprueft[was]; if (j.weg || j.R !== karte) { frei(j); continue; }
     if (erstes) await Promise.all(unterwegs.splice(0));   // das erste Bild jeder Art allein: es entscheidet, ob diese Karte richtig packt
-    try { if (aus.bc7 || (j.nrm && aus.bc5)) roh(j); else { packe(j); if (!erstes) frei(j); } } catch (e) { console.warn('Bild nicht gepackt:', e.message); if (j.t) roh(j); }
-    const f = j.puffer ? fuelle(j, erstes && was) : null; if (erstes) await f; else if (f) { unterwegs.push(f); if (unterwegs.length > 5) await unterwegs.shift(); } await atem();
+    try { if (aus.bc7 || (j.nrm && aus.bc5)) roh(j); else { packe(j); if (!erstes) frei(j); } } catch (e) { console.warn('Bild nicht gepackt:', e.message); notfalls(j); }
+    const f = j.puffer ? fuelle(j, erstes && was).catch(e => { console.warn('Bild nicht übertragen:', e.message); notfalls(j); }) : null; if (erstes) await f; else if (f) { unterwegs.push(f); if (unterwegs.length > 5) await unterwegs.shift(); } await atem();
   }
   await Promise.all(unterwegs);
 }
+/** nach einem Fehler: das Original nehmen, wenn es noch da ist. Der Platz in bilder.js wird in jedem Fall frei, sonst bliebe das Laden stehen */
+function notfalls(j) { try { if (j.t) roh(j); } catch (e) { console.warn('Bild fehlt:', e.message); frei(j); } }
 function frei(j) { const t = j.t; if (!t) return; j.t = null; t.dispose(); if (!t.source.geteilt) t.image?.close?.(); t.userData.frei?.(); }
 const stufen = (w, h) => { const l = []; let ab = 0; for (let i = 0, a = w, b = h; ; i++, a = Math.max(1, a >> 1), b = Math.max(1, b >> 1)) { const x = Math.ceil(a / 4), y = Math.ceil(b / 4); l.push({ a, b, x, y, ab }); ab += x * y * 16; if (a === 1 && b === 1) { l.summe = ab; return l; } } };
 /** rechnet alle Stufen und legt sie in einen Puffer auf der Karte. Der Prozessor bekommt die Daten nie und wartet darum auch nicht */

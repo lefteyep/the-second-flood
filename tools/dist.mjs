@@ -11,7 +11,7 @@ put('index.html', fs.readFileSync(G + '/index.html', 'utf8').replace(/<script ty
 const walk = d => fs.readdirSync(path.join(G, d), { withFileTypes: true }).forEach(e => { const p = d + '/' + e.name; if (e.isDirectory()) return p === 'assets/audio/sfx' || p === 'assets/audio/voice' ? 0 : walk(p); if (/\.md$/.test(p) || p === 'assets/audio/manifest.json') return; put(p, fs.readFileSync(path.join(G, p))); });
 ['css', 'data', 'assets'].forEach(walk);
 // Figuren ohne fehlerMm entgehen der gemeinsamen Obergrenze für Dreiecke (render/crowd.js): node tools/fehlermm.mjs <datei>
-for (const [as, b] of files) if (/^assets\/units\/.*\.glb$/.test(as) && JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12))).nodes.some(n => /^LOD\d/.test(n.name) && n.mesh !== undefined && n.extras?.fehlerMm === undefined)) console.warn('WARNUNG', as, 'ohne fehlerMm, bitte tools/fehlermm.mjs laufen lassen');
+for (const [as, b] of files) if (/^assets\/units\/.*\.glb$/.test(as) && (j => j.nodes.some(n => /^LOD\d/.test(n.name) && n.mesh !== undefined && (n.extras ?? j.meshes[n.mesh].extras)?.fehlerMm === undefined))(JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12))))) console.warn('WARNUNG', as, 'ohne fehlerMm, bitte tools/fehlermm.mjs laufen lassen');
 const man = JSON.parse(fs.readFileSync(G + '/assets/audio/manifest.json')), parts = []; let off = 0; man.pack = {};
 for (const f of fs.readdirSync(G + '/assets/audio/sfx').sort()) { const b = fs.readFileSync(G + '/assets/audio/sfx/' + f); man.pack['sfx/' + f] = [off, b.length]; parts.push(b); off += b.length; }
 put('assets/audio/sfx.bin', Buffer.concat(parts));

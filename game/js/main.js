@@ -93,23 +93,24 @@ function grafikWeg() { endGame(); closeAll(); const n = canvas.cloneNode(); canv
 let ticket = 0;
 async function run(o) {
   if (game) endGame(); clearTimeout(vorUhr); const my = ++ticket, stale = () => my !== ticket; closeAll(); app.state = 'loading'; const load = UI.loadingScreen(app, o); setScreen(load); music('menu');
-  const tell = (f, l) => { load.progress(f, l); o.lobby?.setLoading?.(f); };
+  let wache, tick; const steht = new Promise((_, nein) => { let still = 0; wache = setInterval(() => { if (stale()) clearInterval(wache); else if (!document.hidden && ++still >= 120) { clearInterval(wache); nein(new Error('Laden steht seit zwei Minuten')); } }, 1000); tick = () => { still = 0; }; }); steht.catch(() => {});      // ein Schritt, der nie endet, führt zur Fehlerseite statt zu ewigem Warten
+  const tell = (f, l) => { tick(); load.progress(f, l); o.lobby?.setLoading?.(f); };
   try {
     tell(.02, T('Schlachtfeld wird vorbereitet')); await nextFrame();
     const [simMod, sesMod] = await Promise.all([mock.sim || import('./sim/sim.js'), import('./net/session.js')]); if (stale()) return;
     const { races, heroes, corners } = ladung(o.players);
-    if (vor) { const v = vor; vor = null; if (v.ecken.join() !== corners.join()) v.aus = true; v.sag = f => { if (!stale()) tell(.05 + f * .7, T('Schlachtfeld wird vorbereitet')); }; v.sag(v.stand); await v.fertig; if (stale()) return; }
+    if (vor) { const v = vor; vor = null; if (v.ecken.join() !== corners.join()) v.aus = true; v.sag = f => { if (!stale()) tell(.05 + f * .7, T('Schlachtfeld wird vorbereitet')); }; v.sag(v.stand); await Promise.race([v.fertig, steht]); if (stale()) return; }
     if (mock.view) view ||= await mock.view.createView(canvas, { quality: settings.quality }); else await baueSicht(); if (stale()) return;
-    await view.load({ races, heroes, corners, warmlauf: !view.vorwaermen, onProgress: (f, l) => { if (!stale()) tell(.05 + f * .7, l); } }); if (stale()) return;
+    await Promise.race([steht, view.load({ races, heroes, corners, warmlauf: !view.vorwaermen, onProgress: (f, l) => { if (!stale()) tell(.05 + f * .7, l); } })]); if (stale()) return;
     const sim = simMod.createSim({ data: app.data, seed: o.seed, teamSize: o.teamSize, bridge: o.bridge, players: o.players, flut: o.lobby ? undefined : o.flut });
-    await view.vorwaermen?.(sim, o.me, { weiter: () => !stale(), onProgress: f => { if (!stale()) tell(.75 + f * .24, T('Zauber und Truppen werden vorbereitet')); } }); if (stale()) return;
+    await Promise.race([steht, view.vorwaermen?.(sim, o.me, { weiter: () => !stale(), onProgress: f => { if (!stale()) tell(.75 + f * .24, T('Zauber und Truppen werden vorbereitet')); } })]); if (stale()) return;
     const session = o.lobby ? o.lobby.createSession(sim) : new sesMod.LocalSession({ sim, localSlot: o.me });
-    tell(1, T('Bereit')); session.setReady?.();
+    tell(1, T('Bereit')); clearInterval(wache); session.setReady?.();
     while (o.lobby && sim.tickCount === 0 && !session.ended) { session.update(50); load.others(session.status.loading); await sleep(50); if (stale()) return session.leave(); }
     if (!o.lobby) session.update(51);                         // erster Schritt: Kasernen und Helden stehen
     begin(o, sim, session); await bedienungZeigen(load.el); if (!stale()) setScreen(null);
   } catch (e) {
-    if (stale()) return; console.error(e); app.state = 'fehler';
+    clearInterval(wache); if (stale()) return; console.error(e); app.state = 'fehler';
     setScreen(e.message === 'grafik' ? UI.errorScreen(app, T('Die Grafik startet nicht'), T('Dieses Spiel braucht WebGL 2. Schalte im Browser die Hardwarebeschleunigung ein oder nimm einen aktuellen Browser wie Chrome, Edge oder Firefox.')) : UI.errorScreen(app, T('Das Spiel konnte nicht starten'), T('Beim Laden ging etwas schief. Lade die Seite neu und versuche es noch einmal.')));
   }
 }

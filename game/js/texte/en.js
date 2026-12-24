@@ -675,7 +675,7 @@ export default {
   "Den zweiten Helden kaufst du mit Taste 6": "Buy your second hero with key 6",
   "Wechselt zu diesem Helden. Zweimal: Kamera springt hin.": "Switches to this hero. Twice: the camera jumps there.",
   "Wähle deinen zweiten Helden": "Choose Your Second Hero",
-  "{0} ist gefallen": "{0} Has Fallen",
+  "{0} ist gefallen": "{0} has fallen",
   "In {0} Sekunden wechseln die Wege": "The paths change in {0} seconds",
   "Kasernen heilen nicht mehr und fallen immer schneller": "Barracks no longer heal and fall faster and faster",
   "{0} ist zurück": "{0} is back",
