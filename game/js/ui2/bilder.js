@@ -10,7 +10,7 @@ import { A, crest, face, link, skillIcon } from './teile.js';
 import { table } from './tabelle.js';
 
 export function titleScreen(app) {
-  const el = h('div.bild.titel', h('div.gemaelde'), h('div.dunkel'), h('div.titelblock', h('h1', h('img', { src: A + 'teile/schriftzug.webp', alt: 'Footmen' })),
+  const el = h('div.bild.titel', h('div.gemaelde'), h('div.dunkel'), h('div.titelblock', h('h1', h('img', { src: A + 'marke/logo-gross.webp', alt: 'The Second Flood' })),
     h('div.reihe', button('Gegen den Computer', () => app.show('setup'), 'haupt'), button('Online spielen', () => app.show('lobby'))),
     h('div.klein', link('Einführung', () => app.tutorial()), link('Einstellungen', () => settingsBox(app)))));
   return { el };

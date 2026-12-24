@@ -7,9 +7,9 @@ const pass = (fs, uniforms, extra) => new THREE.ShaderMaterial({ vertexShader: V
 const U = v => ({ value: v });
 
 export const QUALITY = {
-  low:    { samples: 2, ao: 0,  bloom: 4, maxDpr: 1,   scale: 0.80, sharpen: 0.60, pixel: 1.4e6, decke: 2.4e6 },
-  medium: { samples: 2, ao: 6,  bloom: 5, maxDpr: 1.5, scale: 0.80, sharpen: 0.60, pixel: 2.2e6, decke: 3.8e6 },
-  high:   { samples: 4, ao: 11, bloom: 6, maxDpr: 2,   scale: 1.0,  sharpen: 0.50, pixel: 4.9e6, decke: 8.6e6 },   // pixel = Rechenauflösung zum Start, danach zählt die gemessene Zeit; decke = mehr nie (Grafikspeicher)
+  low:    { samples: 2, ao: 0,  bloom: 4, maxDpr: 1,   scale: 0.80, sharpen: 0.60, pixel: 1.4e6, decke: 2.4e6, scharf: .5 },
+  medium: { samples: 2, ao: 6,  bloom: 5, maxDpr: 1.5, scale: 0.80, sharpen: 0.60, pixel: 2.2e6, decke: 3.8e6, scharf: .5 },
+  high:   { samples: 4, ao: 11, bloom: 6, maxDpr: 2,   scale: 1.0,  sharpen: 0.50, pixel: 4.9e6, decke: 8.6e6, scharf: .5, boden: .66 },   // pixel = Rechenauflösung zum Start, danach zählt die gemessene Zeit; decke = mehr nie (Grafikspeicher)
 };
 const STEPS = [1, 0.88, 0.76, 0.66, 0.56];
 

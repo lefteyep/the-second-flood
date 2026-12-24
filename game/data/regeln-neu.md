@@ -70,7 +70,7 @@ Q, W, R werden ausgelöst, E wirkt immer. Zahlen und Abklingzeiten stehen in abi
 - E Seelenzoll: heilt ihn, wenn ein verbündeter Soldat in der Nähe fällt. Eine Wiederkehr zählt nur beim ersten Tod.
 - R Totenzug: zieht 22 m geradeaus (Linie), schadet Gegnern und heilt Verbündete halb so stark. Jeder wird höchstens einmal getroffen.
 
-**Morrin Gruftkette (Kerkermeister, Heldenjagd)**
+**Morrin Gruftkette (Executioner, Heldenjagd)**
 - Q Kettenwurf: zieht den ersten getroffenen Gegner heran, auch Soldaten. Belagerungseinheiten bekommen nur Schaden.
 - W Fessel: Held kommt 4 s nicht weiter als 5 m vom Kettenpunkt weg. Schaden höchstens einmal je Sekunde.
 - E Grabfäule: getroffene Ziele werden 3 s schlechter geheilt. Stapelt nicht.

@@ -1,7 +1,7 @@
 // Alle Spieltexte zu Völkern, Helden und Fähigkeiten. Zahlen kommen aus den Daten, hier steht nur die Sprache.
 // Fehlt ein Eintrag (neues Volk), wird aus den Daten ein brauchbarer Text gebaut.
 import { dec } from './dom.js';
-export const GAME = { name: 'Footmen', sub: 'Die Schlacht um die Drehbrücke' };
+export const GAME = { name: 'The Second Flood' };
 const WORDS = { Schildstoss: 'Schildstoß', Fusssoldat: 'Fußsoldat', groesste: 'größte', groesser: 'größer', gross: 'groß', Stoss: 'Stoß', stoss: 'stoß', heisst: 'heißt', heiss: 'heiß', schiesst: 'schießt', reisst: 'reißt', Fuss: 'Fuß', weiss: 'weiß', Strasse: 'Straße' };
 export function de(s) {
   s = String(s ?? ''); for (const k in WORDS) s = s.split(k).join(WORDS[k]);

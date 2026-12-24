@@ -306,14 +306,14 @@ class Sim {
       const k = (1 - (s < 0 ? -s : s) / w * 0.6) * (1 - f / (look + o.radius) * 0.6); block = Math.max(block, k); push += s > 0.02 ? -k : s < -0.02 ? k : (u.id & 1 ? k : -k);
     }
     if (block > 0.05) { const m = push > 0 ? 1 : push < 0 ? -1 : u.id & 1 ? 1 : -1; if (!u.side || u.sideK < this.tickCount) { u.side = m; } u.sideK = this.tickCount + 8; const a = Math.min(1.3, 0.4 + block * 1.1) * u.side, x = wx - wz * a, z = wz + wx * a, l = Math.sqrt(x * x + z * z); wx = x / l; wz = z / l; }
-    return [wx, wz];
+    this.stx = wx; this.stz = wz;
   }
   moveUnit(u) {
     const m = u.m, b = this.bridge;
     if (u.dash) { const d = u.dash, n = 2; for (let i = 0; i < n; i++) { u.x += d.vx * TICK / n; u.z += d.vz * TICK / n; if (d.fly) { u.x = clamp(u.x, -78, 78); u.z = clamp(u.z, -78, 78); } else this.resolveUnit(u); if (d.p) dashHit(this, u); if (this.over) return; } d.left -= TICK; if (d.c) { u.dx = d.c.dx; u.dz = d.c.dz; } if (d.left <= 0) u.dash = null; return; }
     if (!u.want || m.root || m.stun || u.fixed) { u.vx *= 0.4; u.vz *= 0.4; if (u.vx * u.vx + u.vz * u.vz < 0.01) u.vx = u.vz = 0; u.want = false; if (!u.vx && !u.vz) return; }
     else {
-      const sp = u.speed * m.spd * (u.hurry || 1); let [wx, wz] = this.steer(u); const lim = u.near < 1 && u.direct ? 0.35 + 0.65 * u.near : 1;
+      const sp = u.speed * m.spd * (u.hurry || 1); this.steer(u); let wx = this.stx, wz = this.stz; const lim = u.near < 1 && u.direct ? 0.35 + 0.65 * u.near : 1;
       // Absperrung: Soldaten betreten Arme nicht, während die Brücke warnt oder dreht
       if (b.state !== 'idle' && (u.kind !== 'hero' || b.state === 'turn') && !inCanyon(u.x, u.z)) { const x = u.x + wx * 0.9, z = u.z + wz * 0.9; if (inCanyon(x, z)) { const r = Math.sqrt(u.x * u.x + u.z * u.z) || 1, nx = u.x / r, nz = u.z / r, k = wx * nx + wz * nz; wx -= nx * k; wz -= nz * k; const t = Math.sqrt(wx * wx + wz * wz); if (t < 0.5 || !u.wide) { u.vx = u.vz = 0; u.want = false; u.gate = true; if (u.state === 'move') u.state = 'idle'; this.turnTo(u, u.wx, u.wz, 0.3); return; } } }
       const k = u.kind === 'hero' ? 0.8 : 0.35; u.vx += (wx * sp * lim - u.vx) * k; u.vz += (wz * sp * lim - u.vz) * k; this.turnTo(u, u.vx, u.vz, u.kind === 'hero' ? 0.85 : 0.3);
@@ -422,6 +422,7 @@ class Sim {
   // ---------- Brücke ----------
   updateBridge() {
     const b = this.bridge, B = this.M.bridge; if (!b.enabled) return; const t = this.time;
+    if (b.state === 'idle' && t < b.warnAt && t > b.warnAt - 4) this.nav.vorbauen(this.curCfg());
     if (b.state === 'idle' && t >= b.warnAt) { b.state = 'warn'; this.ev({ type: 'bridge', state: 'warn' }); for (const u of this.list) u.wpT = 0; }
     if (b.state === 'warn' && t >= b.nextAt) { b.state = 'turn'; b.turnAt = b.nextAt; this.ev({ type: 'bridge', state: 'turn' }); }
     if (b.state === 'turn') {

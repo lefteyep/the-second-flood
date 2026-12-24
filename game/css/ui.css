@@ -197,3 +197,6 @@ input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; hei
 .film .schrift { position: absolute; left: 0; right: 0; bottom: 13vh; text-align: center; animation: film-text 1.2s 3.4s ease-out both; text-shadow: 0 .2rem 1.6rem #000, 0 0 .6rem #000; } .film h2 { font-family: Grenze; font-weight: 700; font-size: 6rem; line-height: 1; color: var(--gold); } .film p { font-size: 2.4rem; color: var(--ink); }
 .film.sieg .schrift, .film.verloren .schrift { animation-delay: .9s; } .film.sieg h2, .film.verloren h2 { font-size: 10rem; } .film.verloren h2 { color: var(--bad); }
 @keyframes film-auf { from { opacity: 0; } } @keyframes film-text { from { opacity: 0; transform: translateY(1.6rem); } }
+
+.marke { top: 2rem; } .marke h1 { background: none; filter: none; line-height: 0; } .marke h1 img { width: min(76rem, 92vw); height: auto; }
+.ladelogo { width: min(52rem, 80vw); height: auto; margin-bottom: 1rem; }

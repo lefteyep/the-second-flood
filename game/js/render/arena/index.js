@@ -3,7 +3,6 @@
 import * as THREE from 'three';
 import { ladeArena } from './arena-modul.js';
 import { QUALITY } from '../post.js';
-import { createHochrechnen } from '../hochrechnen.js';
 import { createUhr } from '../uhr.js';
 import { createRegler } from '../regler.js';
 
@@ -11,7 +10,7 @@ const BASIS = new URL('../../../assets/arena/', import.meta.url).href;
 const ECKE = { Human: 'menschen', Orc: 'orcs', Undead: 'untote', Elf: 'elfen' };
 const STUNDE = { Human: '#ffe3b0', Orc: '#ffd27a', Elf: '#ff9a5c', Undead: '#8fb4ff' };
 export const arenaKey = (corners, races = []) => corners.join() + '|' + [...new Set([...corners, ...races])].sort().join();
-const STEPS = [1, .92, .84, .76, .7, .65, .6, .56, .52, .5];   // feine Stufen fallen beim Wechsel kaum auf
+const STEPS = [1, .92, .84, .76, .71, .66, .6, .56, .52, .5];   // feine Stufen fallen beim Wechsel kaum auf
 
 /** corners = Volk je Team (Blau, Rot, Grün, Gelb), races = alle Völker der Partie (für ihre Kasernen) */
 export async function createArena({ renderer, scene, quality, corners, races = [], teamColors, onProgress = () => {} }) {
@@ -22,9 +21,12 @@ export async function createArena({ renderer, scene, quality, corners, races = [
   a.sun.shadow.camera.layers.enable(1);                    // Ebene 1 = nur Schatten (Einheiten)
   a.AN.sonne = 0;                                          // der Tag steht still: das Licht bleibt beim Drehen gleich
   let q = QUALITY[quality], W = 0, H = 0, rw = 0, rh = 0, step = 0, fov = 38, shown = null, tick = 0, warn = 0, blind = 0;
-  const regler = createRegler(STEPS), hoch = createHochrechnen(renderer), uhr = createUhr(renderer); a.ZIEL.t = hoch.ziel;
-  const size = () => { const s = q.scale * STEPS[step], w = Math.max(16, Math.round(W * s)), h = Math.max(16, Math.round(H * s)); if (w === rw && h === rh) return; rw = w; rh = h; a.groesse(w, h, fov); hoch.groesse(w, h, W, H); hoch.schaerfe = q.sharpen + (1 - s) * .5; uhr.leer(); };
-  const start = () => { const passt = p => { const i = STEPS.findIndex(s => W * H * (q.scale * s) ** 2 <= p); return i < 0 ? STEPS.length - 1 : i; }; regler.start(passt(q.pixel), passt(q.decke)); step = regler.stufe; };   // nicht erst in voller 4K-Auflösung ruckeln
+  const regler = createRegler(STEPS), uhr = createUhr(renderer), hoch = a.BILD.hoch;
+  let vorrat = 99;   // Stufe, für die Bildpuffer bereitliegen: erst zwei unter der obersten, beim ersten Aufstieg darüber einmal alle
+  const mass = i => [W, H].map(v => Math.max(16, Math.round(v * q.scale * STEPS[i])));
+  const size = () => { const [w, h] = mass(step); if (w === rw && h === rh) return; rw = w; rh = h; a.groesse(w, h, fov, W, H, ...mass(vorrat = Math.min(vorrat, step < regler.oben + 2 ? regler.oben : regler.oben + 2))); hoch.schaerfe = Math.min(1, Math.max(.25, q.scharf + (.76 - q.scale * STEPS[step]) * 2));   // weniger Auflösung, mehr Schärfe: so bleibt der Eindruck beim Stufenwechsel gleich
+    uhr.leer(); };
+  const start = () => { const passt = p => { const i = STEPS.findIndex(s => W * H * (q.scale * s) ** 2 <= p); return i < 0 ? STEPS.length - 1 : i; }; const tief = STEPS.findLastIndex(s => q.scale * s >= (q.boden || 0)); regler.start(Math.min(passt(q.pixel), tief), Math.min(passt(q.decke), tief), tief); step = regler.stufe; vorrat = 99; };   // nicht erst in voller 4K-Auflösung ruckeln
   const turn = angle => { const w = Math.PI / 4 - angle; if (w !== shown) { shown = w; a.winkel(w); } };  // Spiel: 45 Grad = Arme in die Ecken, Arena: 0
   // Himmel: nur in Kamerafahrten zu sehen. Warmer Dunst am Horizont, nach oben kühler, hinter der Sonne heller
   const himmel = new THREE.Mesh(new THREE.SphereGeometry(230, 32, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { s: { value: a.sun.position.clone().sub(a.sun.target.position).normalize() } },
@@ -47,7 +49,7 @@ export async function createArena({ renderer, scene, quality, corners, races = [
       warn += (goal - warn) * Math.min(1, dt * 4); a.warnung(warn < .003 ? 0 : warn);
     },
     /** zeichnet Szene samt Einheiten; at = { x, z, d } */
-    render(camera, dt, at) { if (++tick % 2 === 0 || dt === 0) a.schatten(); uhr.an(); a.bild(dt, camera, at); hoch.zeige(); uhr.aus(); },
+    render(camera, dt, at) { if (++tick % 2 === 0 || dt === 0) a.schatten(); uhr.an(); a.bild(dt, camera, at); uhr.aus(); },
     /** Rechenzeit der Grafikkarte je Bild in ms, 0 = unbekannt */
     get gpu() { return uhr.ms; }, regler,
     /** ms = Abstand zweier Bilder; entscheidet nach der Zeit der Karte (regler.js) */
@@ -55,7 +57,7 @@ export async function createArena({ renderer, scene, quality, corners, races = [
     /** Kaserne als Gruppe; stage '1' | '2' | '3' | 'ruin' */
     halle: (race, stage, team) => ECKE[race] ? a.baue(ECKE[race] + (stage === 'ruin' ? '_ruine' : '_halle' + stage), teamColors[team]) : null,
     light(root, k = 1) { root.traverse(o => { for (const m of [o.material].flat()) if (m?.isMeshStandardMaterial) { m.envMap = a.T.env; m.envMapIntensity = k; m.needsUpdate = true; } }); },
-    dispose() { hoch.dispose(); if (a.weg) return a.weg(); for (const o of added) { o.removeFromParent(); o.traverse(m => { m.geometry?.dispose(); m.shadow?.dispose?.(); for (const x of [m.material].flat()) if (x) { for (const t of Object.values(x)) t?.isTexture && t.dispose(); x.dispose(); } }); } },
+    dispose() { if (a.weg) return a.weg(); for (const o of added) { o.removeFromParent(); o.traverse(m => { m.geometry?.dispose(); m.shadow?.dispose?.(); for (const x of [m.material].flat()) if (x) { for (const t of Object.values(x)) t?.isTexture && t.dispose(); x.dispose(); } }); } },
   };
   arena.setQuality(quality); return arena;
 }

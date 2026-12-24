@@ -1,6 +1,6 @@
 // Wegfindung: 1-m-Raster, zwei Ruhestellungen der Brücke, ein Flussfeld je Ziel (gecacht), Sichtlinien und Kollision mit der Karte.
 import { MAP, OBSTACLES, walkable, onArm } from '../shared/map.js';
-export const N = 160, H = 80, INF = 65535;
+export const N = 160, H = 80, INF = 65535, FELDER = 240;
 const S2 = Math.sqrt(0.5);
 export const REST = [[S2, S2], [1, 0]]; // cfg 0: Arme in die Ecken, cfg 1: Arme in die Himmelsrichtungen
 const DX = [1, -1, 0, 0, 1, 1, -1, -1], DZ = [0, 0, 1, -1, 1, -1, 1, -1];
@@ -23,37 +23,57 @@ export class Nav {
       for (let j = 1; j < N - 1; j++) for (let i = 1; i < N - 1; i++) { const k = j * N + i; if (!g[k] && (g[k - 1] === 2 || g[k + 1] === 2 || g[k - N] === 2 || g[k + N] === 2)) g[k] = 1; }
       return g;
     });
+    this.netze = [this.netz(0), this.netz(1)]; for (const q of buildings) this.bis(this.feld(0, q.x, q.z), -1);   // die ersten Ziele der Soldaten, noch hinter dem Ladebildschirm
   }
   free(cfg, x, z) { return this.grids[cfg][cellOf(x, z)] !== 2; }
-  field(cfg, gx, gz) {
-    const I = snap(gx), J = snap(gz), key = (J * (N + 1) + I) * 2 + cfg; let f = this.cache.get(key);
-    if (f) { this.cache.delete(key); this.cache.set(key, f); return f; }
-    f = this.build(this.grids[cfg], I, J); this.cache.set(key, f); this.built++;
-    if (this.cache.size > 160) this.cache.delete(this.cache.keys().next().value);
-    return f;
+  /** ganzes Feld als Liste der Entfernungen (Prüfungen, Werkzeuge) */
+  field(cfg, gx, gz) { const f = this.feld(cfg, gx, gz); this.bis(f, -1); return f.d; }
+  feld(cfg, gx, gz) {
+    const goal = snap(gz) * (N + 1) + snap(gx), key = goal * 2 + cfg; let f = this.cache.get(key);
+    if (f) { if (f !== this.last) { this.cache.delete(key); this.cache.set(key, f); this.last = f; } return f; }
+    let d; if (this.cache.size >= FELDER) { const alt = this.cache.keys().next().value; d = this.cache.get(alt).d.fill(INF); this.cache.delete(alt); } else d = new Uint16Array(N * N).fill(INF);
+    f = this.last = this.start(cfg, goal, d); this.cache.set(key, f); this.built++; return f;
   }
-  build(g, I, J) { // Dial-Algorithmus mit Kosten 5/7 (+3 am Rand). Die äußersten Zellen sind immer gesperrt, deshalb keine Randprüfung.
-    const d = new Uint16Array(N * N).fill(INF), Q = this.Q ??= new Int32Array(16 * 8192), C = this.C ??= new Int32Array(16); let left = 0; C.fill(0);
-    const seed = k => { d[k] = 0; Q[C[0]++] = k; left++; };
+  /** Nachbarn jeder freien Zelle mit Kosten (5 gerade, 7 schräg, +3 am Rand, nie über Ecken) und zusammenhängende Gebiete; einmal je Brückenstellung */
+  netz(cfg) {
+    const g = this.grids[cfg], von = new Uint32Array(N * N + 1), nach = new Uint16Array(N * N * 8), kosten = new Uint8Array(N * N * 8), gebiet = new Uint16Array(N * N), S = []; let n = 0, teil = 0;
+    for (let k = 0; k < N * N; k++) { von[k] = n; if (g[k] === 2) continue; for (let e = 0; e < 8; e++) { const m = k + OFF[e], w = g[m]; if (w === 2 || e > 3 && (g[k + DX[e]] === 2 || g[k + DZ[e] * N] === 2)) continue; nach[n] = m; kosten[n++] = (e > 3 ? 7 : 5) + (w === 1 ? 3 : 0); } } von[N * N] = n;
+    for (let k = 0; k < N * N; k++) { if (g[k] === 2 || gebiet[k]) continue; gebiet[k] = ++teil; S.push(k); while (S.length) { const q = S.pop(); for (let e = von[q]; e < von[q + 1]; e++) if (!gebiet[nach[e]]) { gebiet[nach[e]] = teil; S.push(nach[e]); } } }
+    return { von, nach: nach.slice(0, n), kosten: kosten.slice(0, n), gebiet };
+  }
+  // Ein Feld wächst nur so weit wie nötig: d gilt für alle Entfernungen unter v, rand sind die Zellen, bei denen es weitergeht.
+  start(cfg, goal, d) {
+    const g = this.grids[cfg], netz = this.netze[cfg], rand = [], ziele = []; const seed = k => { d[k] = 0; rand.push(k); if (!ziele.includes(netz.gebiet[k])) ziele.push(netz.gebiet[k]); };
+    const I = goal % (N + 1), J = (goal - I) / (N + 1);
     // Das Ziel ist eine Rasterecke mit vier Nachbarzellen. Liegt sie in Hindernis oder Kaserne, gilt der ganze freie Ring darum als Ziel.
     // Beides muss spiegelgleich sein: Früher zählte nur eine Zelle, dadurch griffen alle die Ecke unten rechts von hinten an.
     for (const k of [(J - 1) * N + I - 1, (J - 1) * N + I, J * N + I - 1, J * N + I]) if (g[k] !== 2) seed(k);
-    if (!left) { let m = 1e9; const L = [];
+    if (!rand.length) { let m = 1e9; const L = [];
       for (let j = Math.max(0, J - 14); j < Math.min(N, J + 14); j++) for (let i = Math.max(0, I - 14); i < Math.min(N, I + 14); i++) if (g[j * N + i] !== 2) { const x = i + 0.5 - I, z = j + 0.5 - J, q = Math.sqrt(x * x + z * z); L.push(q, j * N + i); if (q < m) m = q; }
       for (let n = 0; n < L.length; n += 2) if (L[n] <= m + 1) seed(L[n + 1]); }
-    for (let v = 0; left > 0; v++) {
+    return { d, g, netz, ziele, rand, v: 0 };
+  }
+  erreichbar(f, k) { const t = f.netz.gebiet[k]; return t > 0 && f.ziele.includes(t); }
+  /** Dial-Algorithmus, bis die Entfernung von k feststeht (k muss erreichbar sein; k = -1: bis zur Entfernung grenze). Die äußersten Zellen sind immer gesperrt, deshalb keine Randprüfung */
+  bis(f, k, grenze = INF) {
+    const d = f.d; if (k < 0 ? f.v >= grenze : d[k] < f.v) return; const Q = this.Q ??= new Uint16Array(16 * 8192), C = this.C ??= new Int32Array(16), { von, nach, kosten } = f.netz; let left = 0, v = f.v, ende = grenze; C.fill(0);
+    for (const m of f.rand) { const h = d[m] & 15; Q[h * 8192 + C[h]++] = m; left++; }
+    for (; left > 0 && v < ende; v++) {
       const h = v & 15, o = h * 8192;
       for (let n = 0; n < C[h]; n++) {
-        const k = Q[o + n]; left--; if (d[k] !== v) continue;
-        for (let e = 0; e < 8; e++) {
-          const m = k + OFF[e], w = g[m]; if (w === 2) continue; const c = v + (e > 3 ? 7 : 5) + (w === 1 ? 3 : 0); if (c >= d[m]) continue;
-          if (e > 3 && (g[k + DX[e]] === 2 || g[k + DZ[e] * N] === 2)) continue;
-          d[m] = c; const b = c & 15; Q[b * 8192 + C[b]++] = m; left++;
-        }
+        const q = Q[o + n]; left--; if (d[q] !== v) continue; if (q === k) ende = v + 24;      // etwas weiter, damit die Nachbarn im Trupp nicht gleich wieder anfangen
+        for (let e = von[q], E = von[q + 1]; e < E; e++) { const m = nach[e], c = v + kosten[e]; if (c >= d[m]) continue; d[m] = c; const b = c & 15; Q[b * 8192 + C[b]++] = m; left++; }
       }
       C[h] = 0;
     }
-    return d;
+    f.v = left > 0 ? v : INF; f.rand.length = 0; if (left > 0) for (let i = 0; i < 16; i++) { const h = v + i & 15; for (let n = 0; n < C[h]; n++) { const m = Q[h * 8192 + n]; if (d[m] === v + i) f.rand.push(m); } }
+  }
+  /** Kurz bevor die Brücke dreht, je Aufruf ein Feld für die neue Stellung bauen, zuletzt gebrauchte Ziele zuerst. Ändert nur, wann gerechnet wird, nie das Ergebnis */
+  vorbauen(cfg) {
+    const l = [...this.cache.keys()]; for (let i = l.length - 1, n = 0; i >= 0 && n < 60; i--) {
+      const key = l[i]; if ((key & 1) !== cfg) continue; n++; if (this.cache.has(key ^ 1)) continue; const alt = this.cache.get(key), goal = key >> 1;
+      if (this.cache.size >= FELDER) this.cache.delete(this.cache.keys().next().value); const f = this.start(cfg ^ 1, goal, new Uint16Array(N * N).fill(INF)); this.cache.set(key ^ 1, f); this.built++; this.bis(f, -1, alt.v); return;
+    }
   }
   los(cfg, x0, z0, x1, z1) {
     const g = this.grids[cfg], dx = x1 - x0, dz = z1 - z0, L = Math.sqrt(dx * dx + dz * dz), n = Math.floor(L / 0.7) + 1;
@@ -62,16 +82,16 @@ export class Nav {
   }
   // nächster Wegpunkt: Feld hinabsteigen und den weitesten sichtbaren Punkt nehmen (glatte Wege statt 45-Grad-Zickzack)
   waypoint(cfg, x, z, gx, gz, out) {
-    const f = this.field(cfg, gx, gz); let k = cellOf(x, z);
-    if (f[k] === INF) { // am Rand: nächste erreichbare Zelle
+    const F = this.feld(cfg, gx, gz), f = F.d, g = F.g; let k = cellOf(x, z);
+    if (!this.erreichbar(F, k)) { // am Rand: nächste erreichbare Zelle
       const i = k % N, j = (k - i) / N; let b = -1, bd = 1e9;
-      for (let r = 1; r <= 5 && b < 0; r++) for (let q = -r; q <= r; q++) for (let p = -r; p <= r; p++) { const a = i + p, c = j + q; if (a < 0 || c < 0 || a >= N || c >= N) continue; const m = c * N + a; if (f[m] === INF) continue; const e = p * p + q * q; if (e < bd) { bd = e; b = m; } }
+      for (let r = 1; r <= 5 && b < 0; r++) for (let q = -r; q <= r; q++) for (let p = -r; p <= r; p++) { const a = i + p, c = j + q; if (a < 0 || c < 0 || a >= N || c >= N) continue; const m = c * N + a; if (!this.erreichbar(F, m)) continue; const e = p * p + q * q; if (e < bd) { bd = e; b = m; } }
       if (b < 0) return false; out.x = b % N - H + 0.5; out.z = Math.floor(b / N) - H + 0.5; return true;
     }
-    const P = this._p ??= new Int32Array(26); let n = 0;
+    this.bis(F, k); const P = this._p ??= new Int32Array(26); let n = 0;
     while (n < 26 && f[k] > 0) {
       const i = k % N, j = (k - i) / N; let b = -1, bv = f[k];
-      for (let e = 0; e < 8; e++) { const a = i + DX[e], c = j + DZ[e]; if (a < 0 || c < 0 || a >= N || c >= N) continue; const m = c * N + a; if (f[m] >= bv) continue; if (e > 3 && (f[j * N + a] === INF || f[c * N + i] === INF)) continue; bv = f[m]; b = m; }
+      for (let e = 0; e < 8; e++) { const a = i + DX[e], c = j + DZ[e]; if (a < 0 || c < 0 || a >= N || c >= N) continue; const m = c * N + a; if (f[m] >= bv) continue; if (e > 3 && (g[j * N + a] === 2 || g[c * N + i] === 2)) continue; bv = f[m]; b = m; }
       if (b < 0) break; P[n++] = k = b;
     }
     if (!n) { out.x = gx; out.z = gz; return true; }

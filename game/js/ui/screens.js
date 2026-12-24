@@ -28,7 +28,7 @@ function embers(cv) {                                        // Funken vor dem T
 }
 export function titleScreen(app) {
   const cv = h('canvas'), note = h('small', ''), el = h('div.bild.titel', h('div.kunst'), h('div.schatten'), cv,
-    h('div.marke', h('h1', GAME.name), h('p', GAME.sub)),
+    h('div.marke', h('h1', h('img', { src: ASSET + '../ui2/marke/logo-gross.webp', alt: GAME.name }))),
     h('div.titelmenue', button('Schnelles Spiel', () => app.quick(), 'haupt'), note,
       h('div.reihe', button('Spiel gegen Computer', () => app.show('setup')), button('Online spielen', () => app.show('lobby')), button('Einführung', () => app.tutorial()), button('Einstellungen', () => settingsBox()))),
     h('div.eck', tip(h('button.quadrat', { type: 'button', 'aria-label': 'Steuerung', onclick: () => keysBox() }, '?'), () => [h('span', 'Steuerung')], 'unten'), fullButton(app.toast)));
@@ -90,7 +90,7 @@ function optionsPanel(data, o) {
 }
 export function loadingScreen(app, o) {
   const f = h('i'), was = h('div.was'), tp = h('span'), mit = h('div.mitlader'), n0 = Math.floor(Math.random() * TIPS.length); let n = n0; tp.textContent = TIPS[n % TIPS.length];
-  const el = h('div.bild.laden', h('div.kunst', { style: { backgroundImage: `url(${ASSET}art/${o?.race ? 'volk_' + o.race : 'titel'}.webp), url(${ASSET}art/titel.webp)` } }), h('div.schatten'), h('div.ladetext', h('h2', 'Die Heere sammeln sich'), h('div.balken', { role: 'progressbar' }, f), was, mit, h('p.rat', h('b', 'Tipp: '), tp)));
+  const el = h('div.bild.laden', h('div.kunst', { style: { backgroundImage: `url(${ASSET}art/${o?.race ? 'volk_' + o.race : 'titel'}.webp), url(${ASSET}art/titel.webp)` } }), h('div.schatten'), h('div.ladetext', h('img.ladelogo', { src: ASSET + '../ui2/marke/logo-laden.webp', alt: GAME.name }), h('h2', 'Die Heere sammeln sich'), h('div.balken', { role: 'progressbar' }, f), was, mit, h('p.rat', h('b', 'Tipp: '), tp)));
   const iv = setInterval(() => { tp.textContent = TIPS[++n % TIPS.length]; }, 6500);
   return { el, progress(v, label) { css(f, '--f', Math.max(0, Math.min(1, v)).toFixed(3)); if (label != null) set(was, label); }, others(list) { set(mit, (list || []).map(p => `${p.name} ${p.ready ? 'ist bereit' : Math.round((p.progress || 0) * 100) + ' %'}`).join('     ')); }, dispose: () => clearInterval(iv) };
 }
