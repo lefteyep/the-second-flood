@@ -5,7 +5,8 @@ export const FRAME_MAX = 240;                 // Zeichen je Frame
 export const CMDS_MAX = 16;                   // Befehle je Frame
 export const IDS_MAX = 96;                    // Einheiten je Befehl
 const ID_LIMIT = 36 ** 6;
-const BUY = { H: 'Hero', T: 'Tier', W: 'Weapon', A: 'Armor', R: 'Racial', I: 'HeroItem' };
+const HELD = /^HE_[A-Za-z0-9]{1,24}$/;        // zweiter Held: 'bS' oder 'bS,HE_Name'
+const BUY = { H: 'Hero', T: 'Tier', W: 'Weapon', A: 'Armor', R: 'Racial', I: 'HeroItem', S: 'Hero2' };
 const BUY_CODE = Object.fromEntries(Object.entries(BUY).map(([k, v]) => [v, k]));
 
 const encCoord = v => { let n = Math.round((v + 80) * 25); n = n < 0 ? 0 : n > 4000 ? 4000 : n; return B64[n >> 6] + B64[n & 63]; };
@@ -57,9 +58,10 @@ export function encodeCommand(c) {
     case 'cast': {
       if (!/^[QWER]$/.test(c.key)) return null;
       const t = c.target === undefined || c.target === null ? '' : okTarget(c.target) ? ',' + encTarget(c.target) : null;
-      return t === null ? null : ['c' + c.key + (xy ?? '') + t];
+      if (c.id !== undefined && !isInt(c.id, 0, ID_LIMIT - 1)) return null; const wer = c.id === undefined ? '' : '@' + c.id.toString(36); // welcher der beiden Helden zaubert
+      return t === null ? null : ['c' + c.key + (xy ?? '') + t + wer];
     }
-    case 'buy': return Object.hasOwn(BUY_CODE, c.item) ? ['b' + BUY_CODE[c.item]] : null;
+    case 'buy': if (!Object.hasOwn(BUY_CODE, c.item)) return null; if (c.item !== 'Hero2' || c.hero == null) return ['b' + BUY_CODE[c.item]]; return HELD.test(c.hero) ? ['bS,' + c.hero] : null;
     case 'rally': return xy ? ['r' + xy] : null;
     case 'ai': return ['q'];
   }
@@ -84,11 +86,13 @@ export function decodeCommand(s, p) {
   if (k === 's' || k === 'h') { const ids = decodeIds(s.slice(1)); return ids ? { p, t: k === 's' ? 'stop' : 'hold', ids } : null; }
   if (k === 'c') {
     if (!/^c[QWER]/.test(s)) return null;
-    const i = s.indexOf(','), xy = s.slice(2, i < 0 ? undefined : i), c = { p, t: 'cast', key: s[1] };
+    let id; const w = s.indexOf('@'); if (w >= 0) { if (!/^[0-9a-z]{1,6}$/.test(s.slice(w + 1))) return null; id = parseInt(s.slice(w + 1), 36); s = s.slice(0, w); }
+    const i = s.indexOf(','), xy = s.slice(2, i < 0 ? undefined : i), c = { p, t: 'cast', key: s[1] }; if (id !== undefined) c.id = id;
     if (xy.length === 4) { c.x = decCoord(xy, 0); c.z = decCoord(xy, 2); if (c.x === null || c.z === null) return null; } else if (xy.length) return null;
     if (i >= 0) { c.target = decTarget(s.slice(i + 1)); if (c.target === null) return null; }
     return c;
   }
+  if (k === 'b' && s.startsWith('bS,')) return HELD.test(s.slice(3)) ? { p, t: 'buy', item: 'Hero2', hero: s.slice(3) } : null;
   if (k === 'b') return s.length === 2 && Object.hasOwn(BUY, s[1]) ? { p, t: 'buy', item: BUY[s[1]] } : null;
   if (k === 'r') { const x = decCoord(s, 1), z = decCoord(s, 3); return s.length !== 5 || x === null || z === null ? null : { p, t: 'rally', x, z }; }
   if (k === 'q') return s === 'q' ? { p, t: 'ai', level: 'normal' } : null;

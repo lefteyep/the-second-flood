@@ -28,7 +28,14 @@ export async function loadData(fetchText) {
   const [u, h, a, up, dt, mj, tuning, ai] = await Promise.all([fetchText('units.csv'), fetchText('heroes.csv'), fetchText('abilities.csv'), fetchText('upgrades.csv'), fetchText('damage_table.csv'), fetchText('match.json'), opt('browser_tuning.json'), opt('ai.json')]);
   return buildData({ units: u, heroes: h, abilities: a, upgrades: up, damage: dt, match: JSON.parse(mj), tuning, ai });
 }
+// Schalter für einzelne Regeln: browser_tuning.json, Eintrag "regeln". false schaltet nur diese Regel aus.
+export const REGELN = {
+  mitte: { match: { centerHealPct: 0.0075, centerCooldownRate: 1.2 } }, // Einheiten in der Mitte heilen langsam, Helden laden dort 20 % schneller auf
+  schlaege: { sim: { windupMin: 0.2, windupMax: 0.35, flightMin: 0.2, flightMax: 0.7 } }, // Hiebe und Geschosse treffen schneller
+  warnung: { match: { bridge: { warning: 20 } } }, // Brücke warnt 20 statt 10 s vorher
+};
 export function buildData({ units, heroes, abilities, upgrades, damage, match, tuning = {}, ai = {} }) {
+  for (const k in REGELN) if (tuning.regeln?.[k]) tuning = merge(REGELN[k], tuning); // eigene Einträge in match und sim gehen vor
   const d = { races: [], raceList: [], units: {}, heroes: {}, abilities: {}, upgrades: {}, damage: {}, match: merge({ finalPhaseGrowth: 0.10, ...match }, tuning.match || {}), tuning, ai };
   const byRace = {}, race = n => byRace[n] ??= (d.raceList.push(byRace[n] = { name: n, units: [], heroes: [], racial: null }), d.races.push(n), byRace[n]);
   for (const r of parseCSV(units)) { Object.assign(r, tuning.units?.['*'], tuning.units?.[r.Name]); d.units[r.Name] = r; race(r.Race).units[r.Tier] = r.Name; }

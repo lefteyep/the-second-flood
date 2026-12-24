@@ -83,9 +83,9 @@ export class Nav {
   // nächster Wegpunkt: Feld hinabsteigen und den weitesten sichtbaren Punkt nehmen (glatte Wege statt 45-Grad-Zickzack)
   waypoint(cfg, x, z, gx, gz, out) {
     const F = this.feld(cfg, gx, gz), f = F.d, g = F.g; let k = cellOf(x, z);
-    if (!this.erreichbar(F, k)) { // am Rand: nächste erreichbare Zelle
+    if (!this.erreichbar(F, k)) { // am Rand: die nahe erreichbare Zelle, die dem Ziel am nächsten ist (die bloß nächste kann hinter der Einheit liegen, dann pendelt sie)
       const i = k % N, j = (k - i) / N; let b = -1, bd = 1e9;
-      for (let r = 1; r <= 5 && b < 0; r++) for (let q = -r; q <= r; q++) for (let p = -r; p <= r; p++) { const a = i + p, c = j + q; if (a < 0 || c < 0 || a >= N || c >= N) continue; const m = c * N + a; if (!this.erreichbar(F, m)) continue; const e = p * p + q * q; if (e < bd) { bd = e; b = m; } }
+      for (let r = 1; r <= 5 && b < 0; r++) for (let q = -r; q <= r; q++) for (let p = -r; p <= r; p++) { const a = i + p, c = j + q; if (a < 0 || c < 0 || a >= N || c >= N) continue; const m = c * N + a; if (!this.erreichbar(F, m)) continue; this.bis(F, m); const e = f[m] + 6 * Math.sqrt(p * p + q * q); if (e < bd) { bd = e; b = m; } }
       if (b < 0) return false; out.x = b % N - H + 0.5; out.z = Math.floor(b / N) - H + 0.5; return true;
     }
     this.bis(F, k); const P = this._p ??= new Int32Array(26); let n = 0;

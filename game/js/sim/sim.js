@@ -14,9 +14,10 @@ const DEFAULTS = {
   heroAutoBuy: true, buybackBase: 150, buybackPerLevel: 30, openingUnits: 3, firstWave: 0.5, damagePerLevel: 0.08, heroArmor: 0, heroArmorPerLevel: 0, upgradeWeapon: 0.10, upgradeArmor: 0.08, weaponCurve: 0, itemAura: 0, itemSetBonus: { 1: 0, 2: 0, 3: 0 }, armorCurve: 0, heroItem: 0.14,
   xpShare: 0.45, xpRadius: 25, heroXp: 60, heroXpPerLevel: 10, assistGold: 0.3, streakGold: 45, streakGoldMax: 8, underdog: 0, heroRegen: 4, heroRegenBase: 0.05, manaRegen: 2, manaRegenPct: 0.012, manaRegenBase: 0.05, homeRadiusHero: 16, barracksArmor: 5, pushStart: -15,
   aggro: 9.5, splash: 2.6, splashShare: 0.5, siegeMelee: 3, idleReturn: 6, towerHero: 1, barracksRevenge: 0, attackBase: 1.12, leaderHate: 0, homeRadius: 32, assaultAggro: 4.5, marchAggro: 7.5, abort: 0.8,
+  hero2: true, hero2At: 300, hero2Cost: 2500, hero2Level: 0.6, // zweiter Held: ab wann, Preis, Startstufe als Anteil der Stufe des ersten
   windupShare: 0.4, windupMin: 0, windupMax: 9, flightMin: 0.1, flightMax: 9, // Ausholzeit und Flugzeit in s (Belagerer ausgenommen)
 };
-const WHY = { gold: 'gold', max: 'max', dead: 'dead', cd: 'cooldown', mana: 'mana', level: 'level', inv: 'invulnerable', stun: 'stunned', target: 'target', passive: 'passive', alive: 'alive' };
+const WHY = { gold: 'gold', max: 'max', dead: 'dead', cd: 'cooldown', mana: 'mana', level: 'level', inv: 'invulnerable', stun: 'stunned', target: 'target', passive: 'passive', alive: 'alive', early: 'early' };
 
 export function createSim({ data, seed = 1, teamSize = 3, bridge = true, players }) { return new Sim(data, seed, teamSize, bridge, players); }
 
@@ -41,13 +42,14 @@ class Sim {
     const hpf = M.barracksHealthBySize?.[this.teamSize] ?? 1; this.baseHp = M.barracksHealthByTier.map(v => Math.round(v * hpf)); const pos = barracksPos(team, index), b = { id: this.nextId++, kind: 'barracks', slot: d.slot, team, race, x: pos.x, z: pos.z, hp: this.baseHp[0], maxHp: this.baseHp[0], tier: 0, alive: true, dead: false, invulnerable: true, radius: MAP.barracksRadius, towerAt: 0, att: 0, lastHit: -99 };
     this.barracks.push(b); this.teamOut[team] = false;
     this.players[d.slot] = { slot: d.slot, team, index, race, hero, name: d.name ?? '', ai: d.ai ?? null, persona: d.persona ?? null, plan: d.plan ?? null, opening: d.opening ?? null, gold: hero ? M.startGold : Math.max(0, M.startGold - M.heroCost), tier: 0, weapon: 0, armor: 0, racial: 0, items: 0, kills: 0, deaths: 0, heroKills: 0, goldEarned: 0, streak: 0, lost: 0, spent: { Tier: 0, Weapon: 0, Armor: 0, Racial: 0, HeroItem: 0 },
-      unitCount: 0, unitCap: this.cap, heroId: 0, heroAlive: false, heroRespawnAt: 0, heroBought: false, heroLevel: 1, heroXp: 0, barracksId: b.id, alive: true, costs: {}, nextTierUnit: null, rally: null, spec: racialSpec(this.data, race), scale: Math.sqrt(this.data.tuning.raceBySize?.[this.teamSize]?.[race] ?? 1), stats: { damage: 0, hero: 0, heroDamage: 0, barracksDamage: 0, heal: 0 } };
+      unitCount: 0, unitCap: this.cap, heroId: 0, heroAlive: false, heroRespawnAt: 0, heroBought: false, heroLevel: 1, heroXp: 0, heroIds: [], h2: null, barracksId: b.id, alive: true, costs: {}, nextTierUnit: null, rally: null, spec: racialSpec(this.data, race), scale: Math.sqrt(this.data.tuning.raceBySize?.[this.teamSize]?.[race] ?? 1), stats: { damage: 0, hero: 0, heroDamage: 0, barracksDamage: 0, heal: 0 } };
     this.refreshCosts(this.players[d.slot]);
   }
   refreshCosts(p) {
     const U = this.data.upgrades, R = this.data.race[p.race], b = this.barracks.find(b => b.id === p.barracksId);
     p.costs = { Tier: p.tier < 5 && b.alive ? upgradeCost(U['Tier' + (p.tier + 1)], 0) : null, Weapon: upgradeCost(U.Weapon, p.weapon), Armor: upgradeCost(U.Armor, p.armor), Racial: upgradeCost(R.racial, p.racial), HeroItem: p.hero ? upgradeCost(U.HeroItem, p.items) : null,
-      Hero: !p.hero || !p.alive || p.heroAlive ? null : p.heroBought ? this.T.buybackBase + this.T.buybackPerLevel * p.heroLevel : this.M.heroCost };
+      Hero: !p.hero || !p.alive || p.heroAlive ? null : p.heroBought ? this.T.buybackBase + this.T.buybackPerLevel * p.heroLevel : this.M.heroCost,
+      Hero2: !this.T.hero2 || !p.hero || !p.alive || !p.heroBought || p.h2?.heroAlive ? null : p.h2 ? this.T.buybackBase + this.T.buybackPerLevel * p.h2.heroLevel : this.T.hero2Cost };
     p.nextTierUnit = p.tier < 5 ? R.units[p.tier + 1] ?? null : null;
   }
   base(kind, type, p, x, z, def) {
@@ -68,11 +70,14 @@ class Sim {
     return this.put(u);
   }
   spawnPos(p, i) { const b = barracksPos(p.team, p.index), l = Math.sqrt(b.x * b.x + b.z * b.z), nx = -b.x / l, nz = -b.z / l, s = (i % 4 - 1.5) * 1.5, f = 7.2 + Math.floor(i / 4) * 1.4; return { x: b.x + nx * f - nz * s, z: b.z + nz * f + nx * s }; }
-  spawnHero(p) {
-    const def = this.data.heroes[p.hero], q = this.spawnPos(p, 6), u = this.base('hero', p.hero, p, q.x, q.z, { ...def, Radius: 0.6 });
-    u.speed = def.MoveSpeed; u.range = def.Range; u.armorType = 'Hero'; u.dtype = HERO_DTYPE[p.hero] ?? 'Normal'; u.interval = def.AttackInterval; u.attackInterval = u.interval; u.attackHit = this.windup(u, u.interval);
-    u.level = p.heroLevel; u.xp = p.heroXp; u.cd = p.heroCd ?? { Q: 0, W: 0, E: 0, R: 0 }; u.cdMax = { Q: 0, W: 0, E: 0, R: 0 }; for (const k of KEYS) u.cdMax[k] = +this.data.abilities[p.hero]?.[k]?.Cooldown || 0; u.manaCost = {}; for (const k of KEYS) u.manaCost[k] = +this.data.abilities[p.hero]?.[k]?.Mana || 0;
-    u.abilityLevel = { Q: 0, W: 0, E: 0, R: 0 }; this.heroStats(u, p); u.hp = u.maxHp; u.mana = u.maxMana; this.put(u); p.heroId = u.id; p.heroAlive = true; p.heroBought = true; p.heroRespawnAt = 0; this.refreshCosts(p); return u;
+  // Ein Spieler hat bis zu zwei Helden. R ist der Datensatz eines Helden: der Spieler selbst (erster Held) oder p.h2 (zweiter), beide mit hero, heroId, heroAlive, heroLevel, heroXp, heroCd, heroRespawnAt
+  heroRec(u) { const p = this.players[u.slot]; return p.h2 && p.h2.heroId === u.id ? p.h2 : p; }
+  *heroes(team = -1) { for (const p of this.players) if (p && (team < 0 || p.team === team)) { if (p.heroAlive) { const h = this.units.get(p.heroId); if (h) yield h; } if (p.h2?.heroAlive) { const h = this.units.get(p.h2.heroId); if (h) yield h; } } }
+  spawnHero(p, R = p) {
+    const def = this.data.heroes[R.hero], q = this.spawnPos(p, R === p ? 6 : 5), u = this.base('hero', R.hero, p, q.x, q.z, { ...def, Radius: 0.6 });
+    u.speed = def.MoveSpeed; u.range = def.Range; u.armorType = 'Hero'; u.dtype = HERO_DTYPE[R.hero] ?? 'Normal'; u.interval = def.AttackInterval; u.attackInterval = u.interval; u.attackHit = this.windup(u, u.interval);
+    u.level = R.heroLevel; u.xp = R.heroXp; u.cd = R.heroCd ?? { Q: 0, W: 0, E: 0, R: 0 }; u.cdMax = { Q: 0, W: 0, E: 0, R: 0 }; for (const k of KEYS) u.cdMax[k] = +this.data.abilities[R.hero]?.[k]?.Cooldown || 0; u.manaCost = {}; for (const k of KEYS) u.manaCost[k] = +this.data.abilities[R.hero]?.[k]?.Mana || 0;
+    u.abilityLevel = { Q: 0, W: 0, E: 0, R: 0 }; this.heroStats(u, p); u.hp = u.maxHp; u.mana = u.maxMana; this.put(u); R.heroId = u.id; R.heroAlive = true; R.heroBought = true; R.heroRespawnAt = 0; p.heroIds = p.h2 ? [p.heroId, p.h2.heroId] : [p.heroId]; this.refreshCosts(p); return u;
   }
   heroStats(u, p) {
     const T = this.T, d = u.def, L = u.level, f = u.maxHp > 1 ? u.hp / u.maxHp : 1, it = this.itemPower(p), om = u.maxMana;
@@ -96,7 +101,8 @@ class Sim {
   // ---------- Hilfen ----------
   ev(e) { this.events.push(e); }
   deny(slot, why) { this.ev({ type: 'denied', slot, reason: WHY[why] || why }); }
-  cfg() { return this.bridge.state === 'turn' || this.bridge.state === 'warn' ? (this.angle45 + 1) % 2 ? 0 : 1 : this.angle45 % 2 ? 0 : 1; } // Ziel-Stellung, wenn sie gleich dreht
+  gleich() { return this.bridge.state === 'turn' || this.bridge.state === 'warn' && this.bridge.nextAt - this.time <= 10; } // erst die letzten 10 s zählen für Soldaten, sonst warten sie bei langer Warnung zu lange am Rand
+  cfg() { return this.gleich() ? (this.angle45 + 1) % 2 ? 0 : 1 : this.angle45 % 2 ? 0 : 1; } // Ziel-Stellung, wenn sie gleich dreht
   // Weg neuer Soldaten von der Kaserne zum Sammelpunkt (ohne Sammelpunkt: zur Mitte) als Punkteliste für die Minikarte. next = nach der nächsten Drehung. Ändert den Spielstand nicht.
   route(slot, next = false) {
     const p = this.players[slot], b = p && barracksPos(p.team, p.index), g = p?.rally ?? { x: CORNERS[p.team][0] * 5, z: CORNERS[p.team][1] * 5 }; if (!p) return [];
@@ -175,7 +181,7 @@ class Sim {
     b.alive = false; b.dead = true; b.hp = 0; const p = this.players[b.slot], by = src?.slot ?? -1; this.ev({ type: 'barracksDown', id: b.id, slot: b.slot, team: b.team, x: b.x, z: b.z, by }); p.costs.Tier = null;
     if (by >= 0) { const t = this.players[by].team, mates = this.players.filter(q => q && q.team === t && q.alive), g = this.M.barracksKillGoldTeam / Math.max(1, mates.length); for (const q of mates) this.gold(q, g, b.x, b.z, 'barracks'); }
     if (!this.barracks.some(q => q.team === b.team && q.alive)) {
-      this.teamOut[b.team] = true; this.ev({ type: 'teamOut', team: b.team }); for (const q of this.players) if (q && q.team === b.team) { q.alive = false; q.heroRespawnAt = 0; q.costs = { Tier: null, Weapon: null, Armor: null, Racial: null, HeroItem: null, Hero: null }; }
+      this.teamOut[b.team] = true; this.ev({ type: 'teamOut', team: b.team }); for (const q of this.players) if (q && q.team === b.team) { q.alive = false; q.heroRespawnAt = 0; if (q.h2) q.h2.heroRespawnAt = 0; q.costs = { Tier: null, Weapon: null, Armor: null, Racial: null, HeroItem: null, Hero: null, Hero2: null }; }
       for (const u of this.list) if (!u.dead && u.team === b.team) this.kill(u, null, true);
       const left = [0, 1, 2, 3].filter(t => !this.teamOut[t]); if (left.length <= 1) { this.over = true; this.winner = left[0] ?? this.players[by]?.team ?? 0; this.ev({ type: 'over', winner: this.winner }); }
     } else this.refreshCosts(p);
@@ -185,24 +191,24 @@ class Sim {
     if (u.dead) return; u.dead = true; u.hp = 0; this.units.delete(u.id); const p = this.players[u.slot], ks = src ? src.slot : slot ?? -1, k = ks >= 0 && this.players[ks].team !== u.team ? this.players[ks] : null;
     this.ev({ type: 'death', id: u.id, utype: u.type, race: u.race, team: u.team, slot: u.slot, kind: u.kind, x: u.x, z: u.z, dx: u.dx, dz: u.dz, killer: src?.id ?? 0, clone: !!u.clone });
     for (const b of u.buffs) if (b.id === 'swarm' && b.until - this.time > 0.4) { const h = this.units.get(b.src), R = +this.data.abilities.HE_MothSeer?.Q?.Radius || 7; if (h) { let t = null, bd = 1e9; for (const v of this.query(u.x, u.z, R)) if (v.team === u.team && !v.fixed && !v.m.invul) { const d = (v.x - u.x) * (v.x - u.x) + (v.z - u.z) * (v.z - u.z) - (v.kind === 'hero' ? 9 : 0); if (d < bd) { bd = d; t = v; } } if (t) this.addBuff(t, 'swarm', b.until - this.time, b.m, h); } } else if (b.id === 'mark' && b.until > this.time) { const h = this.units.get(b.src); if (h) h.cd.R *= 0.5; }
-    if (u.kind === 'soldier' && !u.returned) for (const q of this.players) if (q && q.team === u.team && q.heroAlive) { const h = this.units.get(q.heroId); if (h?.m.toll) { const R = +this.data.abilities[h.type].E.Radius || 9; if ((h.x - u.x) * (h.x - u.x) + (h.z - u.z) * (h.z - u.z) < R * R) this.heal(h, h.m.toll, h, true); } }
+    if (u.kind === 'soldier' && !u.returned) for (const h of this.heroes(u.team)) { if (h.m.toll) { const R = +this.data.abilities[h.type].E.Radius || 9; if ((h.x - u.x) * (h.x - u.x) + (h.z - u.z) * (h.z - u.z) < R * R) this.heal(h, h.m.toll, h, true); } }
     if (u.kind === 'soldier' && !u.returned && !silent && p.spec.trait.return && this.bById.get(p.barracksId).alive && (u.def.Tier === 0 || p.racial) && this.rng.next() < (u.def.Tier === 0 ? p.spec.trait.return : 0) + (p.spec.per.return || 0) * p.racial) this.returns.push({ at: this.time + (this.M.undeadReturnDelay ?? 2), slot: u.slot, type: u.type, x: u.x, z: u.z, dx: u.dx, dz: u.dz, group: u.group, order: u.order });
     if (u.kind === 'soldier') { p.lost++; if (!u.siege) { this.corpses.push({ type: u.type, x: u.x, z: u.z, t: this.time }); if (this.corpses.length > 40) this.corpses.shift(); } }
-    if (u.kind === 'hero') { p.heroAlive = false; p.heroCd = u.cd; p.heroLevel = u.level; p.heroXp = u.xp; p.deaths++; if (p.alive) p.heroRespawnAt = this.time + this.respawn[0] + this.respawn[1] * u.level; this.refreshCosts(p); }
+    if (u.kind === 'hero') { const R = this.heroRec(u); R.heroAlive = false; R.heroCd = u.cd; R.heroLevel = u.level; R.heroXp = u.xp; p.deaths++; if (p.alive) R.heroRespawnAt = this.time + this.respawn[0] + this.respawn[1] * u.level; this.refreshCosts(p); }
     if (!k || u.returned) { if (u.kind === 'hero') p.streak = 0; if (k) k.kills++; return; }
     const T = this.T, ud = this.underdog(k);
     if (u.kind === 'hero') {
       const g = this.M.heroKillGold + T.streakGold * Math.min(p.streak, T.streakGoldMax); this.gold(k, g * ud, u.x, u.z, p.streak >= 3 ? 'shutdown' : 'heroKill'); k.heroKills++; k.kills++; p.streak = 0; k.streak++;
       if (!this.first) { this.first = true; this.ev({ type: 'firstBlood', slot: k.slot, victim: u.slot }); } if (k.streak >= 3) this.ev({ type: 'streak', slot: k.slot, count: k.streak });
-      for (const q of this.players) if (q && q !== k && q.team === k.team && q.heroAlive) { const h = this.units.get(q.heroId); if (h && (h.x - u.x) * (h.x - u.x) + (h.z - u.z) * (h.z - u.z) < 400) this.gold(q, this.M.heroKillGold * T.assistGold, u.x, u.z, 'assist'); }
+      for (const q of this.players) if (q && q !== k && q.team === k.team) { let h = null; for (const e of [q.heroAlive && q.heroId, q.h2?.heroAlive && q.h2.heroId]) { const v = e && this.units.get(e); if (v && (!h || (v.x - u.x) * (v.x - u.x) + (v.z - u.z) * (v.z - u.z) < (h.x - u.x) * (h.x - u.x) + (h.z - u.z) * (h.z - u.z))) h = v; } if (h && (h.x - u.x) * (h.x - u.x) + (h.z - u.z) * (h.z - u.z) < 400) this.gold(q, this.M.heroKillGold * T.assistGold, u.x, u.z, 'assist'); }
     } else { k.kills++; if (u.def.Bounty) this.gold(k, u.def.Bounty * (T.bounty ?? 1) * ud * (src?.kind === 'hero' ? T.heroLastHit ?? 1 : 1), u.x, u.z, 'kill'); }
     // Erfahrung wird nie geteilt: Soldat voll für jeden lebenden Helden im Umkreis, Held voll für das ganze Team, auch für gefallene Helden
-    if (u.kind === 'hero') { const xp = (T.heroXp + T.heroXpPerLevel * u.level) * ud; for (const q of this.players) if (q && q.team === k.team && q.heroBought) { const h = q.heroAlive && this.units.get(q.heroId); if (h) this.addXp(h, xp); else this.bankXp(q, xp); } }
-    else if (u.def.XP) for (const q of this.players) if (q && q.team === k.team && q.heroAlive) { const h = this.units.get(q.heroId); if (h && (h.x - u.x) * (h.x - u.x) + (h.z - u.z) * (h.z - u.z) < T.xpRadius * T.xpRadius) this.addXp(h, u.def.XP * T.xpShare * ud); }
+    if (u.kind === 'hero') { const xp = (T.heroXp + T.heroXpPerLevel * u.level) * ud; for (const q of this.players) if (q && q.team === k.team) for (const R of [q, q.h2]) if (R?.heroBought) { const h = R.heroAlive && this.units.get(R.heroId); if (h) this.addXp(h, xp); else this.bankXp(q, xp, R); } }
+    else if (u.def.XP) for (const h of this.heroes(k.team)) { if ((h.x - u.x) * (h.x - u.x) + (h.z - u.z) * (h.z - u.z) < T.xpRadius * T.xpRadius) this.addXp(h, u.def.XP * T.xpShare * ud); }
   }
   underdog(p) { const k = this.T.underdog; if (!k || this.time < 240) return 1; const w = this.worth ??= [1, 1, 1, 1]; let s = 0, n = 0; for (let t = 0; t < 4; t++) if (!this.teamOut[t]) { s += w[t]; n++; } return clamp(1 + k * (1 - w[p.team] * n / Math.max(1, s)), 1 - k * 0.3, 1 + k * 0.5); }
-  addXp(h, n) { const p = this.players[h.slot]; h.xp += n; let up = false; while (h.level < this.M.heroMaxLevel && h.xp >= this.xpFor(h.level + 1)) { h.level++; up = true; } if (up) { this.heroStats(h, p); this.heroPassive(h); h.hp = Math.min(h.maxHp, h.hp + h.maxHp * 0.15); this.ev({ type: 'levelup', id: h.id, level: h.level }); } p.heroLevel = h.level; p.heroXp = h.xp; }
-  bankXp(p, n) { p.heroXp += n; while (p.heroLevel < this.M.heroMaxLevel && p.heroXp >= this.xpFor(p.heroLevel + 1)) p.heroLevel++; this.refreshCosts(p); } // Held liegt gerade am Boden
+  addXp(h, n) { const p = this.players[h.slot]; h.xp += n; let up = false; while (h.level < this.M.heroMaxLevel && h.xp >= this.xpFor(h.level + 1)) { h.level++; up = true; } if (up) { this.heroStats(h, p); this.heroPassive(h); h.hp = Math.min(h.maxHp, h.hp + h.maxHp * 0.15); this.ev({ type: 'levelup', id: h.id, level: h.level }); } const R = this.heroRec(h); R.heroLevel = h.level; R.heroXp = h.xp; }
+  bankXp(p, n, R = p) { R.heroXp += n; while (R.heroLevel < this.M.heroMaxLevel && R.heroXp >= this.xpFor(R.heroLevel + 1)) R.heroLevel++; this.refreshCosts(p); } // Held liegt gerade am Boden
   heal(u, n, src, quiet) { if (u.dead || n <= 0 || u.hp >= u.maxHp) return; if (u.m.healcut) n *= Math.max(0.2, 1 - u.m.healcut); const a = Math.min(n, u.maxHp - u.hp); u.hp += a; if (src) this.players[src.slot].stats.heal += a; if (!quiet && a >= 1) this.ev({ type: 'heal', target: u.id, amount: a }); }
 
   // ---------- Fähigkeiten ----------
@@ -256,8 +262,8 @@ class Sim {
   // ---------- Befehle ----------
   command(c, internal) {
     const p = this.players[c.p]; if (!p) return; if (c.t === 'ai') { p.ai = ['easy', 'normal', 'hard'].includes(c.level) ? c.level : null; return; } if (!p.alive || (p.ai && !internal)) return; // {t:'ai'}: Platz an den Computer geben / zurücknehmen
-    if (c.t === 'buy') return this.buy(p, c.item); if (c.t === 'rally') { p.rally = Number.isFinite(c.x) && Number.isFinite(c.z) ? { x: clamp(c.x, -78, 78), z: clamp(c.z, -78, 78) } : null; return; }
-    if (c.t === 'cast') { const h = this.units.get(p.heroId); if (!h || h.dead) return this.deny(p.slot, 'dead'); if (!KEYS.includes(c.key)) return; if (Number.isFinite(c.x) && Number.isFinite(c.z)) { const o = h.order; if (this.tryCast(h, c.key, clamp(c.x, -80, 80), clamp(c.z, -80, 80), c.target)) { if (h.order?.k === 'cast') h.back = o?.k === 'cast' ? null : o; } } else this.tryCast(h, c.key, undefined, undefined, c.target); return; }
+    if (c.t === 'buy') return this.buy(p, c.item, c.hero); if (c.t === 'rally') { p.rally = Number.isFinite(c.x) && Number.isFinite(c.z) ? { x: clamp(c.x, -78, 78), z: clamp(c.z, -78, 78) } : null; return; }
+    if (c.t === 'cast') { const h = this.units.get(p.h2 && c.id === p.h2.heroId ? c.id : p.heroId); if (!h || h.dead) return this.deny(p.slot, 'dead'); if (!KEYS.includes(c.key)) return; if (Number.isFinite(c.x) && Number.isFinite(c.z)) { const o = h.order; if (this.tryCast(h, c.key, clamp(c.x, -80, 80), clamp(c.z, -80, 80), c.target)) { if (h.order?.k === 'cast') h.back = o?.k === 'cast' ? null : o; } } else this.tryCast(h, c.key, undefined, undefined, c.target); return; }
     let us; if (c.ids === 'all') us = this.list.filter(u => !u.dead && u.slot === p.slot && !u.fixed); else if (c.ids === 'army') us = this.list.filter(u => !u.dead && u.slot === p.slot && u.kind !== 'hero' && !u.fixed); else if (Array.isArray(c.ids)) { us = []; for (const i of c.ids) { const u = this.units.get(i); if (u && u.slot === p.slot && !u.fixed && !us.includes(u)) us.push(u); } } else return;
     if (!us.length) return;
     const give = (u, o) => { u.idleT = 0; u.stuck = 0; if (u.casting) { u.queue = o; return; } u.order = o; u.back = null; u.wpT = 0; if (o.k !== 'amove') { u.target = 0; } if (u.swing >= 0 && this.time - u.swingT < u.attackHit) { u.swing = -1; u.acd = Math.min(u.acd, 0.25); } };
@@ -273,11 +279,14 @@ class Sim {
       r.forEach((u, j) => { const o = (j - (r.length - 1) / 2) * w, q = { x: x + dx * f - dz * o, z: z + dz * f + dx * o }; this.nav.resolve(q, 0.8, this.bridge.c, this.bridge.s); give(u, { k, x, z, sx: q.x, sz: q.z }); }); f -= w * 1.1;
     }
   }
-  buy(p, item) {
-    const c = p.costs[item]; if (c === undefined) return; if (c === null) return this.deny(p.slot, item === 'Hero' ? 'alive' : 'max'); if (p.gold < c) return this.deny(p.slot, 'gold'); p.gold -= c; if (p.spent[item] != null) p.spent[item] += c;
+  buy(p, item, hero) {
+    if (item === 'Hero2' && p.costs.Hero2 != null && !p.h2) { if (this.time < this.T.hero2At) return this.deny(p.slot, 'early'); if (hero === p.hero || this.data.heroes[hero]?.Race !== p.race) return this.deny(p.slot, 'target'); }
+    const c = p.costs[item]; if (c === undefined) return; if (c === null) return this.deny(p.slot, item === 'Hero' || item === 'Hero2' ? 'alive' : 'max'); if (p.gold < c) return this.deny(p.slot, 'gold'); p.gold -= c; if (p.spent[item] != null) p.spent[item] += c;
     const all = f => { for (const u of this.list) if (!u.dead && u.slot === p.slot) f(u); }, h = this.units.get(p.heroId); let lv = 1;
     if (item === 'Tier') { lv = ++p.tier; const b = this.barracks.find(b => b.id === p.barracksId), f = b.hp / b.maxHp; b.tier = p.tier; b.maxHp = this.baseHp[p.tier]; b.hp = b.maxHp * f; } else if (item === 'Weapon') { lv = ++p.weapon; all(u => { u.dirty = true; }); } else if (item === 'Armor') lv = ++p.armor; else if (item === 'Racial') { lv = ++p.racial; all(u => { u.dirty = true; }); }
-    else if (item === 'HeroItem') { lv = ++p.items; if (h) this.heroStats(h, p); } else if (item === 'Hero') { const nw = !p.heroBought; const u = this.spawnHero(p); this.heroPassive(u); if (!nw) this.ev({ type: 'respawn', id: u.id }); }
+    else if (item === 'HeroItem') { lv = ++p.items; for (const e of [h, p.h2 && this.units.get(p.h2.heroId)]) if (e) this.heroStats(e, p); }
+    else if (item === 'Hero2') { const nw = !p.h2; if (nw) { const L = Math.max(1, Math.floor(p.heroLevel * this.T.hero2Level)); p.h2 = { hero, heroId: 0, heroAlive: false, heroRespawnAt: 0, heroBought: true, heroLevel: L, heroXp: L > 1 ? this.xpFor(L) : 0, heroCd: undefined, brain: { think: 0, retreat: false } }; } const u = this.spawnHero(p, p.h2); this.heroPassive(u); if (!nw) this.ev({ type: 'respawn', id: u.id }); }
+    else if (item === 'Hero') { const nw = !p.heroBought; const u = this.spawnHero(p); this.heroPassive(u); if (!nw) this.ev({ type: 'respawn', id: u.id }); }
     this.refreshCosts(p); this.ev({ type: 'upgrade', slot: p.slot, what: item, level: lv });
   }
 
@@ -286,7 +295,7 @@ class Sim {
     const dx = gx - u.x, dz = gz - u.z, d2 = dx * dx + dz * dz; if (d2 < stop * stop) { u.want = false; return true; }
     const b = this.bridge, hero = u.kind === 'hero', can = inCanyon(u.x, u.z); let tx, tz;
     if (can && b.state !== 'idle') { // auf einem Arm, der gleich dreht oder sich dreht: geradeaus herunter
-      if (b.state === 'turn' || (b.state === 'warn' && !hero)) { const r = Math.sqrt(u.x * u.x + u.z * u.z), gr = Math.sqrt(gx * gx + gz * gz), out = (gr > 30 && (gx * u.x + gz * u.z) > 0.3 * gr * r); const uu = u.x * b.c + u.z * b.s, v = -u.x * b.s + u.z * b.c, k = (out ? 1 : -1) * 6; let U, V; if (Math.abs(uu) > Math.abs(v)) { U = uu + (uu > 0 ? k : -k); V = v * 0.9; } else { V = v + (v > 0 ? k : -k); U = uu * 0.9; } tx = U * b.c - V * b.s; tz = U * b.s + V * b.c; if (out && gr < 45) { tx = gx; tz = gz; } }
+      if (b.state === 'turn' || (!hero && this.gleich())) { const r = Math.sqrt(u.x * u.x + u.z * u.z), gr = Math.sqrt(gx * gx + gz * gz), out = (gr > 30 && (gx * u.x + gz * u.z) > 0.3 * gr * r); const uu = u.x * b.c + u.z * b.s, v = -u.x * b.s + u.z * b.c, k = (out ? 1 : -1) * 6; let U, V; if (Math.abs(uu) > Math.abs(v)) { U = uu + (uu > 0 ? k : -k); V = v * 0.9; } else { V = v + (v > 0 ? k : -k); U = uu * 0.9; } tx = U * b.c - V * b.s; tz = U * b.s + V * b.c; if (out && gr < 45) { tx = gx; tz = gz; } }
     }
     if (tx === undefined) {
       const mvd = (u.wgx - gx) * (u.wgx - gx) + (u.wgz - gz) * (u.wgz - gz); if (u.direct && mvd < 9) { u.wpx = gx; u.wpz = gz; }
@@ -467,7 +476,7 @@ class Sim {
     const now = this.time, M = this.M, T = this.T; if (!this.finalPhase && now >= M.finalPhaseStart) { this.finalPhase = true; this.ev({ type: 'finalPhase' }); }
     for (const b of this.barracks) { b.invulnerable = now < M.barracksInvulnerableUntil; if (b.alive && !this.finalPhase && b.hp < b.maxHp) b.hp = Math.min(b.maxHp, b.hp + M.barracksRegenPerSecond * TICK); }
     this.burn(); if (this.over) return;
-    for (const p of this.players) if (p && p.alive) { const g = (M.baseGoldPerSecond + (this.center.team === p.team ? M.centerHoldBonusGoldPerSecond : 0)) * TICK; p.gold += g; p.goldEarned += g; if (!p.heroAlive && p.heroBought && p.heroRespawnAt && now >= p.heroRespawnAt) { const u = this.spawnHero(p); this.heroPassive(u); this.ev({ type: 'respawn', id: u.id }); } }
+    for (const p of this.players) if (p && p.alive) { const g = (M.baseGoldPerSecond + (this.center.team === p.team ? M.centerHoldBonusGoldPerSecond : 0)) * TICK; p.gold += g; p.goldEarned += g; for (const R of [p, p.h2]) if (R && !R.heroAlive && R.heroBought && R.heroRespawnAt && now >= R.heroRespawnAt) { const u = this.spawnHero(p, R); this.heroPassive(u); this.ev({ type: 'respawn', id: u.id }); } }
     if (this.tickCount % 10 === 0) this.census();
     if (now >= this.waveAt) { this.waveAt += M.spawnInterval; this.census(); for (const p of this.players) if (p && p.alive && this.bById.get(p.barracksId).alive) { const R = this.data.race[p.race].units; let q = this.spawnPos(p, 0); if (p.unitCount < p.unitCap) { this.addSoldier(p, R[0], q.x, q.z); p.unitCount++; } q = this.spawnPos(p, 2); const t = R[Math.min(p.tier, 4)], nb = M.spawnPerWaveBySize?.[this.teamSize] ?? M.spawnPerWave, n = nb + (M.bigWaveEvery && Math.round((now - T.firstWave) / M.spawnInterval) % Math.round(M.bigWaveEvery / M.spawnInterval) === 0 && now > 4 ? M.bigWaveExtra : 0); for (let i = 1; i < n; i++) if (p.unitCount < p.unitCap) { const w = i % 2 || i >= nb ? t : R[0]; this.addSoldier(p, w, q.x + (i - 1) * 0.9, q.z - (i - 1) * 0.9 * Math.sign(q.x * q.z)); p.unitCount += this.data.units[w].CapCost; } } }
     if (now >= this.siegeAt) { this.siegeAt += M.siegeInterval; for (const p of this.players) if (p && p.alive && p.tier >= 5 && this.bById.get(p.barracksId).alive && p.unitCount < p.unitCap) { const q = this.spawnPos(p, 5), u = this.addSoldier(p, this.data.race[p.race].units[5], q.x, q.z); this.ev({ type: 'siege', slot: p.slot, id: u.id }); } }
@@ -487,7 +496,7 @@ class Sim {
   }
   hash() {
     const F = HB, I = HI; let h = 2166136261; const n = v => { F[0] = v; h = Math.imul(h ^ I[0], 16777619); h = Math.imul(h ^ I[1], 16777619); };
-    n(this.tickCount); n(this.rng.s); n(this.nextId); n(this.bridge.c); n(this.bridge.s); for (const p of this.players) if (p) { n(p.gold); n(p.tier); n(p.weapon); n(p.armor); n(p.items); n(p.kills); n(p.heroXp); n(p.racial); n(p.heroLevel); n(p.heroRespawnAt); n(p.ai ? p.ai.length : 0); } n(this.center.team); for (const b of this.barracks) n(b.hp);
+    n(this.tickCount); n(this.rng.s); n(this.nextId); n(this.bridge.c); n(this.bridge.s); for (const p of this.players) if (p) { n(p.gold); n(p.tier); n(p.weapon); n(p.armor); n(p.items); n(p.kills); n(p.heroXp); n(p.racial); n(p.heroLevel); n(p.heroRespawnAt); if (p.h2) { n(p.h2.heroXp); n(p.h2.heroLevel); n(p.h2.heroRespawnAt); } n(p.ai ? p.ai.length : 0); } n(this.center.team); for (const b of this.barracks) n(b.hp);
     for (const u of this.list) { n(u.id); n(u.x); n(u.z); n(u.dx); n(u.hp); n(u.mana); n(u.target); n(u.acd); } for (const q of this.projectiles.values()) { n(q.id); n(q.h); } for (const z of this.zones) n(z.x); return h >>> 0;
   }
 }

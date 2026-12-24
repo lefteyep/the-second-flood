@@ -1,8 +1,13 @@
 {
  "_hinweis": "Liegt über den CSV-Dateien. Erklärung: js/sim/README.md, Abschnitt Feinwerte",
+ "regeln": {
+  "mitte": true,
+  "schlaege": true,
+  "warnung": true
+ },
  "match": {
   "barracksTowerDamage": 42,
-  "finalPhaseStart": 840,
+  "finalPhaseStart": 600,
   "barracksRegenPerSecond": 2,
   "barracksHealthByTier": [
    3800,
@@ -13,13 +18,13 @@
    7300
   ],
   "baseGoldPerSecond": 1.5,
-  "finalPhaseGrowth": 0.35,
+  "finalPhaseGrowth": 1.1,
   "spawnPerWaveBySize": {
    "1": 4,
    "2": 3,
    "3": 2
   },
-  "burnStart": 1080,
+  "burnStart": 1200,
   "burnPerSecond": 6,
   "burnGrowthPerMinute": 6,
   "barracksHealthBySize": {
@@ -122,21 +127,21 @@
  "raceBySize": {
   "1": {
    "Human": 0.91,
-   "Orc": 0.973,
+   "Orc": 0.988,
    "Elf": 1.009,
-   "Undead": 1.11
+   "Undead": 1.097
   },
   "2": {
-   "Human": 0.908,
-   "Orc": 1.094,
-   "Elf": 0.964,
-   "Undead": 1.056
+   "Human": 0.893,
+   "Orc": 1.10,
+   "Elf": 0.973,
+   "Undead": 1.068
   },
   "3": {
-   "Human": 0.893,
-   "Orc": 1.09,
-   "Elf": 0.961,
-   "Undead": 1.084
+   "Human": 0.902,
+   "Orc": 1.072,
+   "Elf": 0.989,
+   "Undead": 1.052
   }
  }
 }

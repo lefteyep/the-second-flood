@@ -8,8 +8,8 @@ import { sin, cos } from './detmath.js';
 export const AI_DEFAULTS = {
   levels: {
     easy: { react: 1.4, low: 0.12, back: 0.55, cast: 0.18, cluster: 2, lastHit: 0, hunt: 0.15, kite: false, buyDelay: 55, waste: 0.45, army: 1.7, defend: 0.5, outnumbered: 9, spareHumans: 2.5 },
-    normal: { react: 0.6, low: 0.2, back: 0.7, cast: 0.55, cluster: 3, lastHit: 0.35, hunt: 0.4, kite: false, buyDelay: 14, waste: 0.25, army: 1.1, defend: 1, outnumbered: 2.4, stand: true, mobile: true, sharp: true, dodge: 0.6, plans: ['mitte', 'mitte', 'mitte', 'flanke'], openings: ['frei', 'held', 'kaserne', 'waffen'] },
-    hard: { team: false, smart: false, personas: ['balanced', 'tech', 'balanced', 'hero'], react: 0.2, low: 0.31, back: 0.8, cast: 1, cluster: 3, lastHit: 1, hunt: 0.6, kite: true, thrift: 0, buyDelay: 0.5, waste: 0, army: 1.4, defend: 1, outnumbered: 2.2, stand: true, mobile: true, sharp: true, dodge: 0.9, plans: ['mitte', 'mitte', 'mitte', 'flanke'], openings: ['frei', 'held', 'kaserne', 'waffen'] },
+    normal: { hero2: 180, react: 0.6, low: 0.2, back: 0.7, cast: 0.55, cluster: 3, lastHit: 0.35, hunt: 0.4, kite: false, buyDelay: 14, waste: 0.25, army: 1.1, defend: 1, outnumbered: 2.4, stand: true, mobile: true, sharp: true, dodge: 0.6, plans: ['mitte', 'mitte', 'mitte', 'flanke'], openings: ['frei', 'held', 'kaserne', 'waffen'] },
+    hard: { hero2: 60, team: false, smart: false, personas: ['balanced', 'tech', 'balanced', 'hero'], react: 0.2, low: 0.31, back: 0.8, cast: 1, cluster: 3, lastHit: 1, hunt: 0.6, kite: true, thrift: 0, buyDelay: 0.5, waste: 0, army: 1.4, defend: 1, outnumbered: 2.2, stand: true, mobile: true, sharp: true, dodge: 0.9, plans: ['mitte', 'mitte', 'mitte', 'flanke'], openings: ['frei', 'held', 'kaserne', 'waffen'] },
   },
   // Vorhaben eines Teams: mitte = gemeinsam aus der Mitte, flanke = zweite Gruppe über die Seitenstraße, jagd = Mitte auslassen und die schwächste Kaserne angreifen
   // Eröffnungen: feste Käufe am Anfang, danach entscheidet die Spielweise. 'warten' = bis 3:00 sparen
@@ -114,6 +114,8 @@ export function createBrain(sim) {
   function spend(p) {
     const A = lvl(p), now = sim.time, B = p.brain; if (now < B.buyAt) return; B.buyAt = now + 1 + sim.rng.next();
     if (!p.heroBought && p.costs.Hero != null) { if (p.gold >= p.costs.Hero) sim.buy(p, 'Hero'); return; }
+    // Zweiter Held: ab der eigenen Zeit darauf sparen und einen der beiden anderen Helden des Volks kaufen
+    if (A.hero2 && p.costs.Hero2 != null && !p.h2 && now >= Math.max(T.hero2At, B.h2At ??= T.hero2At + A.hero2 * sim.rng.next()) && !(teams[p.team].threat && p.tier < 1)) { if (p.gold < p.costs.Hero2) return; const L = sim.data.race[p.race].heroes.filter(x => x !== p.hero); if (L.length) sim.buy(p, 'Hero2', L[Math.floor(sim.rng.next() * L.length)]); return; }
     const W = D.personas[p.persona], sp = p.spent; let best = null, bv = 1e9; for (const i of ITEMS) { if (p.costs[i] == null || !(W[i] > 0)) continue; const v = (sp[i] + p.costs[i] * 0.5) / W[i]; if (v < bv) { bv = v; best = i; } }
     if (!best) for (const i of ITEMS) if (p.costs[i] != null && (!best || p.costs[i] < p.costs[best])) best = i;
     // Rückkauf, wenn die eigene Kaserne in Gefahr ist
@@ -155,7 +157,7 @@ export function createBrain(sim) {
     return false;
   }
   function needsHero(S, h) { // bei kleinen Angriffen genügt der nächste Held
-    if (S.tw > 9) return true; let b = null, bd = 1e9; for (const q of sim.players) if (q && q.team === S.t && q.heroAlive) { const u = sim.units.get(q.heroId), d = (u.x - S.threat.x) * (u.x - S.threat.x) + (u.z - S.threat.z) * (u.z - S.threat.z); if (d < bd) { bd = d; b = u; } } return b === h; }
+    if (S.tw > 9) return true; let b = null, bd = 1e9; for (const q of sim.players) if (q && q.team === S.t) for (const e of q.heroIds) { const u = sim.units.get(e); if (!u) continue; const d = (u.x - S.threat.x) * (u.x - S.threat.x) + (u.z - S.threat.z) * (u.z - S.threat.z); if (d < bd) { bd = d; b = u; } } return b === h; }
   function flee(h, E, F, hx, hz) { // Sprünge auch zur Flucht: Sturmlauf nach Hause, Klingensprung zu einem Ziel in Richtung Heimat
     let dx = hx - h.x, dz = hz - h.z; const l = Math.sqrt(dx * dx + dz * dz); if (l < 14) return false; dx /= l; dz /= l;
     for (const k of KEYS) { if (sim.canCast(h, k)) continue; const s = abilitySpec(sim.data, h.type, k), rg = +sim.data.abilities[h.type][k].Range; if (s.fx.some(f => f.k === 'dash')) return sim.tryCast(h, k, h.x + dx * rg, h.z + dz * rg);
@@ -167,11 +169,11 @@ export function createBrain(sim) {
     const out = (x, z, r, left) => { let dx = h.x - x, dz = h.z - z; const d = Math.sqrt(dx * dx + dz * dz), need = r + h.radius + 0.4 - d; if (need <= 0 || need > v * left) return false; if (d < 0.2) { dx = CORNERS[h.team][0]; dz = CORNERS[h.team][1]; } const l = Math.sqrt(dx * dx + dz * dz); B.dodgeT = sim.time + 0.4; if (sim.rng.next() > A.dodge) return false; setOrder(h, 'move', x + dx / l * (r + 1.6), z + dz / l * (r + 1.6)); return true; };
     for (const z of sim.zones) if (z.team !== h.team && z.p.dtype && !z.vx && !z.vz && out(z.x, z.z, z.radius, 1.6)) return true;
     for (const t of sim.tasks) if (t.fn === 'multiStrike' && t.h.team !== h.team && t.left > 1 && out(t.c.tx, t.c.tz, t.c.radius, 1.6)) return true;
-    for (const q of sim.players) if (q && q.team !== h.team && q.heroAlive) { const e = sim.units.get(q.heroId), c = e?.casting; if (!c || c.until - sim.time < 0.1) continue; if (c.spec.aim === 'point' && c.spec.ai !== 'heal' && c.spec.ai !== 'buff' && out(c.tx, c.tz, c.radius, c.until - sim.time)) return true; }
+    for (const q of sim.players) if (q && q.team !== h.team) for (const i of q.heroIds) { const e = sim.units.get(i), c = e?.casting; if (!c || c.until - sim.time < 0.1) continue; if (c.spec.aim === 'point' && c.spec.ai !== 'heal' && c.spec.ai !== 'buff' && out(c.tx, c.tz, c.radius, c.until - sim.time)) return true; }
     return false;
   }
-  function hero(p) {
-    const A = lvl(p), h = sim.units.get(p.heroId), B = p.brain, S = teams[p.team]; B.think = sim.time + A.react * (0.7 + 0.6 * sim.rng.next()); if (!h || h.casting || h.dash) return; h.ai = true;
+  function hero(p, R = p) {
+    const A = lvl(p), h = sim.units.get(R.heroId), B = R.brain, S = teams[p.team]; B.think = sim.time + A.react * (0.7 + 0.6 * sim.rng.next()); if (!h || h.casting || h.dash) return; h.ai = true;
     const Q = sim.query(h.x, h.z, 14), E = [], F = []; let ePow = 0, aPow = 0; for (const u of Q) if (u.team === p.team) { F.push(u); aPow += worth(u); } else if (!u.m.invul && !sim.hidden(u)) { E.push(u); ePow += worth(u); }
     const hp = h.hp / h.maxHp, own = sim.bById.get(p.barracksId), base = own.alive ? own : sim.barracks.find(b => b.team === p.team && b.alive); let tower = null; for (const b of sim.barracks) if (b.alive && b.team !== p.team && (b.x - h.x) * (b.x - h.x) + (b.z - h.z) * (b.z - h.z) < 16.5 * 16.5) tower = b;
     if (!base) return; const c = CORNERS[p.team], hx = base.x - c[0] * 7, hz = base.z - c[1] * 7;
@@ -205,7 +207,7 @@ export function createBrain(sim) {
     teams, push, focus, D,
     update() {
       const now = sim.time; for (const S of teams) if (now >= S.think) teamThink(S);
-      for (const p of sim.players) if (p && p.ai && p.alive) { spend(p); if (p.heroAlive && now >= p.brain.think) hero(p); }
+      for (const p of sim.players) if (p && p.ai && p.alive) { spend(p); if (p.heroAlive && now >= p.brain.think) hero(p); if (p.h2?.heroAlive && now >= p.h2.brain.think) hero(p, p.h2); }
     },
   };
 }

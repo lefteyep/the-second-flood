@@ -1,6 +1,7 @@
 // node --test tests/sim/
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { getData, createSim, roster } from './lib.mjs';
+import { getData, readData, createSim, roster } from './lib.mjs';
+import { loadData } from '../../game/js/sim/data.js';
 import { walkable, onTurntable, MAP } from '../../game/js/shared/map.js';
 import { abilitySpec, genericSpec, ABILITIES } from '../../game/js/sim/abilities.js';
 const data = await getData();
@@ -90,8 +91,9 @@ test('Gleiche Verstärkungen addieren sich nicht, die stärkere zählt; Sammelru
   s.addBuff(u, 'steadfast', 1, { arm: 2 }, h, true); s.addBuff(u, 'steadfast', 1, { arm: 5 }, h, true); s.recalc(u); assert.equal(u.m.arm, 5);
   const v = dummy(s, s.players[3], -45, 0), o = dummy(s, p, -46, 0); s.addBuff(v, 'swarm', 6, { dot: 40 }, h); s.addBuff(v, 'swarm', 6, { dot: 40 }, o); const ev = steps(s, 20).filter(e => e.type === 'hit' && e.target === v.id && e.spell); assert.equal(ev.length, 4, 'zwei Schwärme wirken beide');
 });
-test('Brücke dreht 3:00, 6:00, 9:00, 12:00; Warnung 10 s vorher', () => {
-  const P = human(); for (const p of P) p.ai = null; const s = mk({ size: 1, players: P }), T = { warn: [], turn: [] }; s.T.heroAutoBuy = false; s.M = { ...s.M, spawnInterval: 1e9, barracksInvulnerableUntil: 1e9 }; s.waveAt = 1e9; s.T.openingUnits = 0; while (s.time < 725) { s.tick([]); for (const e of s.events) if (e.type === 'bridge' && T[e.state]) T[e.state].push(s.time); } assert.deepEqual(T.turn, [180, 360, 540, 720]); assert.deepEqual(T.warn, [170, 350, 530, 710]);
+test('Brücke dreht 3:00, 6:00, 9:00, 12:00; Warnung 20 s vorher, ausgeschaltet 10 s', async () => {
+  const P = human(); for (const p of P) p.ai = null; const s = mk({ size: 1, players: P }), T = { warn: [], turn: [] }; s.T.heroAutoBuy = false; s.M = { ...s.M, spawnInterval: 1e9, barracksInvulnerableUntil: 1e9 }; s.waveAt = 1e9; s.T.openingUnits = 0; while (s.time < 725) { s.tick([]); for (const e of s.events) if (e.type === 'bridge' && T[e.state]) T[e.state].push(s.time); } assert.deepEqual(T.turn, [180, 360, 540, 720]); assert.deepEqual(T.warn, [160, 340, 520, 700]);
+  const off = (await loadData(async n => { const t = await readData(n); return n === 'browser_tuning.json' ? JSON.stringify({ ...JSON.parse(t), regeln: {} }) : t; })).match; assert.equal(off.bridge.warning, 10); assert.equal(off.centerHealPct, undefined); assert.equal(data.match.centerHealPct, 0.0075); assert.equal(data.match.bridge.interval, 180);
 });
 test('Vier Fähigkeiten ohne Zuwachs je Stufe', () => {
   const val = (hero, key, lv) => { const { s, p, h } = arena(hero), u = dummy(s, p, h.x + 1, h.z + 1); h.abilityLevel[key] = lv; s.buildGrid(); s.command({ p: 0, t: 'cast', key, x: h.x, z: h.z }); const ev = steps(s, 14); return [u.m.dmg, u.m.spd, (s.zones[0]?.until - s.zones[0]?.start) || 0, h.m.invul, ...[...s.units.values()].filter(c => c.clone).map(c => c.dmgBase / h.dmgBase)].map(x => x === undefined ? 0 : Math.round(x * 1000) / 1000); };
@@ -142,4 +144,14 @@ test('Spieler ohne Helden: kein Held, kein Heldengegenstand, jede Ecke nur Einhe
   for (let seed = 1; seed <= 4; seed++) { const s = mk({ seed, players: roster(data, { size: 3, seed, heroCount: 1 }) }), R = [0, 1, 2, 3].map(t => s.players[t * 3].race);
     for (let i = 0; i < 20 * 240 && !s.over; i++) { s.tick([]); if (i % 100 === 0) { for (const u of s.units.values()) assert.equal(u.race, R[u.team], 'fremdes Volk in der Ecke'); for (let t = 0; t < 4; t++) assert.ok([...s.units.values()].filter(u => u.kind === 'hero' && u.team === t && !u.clone).length <= 1, 'mehr als ein Held'); } }
     for (const p of s.players) if (p) assert.equal(p.heroBought, p.index === 0); const q = s.players[1]; q.gold = 9999; s.tick([{ p: 1, t: 'buy', item: 'Hero' }]); assert.equal(q.heroBought, false); assert.equal(q.items, 0); }
+});
+test('Zweiter Held: ab 5:00, gleiches Volk, eigener Zustand, einzeln steuerbar, Rückkauf', () => {
+  const P = roster(data, { size: 1, seed: 1, races: ['Human', 'Orc', 'Elf', 'Undead'] }); P[0].ai = null; P[0].hero = 'HE_Captain'; const s = mk({ size: 1, players: P }), p = s.players[0], tick = (...c) => { s.tick(c); return s.events; }; tick(); p.gold = 99999;
+  const buy = hero => ({ p: 0, t: 'buy', item: 'Hero2', hero }); assert.ok(tick(buy('HE_StormMage')).some(e => e.type === 'denied' && e.reason === 'early')); while (s.time < 300) s.tick([]); p.gold = 99999;
+  for (const h of ['HE_Captain', 'HE_Warlord', undefined]) { tick(buy(h)); assert.equal(p.h2, null); }
+  const first = p.heroIds[0], g = p.gold; tick(buy('HE_StormMage')); const b = s.units.get(p.h2.heroId); assert.equal(b.type, 'HE_StormMage'); assert.ok(g - p.gold > 1890); assert.equal(p.costs.Hero2, null); assert.equal(p.heroIds.length, 2); assert.equal(p.heroIds[1], b.id);
+  b.cd.Q = 0; b.mana = b.maxMana; tick({ p: 0, t: 'cast', key: 'Q', id: b.id, x: b.x + 3, z: b.z + 3 }); assert.ok(b.castSeq === 1 || b.order?.k === 'cast');
+  const lv = p.heroLevel; s.addXp(b, 500); assert.equal(p.heroLevel, lv); assert.ok(p.h2.heroXp >= 500); const alive = p.heroAlive; s.kill(b, null); assert.equal(p.heroAlive, alive); assert.equal(p.h2.heroAlive, false); assert.ok(p.h2.heroRespawnAt > s.time); assert.ok(p.costs.Hero2 > 0);
+  tick(buy()); assert.equal(p.h2.heroAlive, true); assert.equal(p.heroIds.length, 2); assert.ok(first);
+  const q = createSim({ data, seed: 2, teamSize: 3, players: roster(data, { size: 3, seed: 2, heroCount: 1 }) }); for (let i = 0; i < 20 * 620 && !q.over; i++) q.tick([]); assert.ok(q.players.some(p => p?.h2), 'Computer kauft keinen'); for (const p of q.players) if (p?.h2) assert.equal(data.heroes[p.h2.hero].Race, p.race);
 });

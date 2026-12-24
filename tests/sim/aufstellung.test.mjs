@@ -13,8 +13,8 @@ test('5000 Aufstellungen: ein Volk je Ecke, gleich viele Helden je Ecke', () => 
     assert.equal(a.P.find(p => p.slot === a.me).hero, a.hero); assert.ok(new Set(a.e).size === 2); }
   assert.equal(heldFuer({ Human: von('Human'), Orc: von('Orc') }, 'Orc', von('Human')[1]), von('Orc')[1]);
 });
-test('24 Partien: jede Einheit gehört zum Volk ihrer Ecke, höchstens ein Held je Ecke', () => {
+test('24 Partien: jede Einheit gehört zum Volk ihrer Ecke, höchstens ein Held je Ecke, ab 5:00 zwei', () => {
   let n = 0; for (let i = 0; i < 24; i++) { const size = 1 + i % 3, a = partie(size, i % 4), sim = createSim({ data, seed: i + 1, teamSize: size, players: a.P });
-    for (let k = 0; k < 420 / TICK && !sim.over; k++) { sim.tick([]); if (k % 40) continue; const held = [0, 0, 0, 0]; for (const u of sim.units.values()) { n++; assert.equal(u.race, a.e[u.team], `${u.type} in Ecke ${u.team}`); if (u.kind === 'hero') held[u.team]++; if (u.kind === 'hero' && u.team === T(a.me)) assert.equal(u.slot, a.me); } assert.ok(held.every(v => v <= 1)); for (const b of sim.barracks) assert.equal(b.race, a.e[b.team]); } }
+    for (let k = 0; k < 420 / TICK && !sim.over; k++) { sim.tick([]); if (k % 40) continue; const held = [0, 0, 0, 0]; for (const u of sim.units.values()) { n++; assert.equal(u.race, a.e[u.team], `${u.type} in Ecke ${u.team}`); if (u.kind === 'hero') held[u.team]++; if (u.kind === 'hero' && u.team === T(a.me)) assert.equal(u.slot, a.me); } assert.ok(held.every(v => v <= (sim.time < 300 ? 1 : 2))); for (const b of sim.barracks) assert.equal(b.race, a.e[b.team]); } }
   assert.ok(n > 10000);
 });

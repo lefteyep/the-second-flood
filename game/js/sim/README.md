@@ -72,6 +72,7 @@ Ein Spieler kann `plan` und `opening` fest vorgeben.
 ## Abschaltbare Regeln (Standard: aus)
 | Wert | Wirkung |
 | --- | --- |
+| regeln.mitte, regeln.schlaege, regeln.warnung | je ein Schalter für „Mitte hilft“, „schnellere Schläge“ und „Brücke warnt 20 s“. false schaltet nur diese Regel aus. Die Werte stehen in data.js (REGELN) |
 | match.centerHealPct | Heilung je Sekunde als Anteil des Höchstlebens für alle Einheiten in der Mitte (0,0075 = 0,75 %) |
 | match.centerCooldownRate | Faktor auf die Abklingzeiten der Helden in der Mitte (1,2 = 20 % schneller) |
 | match.bigWaveEvery, match.bigWaveExtra | alle so viele Sekunden kommt eine Welle mit so vielen Soldaten mehr |
