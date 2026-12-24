@@ -47,7 +47,8 @@ function einmal(alle, gruppe, zeichne) {
  * weiter() liefert false, wenn das Laden abgebrochen wurde. fortschritt(0..1)
  */
 export async function waerme({ renderer: R, scene, camera, zeichne, schon = new WeakSet(), je = 24, weiter = () => true, fortschritt = () => {}, vorher = null }) {
-  const alle = sammle(scene), neu = alle.filter(o => !schon.has(o)); if (!neu.length) { await gepackt(); return 0; } neu.forEach(schattenstoff);
+  const alle = sammle(scene), neu = alle.filter(o => !schon.has(o) && o.userData.schicht?.da !== false);   // Netzstufen, die crowd.js erst bei Bedarf hochlädt, bleiben draußen
+  if (!neu.length) { await gepackt(); return 0; } neu.forEach(schattenstoff);
   // 1. Alle Shader anstoßen, bevor auf den ersten gewartet wird: der Treiber übersetzt sie nebeneinander statt nacheinander. In kleinen Stücken, damit das Menü davor weiterläuft. Das Ziel zählt mit (ein Bildpuffer, nicht der Schirm)
   const rt = new THREE.WebGLRenderTarget(4, 4), alt = R.getRenderTarget();
   try {

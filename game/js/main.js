@@ -6,6 +6,7 @@ import { settings, onChange, change, touched } from './ui/settings.js';
 import { titleScreen, setupScreen, loadingScreen, endScreen, errorScreen, paintPortraits } from './ui/screens.js';
 import { lobbyScreen } from './ui/lobby.js';
 import { createStufe, STUFEN } from './stufe.js';
+import { createVorausschau } from './vorausschau.js';
 import { sanft } from './render/luft.js';
 import { createHud } from './ui/hud.js';
 import { createInput } from './input.js';
@@ -18,7 +19,7 @@ const VOELKER_NEU = new URLSearchParams(location.search).get('voelker') === 'neu
 const datei = async n => { const r = await fetch('data/' + n); if (!r.ok) throw new Error('Datei fehlt: ' + n); return n === 'browser_tuning.json' ? JSON.stringify({ ...await r.json(), neueVoelker: true }) : r.text(); };
 // Bausteine der Oberfläche. ?ui=neu tauscht sie gegen ./ui2 (Entwurf, wartet auf Freigabe).
 const UI = { titleScreen, setupScreen, loadingScreen, endScreen, errorScreen, lobbyScreen, createHud, createTutorial, settingsBox, paintPortraits }, NEU = new URLSearchParams(location.search).get('ui') === 'neu';
-const VERSION = '0.8.0', mock = window.__fwMock || {}, ui = document.getElementById('ui');
+const VERSION = '0.6.1', mock = window.__fwMock || {}, ui = document.getElementById('ui');
 const LEVEL = ['easy', 'normal', 'hard'];
 let canvas = document.getElementById('spiel'), view = null, screen = null, game = null, audio = null, audioTried = false, raf = 0;
 const sleep = ms => new Promise(r => setTimeout(r, ms)), nextFrame = () => new Promise(r => setTimeout(r, 30));
@@ -142,15 +143,23 @@ function begin(o, sim, session) {
   if (!o.manual) nachladen(g);
   canvas.focus({ preventScroll: true }); cancelAnimationFrame(raf); g.last = performance.now(); if (!o.manual) raf = requestAnimationFrame(loop); else step(16);
 }
-// Zweite Helden gibt es ab Minute 5: die übrigen Helden der Völker auf dem Feld kommen nach und nach, einer alle acht Sekunden, damit nichts ruckelt
+// Zweite Helden gibt es ab Minute 5. Ihre Figuren kommen erst, wenn ein Kauf absehbar ist
+const VORLAUF = 20;
 async function restLaden(weiter) { for (const l = view.crowd?.rest || []; l.length;) { if (!weiter()) return; const n = l.shift(); try { await view.crowd.loadType(n); } catch (e) { warnOnce('Einheit', e); } await sleep(1000); } }
 async function nachladen(g) {
   const von = performance.now();
   // Einheiten höherer Kasernenstufen, auf die der Start bei langsamer Leitung nicht gewartet hat: eine nach der anderen, die nächste Stufe zuerst
   await restLaden(() => game === g); if (game !== g) return;
-  if (!g.sim.T?.hero2 || !view.crowd?.loadType) return; const da = new Set(g.o.players.map(p => p.hero)), l = [...new Set([g.sim.players[g.me].race, ...g.o.players.map(p => p.race)])].flatMap(r => app.data.race[r]?.heroes || []).filter(n => !da.has(n)); await sleep(Math.max(0, 40000 - (performance.now() - von)));
+  const T2 = g.sim.T; if (!T2?.hero2 || !view.crowd?.loadType) return; await sleep(Math.max(0, 40000 - (performance.now() - von))); if (game !== g) return;
   for (const n of app.data.race[g.sim.players[g.me].race].heroes) new Image().src = `assets/ui/art/held_${n}.webp`;   // Bilder der Heldenwahl
-  for (const n of l) { if (game !== g) return; try { await view.crowd.loadType(n); } catch (e) { warnOnce('Held', e); } await sleep(8000); }
+  // Jeder Held braucht rund 30 MB auf der Grafikkarte, und die meisten kauft nie jemand. Darum kommen vorab nur die Dateien in den Zwischenspeicher, und die Figur wird erst gebaut, wenn ihr Kauf absehbar ist
+  const helden = r => app.data.race[r]?.heroes, alle = new Set(g.o.players.map(p => p.hero)), absehbar = createVorausschau(g.sim, helden, VORLAUF), holen = [...new Set(g.sim.players.flatMap(p => p && helden(p.race) || []))].filter(n => !alle.has(n)); let i = 0;
+  while (game === g && !g.over) {
+    const soll = absehbar();
+    for (const n of soll) if (!alle.has(n)) { alle.add(n); try { await view.crowd.loadType(n); } catch (e) { warnOnce('Held', e); } if (game !== g) return; }
+    if (i < holen.length) { const n = holen[i++]; if (!alle.has(n)) await view.crowd.vorholen?.(n); }
+    await sleep(2000);
+  }
 }
 // Kamerafahrten: schwarze Balken und eine Zeile Text, die Bedienoberfläche ist solange ausgeblendet
 function curtain(g, title, sub, cls = '') { const n = h('div.film' + cls, h('div.schrift', h('h2', title), h('p', sub))); ui.append(n); g.hud.el.classList.add('zu'); return () => { n.classList.add('weg'); setTimeout(() => n.remove(), 500); }; }

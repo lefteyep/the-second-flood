@@ -53,11 +53,11 @@ uvec2 bc4(float w[16]){ float hi=0., lo=255.; for(int i=0;i<16;i++){ hi=max(hi,w
 void main(){ lade(); float X[16], Y[16]; for(int i=0;i<16;i++){ vec3 n=c[i].rgb/127.5-1.; float L=length(n); n=L>.05?n/L:vec3(0.,0.,1.); if(n.z<0.) n=vec3(n.xy/max(length(n.xy),1e-3),0.); /* zeigt nach innen (Backfehler): an den Rand */ X[i]=(n.x+1.)*127.5; Y[i]=(n.y+1.)*127.5; } aus=uvec4(bc4(X),bc4(Y)); }`;
 
 // Einmal je Farbart prüfen: dieselbe Stelle aus dem alten und dem gepackten Bild lesen. Weicht sie ab, packt diese Karte dieses Verfahren nicht mehr (BC5 aus: Normalen gehen als BC7 weiter).
-const PS = `precision highp float; uniform sampler2D t; uniform vec2 g; uniform bool n, k; layout(location=0) out vec4 aus; void main(){ vec2 p=floor(g*.5)-32.+gl_FragCoord.xy; p/=g; if(k) p.y=1.-p.y; aus=textureLod(t,p,0.); if(n){ vec3 v=aus.rgb*2.-1.; float L=length(v); v=L>.05?v/L:vec3(0.,0.,1.); if(v.z<0.) v.xy/=max(length(v.xy),1e-3); aus=vec4(v.xy*.5+.5,0.,1.); } }`;
+const PS = `precision highp float; uniform sampler2D t; uniform vec2 g; uniform bool n, k; uniform float s; layout(location=0) out vec4 aus; void main(){ vec2 p=floor(g*.5)-32.+gl_FragCoord.xy; p/=g; if(k) p.y=1.-p.y; aus=textureLod(t,p,s); if(n){ vec3 v=aus.rgb*2.-1.; float L=length(v); v=L>.05?v/L:vec3(0.,0.,1.); if(v.z<0.) v.xy/=max(length(v.xy),1e-3); aus=vec4(v.xy*.5+.5,0.,1.); } }`;
 let geprueft = {}; const aus = { bc7: false, bc5: false };
-function pruefe(R, alt, neu, w, h, nrm, kopf) {
-  const m = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: 'void main(){ gl_Position=vec4(position.xy,0.,1.); }', fragmentShader: PS, uniforms: { t: { value: null }, n: { value: false }, k: { value: false }, g: { value: new THREE.Vector2(w, h) } }, depthTest: false, depthWrite: false, blending: THREE.NoBlending, toneMapped: false }), q = werk.q, rt = new THREE.WebGLRenderTarget(64, 64, { depthBuffer: false });
-  const l = [alt, neu].map((t, i) => { m.uniforms.t.value = t; m.uniforms.n.value = nrm && !i; m.uniforms.k.value = kopf && !i; q.material = m; R.setRenderTarget(rt); R.render(werk.s, werk.c); const d = new Uint8Array(16384); R.readRenderTargetPixels(rt, 0, 0, 64, 64, d); return d; });
+function pruefe(R, alt, neu, w, h, nrm, kopf, ab = 0) {
+  const m = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: 'void main(){ gl_Position=vec4(position.xy,0.,1.); }', fragmentShader: PS, uniforms: { t: { value: null }, n: { value: false }, k: { value: false }, s: { value: 0 }, g: { value: new THREE.Vector2(w, h) } }, depthTest: false, depthWrite: false, blending: THREE.NoBlending, toneMapped: false }), q = werk.q, rt = new THREE.WebGLRenderTarget(64, 64, { depthBuffer: false });
+  const l = [alt, neu].map((t, i) => { m.uniforms.t.value = t; m.uniforms.n.value = nrm && !i; m.uniforms.k.value = kopf && !i; m.uniforms.s.value = i ? 0 : ab; q.material = m; R.setRenderTarget(rt); R.render(werk.s, werk.c); const d = new Uint8Array(16384); R.readRenderTargetPixels(rt, 0, 0, 64, 64, d); return d; });
   m.dispose(); rt.dispose(); let f = 0; for (let i = 0; i < 16384; i++) f += Math.abs(l[0][i] - l[1][i]); return f / (nrm ? 8192 : 16384);
 }
 
@@ -91,13 +91,14 @@ function fehlerKopie() {
 export const packbar = (R, w, h, gross = 512) => !NEIN && !aus.bc7 && !!R && w > 0 && w % 4 === 0 && h % 4 === 0 && Math.min(w, h) >= gross && kann(R);
 /**
  * t = fertig geladenes THREE.Texture. Gibt sofort das gepackte Bild zurück, gefüllt wird es nebenher (auf gepackt() warten, bevor gezeichnet wird). t wird dabei verbraucht.
- * gross = kleinste Kantenlänge, ab der sich Packen lohnt; art 'normal' = Normalen (BC5), sonst BC7. t.userData.kopf: Bild steht auf dem Kopf und wird beim Packen gedreht
+ * gross = kleinste Kantenlänge, ab der sich Packen lohnt; art 'normal' = Normalen (BC5), sonst BC7; 'glanz' = BC7 in halber Kantenlänge, für Rauheit und Metall der Figuren: auch aus 8 m nicht zu unterscheiden, ein Viertel des Speichers. t.userData.kopf: Bild steht auf dem Kopf und wird beim Packen gedreht
  */
 export function kompakt(R, t, gross = 512, art = 'farbe') {
   R ||= karte; const w = t?.image?.width, h = t?.image?.height; if (!R || !t || t.isCompressedTexture || !(t.userData.kopf || packbar(R, w, h, gross))) return t;
   if (werk?.R !== R) baueWerk(R); const nrm = art === 'normal' && !aus.bc5 && kann(R, 'rgtc');
-  const out = new THREE.CompressedTexture([], w, h, nrm ? THREE.RED_GREEN_RGTC2_Format : THREE.RGBA_BPTC_Format, THREE.UnsignedByteType, t.mapping, t.wrapS, t.wrapT, t.magFilter, THREE.LinearMipmapLinearFilter, t.anisotropy, t.colorSpace);   // version bleibt 0: three lädt selbst nichts hoch
-  out.name = t.name; out.channel = t.channel; out.repeat.copy(t.repeat); out.offset.copy(t.offset); const j = { R, t, out, w, h, nrm, weg: false, tex: null };
+  const ab = art === 'glanz' && packbar(R, w >> 1, h >> 1, gross) ? 1 : 0;   // ab = erste Stufe, die behalten wird
+  const out = new THREE.CompressedTexture([], w >> ab, h >> ab, nrm ? THREE.RED_GREEN_RGTC2_Format : THREE.RGBA_BPTC_Format, THREE.UnsignedByteType, t.mapping, t.wrapS, t.wrapT, t.magFilter, THREE.LinearMipmapLinearFilter, t.anisotropy, t.colorSpace);   // version bleibt 0: three lädt selbst nichts hoch
+  out.name = t.name; out.channel = t.channel; out.repeat.copy(t.repeat); out.offset.copy(t.offset); const j = { R, t, out, w, h, ab, nrm, weg: false, tex: null };
   out.addEventListener('dispose', () => { j.weg = true; if (j.tex) { R.getContext().deleteTexture(j.tex); j.tex = null; } R.properties.remove(out); });
   schlange.push(j); starte(); return out;
 }
@@ -141,13 +142,13 @@ async function ladeHoch(j) {
 const STREIFEN = 1 << 21;   // Punkte je Streifen
 /** rechnet alle Stufen und legt sie in einen Puffer auf der Karte. Der Prozessor bekommt die Daten nie und wartet darum auch nicht */
 function* packeTeile(j) {
-  const { R, t, w, h } = j, gl = R.getContext(), { u, m, q, s: szene, c } = werk, l = j.stufen = stufen(w, h), rt = flaeche(l[0].x, l[0].y), fuenf = werk.da.fuenf ? 4 : 0, teile = istSanft() ? 1 << 16 : Infinity;   // Blöcke je Stück
+  const { R, t, w, h, ab } = j, gl = R.getContext(), { u, m, q, s: szene, c } = werk, l = j.stufen = stufen(w >> ab, h >> ab), rt = flaeche(l[0].x, l[0].y), fuenf = werk.da.fuenf ? 4 : 0, teile = istSanft() ? 1 << 16 : Infinity;   // Blöcke je Stück
   // Zwischen zwei Stücken zeichnet das Spiel: jedes Stück stellt her, was es braucht, und räumt danach auf
   const tu = f => { const vor = R.getRenderTarget(), auto = R.autoClear; u.t.value = t; u.srgb.value = t.colorSpace === THREE.SRGBColorSpace; u.kopf.value = !!t.userData.kopf; try { R.autoClear = false; f(); } finally { R.autoClear = auto; R.setRenderTarget(vor); u.t.value = null; } };
   if (!j.quelle) { t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 1; if (!t.version) t.needsUpdate = true; R.initTexture(t); }
   if (!j.nrm && !fuenf) speicher.ohne5 = (speicher.ohne5 || 0) + 1; const p = j.puffer = gl.createBuffer(); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, p); gl.bufferData(gl.PIXEL_PACK_BUFFER, l.summe, gl.STREAM_COPY); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
   let voll = 0; for (const [i, s] of l.entries()) {
-    const reihen = Math.min(s.y, Math.max(1, Math.floor(teile / s.x))), feld = (y = 0, n = s.y) => { u.stufe.value = i; rt.viewport.set(0, 0, s.x, s.y); rt.scissorTest = n < s.y; rt.scissor.set(0, y, s.x, n); R.setRenderTarget(rt); };
+    const reihen = Math.min(s.y, Math.max(1, Math.floor(teile / s.x))), feld = (y = 0, n = s.y) => { u.stufe.value = i + ab; rt.viewport.set(0, 0, s.x, s.y); rt.scissorTest = n < s.y; rt.scissor.set(0, y, s.x, n); R.setRenderTarget(rt); };
     const male = function* (stoff, dreh) { for (let y = 0; y < s.y; y += reihen) { const n = Math.min(reihen, s.y - y); if (voll && voll + s.x * n > teile) { voll = 0; yield; } voll += s.x * n; tu(() => { u.dreh.value = dreh; feld(y, n); q.material = stoff; R.render(szene, c); }); } };
     yield* male(j.nrm ? m.normal : m.sechs, 0); if (!j.nrm && fuenf) { tu(() => { feld(); fehlerKopie(); }); for (let r = 0; r < fuenf; r++) yield* male(m.fuenf, r); }
     tu(() => { feld(); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, p); gl.readPixels(0, 0, s.x, s.y, gl.RGBA_INTEGER, gl.UNSIGNED_INT, s.ab); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); });
@@ -161,21 +162,21 @@ async function fuelle(j, pruefen) {
   neuesBild(j, F, j.stufen.length); const sacht = istSanft(), lege = (i, y, n) => { const s = j.stufen[i]; R.state.activeTexture(gl.TEXTURE0); R.state.bindTexture(gl.TEXTURE_2D, j.tex); gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER, p); gl.compressedTexSubImage2D(gl.TEXTURE_2D, i, 0, y * 4, s.a, Math.min(n * 4, s.b - y * 4), F, s.x * n * 16, s.ab + y * s.x * 16); gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER, null); };
   for (let i = 0; i < j.stufen.length; i++) { const s = j.stufen[i], n = sacht ? Math.max(1, Math.floor((1 << 16) / s.x)) : s.y; for (let y = 0; y < s.y; y += n) { lege(i, y, Math.min(n, s.y - y)); if (sacht && s.x * s.y > 8192) { await naechstesBild(); if (j.weg || !j.tex || gl.isContextLost()) { gl.deleteBuffer(p); return frei(j); } } } }
   gl.deleteBuffer(p); R.state.unbindTexture();
-  if (pruefen) { geprueft[pruefen] = true; const vor = R.getRenderTarget(), f = pruefe(R, j.t, out, w, h, nrm, !!j.t.userData.kopf); R.setRenderTarget(vor); speicher.fehler = Math.max(speicher.fehler || 0, f); (speicher.proben ||= {})[pruefen] = f; if (!(f < 6)) { aus[nrm ? 'bc5' : 'bc7'] = true; console.warn('Karte packt falsch, Abweichung ' + f); return roh(j); } frei(j); }
-  speicher.vorher += w * h * 4 * 4 / 3; speicher.nachher += w * h * 4 / 3; speicher.bilder++;
+  if (pruefen) { geprueft[pruefen] = true; const vor = R.getRenderTarget(), f = pruefe(R, j.t, out, w >> j.ab, h >> j.ab, nrm, !!j.t.userData.kopf, j.ab); R.setRenderTarget(vor); speicher.fehler = Math.max(speicher.fehler || 0, f); (speicher.proben ||= {})[pruefen] = f; if (!(f < 6)) { aus[nrm ? 'bc5' : 'bc7'] = true; console.warn('Karte packt falsch, Abweichung ' + f); return roh(j); } frei(j); }
+  speicher.vorher += w * h * 4 * 4 / 3; speicher.nachher += (w >> j.ab) * (h >> j.ab) * 4 / 3; speicher.bilder++;
 }
 const WICKEL = { [THREE.RepeatWrapping]: 10497, [THREE.ClampToEdgeWrapping]: 33071, [THREE.MirroredRepeatWrapping]: 33648 };
 /** legt den Platz für out auf der Karte an und lässt ihn gebunden */
 function neuesBild(j, format, stufen) {
-  const { R, out } = j, gl = R.getContext(), T = gl.TEXTURE_2D, a = R.extensions.get('EXT_texture_filter_anisotropic'); if (j.tex) gl.deleteTexture(j.tex); const x = j.tex = gl.createTexture(); R.state.activeTexture(gl.TEXTURE0); R.state.bindTexture(T, x); gl.texStorage2D(T, stufen, format, j.w, j.h);
+  const { R, out } = j, gl = R.getContext(), T = gl.TEXTURE_2D, a = R.extensions.get('EXT_texture_filter_anisotropic'); if (j.tex) gl.deleteTexture(j.tex); const x = j.tex = gl.createTexture(); R.state.activeTexture(gl.TEXTURE0); R.state.bindTexture(T, x); gl.texStorage2D(T, stufen, format, j.w >> j.ab, j.h >> j.ab);
   for (const [k, v] of [[gl.TEXTURE_WRAP_S, WICKEL[out.wrapS]], [gl.TEXTURE_WRAP_T, WICKEL[out.wrapT]], [gl.TEXTURE_MAG_FILTER, out.magFilter === THREE.NearestFilter ? gl.NEAREST : gl.LINEAR], [gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR]]) gl.texParameteri(T, k, v);
   if (a && out.anisotropy > 1) gl.texParameterf(T, a.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(out.anisotropy, R.capabilities.getMaxAnisotropy())); R.properties.get(out).__webglTexture = x;
 }
 /** Ersatz, wenn die Karte falsch packt: das ungepackte Original, bei Bedarf gedreht, unter demselben Namen */
 function roh(j) {
   const { R, t, w, h } = j, gl = R.getContext(); if (j.puffer) { gl.deleteBuffer(j.puffer); j.puffer = null; } t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; if (!t.version) t.needsUpdate = true; R.initTexture(t);
-  neuesBild(j, t.colorSpace === THREE.SRGBColorSpace ? gl.SRGB8_ALPHA8 : gl.RGBA8, stufen(w, h).length); const [a, b] = [R.properties.get(t).__webglTexture, j.tex].map((x, i) => { const f = gl.createFramebuffer(), z = i ? gl.DRAW_FRAMEBUFFER : gl.READ_FRAMEBUFFER; R.state.bindFramebuffer(z, f); gl.framebufferTexture2D(z, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, x, 0); return f; });
-  gl.disable(gl.SCISSOR_TEST); if (t.userData.kopf) gl.blitFramebuffer(0, 0, w, h, 0, h, w, 0, gl.COLOR_BUFFER_BIT, gl.NEAREST); else gl.blitFramebuffer(0, 0, w, h, 0, 0, w, h, gl.COLOR_BUFFER_BIT, gl.NEAREST); R.state.setScissorTest(false);
+  neuesBild(j, t.colorSpace === THREE.SRGBColorSpace ? gl.SRGB8_ALPHA8 : gl.RGBA8, stufen(w >> j.ab, h >> j.ab).length); const x = w >> j.ab, y = h >> j.ab, art = j.ab ? gl.LINEAR : gl.NEAREST, [a, b] = [R.properties.get(t).__webglTexture, j.tex].map((x, i) => { const f = gl.createFramebuffer(), z = i ? gl.DRAW_FRAMEBUFFER : gl.READ_FRAMEBUFFER; R.state.bindFramebuffer(z, f); gl.framebufferTexture2D(z, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, x, 0); return f; });
+  gl.disable(gl.SCISSOR_TEST); if (t.userData.kopf) gl.blitFramebuffer(0, 0, w, h, 0, y, x, 0, gl.COLOR_BUFFER_BIT, art); else gl.blitFramebuffer(0, 0, w, h, 0, 0, x, y, gl.COLOR_BUFFER_BIT, art); R.state.setScissorTest(false);
   R.state.bindFramebuffer(gl.READ_FRAMEBUFFER, null); R.state.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null); gl.deleteFramebuffer(a); gl.deleteFramebuffer(b); R.state.bindTexture(gl.TEXTURE_2D, j.tex); gl.generateMipmap(gl.TEXTURE_2D); R.state.unbindTexture(); frei(j);
 }
 /** Wie kompakt, für Bilder, die schon in Werkstoffen unter wurzel stecken (Effekte): tauscht sie dort aus */

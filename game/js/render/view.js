@@ -268,7 +268,7 @@ export async function createView(canvas, { quality = 'high', standins = false } 
     else { ground.add(SHAPE.RANGE, r.x, r.z, rng, col, .9, 0, 0, .08); const k = Math.min(1, rng / d); ground.add(kind === 'unit' ? SHAPE.HERO : SHAPE.AREA, r.x + dx * k, r.z + dz * k, kind === 'unit' ? .9 : rad || 1, col, 1, 0, 0, .09); }
   }
   function warm() { // Texturen und Programme vorab zur Grafikkarte, damit im Spiel nichts ruckelt
-    for (const t of crowd.types.values()) { const m = t.material; for (const x of [t.bones, m.map, m.normalMap, m.roughnessMap, m.emissiveMap]) if (x) renderer.initTexture(x); t.layers.forEach(l => { l.mesh.visible = true; }); }
+    for (const t of crowd.types.values()) { const m = t.material; for (const x of [t.bones, m.map, m.normalMap, m.roughnessMap, m.emissiveMap]) if (x) renderer.initTexture(x); t.layers.forEach(l => { l.mesh.visible = l.da; }); }
     view.resize(); place(0); light?.fit(camera); renderer.shadowMap.needsUpdate = true; if (arena) { arena.setSize(320, 180, camera.fov); flut?.warm(true); arena.render(camera, 0, cam.at()); flut?.warm(false); sizes(); } else post.render(scene, camera); for (const t of crowd.types.values()) t.layers.forEach(l => { l.mesh.visible = l.n > 0; });
   }
   view.resize(); cam.focus(0, 0, true);

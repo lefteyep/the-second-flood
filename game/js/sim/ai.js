@@ -119,11 +119,13 @@ export function createBrain(sim) {
     const there = sim.go(u, gx, gz, u.rest ? stop + 1.5 : stop); if (there || (u.stuck > 1 && u.near < 16)) { u.want = false; u.rest = true; u.state = 'idle'; } else { u.rest = false; u.state = 'move'; }
   }
 
+  // Wann ein Computerspieler seinen zweiten Helden will und welchen, steht früh fest: so kann das Spiel dessen Figur rechtzeitig laden (main.js, nachladen)
+  function zweiter(p, A, B) { if (B.h2At === undefined) { const L = sim.data.race[p.race].heroes.filter(x => x !== p.hero); B.h2At = T.hero2At + A.hero2 * sim.rng.next(); B.h2Wahl = L.length ? L[Math.floor(sim.rng.next() * L.length)] : null; } return B.h2At; }
   function spend(p) {
     const A = lvl(p), now = sim.time, B = p.brain; if (now < B.buyAt) return; B.buyAt = now + 1 + sim.rng.next();
     if (!p.heroBought && p.costs.Hero != null) { if (p.gold >= p.costs.Hero) sim.buy(p, 'Hero'); return; }
     // Zweiter Held: ab der eigenen Zeit darauf sparen und einen der beiden anderen Helden des Volks kaufen
-    if (A.hero2 && p.costs.Hero2 != null && !p.h2 && now >= Math.max(T.hero2At, B.h2At ??= T.hero2At + A.hero2 * sim.rng.next()) && !(teams[p.team].threat && p.tier < 1)) { if (p.gold < p.costs.Hero2) return; const L = sim.data.race[p.race].heroes.filter(x => x !== p.hero); if (L.length) sim.buy(p, 'Hero2', L[Math.floor(sim.rng.next() * L.length)]); return; }
+    if (A.hero2 && p.costs.Hero2 != null && !p.h2 && now >= Math.max(T.hero2At, zweiter(p, A, B)) && !(teams[p.team].threat && p.tier < 1)) { if (p.gold < p.costs.Hero2) return; if (B.h2Wahl) sim.buy(p, 'Hero2', B.h2Wahl); return; }
     const W = D.personas[p.persona], sp = p.spent; let best = null, bv = 1e9; for (const i of ITEMS) { if (p.costs[i] == null || !(W[i] > 0)) continue; const v = (sp[i] + p.costs[i] * 0.5) / W[i]; if (v < bv) { bv = v; best = i; } }
     if (!best) for (const i of ITEMS) if (p.costs[i] != null && (!best || p.costs[i] < p.costs[best])) best = i;
     // Rückkauf, wenn die eigene Kaserne in Gefahr ist

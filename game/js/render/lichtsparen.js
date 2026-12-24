@@ -53,7 +53,14 @@ export function createSchatten({ R, scene, sun, richtung, lite = false }) {
   const s = sun.shadow, o = s.camera, N = lite ? 1536 : 3072, SM = R.shadowMap, gl = R.getContext(), r = new THREE.Vector3(), u = new THREE.Vector3(), p = new THREE.Vector3(), q = new THREE.Vector3();
   const karte = () => { // 16 Bit reichen: 320 m Tiefe in Schritten von 5 mm bei 10 cm Abstand (bias). Rot statt Farbe spart die Hälfte des Speichers
     const k = new THREE.WebGLRenderTarget(N, N, { format: THREE.RedFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }), t = k.depthTexture = new THREE.DepthTexture(N, N, THREE.UnsignedShortType);
-    t.format = THREE.DepthFormat; t.compareFunction = THREE.LessEqualCompare; t.minFilter = t.magFilter = THREE.LinearFilter; t.name = 'sonne.schatten'; R.initRenderTarget(k); return k; };
+    t.format = THREE.DepthFormat; t.compareFunction = THREE.LessEqualCompare; t.minFilter = t.magFilter = THREE.LinearFilter; t.name = 'sonne.schatten'; R.initRenderTarget(k); ohneFarbe(k); return k; };
+  /** three legt zu jeder Schattenkarte auch ein Farbbild an, das nie jemand liest (9 MB): abhängen und durch einen einzelnen Punkt ersetzen */
+  function ohneFarbe(k) {
+    const P = R.properties, S = R.state, b = P.get(k).__webglFramebuffer, t = P.get(k.texture), alt = t.__webglTexture; if (!b || !alt) return; S.bindFramebuffer(gl.FRAMEBUFFER, b); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, null, 0);
+    if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE) { const n = t.__webglTexture = gl.createTexture(); S.bindTexture(gl.TEXTURE_2D, n); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.R8, 1, 1); S.unbindTexture(); gl.deleteTexture(alt); }
+    else gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, alt, 0);   // diese Karte will ein Farbbild
+    S.bindFramebuffer(gl.FRAMEBUFFER, null);
+  }
   s.mapSize.set(N, N); s.map?.dispose(); s.map = karte(); const vorrat = karte();
   const f = { texel: 0, a: 0, b: 0, stufe: -99, vorrat: true, rollen: true, voll: 0, streifen: 0, erneuert: 0, fest: 0, bewegt: 0 };
 
