@@ -115,7 +115,7 @@ class UnitType {
     const box = new THREE.Box3().setFromObject(root); this.height = meta.height || Math.max(.5, box.max.y); this.schild = SCHILD[this.datei] || this.height; this.radius = Math.max(this.height * .75, .9, -box.min.x, box.max.x, -box.min.z, box.max.z);      // lange Körper (Reiter, Vierbeiner) verschwinden sonst am Bildrand
     this.lang = LANG.test(name); this.walkSpeed = meta.walkSpeed || c.walk?.clip?.userData?.speed || 2; this.maxRate = meta.maxRate || 9; this.hitFrac = meta.hitFrac || .4; this.muzzle = meta.muzzle || [0, this.height * .7, .5];
     const src = Array.isArray(l0.material) ? l0.material[0] : l0.material;
-    if (!src.userData.fwKompakt) { src.userData.fwKompakt = true; const neu = new Map(); for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap']) { const t = src[k]; if (!t) continue; t.anisotropy = 4; if (!neu.has(t)) neu.set(t, kompakt(null, t, 512, k === 'normalMap' ? 'normal' : 'farbe')); src[k] = neu.get(t); } }
+    if (!src.userData.fwKompakt) { src.userData.fwKompakt = true; const neu = new Map(); for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap']) { const t = src[k]; if (!t) continue; t.anisotropy = 4; if (!neu.has(t)) neu.set(t, kompakt(null, t, 512, k === 'normalMap' ? 'normal' : GLANZ_HALB && /^(rough|metal)/.test(k) ? 'glanz' : 'farbe')); src[k] = neu.get(t); } }
     this.uniforms = { uBones: { value: b.texture }, uBonesInv: { value: b.inv }, uUnitH: { value: this.height }, uGlut: { value: new THREE.Vector2(0, FLACKERN[name] ?? 0) } };
     this.material = createUnitMaterial({ map: src.map, normalMap: src.normalMap, ormMap: src.roughnessMap || src.metalnessMap, emissiveMap: src.emissiveMap, uniforms: this.uniforms, roughness: src.roughness, metalness: src.metalness, doubleSided: src.side === THREE.DoubleSide, hero: this.hero, federn: { HU_Footman: .7, HU_Crossbow: 2 }[name] ?? (/^HU_/.test(name) ? 1.3 : 0) });
     if (src.normalScale) this.material.normalScale.copy(src.normalScale);
@@ -164,6 +164,8 @@ class Rec {
 }
 
 // ?nachladen=nein lädt alle Figuren vor dem Spiel
+// ?volleglanzbilder: Rauheit und Metall in voller Größe, zum Vergleichen
+const GLANZ_HALB = !/[?&]volleglanzbilder\b/.test(globalThis.location?.search || '');
 const WAHL = /[?&]nachladen=(ja|nein)/.exec(globalThis.location?.search || '')?.[1];
 export function createCrowd({ scene, renderer = null, camera = null, heightAt, base = new URL('../../assets/units/', import.meta.url).href, quality = 'high' }) {
   const types = new Map(), loading = new Map(), recs = new Map(), corpses = [], pool = [];

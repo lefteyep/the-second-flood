@@ -7,6 +7,7 @@
 //   regie.untergang({ sim, team, fertig })        die letzte Kaserne eines Teams fällt
 //   regie.ende({ sim, me, won, vorhang, fertig })
 //   regie.takt(dt) -> dt für das Bild, einmal je Bild vor view.frame;  regie.ereignisse(ev, sim) danach
+import { BUEHNE, BUEHNENWAHL } from '../render/figurenlicht.js';
 import { filmAt } from '../render/film.js';
 import { heightAt } from '../shared/map.js';
 import { clock } from '../render/vfx/core.js';
@@ -68,13 +69,13 @@ export function createRegie({ view, ton = () => null, an = () => 'an' }) {
   const zeigeAlle = () => { view.crowd.ausblenden = null; };
 
   // ---------- Licht ----------
-  // Führungs- und Kantenlicht auf der Hauptfigur. Es sind die drei Lampen, die sonst Zauber beleuchten: keine neue Lichtquelle, also kein neuer Shader.
+  // Führungs- und Kantenlicht auf der Hauptfigur, gerechnet im Stoff der Figuren (BUEHNE in render/figurenlicht.js): keine neue Lichtquelle, also kein neuer Shader.
   // Kommt die Sonne von hinten, hebt das Führungslicht das Gesicht heraus; scheint sie ins Gesicht, wird sie gedämpft, sonst brennt die Haut aus.
-  let still = null; const lampen = () => (view.vfx?.group?.children || []).filter(o => o.isPointLight).slice(0, 2);
+  let still = null;
   function dimme(auf) {
     const R = view.arena?.raw; if (!R) return; const luft = view.scene?.getObjectByName?.('umwelt:luft');
     if (auf && !still) still = { sonne: R.sun.intensity, kontur: R.U.kontur?.value, luft: luft?.visible };
-    else if (!auf && still) { R.sun.intensity = still.sonne; if (R.U.kontur) R.U.kontur.value = still.kontur; if (luft) luft.visible = still.luft; for (const l of lampen()) { l.intensity = 0; l.distance = 12; } still = null; }
+    else if (!auf && still) { R.sun.intensity = still.sonne; if (R.U.kontur) R.U.kontur.value = still.kontur; if (luft) luft.visible = still.luft; BUEHNE.uBa.value = 0; still = null; }
     if (still) { if (R.U.kontur) R.U.kontur.value = 0; if (luft) luft.visible = false; }   // Umrisslinien und schwebende Flocken sind für die Sicht von oben gemacht
   }
   function licht() {
@@ -83,9 +84,9 @@ export function createRegie({ view, ton = () => null, an = () => 'an' }) {
     const heim = sz.buch.heim && sz.heim ? 1 - clamp((sz.t - sz.buch.heim[0]) / (sz.buch.heim[1] - sz.buch.heim[0]), 0, 1) : 1, da = heim * clamp((sz.t - (sz.buch.lichtAb || 0)) / .25, 0, 1);
     f.ton = misch(HELD[f.art]?.ton ?? (/^OR_/.test(f.art) ? .98 : .74), 1, clamp((q - 3.2) / 5, 0, 1));
     R.sun.intensity = still.sonne * (1 - .38 * Math.max(0, vorn) * da);
-    const L = lampen(), seite = dx * S.z - dz * S.x > 0 ? 1 : -1; if (L.length < 2) return;
-    const lege = (l, w, weit, hoch, r, gr, b, I) => { const co = Math.cos(w), si = Math.sin(w); l.position.set(f.x + (dx * co - dz * si) * weit * g, f.y + hoch * g, f.z + (dx * si + dz * co) * weit * g); l.color.setRGB(r, gr, b); l.intensity = I * da * g * g; l.distance = 9 * g; };
-    lege(L[0], seite * .75, 3.1, 3.0, 1, .93, .86, 9 + 15 * clamp(.5 - vorn, 0, 1)); lege(L[1], seite * -2.45, 2.6, 3.2, .62, .78, 1, 34);
+    const seite = dx * S.z - dz * S.x > 0 ? 1 : -1, K = view.camera; K.updateMatrixWorld(); BUEHNE.uBa.value = BUEHNENWAHL.an ? da : 0; BUEHNE.uBh.value.set(0, 1, 0).transformDirection(K.matrixWorldInverse);
+    const lege = (l, w, weit, hoch, r, gr, b, I) => { const co = Math.cos(w), si = Math.sin(w); const P = BUEHNE.uBp.value[l]; P.set(f.x + (dx * co - dz * si) * weit * g, f.y + hoch * g, f.z + (dx * si + dz * co) * weit * g, 1).applyMatrix4(K.matrixWorldInverse); P.w = 9 * g; BUEHNE.uBf.value[l].set(r, gr, b).multiplyScalar(I * Math.pow(g, 1.6)); };
+    lege(0, seite * .75, 3.1, 3.0, 1, .93, .86, 9 + 15 * clamp(.5 - vorn, 0, 1)); lege(1, seite * -2.45, 2.6, 3.2, .62, .78, 1, 34);
   }
 
   // ---------- Ablauf ----------

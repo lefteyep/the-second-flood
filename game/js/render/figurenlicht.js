@@ -6,6 +6,7 @@
 //  5. ein ruhiger Verlauf von Licht zu Dunkel über den ganzen Körper
 //  6. kein Glanz aus Vertiefungen und auf beschatteten Flächen weniger
 // Zum Messen abschaltbar: ?ohnelicht (alles), ?ohnelicht=figur, ?ohnelicht=bau
+import { Vector3, Vector4 } from 'three';
 const AUS = typeof location === 'undefined' ? null : /[?&]ohnelicht(?:=(\w+))?/.exec(location.search);
 const an = art => !AUS || !!AUS[1] && AUS[1] !== art;
 export const FIGURLICHT = an('figur'), BAULICHT = an('bau'), HIMMELLICHT = !AUS;
@@ -27,6 +28,28 @@ const SONNE = `
   #endif
   vec3 fwLN = transformNormalByInverseViewMatrix( normal, viewMatrix );`;
 
+/** Licht der Heldenszenen (szenen/regie.js): Führungslicht und kaltes Kantenlicht von hinten oben, dazu Himmelslicht auf Haar, Fell und Schultern. In der Partie steht uBa auf 0 und der Zweig wird übersprungen.
+ *  Steht im Stoff der Figuren statt in echten Lampen: Die Lampen der Zauber gibt es nicht mehr, seit die Umgebung das Zauberlicht rechnet, und eine neue Lampe hieße neue Shader für alles.
+ *  uBp = Orte vor der Kamera, w = Reichweite; uBf = Farbe mal Stärke; uBh = Himmel oben in Sichtkoordinaten; uBa = an (0 bis 1) */
+/** Vergleich auf dem PC: ?ohneauftrittlicht, im laufenden Spiel __fw.view.buehne.an = false */
+export const BUEHNENWAHL = { an: !/[?&]ohneauftrittlicht\b/.test(globalThis.location?.search || '') };
+export const BUEHNE = { uBa: { value: 0 }, uBp: { value: [new Vector4(), new Vector4()] }, uBf: { value: [new Vector3(), new Vector3()] }, uBh: { value: new Vector3() } };
+const SZENE = `
+    if ( uBa > 0.0 ) {
+      vec3 bV = normalize( vViewPosition ), bS = mix( vec3( 0.045 ), diffuseColor.rgb, fwMe ); float bR = max( roughnessFactor * mix( 1.0, 0.78, fwMe ), 0.22 ), bA = bR * bR, bN = max( dot( normal, bV ), 0.0 ), bB = matt * smoothstep( 0.06, 0.38, dot( diffuseColor.rgb, vec3( 0.4, 0.45, 0.15 ) ) );   // bB: helles Fell und helle Haut bekommen weniger, sonst verschwindet die Zeichnung
+      for ( int i = 0; i < 2; i ++ ) {
+        vec3 bL = uBp[ i ].xyz + vViewPosition; float d = length( bL ); bL /= d; float w = 1.0 - pow( min( d / uBp[ i ].w, 1.0 ), 4.0 ), n = max( dot( normal, bL ), 0.0 ), h = max( dot( normal, normalize( bL + bV ) ), 0.0 ), q = h * h * ( bA * bA - 1.0 ) + 1.0;
+        vec3 l = uBf[ i ] * ( 1.0 - ( i == 0 ? 0.62 : 0.40 ) * bB ) * ( w * w * pow( d, -1.6 ) * uBa * ( 0.35 + 0.65 * tief ) );
+        reflectedLight.directDiffuse += diffuseColor.rgb * matt * l * n * 0.318;
+        reflectedLight.directSpecular += l * bS * n * min( bA * bA / ( 3.14 * q * q ) * 0.25 / ( n * bN + 0.12 ), 6.0 );
+      }
+      float bK = pow( 1.0 - bN, 2.5 ) * smoothstep( -0.15, 0.75, dot( normal, uBh ) ) * tief;
+      reflectedLight.directSpecular += vec3( 0.50, 0.68, 1.0 ) * bK * uBa * ( 0.10 + 0.55 * diffuseColor.rgb + 0.5 * bS * fwMe );
+      // Schattenseite: wenig kühles Himmelslicht, damit dunkles Fell, Bart und Taue nicht mit dem Schatten dahinter verschmelzen
+      float bD = 1.0 - smoothstep( 0.0, 0.35, max( fwSoN, 0.0 ) * fwSoS );
+      reflectedLight.directDiffuse += ( 0.30 * diffuseColor.rgb + 0.010 ) * vec3( 0.55, 0.74, 1.0 ) * ( bD * uBa * matt * tief * ( 1.0 - 0.6 * bB ) * ( 0.60 + 0.40 * dot( normal, uBh ) ) );
+    }`;
+
 /** Fragmentshader der Truppen und Helden; läuft nach patchFragment und den gemalten Oberflächen */
 export function figurLicht(f) {
   return f.replace('#include <aomap_fragment>', `#include <aomap_fragment>
@@ -43,10 +66,11 @@ export function figurLicht(f) {
     reflectedLight.indirectDiffuse *= mix( 0.34, 0.92, fuss ) * mix( mix( 0.92, 0.55, fern ), 1.12, smoothstep( -0.5, 0.8, fwLN.y ) ) * mix( 0.40, 1.0, tief );
     reflectedLight.indirectDiffuse += diffuseColor.rgb * vec3( 0.46, 0.33, 0.22 ) * unten * ( 1.0 - 0.75 * smoothstep( 0.10, 0.85, vFwMisc.x ) ) * tief * 0.8;
     reflectedLight.indirectSpecular *= mix( 0.45, 1.0, fuss ) * mix( 0.6, 1.0, max( fwSoS, smoothstep( 0.0, 0.8, fwLN.y ) ) );
+${SZENE}
     fwForm = mix( mix( 0.97, ${W.dunkel}, fern ), mix( 1.10, ${W.hell}, fern ), smoothstep( -0.70, 0.80, fwSoN ) ) * mix( ${W.fuss}, 1.08, smoothstep( 0.0, 0.8, vFwMisc.x ) );
     fwSeite = smoothstep( 0.0, 0.5, dot( normalize( vNormal ), fwSo ) ) * fwSoS * tief;
   }`)
-    .replace('#include <common>', '#include <common>\nfloat fwSeite = 0.0, fwForm = 1.0;')
+    .replace('#include <common>', '#include <common>\nuniform float uBa; uniform vec4 uBp[ 2 ]; uniform vec3 uBf[ 2 ], uBh;\nfloat fwSeite = 0.0, fwForm = 1.0;')
     // ein klarer Verlauf von der Sonnenseite zur Schattenseite über die ganze Figur, auch im Schatten: so malt das Gemälde Körper
     .replace('* FW_BOOST + totalEmissiveRadiance', '* FW_BOOST * fwForm + totalEmissiveRadiance').replace('vec3( 1.0, 0.94, 0.86 ) * FW_HERO_FILL', 'vec3( 1.0, 0.94, 0.86 ) * fwForm * FW_HERO_FILL')
     // die vorhandene ruhige Kante (Himmel und Teamfarbe) wird auf der besonnten Seite warm und kräftiger, sonst schwächer

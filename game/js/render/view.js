@@ -4,6 +4,7 @@
 //   view.menuScene({race, hero, team, offset})    -> Promise          Held auf Steinsockel; view.frame(0, dt) zeichnet ihn. offset -0.3..0.3 schiebt ihn zur Seite. menuScene(null) beendet.
 //   view.bars = 'damaged' | 'always' | 'off'      Lebensbalken der Soldaten
 //   view.bridgeAngle, view.muzzle(id, vec3), view.shake(a), view.depthTexture
+import { BUEHNENWAHL } from './figurenlicht.js';
 import { SANFTWAHL } from './bild/sanft.js';
 import { DAZU } from './ersatz.js';
 import { T } from '../texte/index.js';
@@ -75,7 +76,7 @@ export async function createView(canvas, { quality = 'high', standins = false } 
   const ORDER = { move: GOOD, attack: BAD, cast: CASTC };
 
   const view = {
-    renderer, scene, camera, cam, crowd, post, THREE, bars: 'damaged', kontakt: true, sanft: SANFTWAHL, bridgeAngle: 0, hud, ground,
+    renderer, scene, camera, cam, crowd, post, THREE, bars: 'damaged', kontakt: true, sanft: SANFTWAHL, buehne: BUEHNENWAHL, bridgeAngle: 0, hud, ground,
     stats: { fps: 60, cpu: 0, calls: 0, tris: 0, scale: 1, units: 0, drawn: 0 },
     get depthTexture() { return post.target?.depthTexture; }, get world() { return world; }, get light() { return light; }, get arena() { return arena; }, get buildings() { return buildings; }, get vfx() { return vfx; }, get umwelt() { return umwelt; }, get wucht() { return wucht; }, get flut() { return flut; },
     /** races/heroes aus den CSV; ohne Angabe alles. */
