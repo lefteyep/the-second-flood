@@ -56,10 +56,10 @@ Q, W, R werden ausgelöst, E wirkt immer. Zahlen und Abklingzeiten stehen in abi
 - Q Fernschuss: trifft nur den ersten Helden auf der Linie, Soldaten halten den Pfeil nicht auf.
 - W Laubschritt: 6 m Schritt weg vom Mauszeiger, danach kurz unsichtbar.
 - E Fährte: mehr Schaden gegen Helden unter 50 % Leben, für Angriffe und Fähigkeiten.
-- R Mottenmal: Ziel nimmt 8 s mehr Schaden vom ganzen Team. Stirbt es in der Zeit, halbiert sich die restliche Abklingzeit.
+- R Eulenmal: Ziel nimmt 8 s mehr Schaden vom ganzen Team. Stirbt es in der Zeit, halbiert sich die restliche Abklingzeit.
 
-**Maelis Mottenlicht (Seherin)**
-- Q Mottenschwarm: Schaden über 6 s. Stirbt das Ziel, springt der Schwarm mit der Restzeit weiter.
+**Maelis Eulenlicht (Seherin)**
+- Q Eulenschwarm: Schaden über 6 s. Stirbt das Ziel, springt der Schwarm mit der Restzeit weiter.
 - W Kokon: Verbündeter 2 s unverwundbar und handlungsunfähig, danach geheilt. Geht auch auf sie selbst.
 - E Blendstaub: gegnerische normale Angriffe gehen teils daneben. Erst Blendstaub würfeln, dann Ausweichen.
 - R Herbstschlaf: Schaden weckt auf; der weckende Treffer macht zusätzlich `Amount1` Schaden.
