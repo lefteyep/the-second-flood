@@ -148,7 +148,7 @@ async function nachladen(g) {
 function curtain(g, title, sub, cls = '') { const n = h('div.film' + cls, h('div.schrift', h('h2', title), h('p', sub))); ui.append(n); g.hud.el.classList.add('zu'); return () => { n.classList.add('weg'); setTimeout(() => n.remove(), 500); }; }
 function intro(g, u) {
   const p = g.sim.players[g.me], close = curtain(g, heroName(app.data, p.hero), raceInfo(app.data, p.race).name); let on = true; g.imFilm = true;
-  const end = () => { if (!on) return; on = g.imFilm = false; close(); film(false); for (const t of ['pointerdown', 'keydown', 'wheel']) window.removeEventListener(t, end, true); if (game !== g) return; if (view.filming) view.film(null); g.hud.el.classList.remove('zu'); if (g.o.hints && !g.over) g.tut = UI.createTutorial({ sim: g.sim, me: g.me, input: g.input, hud: g.hud, view, session: g.session }); };
+  const end = e => { if (!on) return; if (e?.key === 'Escape') { e.preventDefault(); e.stopPropagation(); } on = g.imFilm = false; close(); film(false); for (const t of ['pointerdown', 'keydown', 'wheel']) window.removeEventListener(t, end, true); if (game !== g) return; if (view.filming) view.film(null); g.hud.el.classList.remove('zu'); if (g.o.hints && !g.over) g.tut = UI.createTutorial({ sim: g.sim, me: g.me, input: g.input, hud: g.hud, view, session: g.session }); };
   for (const t of ['pointerdown', 'keydown', 'wheel']) window.addEventListener(t, end, true); g.off.push(end); film(true); view.film('intro', { x: u.x, z: u.z }, end);
 }
 /** Die zweite Flut: die Kamera zeigt die Welle, dann das ertrunkene Land. Klick, Taste oder Mausrad bringt die Spielkamera zurück */

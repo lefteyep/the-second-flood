@@ -75,9 +75,10 @@ export function createHud() {
   document.fonts?.load?.('700 50px Grenze').then(() => { glyphs(); const old = [...names.keys()]; names.clear(); nameRow = 0; old.forEach(nameOf); }).catch(() => {});
   function nameOf(text) {
     let r = names.get(text); if (r) return r;
-    const y = CELL + 4 + (nameRow++ % 18) * 52; cx.clearRect(0, y, AW, 50); cx.font = '600 38px Grenze, "Palatino Linotype", Georgia, serif'; cx.textAlign = 'left'; cx.textBaseline = 'middle'; cx.lineJoin = 'round';
-    const w = Math.min(AW - 16, cx.measureText(text).width); cx.lineWidth = 8; cx.strokeStyle = 'rgba(8,8,10,.9)'; cx.strokeText(text, 8, y + 25, AW - 16); cx.fillStyle = '#fff'; cx.fillText(text, 8, y + 25, AW - 16);
-    r = { u: 0, v: y / AH, w: (w + 16) / AW, h: 50 / AH, asp: (w + 16) / 50 }; names.set(text, r); tex.needsUpdate = true; return r;
+    const nr = nameRow++ % 36, y = CELL + 4 + (nr >> 1) * 52, x = (nr & 1) * AW / 2, B = AW / 2 - 24; for (const [k, v] of names) if (v.nr === nr) names.delete(k); // 36 Plätze (24 Helden); der Platz gehört jetzt dem neuen Namen
+    cx.clearRect(x, y, AW / 2, 50); cx.font = '600 38px Grenze, "Palatino Linotype", Georgia, serif'; cx.textAlign = 'left'; cx.textBaseline = 'middle'; cx.lineJoin = 'round';
+    const w = Math.min(B, cx.measureText(text).width); cx.lineWidth = 8; cx.strokeStyle = 'rgba(8,8,10,.9)'; cx.strokeText(text, x + 8, y + 25, B); cx.fillStyle = '#fff'; cx.fillText(text, x + 8, y + 25, B);
+    r = { nr, u: x / AW, v: y / AH, w: (w + 16) / AW, h: 50 / AH, asp: (w + 16) / 50 }; names.set(text, r); tex.needsUpdate = true; return r;
   }
   const CAP = 1600, N = 16, data = new Float32Array(CAP * N), buf = new THREE.InstancedInterleavedBuffer(data, N, 1); buf.setUsage(THREE.DynamicDrawUsage);
   const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0], 3)); g.setIndex([0, 2, 1, 0, 3, 2]);
