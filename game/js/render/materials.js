@@ -70,6 +70,15 @@ const TEAM = `
     float fwMask = diffuseColor.a;
     diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * vFwTeam.rgb * 1.32, fwMask );
     diffuseColor.a = 1.0;
+    #ifndef FW_HERO_FILL
+    {
+      // FW_FERN: red, green and yellow cloth gain light with distance, blue only a little, so that the four teams stay apart from the battle camera
+      float fwF = smoothstep( 7.0, 17.0, length( vViewPosition ) ), fwB = clamp( vFwTeam.b / max( vFwTeam.r + vFwTeam.g + vFwTeam.b, 0.001 ), 0.0, 1.0 );
+      diffuseColor.rgb *= 1.0 + 1.5 * fwF * ( 1.0 - 0.8 * smoothstep( 0.15, 0.6, dot( vFwTeam.rgb, vec3( 0.21, 0.72, 0.07 ) ) ) ) * ( 1.0 - 0.8 * smoothstep( 0.25, 0.6, fwB ) ) * smoothstep( 0.3, 0.7, fwMask );
+      // bright cloth (yellow above all) would burn out to white in the sun: keep its brightness below that of sunlit stone
+      diffuseColor.rgb *= mix( 1.0, min( 1.0, 0.085 / max( dot( diffuseColor.rgb, vec3( 0.21, 0.72, 0.07 ) ), 0.001 ) ), fwMask );
+    }
+    #endif
   #endif
   #ifdef FW_HERO_FILL
     // read from afar: with growing distance the cloak gains colour, so near it is the dark wool of the artwork and in battle a clear blue shape
@@ -86,11 +95,11 @@ const RIM = `
     #ifdef FW_BOOST
       outgoingLight = ( outgoingLight - totalEmissiveRadiance ) * FW_BOOST + totalEmissiveRadiance;   // Figuren heben sich vom Boden ab
     #endif
-    #ifdef FW_HERO_FILL
       #ifdef FW_TEAM
         // heavy wool does not mirror the sky: without this, dark fold walls seen at a flat angle turn into pale grey strips
         outgoingLight = max( outgoingLight - ( reflectedLight.indirectSpecular + reflectedLight.directSpecular ) * FW_BOOST * 0.9 * smoothstep( 0.3, 0.7, fwMask ), 0.0 );
       #endif
+    #ifdef FW_HERO_FILL
       // soft warm light from the camera side, only for heroes: lifts them out of the shade, hardly visible in the sun
       outgoingLight += diffuseColor.rgb * vec3( 1.0, 0.94, 0.86 ) * FW_HERO_FILL * ( 0.25 + 0.75 * saturate( dot( normal, geometryViewDir ) ) ) * ( 1.0 - 0.6 * saturate( average( outgoingLight ) / max( average( diffuseColor.rgb ), 0.01 ) * 0.5 ) );
     #endif
@@ -109,6 +118,10 @@ const RIM = `
         float fwRim = pow4( fwNV ) * fwUp;
       #endif
       vec3 fwRimCol = mix( vec3( 0.72, 0.84, 1.0 ), vFwTeam.rgb * 2.6, 0.55 );
+      fwRimCol *= min( 1.0, 0.68 / max( dot( fwRimCol, vec3( 0.21, 0.72, 0.07 ) ), 0.001 ) );   // yellow is no brighter an edge than blue
+      #ifdef FW_TEAM
+        fwRim *= 1.0 - 0.55 * smoothstep( 0.3, 0.7, fwMask );   // cloth keeps its own colour instead of burning out along the edge
+      #endif
       outgoingLight += fwRimCol * fwRim * FW_RIM * ( FW_RIM_LOW + ( 1.0 - FW_RIM_LOW ) * saturate( average( diffuseColor.rgb ) * 3.0 ) );
     #endif
     outgoingLight += vFwTint * vFwMisc.z * ( 0.10 + 1.15 * fwNV * fwNV );
