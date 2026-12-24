@@ -183,6 +183,7 @@ export function createBrain(sim) {
     else if ((hp < A.low && (ePow > 0.5 || hp < A.low * 0.7)) || (ePow > aPow * A.outnumbered && ePow > 6 && hp < 0.75) || (tower && hp < A.low + 0.15)) B.retreat = true;
     if (B.retreat && A.mobile && hp < 0.45 && E.length >= 2 && !h.m.leash && flee(h, E, F, hx, hz)) return;
     if (B.retreat) { const near = E.find(u => u.kind === 'hero' && u.hp / u.maxHp < 0.15 && (u.x - h.x) * (u.x - h.x) + (u.z - h.z) * (u.z - h.z) < 9); if (!near) { if (hp < 0.5 && E.length >= 3 && A.cast > 0.7) { for (const k of ['R', 'Q', 'W']) if (!sim.canCast(h, k)) { const s = abilitySpec(sim.data, h.type, k); if (s.ai === 'escape') { let x = 0, z = 0; for (const u of E) { x += u.x - h.x; z += u.z - h.z; } if (sim.tryCast(h, k, h.x + x, h.z + z)) return; } if ((s.ai === 'heal' || s.ai === 'save' || s.ai === 'rescue' || (s.aim === 'self' && s.ai !== 'buff')) && sim.tryCast(h, k, h.x, h.z)) return; } } return setOrder(h, 'move', hx, hz); } }
+    if (sim.sonder) sim.sonder.think(p, h, A, S, E, F); if (sim.over) return;
     if (E.length && cast(h, p, A, E, F, ePow)) return;
     if (!E.length) { const r = sim.data.abilities[h.type]; for (const k of ['Q', 'W']) if (r[k] && !sim.canCast(h, k) && abilitySpec(sim.data, h.type, k).ai === 'heal') { let miss = 0; for (const v of F) miss += v.maxHp - v.hp; if (miss > 900 && h.mana > h.maxMana * 0.6) { sim.tryCast(h, k, h.x, h.z); return; } } }
     const reach = h.range + 0.9, ranged = !h.melee; let tgt = null, bs = 1e9;

@@ -56,7 +56,7 @@ export const ABILITIES = {
   },
   HE_MothSeer: {
     Q: { aim: 'unit', ai: 'nuke', fx: [{ k: 'mark', id: 'swarm', dur: 6, m: { dot: a => a } }] },
-    W: { aim: 'ally', ai: 'rescue', fx: [{ k: 'cocoon', dur: 2 }] },
+    W: { aim: 'ally', ai: 'heal', fx: [{ k: 'mend', jumps: 5 }] },
     E: { aim: 'passive', aura: { id: 'blind', who: 'enemies', m: { miss: a => a / 100 } } },
     R: { aim: 'point', ai: 'ult', fx: [{ k: 'sleep', dur: 4, heroDur: 2 }] },
   },
@@ -79,6 +79,45 @@ export const ABILITIES = {
     E: { aim: 'passive', self: { fourth: a => a / 100 } },
     R: { aim: 'point', ai: 'ult', fx: [{ k: 'lure', dur: 3, heroDur: 1.5, dtype: 'Magic' }] },
   },
+  // Bronzehorn
+  HE_Tarek: {
+    Q: { aim: 'dir', ai: 'aoe', fx: [{ k: 'cone', cos: 0.2, slow: 0.7, slowDur: 1.5 }] },
+    W: { aim: 'self', ai: 'buff', fx: [{ k: 'shield', at: 'self', dur: 6 }] },
+    E: { aim: 'passive', self: { take: a => 1 - a / 100 } },
+    R: { aim: 'dir', ai: 'ult', fx: [{ k: 'line', stun: 1.2 }] },
+  },
+  HE_Nara: {
+    Q: { aim: 'dir', ai: 'aoe', fx: [{ k: 'dash', speed: 22 }] },
+    W: { aim: 'dir', ai: 'aoe', fx: [{ k: 'line' }] },
+    E: { aim: 'passive', aura: { id: 'leitochse', who: 'soldiers', m: { spd: a => 1 + a / 100 } } },
+    R: { aim: 'self', ai: 'ult', fx: [{ k: 'stamp', n: 3, every: 0.6, stun: 0.5 }] },
+  },
+  // Tideshell
+  HE_Iva: {
+    Q: { aim: 'dir', ai: 'snipe', fx: [{ k: 'first', hook: true }] },
+    W: { aim: 'self', ai: 'aoe', fx: [{ k: 'circle', at: 'self', knock: 1.5 }] },
+    E: { aim: 'passive', self: { resin: a => a } },
+    R: { aim: 'dir', ai: 'ult', fx: [{ k: 'wave', speed: 12, dtype: 'Magic', heal: 0.3 }] },
+  },
+  HE_Anchor: {
+    Q: { aim: 'point', ai: 'aoe', fx: [{ k: 'circle', slow: 0.6, slowDur: 2.5 }] },
+    W: { aim: 'self', ai: 'buff', raw: true, fx: [{ k: 'buff', who: 'allies', id: 'tau', dur: 6, m: { take: a => 1 - Math.min(0.4, a / 100) } }] },
+    E: { aim: 'passive', aura: { id: 'schweresee', m: { arm: a => a } } },
+    R: { aim: 'self', ai: 'ult', fx: [{ k: 'circle', at: 'self', pull: 4, stun: 1 }] },
+  },
+  // Dunefang
+  HE_Rauk: {
+    Q: { aim: 'self', ai: 'buff', raw: true, fx: [{ k: 'buff', who: 'allies', id: 'rudel', dur: 6, m: { spd: 1.15, dmg: a => 1 + a / 100 } }] },
+    W: { aim: 'dir', ai: 'aoe', fx: [{ k: 'dash', speed: 20, knock: 2 }] },
+    E: { aim: 'passive', self: { hunt: a => a / 100 } },
+    R: { aim: 'point', ai: 'ult', fx: [{ k: 'leap', speed: 18, stun: 1.2 }] },
+  },
+  HE_Hekka: {
+    Q: { aim: 'dir', ai: 'aoe', fx: [{ k: 'line', stun: 0.5 }] },
+    W: { aim: 'self', ai: 'aoe', fx: [{ k: 'circle', at: 'self', knock: 1 }] },
+    E: { aim: 'passive', self: { rot: a => a / 100 } },
+    R: { aim: 'point', ai: 'ult', fx: [{ k: 'stamp', n: 3, every: 0.4, share: 0.3, leap: { k: 'leap', speed: 16, knock: 1.5 } }] },
+  },
 };
 
 // Volksfähigkeiten (upgrades.csv: Racial<Volk>). per = je Stufe, base = immer da, trait = Sonderregel (gilt ab Stufe 0, wächst mit perTrait).
@@ -88,6 +127,9 @@ export const RACIALS = {
   Orc: { per: { as: 0.05, dmg: 0.03 }, trait: { rageAs: 0.2 } },
   Elf: { per: { evade: 0.03 }, trait: { evade0: 0.12 } },
   Undead: { per: { hp: 0.03, return: 0.05 }, trait: { return: 0.18, returnHp: 0.3 } },
+  Bronzehorn: { per: { hp: 0.04, dmg: 0.02 }, trait: { rangedTake: 0.9 } },
+  Tideshell: { per: { arm: 1 }, trait: { rangedTake: 0.85 } },
+  Dunefang: { per: { spd: 0.03, as: 0.04 }, trait: { rageAs: 0.15 } },
 };
 export function racialSpec(data, race) {
   const over = data.tuning.racials?.[race]; const base = RACIALS[race]; if (base || over) return { per: {}, trait: {}, ...base, ...over };
@@ -105,6 +147,8 @@ export const PROJECTILES = {
   HE_StormMage: ['magic', 20, 0.4], HE_Shaman: ['magic', 18, 0.6], SU_FireTotem: ['fire', 18, 1], tower: ['towerbolt', 24, 1],
   EL_AntlerBow: ['arrow', 28, 1], EL_ThornWeaver: ['magic', 18, 0.5], HE_Huntress: ['arrow', 30, 0.6], HE_MothSeer: ['magic', 18, 0.6],
   UN_RibArcher: ['bolt', 24, 0.5], UN_Necromancer: ['magic', 15, 0.5], UN_CoffinThrower: ['cannonball', 17, 5], HE_Mourner: ['magic', 17, 0.5],
+  BH_HornArcher: ['arrow', 26, 1], BH_AmberCaller: ['magic', 16, 0.5], TS_Harpooner: ['bolt', 24, 0.4], TS_TidePriestess: ['magic', 17, 0.5], TS_HarpoonCrab: ['bolt', 22, 1.5],
+  DF_TuskThrower: ['axe', 18, 1.2], DF_SaltCaller: ['magic', 17, 0.5],
   '*Pierce': ['arrow', 26, 0.8], '*Magic': ['magic', 18, 0.4], '*Siege': ['cannonball', 20, 4], '*Normal': ['bolt', 24, 0.5],
 };
 

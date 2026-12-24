@@ -66,7 +66,7 @@ export function beam(a, x, z, team, race, k) { if (!a.visible(x, z)) return; con
 // ---------- Dauerzeichen an Einheiten ----------
 // form: Bodenzeichen (Marks), icon: Zelle über Helden, all: Zeichen auch über Soldaten, pal, fx(Teilchen je Sekunde)
 export const BUFFS = {
-  mark:      { form: 2, pal: P.nature, spin: .8, eule: .9 }, sleep: { form: 1, pal: P.nature, spin: -.5, blatt: .35 }, lure: { form: 2, pal: P.undead, spin: -.8 }, taunt: { form: 2, pal: P.nature, spin: .3 },
+  mark:      { form: 2, pal: P.nature, spin: .8, krone: .7 }, sleep: { form: 1, pal: P.nature, spin: -.5, blatt: .35 }, swarm: { form: 1, pal: P.nature, spin: .4, blatt: 7 }, lure: { form: 2, pal: P.undead, spin: -.8 }, taunt: { form: 2, pal: P.nature, spin: .3 },
   haste:     { form: 1, pal: P.holy, icon: 55, spin: 1.2, fx: FX.mote, rate: .7 },
   warcry:    { form: 1, pal: P.blood, icon: 68, spin: 1.2, fx: FX.ember, rate: 1 },
   bloodlust: { form: 1, pal: P.spirit, icon: 65, spin: 3.0, fx: FX.ember, rate: 2.2 },

@@ -32,17 +32,17 @@ void main(){
     mv = viewMatrix * vec4(p, 1.);
     if (m == 3) { vec2 vv = (viewMatrix * vec4(v, 0.)).xy; float l = length(vv); vec2 d = l > 1e-3 ? vv / l : vec2(1., 0.); mv.xy += d * c.x * s * (1. + l * .42) + vec2(-d.y, d.x) * c.y * s * .5; }
     else mv.xy += rot2(rot) * c * s;
-    mv.z += m == 0 ? .55 : min(s * .5, .8); // vor die Figuren, die der Schlag verbindet
+    if (m == 0 || m == 3) mv.xyz *= 1. - 1.5 / length(mv.xyz); else mv.z += min(s * .5, .8); // Funken vor die Figuren, die der Schlag verbindet: 1,5 m auf der Sehlinie, denn die Orcs sind breit und verdeckten sonst fast jeden Treffer
   }
   gl_Position = projectionMatrix * mv; vP = c;
   vec2 q = clamp(c * .5 + .5, .004, .996); if (m == 3) q = vec2(q.x, .75 + q.y * .25 - .115); q.y = 1. - q.y; if (m == 4 || (m == 1 && g > 0.)) q.x = 1. - q.x; if (m == 3) { q.y = .04 + (c.y * -.5 + .5) * .42; }
   vUv = (vec2(mod(feld, 8.), floor(feld / 8.)) + q * gross) / vec2(8., 14.); vUv2 = (vec2(mod(feld2, 8.), floor(feld2 / 8.)) + q * gross) / vec2(8., 14.);
-  vK = vec4(k, float(m), aD.w, mixF); if (m == 5) vK.w = -aD.z;
+  vK = vec4(k, aD.y, aD.w, mixF); if (m == 5) vK.w = -aD.z;
 }`;
 const FRAG = /* glsl */`
 uniform sampler2D uAtlas; uniform vec3 uLicht; varying vec2 vUv, vUv2, vP; varying vec4 vK;
 void main(){
-  int m = int(vK.y + .5); float k = vK.x; vec4 c = texture2D(uAtlas, vUv); if (vK.w > 0.) c = mix(c, texture2D(uAtlas, vUv2), vK.w); float a = c.a * vK.z; vec3 col = c.rgb;
+  int m = int(vK.y + .5); float k = vK.x; vec4 c = texture2D(uAtlas, vUv); if (vK.w > 0.) c = mix(c, texture2D(uAtlas, vUv2), vK.w); float a = c.a * vK.z; vec3 col = c.rgb; if (vK.y - float(m) > .2) col = vec3(dot(col, vec3(.5, .4, .1))) * vec3(1.02, 1.16, 1.18); // Elfen: Abendlicht statt Glut
   if (m == 1 || m == 2) col = mix(col, vec3(dot(col, vec3(.3, .59, .11))) * vec3(1.05, 1., .95), .45); // an den grauen Boden angleichen
   if (m == 0) { float r = length(vP); a *= smoothstep(k * 1.25 - .55, k * 1.25 - .15, r) * (1. - smoothstep(.55, 1., k)); col *= mix(2.1, 1.35, smoothstep(0., .6, r)) * (1. - .35 * k); }   // Kern verlischt zuerst, die Striche laufen nach außen
   else if (m == 3) { a *= 1. - smoothstep(.45, 1., k); col *= mix(3.0, 1.0, k); }
@@ -58,10 +58,10 @@ export class Teilchen {
     this.tex = new THREE.Texture(); this.tex.colorSpace = THREE.SRGBColorSpace; this.tex.flipY = false; this.tex.anisotropy = 4; this.tex.minFilter = THREE.LinearMipmapLinearFilter; this.licht = { value: new THREE.Vector3(.80, .74, .66) };
     const u = { uAtlas: { value: this.tex }, uLicht: this.licht, uGain: { value: 1 } };
     this.boden = new Pool(root, { name: 'wucht-boden', geometry: quad(), layout: LAYOUT, capacity: 90, vert: VERT, frag: FRAG, uniforms: u, order: 11 });
-    this.luft = new Pool(root, { name: 'wucht', geometry: quad(), layout: LAYOUT, capacity: 1600, vert: VERT, frag: FRAG, uniforms: u, order: 30 }); this.density = 1; this.staub = new Konto(110);
+    this.luft = new Pool(root, { name: 'wucht', geometry: quad(), layout: LAYOUT, capacity: 1600, vert: VERT, frag: FRAG, uniforms: u, order: 30 }); this.density = 1; this.kalt = 0; this.staub = new Konto(110);
   }
   async load(url) { await bildIn(this.tex, url); }
-  put(pool, t, x, y, z, vx, vy, vz, life, s0, s1, rot, spin, feld, art, g, alpha) { const d = pool.d, o = pool.alloc(t + life); d[o] = x; d[o + 1] = y; d[o + 2] = z; d[o + 3] = t; d[o + 4] = vx; d[o + 5] = vy; d[o + 6] = vz; d[o + 7] = life; d[o + 8] = s0; d[o + 9] = s1; d[o + 10] = rot; d[o + 11] = spin; d[o + 12] = feld; d[o + 13] = art; d[o + 14] = g; d[o + 15] = alpha; }
+  put(pool, t, x, y, z, vx, vy, vz, life, s0, s1, rot, spin, feld, art, g, alpha) { const d = pool.d, o = pool.alloc(t + life); d[o] = x; d[o + 1] = y; d[o + 2] = z; d[o + 3] = t; d[o + 4] = vx; d[o + 5] = vy; d[o + 6] = vz; d[o + 7] = life; d[o + 8] = s0; d[o + 9] = s1; d[o + 10] = rot; d[o + 11] = spin; d[o + 12] = feld; d[o + 13] = art + (art === M.BURST || art === M.SPARK || art === M.SWING ? this.kalt : 0); d[o + 14] = g; d[o + 15] = alpha; }
   many(n) { n *= this.density; const k = Math.floor(n); return k + (Math.random() < n - k ? 1 : 0); }
   /** Funkenstoß; ang = Bildrichtung für einseitige Stöße, sonst rundum */
   burst(t, x, y, z, size, ang = null, life = .15) { this.put(this.luft, t, x, y, z, 0, 0, 0, life, size * (ang === null ? .46 : .7), size * (ang === null ? .74 : 1.1), ang ?? Math.random() * 6.283, 0, ang === null ? RUND[Math.random() * RUND.length | 0] : Math.random() < .5 ? 4 : 6, M.BURST, 0, 1); }

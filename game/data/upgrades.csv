@@ -11,3 +11,6 @@ RacialOrc,Blutrausch,3,600,+400 je Stufe,+5% Angriffstempo und +3% Schaden,unter
 RacialElf,Blaettertanz,3,600,+400 je Stufe,+3% Ausweichen (alle Soldaten),Grundsoldaten weichen 12% der normalen Angriffe aus
 RacialUndead,Wiederkehr,3,600,+400 je Stufe,+5% Chance auf Wiederkehr und +3% Leben,18% der gefallenen Grundsoldaten stehen einmal mit 30% Leben wieder auf
 HeroItem,Heldengegenstand,6,500,+15% je Stueck,+20% Heldenkraft und +8% Schaden eigener Soldaten nahe dem Helden,sechs Plaetze; nahe heisst 12 m
+RacialBronzehorn,Winterwolle,3,600,+400 je Stufe,+4% Leben und +2% Schaden,Grundsoldaten nehmen 10% weniger Fernkampfschaden
+RacialTideshell,Dicke Schale,3,600,+400 je Stufe,+1 Ruestung,Grundsoldaten nehmen 15% weniger Fernkampfschaden
+RacialDunefang,Hunger,3,600,+400 je Stufe,+3% Tempo und +4% Angriffstempo,unter 50% Leben greifen sie 15% schneller an

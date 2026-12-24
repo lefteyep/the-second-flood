@@ -14,7 +14,7 @@ export const FACE = { HE_Captain: 'yrsa', HE_StormMage: 'orvell', HE_WarPriest: 
 const HERO = {
   HE_Captain: 'Führt von vorn und stärkt alle Soldaten in ihrer Nähe.', HE_StormMage: 'Trifft ganze Gruppen aus der Ferne. Selbst zerbrechlich.', HE_WarPriest: 'Heilt und schützt die Truppen.',
   HE_Warlord: 'Geht mitten hinein. Je mehr Gegner, desto besser.', HE_BladeDancer: 'Springt Helden an und ist schnell wieder weg.', HE_Shaman: 'Totems, Feuer und Blutrausch für lange Kämpfe.',
-  HE_Warden: 'Hält Gegner fest und zieht ihre Schläge auf sich.', HE_Huntress: 'Jagt Helden aus großer Entfernung.', HE_MothSeer: 'Schläfert Gegner ein und rettet Verbündete.',
+  HE_Warden: 'Hält Gegner fest und zieht ihre Schläge auf sich.', HE_Huntress: 'Jagt Helden aus großer Entfernung.', HE_MothSeer: 'Heilt mehrere Verbündete zugleich und schläfert Gegner ein.',
   HE_GraveKing: 'Ruft Grabwächter und heilt sich an den Gefallenen.', HE_Gaoler: 'Zieht Helden heran und hält sie fest.', HE_Mourner: 'Verwirrt ganze Gruppen mit Nebel und Klage.',
 };
 export function heroText(data, id) { const i = heroInfo(data, id); return { name: i.name, title: i.title, text: HERO[id] || i.text }; }
@@ -51,8 +51,8 @@ const AB = {
   HE_Huntress_W: 'Weicht zurück und ist {a} Sekunden unsichtbar. Ein Angriff oder Zauber beendet das.',
   HE_Huntress_E: '{a} % mehr Schaden gegen Helden unter halbem Leben.',
   HE_Huntress_R: 'Markiert einen Helden 8 Sekunden lang. Er bleibt sichtbar und nimmt von allen {a} % mehr Schaden.',
-  HE_MothSeer_Q: 'Ein Schwarm haftet 6 Sekunden am Ziel, {a} Schaden je Sekunde. Stirbt es, zieht er weiter.',
-  HE_MothSeer_W: 'Hüllt einen Verbündeten 2 Sekunden ein. Er ist unverwundbar und wird um {a} Leben geheilt.',
+  HE_MothSeer_Q: 'Ein Wirbel aus Dämmerlicht haftet 6 Sekunden am Ziel, {a} Schaden je Sekunde. Stirbt es, zieht er weiter.',
+  HE_MothSeer_W: 'Ein Band aus Mondlicht springt zu bis zu 5 verletzten Verbündeten und heilt jeden um {a} Leben.',
   HE_MothSeer_E: 'Angriffe von Gegnern in der Nähe gehen zu {a} % daneben.',
   HE_MothSeer_R: 'Gegner im Kreis schlafen ein: Soldaten 4, Helden 2 Sekunden. Wer geweckt wird, nimmt {a} Schaden.',
   HE_GraveKing_Q: 'Ein Grabstein schlägt ein: {a} Schaden. Gegner werden 3 m weggestoßen.',

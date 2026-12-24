@@ -20,7 +20,7 @@ export { PALETTES } from './vfx/core.js';
 const ASSETS = new URL('../../assets/fx/', import.meta.url).href, CAP = { low: 1400, medium: 2600, high: 4200 }, DENS = { low: .5, medium: .8, high: 1 }, HITS = { low: 6, medium: 11, high: 16 }, LAMPS = { low: 0, medium: 0, high: 3 };
 const mixPal = (base, c) => { const m = (k, w) => new Float32Array([base[0] * k + c[0] * w, base[1] * k + c[1] * w, base[2] * k + c[2] * w]); return { core: m(.65, .5), hot: m(.10, 1.1), mid: m(0, 1), deep: m(0, .18), dust: PALETTES.steel.dust, circle: 0, rune: 72, runes: 3, mote: 51, emblem: 49 }; };
 
-export function createVfx({ scene, camera, quality = 'high', renderer = null, shake = null, muzzle = null }) {
+export function createVfx({ scene, camera, quality = 'high', renderer = null, shake = null, muzzle = null, crowd = null }) {
   const root = new THREE.Group(); root.name = 'effekte'; root.matrixAutoUpdate = false; scene.add(root);
   const tex = n => { const t = new THREE.Texture(); t.colorSpace = THREE.NoColorSpace; t.name = n; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 4; t.premultiplyAlpha = false; return t; };
   const T = { particles: tex('particles'), decals: tex('decals'), shapes: tex('shapes') }; let ready = false, specOf = null, q = quality, budget = 0, localTeam = -1, autoTeam = -1;
@@ -38,7 +38,7 @@ export function createVfx({ scene, camera, quality = 'high', renderer = null, sh
   let curSim = null, curAlpha = 0, dtNow = 0;
 
   const a = {
-    p, d, s, m: m2, w: null, camera, teamPal, ENEMY, FRIEND, get t() { return clock.value; }, muzzle, proj: null,
+    p, d, s, m: m2, w: null, camera, teamPal, ENEMY, FRIEND, get t() { return clock.value; }, muzzle, stab: (id, out) => crowd?.stab?.(id, out) || null, proj: null,
     visible(x, z) { const y = 1, w = m[3] * x + m[7] * y + m[11] * z + m[15]; if (w <= 0) return false; const X = (m[0] * x + m[4] * y + m[8] * z + m[12]) / w, Y = (m[1] * x + m[5] * y + m[9] * z + m[13]) / w; return X > -1.18 && X < 1.18 && Y > -1.25 && Y < 1.3; },
     /** Budget je Bild für Kleinkram; wichtige Treffer dürfen leicht überziehen */
     spend(n, vip) { if (budget < n && !(vip && budget > -4)) return false; budget -= n; return true; },
@@ -64,11 +64,11 @@ export function createVfx({ scene, camera, quality = 'high', renderer = null, sh
     const race = sim?.data?.heroes?.[hero]?.Race || '', [tele, hit] = KIND[kind] || KIND.circle, self = sp ? sp.aim === 'self' || fx?.at === 'self' : row ? !+row.Range : false;
     const text = String(row?.Effect || '') + String(row?.DisplayDE || ''), pal = own?.pal || (/mond|stern/i.test(text) ? PALETTES.moon : /frost|\beis|kält|kaelt/i.test(text) ? PALETTES.frost : /gift|seuche|fäul|faeul/i.test(text) ? PALETTES.undead : /schatten|fluch|seele/i.test(text) ? PALETTES.shadow : /feuer|brenn/i.test(text) ? PALETTES.earth : paletteForRace(race));
     r = { id, kind, pal, tele: own ? own.tele : (kind === 'passive' ? null : self && tele === TELE.circle ? TELE.self : tele), hit: own ? own.hit : (kind === 'passive' ? null : hit), zone: own?.zone || (kind === 'zone' ? (pal === PALETTES.frost ? ZONE.frost : pal === PALETTES.earth ? ZONE.burn : /unverwund|schutz/i.test(text) ? ZONE.sanctuary : ZONE.magic) : null), cell: own?.cell ?? pal.mote, style: pal.circle > 2 ? 'spikes' : null, fullR: +row?.Radius || 0,
-      half: kind === 'cone' ? Math.acos(fx?.cos ?? .5) : kind === 'line' ? (fx?.width || (+row?.Radius || 3) / 2 + .6) + .3 : (+row?.Radius || 3), aura: own?.aura, self, reach: kind === 'cone' ? Math.max(+row?.Radius || 0, +row?.Range || 0) : 0 }; specCache.set(id, r); return r;
+      half: kind === 'cone' ? Math.acos(fx?.cos ?? .5) : kind === 'line' ? (fx?.width || (+row?.Radius || 3) / 2 + .6) + .3 : (+row?.Radius || 3), aura: own?.aura, laub: own?.laub || 0, self, reach: kind === 'cone' ? Math.max(+row?.Radius || 0, +row?.Range || 0) : 0 }; specCache.set(id, r); return r;
   }
   function fill(e, sim, sp) {
     c.t = clock.value; c.x = e.x; c.z = e.z; c.tx = e.tx ?? e.x; c.tz = e.tz ?? e.z; c.dx = e.dx ?? 0; c.dz = e.dz ?? 1; const l = Math.hypot(c.dx, c.dz) || 1; c.dx /= l; c.dz /= l; c.R = sp.reach || e.radius || 2; c.fullR = sp.fullR || c.R; c.L = e.length || Math.hypot(c.tx - c.x, c.tz - c.z); c.half = sp.half; c.T = e.telegraph || .25;
-    c.targets = e.targets; c.points = e.points; c.pal = sp.pal; c.sim = sim; c.style = sp.style; c.cell = sp.cell; const u = sim?.units?.get(e.id); c.team = u ? u.team : e.team ?? 0; c.foe = sim ? c.team !== team(sim) : !!e.foe; if (sp.self) { c.tx = c.x; c.tz = c.z; }
+    c.id = e.id; c.targets = e.targets; c.points = e.points; c.pal = sp.pal; c.sim = sim; c.style = sp.style; c.cell = sp.cell; const u = sim?.units?.get(e.id); c.team = u ? u.team : e.team ?? 0; c.foe = sim ? c.team !== team(sim) : !!e.foe; if (sp.self) { c.tx = c.x; c.tz = c.z; }
   }
   function cast(e, sim) { const sp = spec(e.hero, e.key, sim); let r = series.get(e.id); if (!r) series.set(e.id, r = { key: '', n: 0, x: 0, z: 0 }); r.key = e.key; r.n = 0; r.x = e.x; r.z = e.z; if (!sp.tele || !a.visible(e.x, e.z) && !a.visible(e.tx ?? e.x, e.tz ?? e.z)) return; fill(e, sim, sp); sp.tele(a, c); }
   function effect(e, sim) { const sp = spec(e.hero, e.key, sim), r = series.get(e.id); if (!sp.hit) return; fill(e, sim, sp); c.n = r ? r.n++ : 0; c.from = r; if (!a.visible(c.x, c.z) && !a.visible(c.tx, c.tz)) return; if (sp.kind === 'multi' && !TABLE[sp.id] && c.R > c.fullR - .1) return; sp.hit(a, c); }
@@ -89,15 +89,15 @@ export function createVfx({ scene, camera, quality = 'high', renderer = null, sh
   const eachUnit = u => {
     const B = u.buffs, hero = u.kind === 'hero', totem = u.kind === 'summon' && u.fixed; if (!hero && !totem && (!B || !B.length)) return; const x = u.px + (u.x - u.px) * curAlpha, z = u.pz + (u.z - u.pz) * curAlpha; if (!a.visible(x, z)) return;
     const g = heightAt(x, z), t = clock.value, r = Math.max(.72, u.radius * 1.45), top = g + (hero ? 3.3 : u.radius > 1.1 ? 3.7 : u.radius > .7 ? 3.0 : 2.35); let row = 0, forms = 0;
-    if (hero) { let sp = auras.get(u.type); if (!sp) auras.set(u.type, sp = spec(u.type, 'E', curSim)); const lv = u.abilityLevel?.E; if (lv && (sp.aura ?? 9)) marks.add(0, x, z, 1.75, sp.pal.hot, .2, .35, sp.aura ?? 9, .012, .045); }
+    if (hero) { let sp = auras.get(u.type); if (!sp) auras.set(u.type, sp = spec(u.type, 'E', curSim)); const lv = u.abilityLevel?.E; if (lv && (sp.aura ?? 9)) marks.add(0, x, z, 1.75, sp.pal.hot, .2, .35, sp.aura ?? 9, .012, .045); if (lv && sp.laub) for (let i = a.count(sp.laub, dtNow); i--;) { const w = Math.random() * 6.283, r = rnd(1.2, 2.4); m2.blatt(t, x + Math.cos(w) * r, g + rnd(.3, 2.4), z + Math.sin(w) * r, .15, -Math.sin(w) * .8, .15, Math.cos(w) * .8, 2.2); } } // Mondblende: ein paar Blätter kreisen still um die Priesterin
     if (totem) { const pal = a.palOf(u.type, u.team); if (/Fire|Feuer|Totem/.test(u.type)) { for (let i = a.count(9, dtNow); i--;) p.one(FX.flame, x + rnd(-.12, .12), g + 2.0, z + rnd(-.1, .1), pal, rnd(.5, .7), .45, rnd(.4, .6), t); for (let i = a.count(5, dtNow); i--;) p.burst(FX.ember, x, g + 2.4, z, 1, pal, 1, 0, 0, 0, 1, .2, t); } marks.add(0, x, z, 1.35, pal.hot, .8, .8, 5, .03, .045); }
     if (!B) return; const now = curSim.time;
     for (let i = 0; i < B.length; i++) { const b = B[i], k = BUFFS[b.id]; if (!k || b.until < now) continue; const left = Math.min(1, (b.until - now) * 3 + .1);
       if (k.stars) { const R = r * .5, Y = top - .3; for (let j = 0; j < 2; j++) for (let i = 0; i < 4; i++) { const a0 = t * 6 + j * 3.142 - i * .3, a1 = a0 - .3, w = .5 * (1 - i / 4); a.s.rib.streak(x + Math.cos(a1) * R, Y + Math.sin(a1 * 2) * .05, z + Math.sin(a1) * R, x + Math.cos(a0) * R, Y + Math.sin(a0 * 2) * .05, z + Math.sin(a0) * R, .1 * (.3 + w), k.pal.mid, k.pal.hot, w * left); } continue; }      // zwei kreisende Lichtbögen über dem Kopf
       if (k.form && forms < 2) { marks.add(k.form, x, z, r * (1.12 + forms * .3), b.id === 'sanctuary' ? k.pal.hot : k.pal.mid, (hero ? .6 : .3) * left, k.spin || 0, 0, 0, .055 + forms * .01); forms++; }
       if (k.fx && Math.random() < k.rate * dtNow * p.density) p.burst(k.fx, x, g + .5, z, 1, k.pal, .8, 0, 0, 0, 1, u.radius, t);
-      if (k.eule && Math.random() < k.eule * dtNow) m2.eule(t, x, g + 2.9, z, .62, 1.7, { weit: .55, schlag: 6, rot: Math.random() * 6.283 });
-      if (k.blatt && Math.random() < k.blatt * dtNow) m2.blatt(t, x, g + 2.6, z, .2, .2, -.7, .1, 2);
+      if (k.krone && hero) m2.krone(x, top + .85, z, k.krone, left);
+      if (k.blatt && Math.random() < k.blatt * dtNow) { const w = Math.random() * 6.283, v = k.blatt > 1 ? 1.5 : .2; m2.blatt(t, x + Math.cos(w) * v * .5, g + (v > 1 ? 1.2 + Math.random() : 2.6), z + Math.sin(w) * v * .5, v > 1 ? .27 : .2, -Math.sin(w) * v, v > 1 ? .3 : -.7, Math.cos(w) * v, v > 1 ? .9 : 2); }
       if (k.icon && hero) { a.icon(x - .5 + row * .5, top + .62, z, .24, k.pal.hot, left, k.icon, 0); row++; } }
   };
 
@@ -123,7 +123,7 @@ export function createVfx({ scene, camera, quality = 'high', renderer = null, sh
     artVon: (hero, key, sim) => spec(hero, key, sim),
     update(sim, alpha = 1, time = 0, dt = 0) {
       if (!ready) return; clock.value += dt; dtNow = dt; const br = sim?.bridge; if (br && br.c !== undefined) arms.value.set(br.c, br.s, 1); else arms.value.z = 0; budget = Math.min(HITS[q], budget + HITS[q] * Math.min(1, dt * 60)); camera.updateMatrixWorld(); vp.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); m = vp.elements; const t = clock.value;
-      s.rib.l.begin(); marks.p.begin(); icons.begin();
+      s.rib.l.begin(); marks.p.begin(); icons.begin(); m2.marke.begin();
       if (sim) { curSim = sim; curAlpha = alpha; updateZones(sim, dt); sim.units.forEach(eachUnit); proj.update(sim, alpha, dt); }
       for (let i = 0; i < quakes.length; i++) if (quakes[i].t <= t) { a.shake(quakes[i].k, quakes[i].x, quakes[i].z); quakes[i].t = 1e9; }
       for (let i = fires.length - 1; i >= 0; i--) { const f = fires[i]; if (t > f.until) { fires[i] = fires[fires.length - 1]; fires.length--; continue; } if (dt <= 0 || !a.visible(f.x, f.z)) continue; const S = f.size; for (let k = a.count(7, dt); k--;) p.one(FX.flame, f.x + rnd(-.22, .22) * S, f.y, f.z + rnd(-.18, .18) * S, PALETTES.earth, S * rnd(.75, 1.05), S * .7, rnd(.5, .8), t); for (let k = a.count(1.8 * S, dt); k--;) p.burst(FX.ember, f.x, f.y + S, f.z, 1, PALETTES.earth, 1, 0, 0, 0, 1, .3 * S, t); if (S > 1) for (let k = a.count(1.4, dt); k--;) p.burst(FX.blackSmoke, f.x, f.y + S * 1.6, f.z, 1, PALETTES.earth, S * .8, 0, 0, 0, 1, .2, t); }

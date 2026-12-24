@@ -4,7 +4,7 @@
 import { rnd, heightAt, PALETTES as P, WHITE } from './core.js';
 import { FX } from './particles.js';
 import { TUBE } from './shapes.js';
-import { FALKE, ZORN, ZUFLUCHT, TANZ, ASCHE, RUF, SIEGEL, WIRBEL, SPRUNG, AHNEN, HERZ, SPALTER, EULENMAL, HERBST, TOTENZUG, BEGRABEN, GRUFT } from '../zauber/grosse.js';
+import { FALKE, ZORN, ZUFLUCHT, TANZ, ASCHE, RUF, SIEGEL, WIRBEL, SPRUNG, AHNEN, HERZ, SPALTER, SPEERMAL, VORHANG, FERNSCHUSS, SILBERBAND, DAEMMERSTURM, TOTENZUG, BEGRABEN, GRUFT } from '../zauber/grosse.js';
 const TAU = Math.PI * 2, H = heightAt, STONE = [.105, .092, .080], BURNT = [.045, .038, .034];
 const yaw = c => Math.atan2(c.dx, c.dz);
 
@@ -138,9 +138,11 @@ export const TABLE = {
   HE_Shaman_W: { pal: P.earth, tele: TELE.circle, cell: 65, hit: AHNEN },
   HE_Shaman_E: { pal: P.spirit, aura: 7 },
   HE_Shaman_R: { pal: P.earth, tele: TELE.circle, zone: ASCHE },
+  HE_Huntress_Q: { pal: P.nature, tele: TELE.line, hit: FERNSCHUSS }, HE_MothSeer_Q: { pal: P.nature, tele: TELE.spot, hit: DAEMMERSTURM }, HE_MothSeer_W: { pal: P.nature, tele: TELE.gather, hit: SILBERBAND },
+  HE_MothSeer_E: { pal: P.nature, aura: 9, laub: 2.5 },
   HE_Warden_R: { pal: P.nature, tele: TELE.self, hit: HERZ },
-  HE_Huntress_R: { pal: P.nature, tele: TELE.spot, hit: EULENMAL },
-  HE_MothSeer_R: { pal: P.nature, tele: TELE.circle, hit: HERBST },
+  HE_Huntress_R: { pal: P.nature, tele: TELE.spot, hit: SPEERMAL },
+  HE_MothSeer_R: { pal: P.nature, tele: TELE.circle, hit: VORHANG },
   HE_GraveKing_R: { pal: P.undead, tele: TELE.line, zone: TOTENZUG },
   HE_Gaoler_R: { pal: P.undead, tele: TELE.spot, hit: BEGRABEN },
   HE_Mourner_R: { pal: P.undead, tele: TELE.circle, hit: GRUFT },

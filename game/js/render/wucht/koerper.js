@@ -3,7 +3,7 @@
 import { MAP, OBSTACLES, CORNERS, barracksPos, onArm } from '../../shared/map.js';
 
 const PI2 = Math.PI * 2, wrap = a => a - Math.round(a / PI2) * PI2, clamp = (v, a, b) => v < a ? a : v > b ? b : v;
-const BEND = .8, STIFF = 190, DAMP = 13, STEP = 1 / 120;          // Feder des Oberkörpers: ein sichtbarer Nachschwinger, dann Ruhe
+const BEND = .8, STIFF = 150, DAMP = 10.5, STEP = 1 / 120;          // Feder des Oberkörpers: ein sichtbarer Nachschwinger, dann Ruhe
 const POSTS = CORNERS.flatMap((_, t) => [0, 1, 2].map(i => barracksPos(t, i)));
 export const MASS = r => clamp(.45 / (r.u?.radius || .5), .22, 1.05) * (r.kind === 'hero' ? .6 : 1); // schwere Gegner wanken weniger
 
@@ -12,9 +12,9 @@ export function rest(r) { r.hold = r.lag = r.bx = r.bz = r.vbx = r.vbz = r.ox = 
 
 /** Schlag trifft lebende Figur. dx,dz = Stoßrichtung (Einheitsvektor), force 0..1, hold in Sekunden */
 export function push(r, dx, dz, force, hold) {
-  const f = force * MASS(r), J = 5.5 + 13 * f, limp = r.act === 1 && r.e < r.hitAt ? .55 : 1; // mitten im eigenen Schlag bleibt der Körper fester
+  const f = force * MASS(r), J = 7.5 + 12 * f, limp = r.act === 1 && r.e < r.hitAt ? .55 : 1; // mitten im eigenen Schlag bleibt der Körper fester
   r.vbx += dx * J * limp; r.vbz += dz * J * limp; r.bx = clamp(r.bx + dx * (.05 + .16 * f), -BEND, BEND); r.bz = clamp(r.bz + dz * (.05 + .16 * f), -BEND, BEND);
-  r.vox += dx * (.6 + 5 * f * f); r.voz += dz * (.6 + 5 * f * f); hold *= Math.min(1, MASS(r) + .25); if (hold > r.hold) r.hold = hold; r.shiver = f > .45 ? .035 * f : 0; r.hx = dx; r.hz = dz;
+  r.vox += dx * (2 + 4.5 * f * f); r.voz += dz * (2 + 4.5 * f * f); hold *= Math.min(1, MASS(r) + .25); if (hold > r.hold) r.hold = hold; r.shiver = f > .45 ? .035 * f : 0; r.hx = dx; r.hz = dz;
 }
 /** Angreifer: Klinge sitzt fest, bei geblocktem Schlag federt er zurück */
 export function bite(r, dx, dz, hold, back) { if (hold > r.hold) r.hold = hold; if (back) { r.vbx -= dx * back; r.vbz -= dz * back; } }

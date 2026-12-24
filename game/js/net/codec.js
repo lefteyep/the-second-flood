@@ -62,6 +62,9 @@ export function encodeCommand(c) {
       return t === null ? null : ['c' + c.key + (xy ?? '') + t + wer];
     }
     case 'buy': if (!Object.hasOwn(BUY_CODE, c.item)) return null; if (c.item !== 'Hero2' || c.hero == null) return ['b' + BUY_CODE[c.item]]; return HELD.test(c.hero) ? ['bS,' + c.hero] : null;
+    case 'camp': return c.off ? ['xo'] : xy ? ['xc' + xy] : null; // Sonderregeln der neuen Völker
+    case 'stampede': return ['xs']; case 'tide': return ['xt']; case 'wall': return ['xw'];
+    case 'prey': return isInt(c.target, 0, ID_LIMIT - 1) ? ['xp' + c.target.toString(36)] : null;
     case 'rally': return xy ? ['r' + xy] : null;
     case 'ai': return ['q'];
   }
@@ -95,6 +98,12 @@ export function decodeCommand(s, p) {
   if (k === 'b' && s.startsWith('bS,')) return HELD.test(s.slice(3)) ? { p, t: 'buy', item: 'Hero2', hero: s.slice(3) } : null;
   if (k === 'b') return s.length === 2 && Object.hasOwn(BUY, s[1]) ? { p, t: 'buy', item: BUY[s[1]] } : null;
   if (k === 'r') { const x = decCoord(s, 1), z = decCoord(s, 3); return s.length !== 5 || x === null || z === null ? null : { p, t: 'rally', x, z }; }
+  if (k === 'x') {
+    if (s === 'xo') return { p, t: 'camp', off: true }; if (s === 'xs') return { p, t: 'stampede' }; if (s === 'xt') return { p, t: 'tide' }; if (s === 'xw') return { p, t: 'wall' };
+    if (s[1] === 'p') return /^xp[0-9a-z]{1,6}$/.test(s) ? { p, t: 'prey', target: parseInt(s.slice(2), 36) } : null;
+    if (s[1] === 'c' && s.length === 6) { const x = decCoord(s, 2), z = decCoord(s, 4); return x === null || z === null ? null : { p, t: 'camp', x, z }; }
+    return null;
+  }
   if (k === 'q') return s === 'q' ? { p, t: 'ai', level: 'normal' } : null;
   return null;
 }

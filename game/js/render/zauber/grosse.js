@@ -1,6 +1,7 @@
 // Die großen Zauber (Taste R) der sechs Helden, gemalt. Jeder hat ein Zeichen, das kein anderer hat:
 // Falkensturm = Flügel aus Stahlfedern, Himmelszorn = Riesenblitze im Wolkenring, Heilige Zuflucht = Sonnenuhr aus zwölf Federn,
 // Erdspalter = aufbrechende Erde, Tanz der tausend Schnitte = rote Pinselhiebe, Aschesturm = Aschewirbel mit brüllendem Ahnen.
+import { Vector3 } from 'three';
 import { rnd, heightAt as H, WHITE, PALETTES } from '../vfx/core.js';
 import { FX } from '../vfx/particles.js';
 import { BILD } from './malerei.js';
@@ -53,18 +54,46 @@ export const ASCHE = {
 
 // ---------- Elfen und Untote ----------
 const KERZE = PALETTES.holy;
-/** Herz des Waldes: der Hüter wurzelt, ein Bernsteinherz glüht unter ihm, Dornenranken schließen den Kreis */
-export const HERZ = (a, c) => { const { t, x, z, R, pal } = c, m = a.m, life = 5, e = a.camera.matrixWorld.elements; rand(a, c, t, x, z, life, 12, .02); m.scheibe(t, x, z, BILD.herz, 1.9, .05, life + .3, { voll: true, spin: 0, a: 1, g: 1.3, add: .15, ein: .25, aus: .1, zucken: .6 }); m.scheibe(t, x, z, BILD.laub, R * 1.18, .5, life, { spin: .8, a: .75, g: .72, ein: .4 });
-  const n = m.stufe > 1 ? 16 : 10; for (let i = 0; i < n; i++) { const an = (i + rnd(-.2, .2)) / n * TAU, r = R * rnd(.86, .96), px = x + Math.cos(an) * r, pz = z + Math.sin(an) * r; m.wachse(t + rnd(0, .22), px, pz, 'ranke', rnd(1.7, 2.6), life - rnd(0, .4), -((px - x) * e[0] + (pz - z) * e[2]) / R * .35); a.w?.chips(t + .05, px, pz, 1.4, 0, 0, 2.6, .1); a.w?.dust(t + .05, px, pz, 1, 0, 0, 1.8, .6, .5, .2); }
-  a.w?.cracks(t, x, z, 2.6, life + 1); a.light(t, x, z, R, pal.mid, 3, 1.2); a.light(t, x, z, R * .7, pal.mid, 1.2, life, 1); a.shake(.24, x, z); };
-/** Zeichen der Jägerin: eine große Bernsteineule stößt auf das Ziel herab, Kupferfedern stieben auf; solange das Zeichen hält, kreist eine kleine Eule darüber */
-export const EULENMAL = (a, c) => { const { t, tx: x, tz: z, pal } = c, m = a.m, y = H(x, z), e = a.camera.matrixWorld.elements; m.eule(t - .02, x - e[0] * 1.2, y + 5.4, z - e[2] * 1.2, 2.2, .95, { vorn: true, g: .82, vx: e[0] * 1.5, vy: -3.6, vz: e[2] * 1.5, weit: .04, schlag: 9 });
-  for (let i = 0; i < 12; i++) { const an = Math.random() * TAU, v = rnd(1.2, 3); m.blatt(t + .55 + rnd(0, .15), x, y + 1.6, z, rnd(.16, .28), Math.cos(an) * v, rnd(.6, 2.2), Math.sin(an) * v, rnd(1.2, 2)); }
-  a.d.shock(t + .55, x, z, 2.6, .4, pal, 1, .8); a.p.burst(FX.ember, x, y + 1.4, z, 12, pal, 1, .55, 0, 0, 1, .6, t); a.light(t + .5, x, z, 5, pal.mid, 3, .8); };
-/** Herbstschlaf: Kupferlaub wirbelt um den Kreis und sinkt auf die Schlafenden */
-export const HERBST = (a, c) => { const { t, tx: x, tz: z, R, pal } = c, m = a.m, y = H(x, z), n = m.stufe > 1 ? 26 : 16; m.scheibe(t, x, z, BILD.laub, R * 1.12, .35, 4, { spin: 1.3, a: .85, g: .78, ein: .3, aus: .35 }); m.scheibe(t + .08, x, z, BILD.laub, R * .72, 1.3, 2.4, { zweite: true, spin: -1.7, a: .5, g: .85, ein: .3, aus: .5 });
-  for (let i = 0; i < n; i++) { const an = Math.random() * TAU, r = R * Math.sqrt(Math.random()); m.blatt(t + rnd(0, .7), x + Math.cos(an) * r, y + rnd(3, 6), z + Math.sin(an) * r, rnd(.16, .3), rnd(-.5, .5), rnd(-1.3, -.6), rnd(-.5, .5), rnd(2.2, 3.4)); }
-  a.d.shock(t, x, z, R, .7, pal, .8, R * .2); a.light(t, x, z, R * 1.1, pal.mid, 2.2, 1.6); };
+/** Herz des Waldes: hinter dem Hüter wächst eine große Silberweide auf, junge Stämme und Dornen schließen den Kreis */
+export const HERZ = (a, c) => { const { t, x, z, R, pal } = c, m = a.m, life = 5, e = a.camera.matrixWorld.elements, l = Math.hypot(e[8], e[10]) || 1, bx = x - e[8] / l * 1.5, bz = z - e[10] / l * 1.5; rand(a, c, t, x, z, life, 12, .02);
+  if (m.platz(t, life)) m.put(m.hoch, t, bx, H(bx, bz), bz, life, BILD.weide, 8, 2.95, 2.95, { rot: 0, f0: .7, g: 1.12 }); m.scheibe(t, x, z, BILD.kranz, R * 1.04, .06, life, { voll: true, spin: .05, a: .95, g: 1.15, ein: .5 });
+  const n = m.stufe > 1 ? 14 : 9; for (let i = 0; i < n; i++) { const an = (i + rnd(-.2, .2)) / n * TAU, r = R * rnd(.88, .97), px = x + Math.cos(an) * r, pz = z + Math.sin(an) * r; m.wachse(t + .1 + rnd(0, .25), px, pz, 'ranke', rnd(1.7, 2.5), life - rnd(.1, .5), -((px - x) * e[0] + (pz - z) * e[2]) / R * .2, .45); a.w?.dust(t + .05, px, pz, 1, 0, 0, 1.4, .5, .4, .2); }
+  for (let i = 0; i < 12; i++) { const an = Math.random() * TAU, r = 3.2 * Math.sqrt(Math.random()); m.blatt(t + rnd(.6, 3.2), bx + Math.cos(an) * r, H(bx, bz) + rnd(3, 4.6), bz + Math.sin(an) * r, rnd(.16, .26), rnd(-.3, .3), rnd(-.8, -.4), rnd(-.3, .3), rnd(1.8, 2.6)); }
+  a.w?.cracks(t, x, z, 2.6, life + 1); a.light(t, x, z, R, pal.mid, 2.4, 1.2); a.light(t, x, z, R * .7, pal.mid, 1, life, 1); a.shake(.2, x, z); };
+/** Zeichen der Jägerin: ein Speer aus Abendlicht fällt neben dem Ziel nieder; solange das Zeichen hält, schwebt eine Weidenkrone über ihm (BUFFS.mark) */
+export const SPEERMAL = (a, c) => { const { t, tx: x, tz: z, pal } = c, m = a.m, y = H(x, z), e = a.camera.matrixWorld.elements, l = Math.hypot(e[8], e[10]) || 1, px = x - e[8] / l * .7, pz = z - e[10] / l * .7; m.speer(t, px, pz, 5.6, 1.9);
+  m.schwebt(t + .16, px, y + 1.7, pz, BILD.wehen, 1.25, 1.5, { vy: .9, a: .9, g: 1.4 }); for (let i = 0; i < 10; i++) { const an = i / 10 * TAU + rnd(-.2, .2), v = rnd(1.4, 2.6); m.blatt(t + .17 + rnd(0, .08), px, y + .5, pz, rnd(.18, .28), Math.cos(an) * v, rnd(1.6, 2.8), Math.sin(an) * v, rnd(1.1, 1.7)); }
+  a.d.shock(t + .16, x, z, 3, .45, pal, 1, .7); a.w?.cracks(t + .16, px, pz, 1.7, 5); a.w?.dust(t + .16, px, pz, 5, 0, 0, 3, .5, .45, .3); a.light(t + .15, x, z, 5.5, pal.mid, 3.4, .9); a.shake(.16, x, z); };
+/** Fernschuss: ein silberner Pfeil zieht eine schmale Lichtbahn, Weidenblätter treiben hinterher */
+export const FERNSCHUSS = (a, c) => { const { t, x, z, dx, dz, L, pal } = c, m = a.m, v = 27, T = L / v, y = H(x, z) + 1.4; m.pfeil(t, x + dx * .8, y, z + dz * .8, dx, dz, v, 4.6, T); a.d.path(t, x, z, dx, dz, L, .22, T + .55, pal, .5, T);
+  const n = Math.round(L * (m.stufe > 1 ? .9 : .5)); for (let i = 0; i < n; i++) { const f = (i + Math.random()) / n, s = Math.random() < .5 ? 1 : -1; m.blatt(t + f * T, x + dx * L * f, y + rnd(-.3, .3), z + dz * L * f, rnd(.13, .2), dx * 2 - dz * s * rnd(.3, 1), rnd(.2, .9), dz * 2 + dx * s * rnd(.3, 1), rnd(.7, 1.2)); }
+  a.light(t, x + dx * L * .5, z + dz * L * .5, L * .4, pal.mid, 1.6, T + .3); };
+/** Seidenband aus Mondlicht von a nach b: breite blasse Bahn, darin zwei feine Fäden; läuft in T Sekunden durch */
+function band(a, t, life, ax, ay, az, bx, by, bz, pal, T, w = .5) {
+  const r = a.s.rib, q = r.tmp, L = Math.hypot(bx - ax, bz - az) || .01, nx = -(bz - az) / L, nz = (bx - ax) / L, n = 14, ph = Math.random() * TAU, auf = .5 + L * .09, seite = Math.min(.9, .2 + L * .1) * (Math.random() < .5 ? -1 : 1);
+  const F = [2, 3, 5][a.m.stufe];
+  for (let k = 0; k < F; k++) { const u = k ? (k / (F - 1) - .5) * 2 : 0; // k = 0 ist die breite Bahn, der Rest sind Fäden, die sich in der Mitte auffächern und an den Enden zusammenlaufen
+    for (let i = 0; i < n; i++) { const e = i / (n - 1), o = Math.sin(e * Math.PI), v = k ? u * .34 * Math.cos(e * 5 + ph) : 0, s = o * (seite + v); q[i * 3] = ax + (bx - ax) * e + nx * s; q[i * 3 + 1] = ay + (by - ay) * e + o * (auf + (k ? u * .26 * Math.sin(e * 5 + ph) : 0)); q[i * 3 + 2] = az + (bz - az) * e + nz * s; }
+    r.poly(t, life, n, k ? .035 : w * .7, k ? .035 : w, pal, k ? .8 : .62, 1, T); }
+  for (let i = [2, 4, 7][a.m.stufe]; i--;) { const e = Math.random(), o = Math.sin(e * Math.PI); a.m.blatt(t + e * T, ax + (bx - ax) * e + nx * o * seite, ay + (by - ay) * e + o * auf, az + (bz - az) * e + nz * o * seite, rnd(.13, .2), (bx - ax) * .25, rnd(-.2, .4), (bz - az) * .25, rnd(.8, 1.3)); }
+}
+/** Lichtfaden, der sich um eine Figur nach oben windet */
+function winde(a, t, x, y, z, R, h, life, pal, I = .6, w = .07) { const q = a.s.rib.tmp, n = 40, ph = Math.random() * TAU; for (let i = 0; i < n; i++) { const e = i / (n - 1), an = ph + e * 10, r = R * (1 - e * .45); q[i * 3] = x + Math.cos(an) * r; q[i * 3 + 1] = y + .15 + e * h; q[i * 3 + 2] = z + Math.sin(an) * r; } a.s.rib.poly(t, life, n, w * 1.3, w * .4, pal, I, 1, life * .45); }
+const spitze = new Vector3(), stab = (a, c) => a.stab(c.id, spitze) ? [spitze.x, spitze.y, spitze.z] : [c.x + c.dx * 1.3, H(c.x, c.z) + 2.2, c.z + c.dz * 1.3]; // Stabspitze in der jetzigen Bewegung; ohne Angabe in der Figur geschätzt
+/** Silberband: das Mondlicht springt vom Stab zu jedem geheilten Verbündeten, in der Reihenfolge der Simulation (c.points) */
+export const SILBERBAND = (a, c) => { const { t, pal, points: p } = c, m = a.m; let [x, y, z] = stab(a, c), d = 0; a.light(t, x, z, 4, pal.mid, 1.8, .5);
+  for (let i = 1; i < (p?.length || 0); i++) { const [bx, bz] = p[i], g = H(bx, bz), T = .16, selbst = Math.hypot(bx - x, bz - z) < .5; if (!selbst) band(a, t + d, 1.15, x, y, z, bx, g + 1.3, bz, pal, T); d += selbst ? .05 : T;
+    m.scheibe(t + d, bx, bz, BILD.kranz, 1.4, .06, 1.7, { voll: true, spin: .5, a: 1, g: 1.7, ein: .5, aus: .4 }); winde(a, t + d, bx, g, bz, .75, 2.5, 1.2, pal); a.light(t + d, bx, bz, 3.2, pal.mid, 1.7, .8);
+    for (let k = [3, 5, 8][m.stufe]; k--;) { const w = Math.random() * TAU, r = rnd(.4, .8); m.blatt(t + d + k * .05, bx + Math.cos(w) * r, g + rnd(.1, .6), bz + Math.sin(w) * r, rnd(.13, .2), -Math.sin(w) * 1.1, rnd(1.6, 2.4), Math.cos(w) * 1.1, rnd(.9, 1.3)); }
+    x = bx; y = g + 1.3; z = bz; } };
+/** Dämmersturm: Lichtfaden vom Stab zum Ziel, dort beginnen die Blätter zu kreisen (danach BUFFS.swarm) */
+export const DAEMMERSTURM = (a, c) => { const { t, tx: x, tz: z, pal } = c, m = a.m, [sx, sy, sz] = stab(a, c), y = H(x, z); band(a, t, .7, sx, sy, sz, x, y + 1.4, z, pal, .14, .3); a.light(t + .14, x, z, 4, pal.mid, 2, .6); winde(a, t + .12, x, y, z, 1.15, 2.4, 1.3, pal, .75, .09); if (m.stufe > 0) winde(a, t + .3, x, y, z, .9, 2.8, 1.3, pal, .6);
+  for (let k = [8, 14, 22][m.stufe]; k--;) { const w = k * .9, r = rnd(.6, 1.1); m.blatt(t + .14 + k * .012, x + Math.cos(w) * r, y + rnd(.3, 2.2), z + Math.sin(w) * r, rnd(.14, .22), -Math.sin(w) * 3.2, rnd(.3, 1.2), Math.cos(w) * 3.2, rnd(.5, .9)); } };
+/** Schlafzauber: ein stiller Vorhang aus Weidenzweigen senkt sich um den Kreis, schmale Blätter sinken auf die Schlafenden */
+export const VORHANG = (a, c) => { const { t, tx: x, tz: z, R, pal } = c, m = a.m, y = H(x, z), n = [7, 11, 17][m.stufe], life = 4.2, e = a.camera.matrixWorld.elements; m.scheibe(t, x, z, BILD.kranz, R * 1.05, .06, life, { voll: true, spin: .07, a: .95, g: 1.15, ein: .5, aus: .3 });
+  for (let i = 0; i < n; i++) { const an = (i + rnd(-.25, .25)) / n * TAU, r = R * rnd(.86, .98), px = x + Math.cos(an) * r, pz = z + Math.sin(an) * r; const vor = ((px - x) * e[8] + (pz - z) * e[10]) / R; if (vor > .3) continue; /* vorn bleibt der Blick auf die Schlafenden frei */ m.zweig(t + rnd(0, .35), px, H(px, pz) + rnd(4.6, 5.4), pz, rnd(3.4, 4.2), life - rnd(0, .5), .92); }
+  for (let i = m.stufe > 1 ? 22 : 14; i--;) { const an = Math.random() * TAU, r = R * .9 * Math.sqrt(Math.random()); m.blatt(t + rnd(.2, 1.6), x + Math.cos(an) * r, y + rnd(3, 5), z + Math.sin(an) * r, rnd(.16, .26), rnd(-.3, .3), rnd(-1, -.5), rnd(-.3, .3), rnd(2.2, 3.2)); }
+  a.light(t, x, z, R * 1.1, pal.mid, 1.8, 1.2); a.light(t, x, z, R * .8, pal.mid, .8, 3.6, 1); };
 /** Totenzug: drei Geisterreiter ziehen die Bahn entlang, Kerzen säumen den Weg */
 export const TOTENZUG = {
   start(a, c, life) { const { t, x, z, dx, dz, R, pal } = c, m = a.m, e = a.camera.matrixWorld.elements, s = dx * e[0] + dz * e[2] < 0 ? -1 : 1, v = 11, y = H(x, z);

@@ -28,6 +28,7 @@ export async function loadData(fetchText) {
   const [u, h, a, up, dt, mj, tuning, ai] = await Promise.all([fetchText('units.csv'), fetchText('heroes.csv'), fetchText('abilities.csv'), fetchText('upgrades.csv'), fetchText('damage_table.csv'), fetchText('match.json'), opt('browser_tuning.json'), opt('ai.json')]);
   return buildData({ units: u, heroes: h, abilities: a, upgrades: up, damage: dt, match: JSON.parse(mj), tuning, ai });
 }
+export const NEUE_VOELKER = ['Bronzehorn', 'Tideshell', 'Dunefang'];
 // Schalter für einzelne Regeln: browser_tuning.json, Eintrag "regeln". false schaltet nur diese Regel aus.
 export const REGELN = {
   mitte: { match: { centerHealPct: 0.0075, centerCooldownRate: 1.2 } }, // Einheiten in der Mitte heilen langsam, Helden laden dort 20 % schneller auf
@@ -44,6 +45,7 @@ export function buildData({ units, heroes, abilities, upgrades, damage, match, t
   for (const r of parseCSV(abilities)) { Object.assign(r, tuning.abilities?.[r.Hero + '_' + r.Key]); (d.abilities[r.Hero] ??= {})[r.Key] = r; }
   for (const r of parseCSV(upgrades)) { Object.assign(r, tuning.upgrades?.[r.Name]); r.growth = growth(r.CostGrowth); d.upgrades[r.Name] = r; const m = /^Racial(.+)$/.exec(r.Name); if (m && byRace[m[1]]) byRace[m[1]].racial = r; }
   for (const r of parseCSV(damage)) d.damage[r.DamageType] = r;
+  if (!tuning.neueVoelker) { const alt = n => !NEUE_VOELKER.includes(n); d.races = d.races.filter(alt); d.raceList = d.raceList.filter(l => alt(l.name)); } // neueVoelker: true zeigt Bronzehorn, Tideshell und Dunefang; ihre Daten sind immer geladen
   d.race = byRace;
   return d;
 }

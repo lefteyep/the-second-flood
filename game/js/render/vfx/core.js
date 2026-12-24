@@ -17,7 +17,7 @@ export const PALETTES = {
   earth:  P('#ffe9a8', '#ff8a1e', '#ee3c04', '#451002', '#94765c', { circle: 2, rune: 75, mote: 51, emblem: 68 }),
   spirit: P('#ffa088', '#ff1c28', '#b00a34', '#2c0b52', '#4a3a66', { circle: 2, rune: 75, mote: 51, emblem: 56 }),
   // Vorrat für kommende Völker
-  nature: P('#ffffff', '#dfe2e0', '#98999a', '#26282c', '#a0a2a4', { circle: 3, rune: 78, runes: 2, mote: 53, emblem: 53 }),
+  nature: P('#f6fbfa', '#c9d8d7', '#6f8a84', '#16231e', '#929c9a', { circle: 3, rune: 78, runes: 2, mote: 53, emblem: 53 }),
   moon:   P('#eef0ff', '#9aa8ff', '#5a50f0', '#241a7a', '#9aa0c4', { circle: 3, rune: 78, runes: 2, mote: 58, emblem: 58 }),
   frost:  P('#f6ffff', '#9df4ff', '#2fc4e6', '#0b3c5c', '#a4c2cc', { circle: 4, rune: 72, mote: 52, emblem: 60 }),
   undead: P('#f6f2ff', '#cdc4ea', '#7a72a8', '#1a172c', '#77727e', { circle: 4, rune: 75, mote: 51, emblem: 59 }),

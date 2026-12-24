@@ -11,7 +11,7 @@ import { push, bite, MASS } from './koerper.js';
 
 const URL_ATLAS = new URL('../../../assets/fx/wucht.webp', import.meta.url).href, clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 // je Stufe: Dichte der Teilchen, kleine Treffer je Sekunde, liegende Körper
-const FIRE = [1, .42, .10];
+const FIRE = [1, .42, .10], KALT = [.78, .90, .92];
 const Q = { low: [.45, 16, 22], medium: [.75, 36, 44], high: [1, 64, 72] };
 const SHIELD = /Footman|Warrior|BarkGuard|GraveGuard/, RIDER = /Knight|Rider|WarBeast|RootRam/, SHOT = { bolt: .16, arrow: .16, towerbolt: .24, axe: .32, magic: .28, fire: .28, cannonball: 1 };
 
@@ -20,7 +20,7 @@ export function kraft(a, e) { const u = a?.u; let k = .3; if (u) { k = u.kind ==
 
 export function createWucht({ scene, camera, crowd, cam, vfx = null, quality = 'high' }) {
   const root = new THREE.Group(); root.name = 'wucht'; root.matrixAutoUpdate = false; scene.add(root);
-  const p = new Teilchen(root), calm = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 0 : 1; let ready = false, tokens = 8, rate = 40, camRest = 0, local = -1, hoof = 0;
+  const p = new Teilchen(root), calm = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 0 : 1; let ready = false, tokens = 8, rate = 40, camRest = 0, local = -1, hoof = 0, elf = false;
   const blasts = new Map(), hear = [], sag = { art: '', x: 0, y: 0, z: 0, dx: 0, dz: 0, kraft: 0, radius: 1, farbe: [1, .46, .20], licht: 0, dauer: .2, held: '', taste: '', element: '' }, WARM = [1, .46, .20], stat = { schlaege: 0, schwer: 0, gezeigt: 0 };
   const near = (x, z) => { const at = cam.at(), dx = x - at.x, dz = z - at.z; return clamp(1.15 - Math.sqrt(dx * dx + dz * dz) / (at.d * .8), 0, 1); };
   /** Kamera gibt in Schlagrichtung nach. Selten und nur nahe am Blickpunkt, damit große Schlachten ruhig bleiben */
@@ -46,12 +46,12 @@ export function createWucht({ scene, camera, crowd, cam, vfx = null, quality = '
     if (!v.vis || e.spell) return; const mine = a && a.slot === local && a.kind === 'hero' || v.slot === local && v.kind === 'hero'; if (!melee) return; // Einschläge der Geschosse kommen über impact
     if (!spend(schwer ? 1.5 : 1, schwer || mine)) return; stat.gezeigt++;
     const rv = u.radius * .8, x = v.x - dx * rv, z = v.z - dz * rv, y = v.y + v.t.height * v.scale * (shield ? .56 : rnd(.55, .72)), metal = stoff !== 'leder', size = (.86 + .62 * k * k) * (mine ? 1.15 : 1);
-    if (metal || schwer) { p.burst(t, x, y, z, size * (stoff === 'stein' ? .8 : 1), shield ? screenAngle(-dx, -dz) + rnd(-.5, .5) : null, .25 + .04 * k); p.sparks(t, x, y, z, (shield ? 5 : 4) + 9 * k * k, shield ? -dx : dx, shield ? -dz : dz, 3 + 5 * k); }
-    else { p.cut(t, x, y, z, .5, screenAngle(-dz, dx) + rnd(-.7, .7), .15); p.dust(t, v.x, v.z, 1.4, dx, dz, 1.6, .52, .5, .2); }
+    if (metal || schwer) { p.burst(t, x, y, z, size * (stoff === 'stein' ? .8 : 1), shield ? screenAngle(-dx, -dz) + rnd(-.5, .5) : null, .34 + .04 * k); p.sparks(t, x, y, z, (shield ? 8 : 7) + 8 * k * k, shield ? -dx : dx, shield ? -dz : dz, 3.4 + 5 * k, .085); }
+    else { p.cut(t, x, y, z, .74, screenAngle(-dz, dx) + rnd(-.7, .7), .24); p.sparks(t, x, y, z, 3, dx, dz, 3); }
     if (k >= .55 && a.u.dtype !== 'Siege') p.cut(t, x, y, z, .45 + .45 * k, screenAngle(-dz, dx) + (a.u.attackSeq & 1 ? .5 : -.5));
     if (stoff === 'stein') p.chips(t, x, z, 2 + 3 * k, -dx, -dz, 2.4, .1);
-    if (schwer) { p.dust(t, v.x, v.z, 1.5 + 2 * k, dx, dz, 3, .46 + .26 * k, .45); vfx?.api?.light?.(t, x, z, 2.6 + 2 * k, WARM, 2.2 + 2.5 * k, .2); if (k >= .72 && !shield) smash(t, v.x - dx * rv * .4, v.z - dz * rv * .4, dx, dz, k); tell('schlag', x, z, dx, dz, k, 1 + 1.5 * k, .35 + .5 * k); jolt(x, z, dx, dz, mine ? .34 * k : k >= .72 ? .30 * k : 0, k >= .72 ? .12 : 0); }
-    else if (Math.random() < .6) p.dust(t, v.x + dx * .3, v.z + dz * .3, 1.4, dx, dz, 1.8, .56, .46);
+    if (schwer) { p.dust(t, v.x, v.z, 1.5 + 2 * k, dx, dz, 3, .46 + .26 * k, .45); vfx?.api?.light?.(t, x, z, 2.6 + 2 * k, elf ? KALT : WARM, 2.2 + 2.5 * k, .2); if (k >= .72 && !shield) smash(t, v.x - dx * rv * .4, v.z - dz * rv * .4, dx, dz, k); tell('schlag', x, z, dx, dz, k, 1 + 1.5 * k, .35 + .5 * k); jolt(x, z, dx, dz, mine ? .34 * k : k >= .72 ? .30 * k : 0, k >= .72 ? .12 : 0); }
+    else p.dust(t, v.x + dx * .3, v.z + dz * .3, 1.5, dx, dz, 1.9, .58, .5); // jeder Treffer wirbelt an den Füßen etwas Staub auf
   }
   function swing(e, sim) { // Bogen nur bei Helden und schweren Kämpfern, kurz vor dem Treffer
     const r = crowd.get(e.id), u = sim.units.get(e.id); if (!r || !u || u.melee === false || !r.vis) return; const k = kraft({ u }, e); if (k < .55 || RIDER.test(r.t.name) && u.kind !== 'hero' || !spend(.4, true)) return; const s = u.attackSeq & 1 ? 1 : -1, H = r.t.height * r.scale;
@@ -79,7 +79,9 @@ export function createWucht({ scene, camera, crowd, cam, vfx = null, quality = '
     events(list, sim) {
       if (!ready) return; blasts.clear(); // die Wirkung steht hinter ihren Treffern in der Liste, darum erst alle Mittelpunkte sammeln
       for (const e of list) if (e.type === 'effect') { const self = e.tx === undefined || e.length > 0; blasts.set(e.id, { x: self ? e.x : e.tx, z: self ? e.z : e.tz, ult: e.key === 'R' }); }
-      for (const e of list) if (e.type === 'hit') hit(e, sim); else if (e.type === 'swing') swing(e, sim); else if (e.type === 'impact') impact(e, sim); else if (e.type === 'barracksDown') tell('einsturz', e.x, e.z, 0, 0, 1, 10, 1, FIRE, 1.2, '', '', 'feuer');
+      for (const e of list) { if (e.type !== 'hit' && e.type !== 'swing' && e.type !== 'impact') { if (e.type === 'barracksDown') tell('einsturz', e.x, e.z, 0, 0, 1, 10, 1, FIRE, 1.2, '', '', 'feuer'); continue; }
+        elf = (sim.units.get(e.id) || crowd.get(e.id)?.u || sim.projectiles?.get?.(e.proj))?.race === 'Elf'; p.kalt = elf ? .3 : 0; if (e.type === 'hit') hit(e, sim); else if (e.type === 'swing') swing(e, sim); else if (e.type === 'impact') impact(e, sim); }
+      p.kalt = 0;
     },
     update(sim, dt) { if (!ready) return; tokens = Math.min(rate * .22, tokens + rate * dt); camRest -= dt; if ((hoof += dt) > .16) { hoof = 0; crowd.recs.forEach(riders); } p.flush(); },
     reset() { p.clear(); tokens = 8; }, dispose() { p.dispose(); root.removeFromParent(); crowd.onLand = crowd.onDrop = null; },

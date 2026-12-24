@@ -24,17 +24,19 @@ export const BUFF_TINTS = {
 };
 
 /** Backt alle Clips in eine Halbfloat-Textur: 3 Texel je Knochen (3x4-Matrix), eine Zeile je Bild. Zwischen Zeilen filtert die Grafikkarte. */
-function bake(root, skeleton, bind, animations) {
+function bake(root, skeleton, bind, animations, stab) {
   const bones = skeleton.bones, n = bones.length, clips = {}; let rows = 0;
   for (const c of animations) { const name = c.name.split('|').pop().toLowerCase(); if (clips[name]) continue; const frames = Math.max(1, Math.round(c.duration * FPS)); clips[name] = { name, clip: c, start: rows, frames, dur: Math.max(c.duration, 1 / FPS), loop: LOOP.test(name), fall: 0, fallLen: 0, land: null }; rows += frames + 1; }
   if (!rows) { clips.idle = { name: 'idle', clip: null, start: 0, frames: 1, dur: 1, loop: true }; rows = 2; }
   const data = new Uint16Array(n * 3 * rows * 4), H = THREE.DataUtils.toHalfFloat, m = new THREE.Matrix4(), mixer = new THREE.AnimationMixer(root);
   const tip = new THREE.Vector3(), at0 = new THREE.Vector3(); let top = 0; root.updateMatrixWorld(true); bones.forEach((b, i) => { if (b.getWorldPosition(tip).y > at0.y) { at0.copy(tip); top = i; } }); // höchster Knochen: zeigt, wohin eine Todesbewegung fällt
+  // Stabspitze: fester Punkt an einem Knochen (stab = { joint: Nummer oder Name, punkt: [x, y, z] in der Bauhaltung, m }), je Bild mitgerechnet, damit Zauber am Stab beginnen
+  const sj = !stab ? null : typeof stab.joint === 'number' ? bones[stab.joint] : bones.find(b => b.name === stab.joint), spur = sj ? new Float32Array(rows * 3) : null, fest = sj && new THREE.Vector3(...stab.punkt).applyMatrix4(m.copy(sj.matrixWorld).invert());
   for (const k in clips) { const c = clips[k]; let act = null;
     if (c.clip) { act = mixer.clipAction(c.clip); act.setLoop(THREE.LoopOnce, 1); act.clampWhenFinished = true; act.play(); }
     for (let i = 0; i <= c.frames; i++) {
       if (act) { act.paused = false; act.enabled = true; act.time = Math.min(c.dur * i / c.frames, c.clip.duration); mixer.update(0); }
-      root.updateMatrixWorld(true);
+      root.updateMatrixWorld(true); if (spur) tip.copy(fest).applyMatrix4(sj.matrixWorld).toArray(spur, (c.start + i) * 3);
       for (let j = 0; j < n; j++) { m.multiplyMatrices(bones[j].matrixWorld, skeleton.boneInverses[j]).multiply(bind); const e = m.elements, o = ((c.start + i) * n * 3 + j * 3) * 4;
         for (let r = 0; r < 3; r++) for (let q = 0; q < 4; q++) data[o + r * 4 + q] = H(e[q * 4 + r]); }
     }
@@ -42,7 +44,7 @@ function bake(root, skeleton, bind, animations) {
     if (act) { act.stop(); mixer.uncacheClip(c.clip); }
   }
   const t = new THREE.DataTexture(data, n * 3, rows, THREE.RGBAFormat, THREE.HalfFloatType); t.minFilter = t.magFilter = THREE.LinearFilter; t.generateMipmaps = false; t.needsUpdate = true;
-  return { texture: t, clips, inv: new THREE.Vector2(1 / (n * 3), 1 / rows) };
+  return { texture: t, clips, spur, inv: new THREE.Vector2(1 / (n * 3), 1 / rows) };
 }
 
 const VORN = -2;      // Figuren vor der Arena (0 und höher) zeichnen: Boden hinter ihnen wird verworfen, bevor er berechnet ist. Je Bild zwischen -2 und -1, nahe Netze zuerst
@@ -72,7 +74,7 @@ class UnitType {
     if (!l0) throw new Error(name + ': kein Mesh LOD0 mit Knochen'); l1 ||= l0; l2 ||= l1;
     // Sicherheitsnetz: Gewichte normieren
     for (const m of new Set([l0, l1, l2])) { const w = m.geometry.attributes.skinWeight; if (w && w.array instanceof Float32Array && !w.isInterleavedBufferAttribute) m.normalizeSkinWeights(); if (!m.geometry.attributes.normal) m.geometry.computeVertexNormals(); }
-    const b = bake(root, l0.skeleton, l0.bindMatrix, gltf.animations); this.clips = b.clips; this.bones = b.texture;
+    const b = bake(root, l0.skeleton, l0.bindMatrix, gltf.animations, meta.stab); this.spur = b.spur; this.clips = b.clips; this.bones = b.texture;
     const c = b.clips, pick = (...k) => { for (const x of k) if (c[x]) return c[x]; return Object.values(c)[0]; };
     this.idle = pick('idle'); this.walk = pick('walk', 'idle'); this.attack = pick('attack', 'idle'); 
     // Spielarten: attack, attack2, attack3 ... Fehlt eine Gruppe, gilt die nächstliegende; alte Figuren laufen also unverändert
@@ -167,8 +169,13 @@ export function createCrowd({ scene, heightAt, base = new URL('../../assets/unit
     get: id => recs.get(id),
     /** Trefferreaktion von außen: name = hit1, hit2, hithard, block1, block2. Läuft nur, wenn die Figur gerade nicht schlägt und nicht geht; liefert true, wenn sie spielt */
     react(id, name, rate = 1) { const r = recs.get(id), c = r?.t.clips[name]; if (!c || r.act || r.speed > .7) return false; r.play(c, .02); r.act = 3; r.rate = rate; r.war = WAR; return true; },
+    /** Stabspitze in der jetzigen Bewegung (nur Figuren mit "stab" in ihrer .json), sonst null */
+    stab(id, out) {
+      const r = recs.get(id), S = r?.t.spur; if (!S) return null; const lies = (c, t, k) => { const u = row(c, t), i = Math.min(Math.floor(u), c.start + c.frames - 1), f = u - i; return S[i * 3 + k] + (S[i * 3 + 3 + k] - S[i * 3 + k]) * f; }, b = r.b ? r.blend : 0;
+      const p = [0, 1, 2].map(k => { const a = lies(r.a, r.ta, k); return b > 0 ? a + (lies(r.b, r.tb, k) - a) * b : a; }), s = Math.sin(r.yaw), c = Math.cos(r.yaw); return out.set(r.x + (p[0] * c + p[2] * s) * r.scale, r.y + p[1] * r.scale, r.z + (p[2] * c - p[0] * s) * r.scale);
+    },
     /** Startpunkt eines Geschosses in der Welt */
-    muzzle(id, out) { const r = recs.get(id); if (!r) return null; const m = r.t.muzzle, s = Math.sin(r.yaw), c = Math.cos(r.yaw); return out.set(r.x + (m[0] * c + m[2] * s) * r.scale, r.y + m[1] * r.scale, r.z + (m[2] * c - m[0] * s) * r.scale); },
+    muzzle(id, out) { const r = recs.get(id); if (!r) return null; if (r.t.spur) return crowd.stab(id, out); const m = r.t.muzzle, s = Math.sin(r.yaw), c = Math.cos(r.yaw); return out.set(r.x + (m[0] * c + m[2] * s) * r.scale, r.y + m[1] * r.scale, r.z + (m[2] * c - m[0] * s) * r.scale); },
     /** Höhe und Abstand zur Front, auf der die Flut eine Figur trägt; setzt view.js, solange Wasser da ist: { front, pegel } */
     flut: null,
     handle(e) {

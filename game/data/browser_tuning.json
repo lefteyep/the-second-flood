@@ -1,5 +1,6 @@
 {
  "_hinweis": "Liegt über den CSV-Dateien. Erklärung: js/sim/README.md, Abschnitt Feinwerte",
+ "neueVoelker": false,
  "regeln": {
   "mitte": true,
   "schlaege": true,
@@ -123,6 +124,25 @@
   },
   "HE_Shaman": {
    "Power": 1.059
+  },
+  "HE_Nara": {
+   "Radius": 1.15,
+   "Power": 1.067
+  },
+  "HE_Tarek": {
+   "Power": 0.937
+  },
+  "HE_Iva": {
+   "Power": 1.092
+  },
+  "HE_Anchor": {
+   "Power": 0.915
+  },
+  "HE_Rauk": {
+   "Power": 1.254
+  },
+  "HE_Hekka": {
+   "Power": 0.797
   }
  },
  "upgrades": {
@@ -138,19 +158,28 @@
    "Human": 0.91,
    "Orc": 0.988,
    "Elf": 1.009,
-   "Undead": 1.097
+   "Undead": 1.097,
+   "Bronzehorn": 1.117,
+   "Tideshell": 1.054,
+   "Dunefang": 0.895
   },
   "2": {
-   "Human": 0.893,
-   "Orc": 1.10,
-   "Elf": 0.973,
-   "Undead": 1.068
+   "Human": 0.906,
+   "Orc": 1.029,
+   "Elf": 0.999,
+   "Undead": 1.074,
+   "Bronzehorn": 1.069,
+   "Tideshell": 1.024,
+   "Dunefang": 0.927
   },
   "3": {
    "Human": 0.902,
    "Orc": 1.072,
    "Elf": 0.989,
-   "Undead": 1.052
+   "Undead": 1.052,
+   "Bronzehorn": 1.076,
+   "Tideshell": 1.025,
+   "Dunefang": 0.946
   }
  }
 }

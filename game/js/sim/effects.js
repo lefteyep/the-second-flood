@@ -50,6 +50,11 @@ export const FX = {
     if (p.who === 'self') { sim.addBuff(h, p.id, p.dur, mods(p.m, c.amount), h); return [h.id]; }
     const x = c.range ? c.tx : h.x, z = c.range ? c.tz : h.z, l = sim.query(x, z, c.radius).filter(u => who[p.who](h, u)); for (const u of l) sim.addBuff(u, p.id, p.dur, mods(p.m, c.amount), h); return l.map(u => u.id);
   },
+  leap(sim, h, p, c) { // Sprung zum Zielpunkt; Schaden bei der Landung
+    const x = c.tx - h.x, z = c.tz - h.z, l = Math.sqrt(x * x + z * z), d = Math.min(l, c.range), f = p.speed || 18; if (h.m.leash || h.m.root || d < 0.5) { sim.addTask({ left: 1, every: 1, delay: 0.1, h, p, c, fn: 'land' }); return []; }
+    h.dash = { fly: true, vx: x / l * f, vz: z / l * f, left: d / f, p: null, c }; sim.addTask({ left: 1, every: 1, delay: d / f + 0.05, h, p, c, fn: 'land' }); return [];
+  },
+  stamp(sim, h, p, c) { sim.addTask({ left: p.n, every: p.every, h, p, c: { ...c }, fn: 'stampStrike' }); return []; }, // n Schläge um den Helden, danach vielleicht ein Sprung
   blink(sim, h, p, c) { const t = c.target && !c.target.dead ? c.target : null; let x = c.tx, z = c.tz; if (t) { const a = t.x - h.x, b = t.z - h.z, l = Math.sqrt(a * a + b * b) || 1, k = t.radius + h.radius + 0.2; x = t.x + a / l * k; z = t.z + b / l * k; } sim.teleport(h, x, z); if (t) { sim.face(h, t.x, t.z); h.target = t.id; } return t ? [t.id] : []; },
   first(sim, h, p, c) { // erster Getroffener auf der Linie; heroes: fliegt über Soldaten hinweg; hook: zieht heran
     const L = c.range, w = c.radius; let b = null, bd = 1e9; for (const u of foes(sim, h, h.x + c.dx * L / 2, h.z + c.dz * L / 2, L / 2 + 1)) { if ((p.heroes && u.kind !== 'hero') || u.fixed || (u.m.invis && !u.m.marked)) continue; const x = u.x - h.x, z = u.z - h.z, a = x * c.dx + z * c.dz, q = Math.abs(-x * c.dz + z * c.dx); if (a > 0 && a < L + u.radius && q < w + u.radius && a < bd) { bd = a; b = u; } }
@@ -78,11 +83,21 @@ export const FX = {
     const ids = [], n = Math.round(val(p.n, c.amount) || 3); for (let i = sim.corpses.length - 1; i >= 0 && ids.length < n; i--) { const q = sim.corpses[i]; if (sim.time - q.t > 12 || (q.x - c.tx) * (q.x - c.tx) + (q.z - c.tz) * (q.z - c.tz) > c.radius * c.radius) continue; sim.corpses.splice(i, 1); ids.push(sim.addRaised(h, q.type, q.x, q.z, p.dur || 15, p.frac || 0.6).id); }
     if (p.min) while (ids.length < p.min) ids.push(sim.addRaised(h, sim.data.race[h.race].units[0], c.tx + (ids.length - 1) * 1.2, c.tz, p.dur || 15, p.frac || 0.6).id); return ids;
   },
+  mend(sim, h, p, c) { // Heilband: springt vom Ziel zum jeweils am schwersten Verletzten in der Nähe (c.points = Verlauf für die Darstellung)
+    const own = (x, z) => sim.query(x, z, c.radius).filter(u => u.team === h.team && !u.fixed); let u = c.target && !c.target.dead ? c.target : null; const ids = [], done = new Set(); c.points = [[h.x, h.z]]; let x = u ? u.x : c.tx, z = u ? u.z : c.tz;
+    for (let n = 0; n < p.jumps;) {
+      if (u) { done.add(u.id); x = u.x; z = u.z; if (u.hp < u.maxHp) { ids.push(u.id); c.points.push([x, z]); sim.heal(u, c.amount, h); n++; } }
+      let b = 0.02; u = null; for (const v of own(x, z)) if (!done.has(v.id)) { const q = (1 - v.hp / v.maxHp) * (v.kind === 'hero' ? 1.5 : 1); if (q > b) { b = q; u = v; } } if (!u) break;
+    }
+    return ids;
+  },
   zone(sim, h, p, c) { const at = p.at === 'self'; sim.addZone({ kind: h.type + '_' + c.key, x: at ? h.x : c.tx, z: at ? h.z : c.tz, radius: c.radius, team: h.team, dur: val(p.dur, c.amount), every: p.every || 0.5, src: h, p, amount: c.amount, dx: c.dx, dz: c.dz, length: 0 }); return []; },
   multi(sim, h, p, c) { sim.addTask({ left: p.n, every: p.every, h, p, c: { ...c }, fn: 'multiStrike' }); return []; },
   flurry(sim, h, p, c) { h.swing = -1; sim.addBuff(h, 'dance', p.n * p.every, { invul: 1 }, h); sim.addTask({ left: p.n, every: p.every, h, p, c: { ...c }, fn: 'flurryStrike' }); return []; },
 };
 export const TASKS = {
+  land(sim, t) { const { h, p, c } = t; if (h.dead) return; const l = FX.circle(sim, h, { ...p, at: 'self' }, c); sim.effect(h, c, l, h.x, h.z, c.radius); },
+  stampStrike(sim, t) { const { h, p, c } = t; if (h.dead || h.m.stun) { t.left = 0; return; } const l = FX.circle(sim, h, { ...p, at: 'self', amt: p.share ?? 1 }, c); sim.effect(h, c, l, h.x, h.z, c.radius); if (t.left <= 1 && p.leap) FX.leap(sim, h, p.leap, c); },
   healTarget(sim, t) { sim.heal(t.c.target, t.c.amount, t.h); },
   strikeTarget(sim, t) { if (!t.c.target.dead) strike(sim, t.h, t.p, t.c, t.c.target, t.h.x, t.h.z); },
   unbury(sim, t) { const { h, p, c } = t, u = c.target; if (h.dead || u.dead) return; for (const v of [h, u]) for (const b of v.buffs) if (b.id === 'buried') { b.until = 0; v.dirty = true; } sim.recalc(u); u.m.invul = 0; let d = p.dist; while (d > 0.5 && !walkable(h.x + c.dx * d, h.z + c.dz * d, sim.bridge.c, sim.bridge.s, 0.7)) d -= 0.5; sim.teleport(h, h.x + c.dx * d, h.z + c.dz * d); sim.teleport(u, h.x + c.dx * (h.radius + u.radius), h.z + c.dz * (h.radius + u.radius)); strike(sim, h, p, c, u, h.x, h.z); sim.effect(h, { ...c, key: c.key }, [u.id], h.x, h.z, c.radius); },
