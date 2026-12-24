@@ -1,5 +1,6 @@
 // Ansicht der drei neuen Völker: jede Figur in ihrer Ecke der Arena drehen, näher holen, gehen und schlagen lassen, Auftritte der Helden ansehen.
 // Läuft nur, wenn globalThis.FW_SCHAU gesetzt ist. Das macht die Lagerseite (tools/lager-seite.html), wenn sie jemand selbst öffnet statt über das Spiel.
+import { gepackt } from './render/kompakt.js';
 import { sanft } from './render/luft.js';
 import { T } from './texte/index.js';
 import { h } from './ui/dom.js';
@@ -26,7 +27,7 @@ export async function schau({ app, ui, lager }) {
     return o.da ||= (async () => {
       const { truppen, helden } = typen(o.r), alle = [...truppen, ...truppen.flatMap(t => DAZU[t] || []), ...helden]; let i = 0;
       sanft(false); const offen = [...alle], hol = async () => { while (offen.length) { await view.crowd.loadType(offen.shift()); sag?.(++i / alle.length); } };      // hier darf das Laden größere Stücke nehmen als mitten in einer Partie, sonst wartet jede Figur auf Dutzende Bilder
-      try { await Promise.all([hol(), hol(), hol()]); } finally { sanft(true); }
+      try { await Promise.all([hol(), hol(), hol()]); await gepackt(); } finally { sanft(true); }      // erst zeigen, wenn alle Bilder auf der Karte liegen: sonst steht die letzte Figur lange pechschwarz da
       const reihe = (namen, vor) => { const br = namen.map(t => BREIT[t] || (t.startsWith('HE_') ? 3.4 : 2.3)); let q = -br.reduce((a, x) => a + x, 0) / 2;
         namen.forEach((t, k) => { q += br[k] / 2; const x = o.b.x + o.n.x * vor + o.n.z * q, z = o.b.z + o.n.z * vor - o.n.x * q, def = s.data.units[t] || s.data.heroes[t] || { Name: t, Radius: 1.9, Range: 0, Bounty: 0, XP: 0, DamageType: 'Normal' };
           const u = s.base(t.startsWith('HE_') ? 'hero' : 'soldier', t, s.players[o.team * 3], x, z, { ...def, Radius: def.Radius ?? .6 }); s.put(u); u.dx = o.n.x; u.dz = o.n.z; u.x = u.px = x; u.z = u.pz = z; o.liste.push({ t, u, held: t.startsWith('HE_') }); q += br[k] / 2; }); };
