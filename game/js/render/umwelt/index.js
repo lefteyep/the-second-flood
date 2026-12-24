@@ -74,7 +74,7 @@ export function createUmwelt({ renderer: R, scene, quality = 'high' }) {
     stoss(s) { if (s.nach > 0) spaeter.push({ ...s, t: zeit + s.nach, nach: 0 }); else treffen(s); },
     licht(x, z, r, f, k, dauer, nach = 0, y = 1.3) { if (!nah(x, z, r)) return; let b = lichter[0]; for (const l of lichter) { if (l.bis < zeit) { b = l; break; } if (l.k < b.k) b = l; } b.t0 = zeit + nach; b.bis = b.t0 + dauer; b.dauer = dauer; b.x = x; b.z = z; b.y = heightAt(x, z) + y; b.r = r; b.k = k; /* etwas Weiß, damit der Stein seine Zeichnung behält */ const w = Math.max(f[0], f[1], f[2]) * .10; b.f[0] = f[0] * .9 + w; b.f[1] = f[1] * .9 + w + f[0] * .10; b.f[2] = f[2] * .9 + w; },
     ereignis(e, sim, vfx) {
-      if (U.extern) return; const x = e.x, z = e.z;
+      if (U.extern && (e.type === 'impact' || e.type === 'barracksDown' || e.type === 'death' && e.kind !== 'hero')) return; const x = e.x, z = e.z;
       if (e.type === 'effect') {
         const p = vfx?.artVon?.(e.hero, e.key, sim); if (!p || p.kind === 'passive') return; namen ||= new Map(Object.entries(vfx.palettes).map(([n, v]) => [v, PALETTE[n]])); const el = namen.get(p.pal) || 'staub', gross = e.key === 'R', sanft = SANFT.test(p.kind), k = sanft ? .22 : gross ? .85 : .45, rad = e.radius || 2.5; let l = Math.hypot(e.dx || 0, e.dz || 0) || 1; const dx = (e.dx || 0) / l, dz = (e.dz || 0) / l;
         if (e.length > 3) { const n = Math.ceil(e.length / 2.4); for (let i = 0; i <= n; i++) U.stoss({ x: x + dx * e.length * i / n, z: z + dz * e.length * i / n, dx: i === n ? dx : 0, dz: i === n ? dz : 0, kraft: k * (i === n ? 1 : .62), radius: 2.4, element: el, sanft, nach: i * .045 }); return; }

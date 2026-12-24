@@ -26,17 +26,19 @@ export async function createView(canvas, { quality = 'high', standins = false } 
   let light = null, arena = null;      // arena = neue Welt samt Licht und Bildnachbearbeitung; light nur im Ersatzfall
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false;
   const post = createPost(renderer, { quality }), crowd = createCrowd({ scene, heightAt, quality }), ground = createGround({ scene }), hud = createHud();
-  let world = null, buildings = null, vfx = null, umwelt = null, sim = null, localSlot = 0, W = 1, H = 1, dpr = 1, time = 0, mode = 'match', menu = null, abilities = null, abilitySpec = null, q = quality;
+  let world = null, buildings = null, vfx = null, umwelt = null, wucht = null, sim = null, localSlot = 0, W = 1, H = 1, dpr = 1, time = 0, mode = 'match', menu = null, abilities = null, abilitySpec = null, q = quality;
   const base = new URL('../../', import.meta.url), text = p => fetch(new URL(p, base)).then(r => { if (!r.ok) throw new Error(p); return r.text(); });
 
   // ---------- Kamera ----------
-  const cam = { x: 0, z: 0, height: 13.5, tx: 0, tz: 0, th: 13.5, trauma: 0, min: 8, max: 48, pitch: 50, flat: 0, bounds: { x0: -72, x1: 72, z0: -72, z1: 76 },
+  const cam = { x: 0, z: 0, height: 13.5, tx: 0, tz: 0, th: 13.5, trauma: 0, kx: 0, kz: 0, kvx: 0, kvz: 0, min: 8, max: 48, pitch: 50, flat: 0, bounds: { x0: -72, x1: 72, z0: -72, z1: 76 },
     focus(x, z, instant) { cam.tx = x; cam.tz = z; limit(); if (instant) { cam.x = cam.tx; cam.z = cam.tz; place(0); } },
     pan(dx, dz) { cam.tx += dx; cam.tz += dz; limit(); },
     /** delta in Radrasten, + = weiter weg */
     zoom(delta) { cam.th = clamp(cam.th * Math.exp(delta * .09), cam.min, cam.max); },
     /** Blickpunkt am Boden und Abstand für Licht, Schatten und Teilchen */
     at() { return film ? { x: shot.x, z: shot.z, d: Math.max(cam.min, shot.d) } : { x: cam.x, z: cam.z, d: cam.height }; },
+    /** Stoß in Richtung dx,dz (m), federt zurück */
+    kick(dx, dz, k) { cam.kvx += dx * k * 16; cam.kvz += dz * k * 16; },
     shake(a) { cam.trauma = Math.min(1, cam.trauma + a); } };
   let film = null; const shot = { x: 0, z: 0, d: 12, p: 50, w: 0, h: 0 }; camera.rotation.order = 'YXZ';
   const pitchAt = d => { const near = 1 - clamp((d - cam.min) / 13, 0, 1); return cam.pitch - near * near * cam.flat; };
@@ -47,6 +49,7 @@ export async function createView(canvas, { quality = 'high', standins = false } 
     let p = pitchAt(cam.height), w = 0, x = cam.x, z = cam.z, d = cam.height, up = heightAt(x, z) * .8;
     if (film) { film.t += dt; filmAt(film.path, film.t, shot); ({ x, z, d, p, w } = shot); w *= D2R; up = heightAt(x, z) * .8 + shot.h; if (film.t >= film.path.at(-1).t) { const f = film; film = null; f.done?.(); } }
     const pitch = p * D2R, flat = Math.cos(pitch) * d; camera.position.set(x + Math.sin(w) * flat, up + Math.sin(pitch) * d, z + Math.cos(w) * flat); camera.rotation.set(-pitch, w, 0);
+    if (dt && (cam.kx || cam.kz || cam.kvx || cam.kvz)) { for (let t = Math.min(dt, .1); t > 0; t -= .008) { const h = Math.min(t, .008), q = Math.exp(-15 * h); cam.kvx = (cam.kvx - cam.kx * 260 * h) * q; cam.kvz = (cam.kvz - cam.kz * 260 * h) * q; cam.kx += cam.kvx * h; cam.kz += cam.kvz * h; } if (Math.abs(cam.kx) + Math.abs(cam.kz) + Math.abs(cam.kvx) + Math.abs(cam.kvz) < .004) cam.kx = cam.kz = cam.kvx = cam.kvz = 0; camera.position.x += cam.kx; camera.position.z += cam.kz; }
     if (cam.trauma > 0) { cam.trauma = Math.max(0, cam.trauma - dt * 1.5); const s = cam.trauma * cam.trauma, t = time * 34; camera.position.x += Math.sin(t * 1.13) * s * .55; camera.position.y += Math.sin(t * 1.71 + 1) * s * .4; camera.rotation.z = Math.sin(t * .97 + 2) * s * .012; }
     camera.updateMatrixWorld(); camera.updateMatrixWorld(true);
     VP.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
@@ -64,7 +67,7 @@ export async function createView(canvas, { quality = 'high', standins = false } 
   const view = {
     renderer, scene, camera, cam, crowd, post, THREE, bars: 'damaged', bridgeAngle: 0, hud, ground,
     stats: { fps: 60, cpu: 0, calls: 0, tris: 0, scale: 1, units: 0, drawn: 0 },
-    get depthTexture() { return post.target?.depthTexture; }, get world() { return world; }, get light() { return light; }, get arena() { return arena; }, get buildings() { return buildings; }, get vfx() { return vfx; }, get umwelt() { return umwelt; },
+    get depthTexture() { return post.target?.depthTexture; }, get world() { return world; }, get light() { return light; }, get arena() { return arena; }, get buildings() { return buildings; }, get vfx() { return vfx; }, get umwelt() { return umwelt; }, get wucht() { return wucht; },
     /** races/heroes aus den CSV; ohne Angabe alles. */
     async load({ races = null, heroes = null, corners = null, onProgress = () => {} } = {}) {
       const [u, h, a] = await Promise.all([text('data/units.csv'), text('data/heroes.csv'), text('data/abilities.csv')]);
@@ -92,10 +95,12 @@ export async function createView(canvas, { quality = 'high', standins = false } 
       else { jobs.push((async () => { await boden; buildings.setArena?.(arena); await buildings.load?.({ races, onProgress() {} }); })().catch(e => console.error(e))); part[1] = 1; }
       if (!vfx) jobs.push((async () => { const m = standins ? null : await optional('./vfx.js', () => import('./vfx.js')); try { if (m) { vfx = m.createVfx({ renderer, scene, camera, quality: q, shake: cam.shake, muzzle: crowd.muzzle, crowd, heightAt }); await vfx.load?.(); } } catch (e) { console.error('Effekte: ', e); vfx = null; } })());
       jobs.push(crowd.load(names, (f, n) => { part[2] = f; tell('Truppen'); }));
-      await Promise.all(jobs); if (arena) { if (buildings?.group) arena.light(buildings.group, 1); vfx?.setGain?.(.45); await umgebung(want); } warm(); onProgress(1, 'Bereit');
+      await Promise.all(jobs); if (!wucht && !standins) { const m = await optional('./wucht/wucht.js', () => import('./wucht/wucht.js')); try { if (m) { const w = m.createWucht({ scene, camera, crowd, cam, vfx, quality: q }); await w.load(); wucht = w; vfx?.setWucht?.(true); } } catch (e) { console.error('Wucht: ', e); } }
+      if (arena) { if (buildings?.group) arena.light(buildings.group, 1); vfx?.setGain?.(.45); await umgebung(want); }
+      if (wucht && umwelt && !umwelt.extern) { umwelt.extern = true; wucht.on(s => umwelt.stoss(s)); } warm(); onProgress(1, 'Bereit');
     },
     setMatch(s, slot) {
-      sim = s; localSlot = slot ?? 0; mode = 'match'; film = null; sizes(); crowd.clear(); selected.clear(); hoverId = null; aim = null; lastTick = -1; vfx?.reset?.(); umwelt?.reset(); vfx?.setLocalTeam?.((slot ?? 0) / 3 | 0); buildings?.setMatch?.(s, localSlot); if (buildings?.group) umwelt?.stoffe(buildings.group, 'bau'); world?.setMatch?.(s, localSlot); arena?.setMatch();
+      sim = s; localSlot = slot ?? 0; mode = 'match'; film = null; sizes(); crowd.clear(); selected.clear(); hoverId = null; aim = null; lastTick = -1; vfx?.reset?.(); wucht?.reset(); wucht?.setLocal(slot ?? 0); umwelt?.reset(); vfx?.setLocalTeam?.((slot ?? 0) / 3 | 0); buildings?.setMatch?.(s, localSlot); if (buildings?.group) umwelt?.stoffe(buildings.group, 'bau'); world?.setMatch?.(s, localSlot); arena?.setMatch();
       const pl = s?.players?.[localSlot], t = pl ? pl.team : localSlot / 3 | 0, b = barracksPos(t, localSlot % 3); cam.focus(b.x * .88, b.z * .88 + 3, true);
     },
     frame(alpha = 1, dt = 1 / 60, events = []) {
@@ -103,10 +108,10 @@ export async function createView(canvas, { quality = 'high', standins = false } 
       view.resize(); dt = Math.min(dt, .1); time += dt; renderer.info.reset();
       if (mode === 'menu' && menu) { menu.update(dt, time); renderer.shadowMap.needsUpdate = true; view.stats.cpu = performance.now() - t0; post.render(menu.scene, menu.camera); view.stats.calls = renderer.info.render.calls; return; }
       place(dt);
-      for (let i = 0; i < events.length; i++) react(events[i]);
+      wucht?.events(events, sim); for (let i = 0; i < events.length; i++) react(events[i]);
       const turn = bridge(alpha);
       crowd.update(sim, alpha, dt, camera, arena ? arena.height : post.height, turn);
-      if (sim) { arena?.update(sim, view.bridgeAngle, dt); world?.update?.(sim, time, dt, alpha); buildings?.update?.(sim, time, dt, alpha); vfx?.update?.(sim, alpha, time, dt); }
+      if (sim) { arena?.update(sim, view.bridgeAngle, dt); world?.update?.(sim, time, dt, alpha); buildings?.update?.(sim, time, dt, alpha); vfx?.update?.(sim, alpha, time, dt); wucht?.update(sim, dt); }
       umwelt?.update(dt, cam.at());
       decorate(alpha, dt); light?.fit(camera);
       const cpu = performance.now() - t0; view.stats.cpu += (cpu - view.stats.cpu) * .1; view.stats.cpuLast = cpu;
@@ -143,7 +148,7 @@ export async function createView(canvas, { quality = 'high', standins = false } 
     triumph(team) { arena?.triumph?.(team); },
     muzzle: (id, out) => crowd.muzzle(id, out), shake: a => cam.shake(a),
     project(x, y, z) { const o = proj(x, y, z, { x: 0, y: 0, visible: false }); o.x /= dpr; o.y /= dpr; return o; },
-    setQuality(n) { if (!QUALITY[n]) return; q = n; post.setQuality(n); light?.setQuality(n); arena?.setQuality(n); crowd.setQuality(n); world?.setQuality?.(n); buildings?.setQuality?.(n); vfx?.setQuality?.(n); umwelt?.setQuality(n); W = 0; view.resize(); },
+    setQuality(n) { if (!QUALITY[n]) return; q = n; post.setQuality(n); light?.setQuality(n); arena?.setQuality(n); crowd.setQuality(n); world?.setQuality?.(n); buildings?.setQuality?.(n); vfx?.setQuality?.(n); umwelt?.setQuality(n); wucht?.setQuality(n); W = 0; view.resize(); },
     get quality() { return q; },
     resize() {
       const cw = canvas.clientWidth || canvas.width, ch = canvas.clientHeight || canvas.height, d = Math.min(globalThis.devicePixelRatio || 1, QUALITY[q].maxDpr), w = Math.max(1, Math.round(cw * d)), h = Math.max(1, Math.round(ch * d));

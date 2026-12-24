@@ -7,7 +7,7 @@ const TAU = Math.PI * 2, WOODCOL = [.13, .085, .05];
 
 export const EVENTS = {
   hit(a, e, sim) { // Metallfunken im Nahkampf; Fernkampf macht 'impact', Zauber machen ihre eigene Wirkung
-    if (e.spell || !a.visible(e.x, e.z)) return; const u = sim.units.get(e.id), v = sim.units.get(e.target); if (!u) return; const dx = u.x - e.x, dz = u.z - e.z, l = Math.hypot(dx, dz); if (l > 3.6 + u.radius) return;
+    if (a.wucht && e.dtype !== 'Magic' || e.spell || !a.visible(e.x, e.z)) return; const u = sim.units.get(e.id), v = sim.units.get(e.target); if (!u) return; const dx = u.x - e.x, dz = u.z - e.z, l = Math.hypot(dx, dz); if (l > 3.6 + u.radius) return;
     const big = u.radius >= .8 || u.kind === 'hero', cost = big ? 1.6 : 1; if (!a.spend(cost, big || e.crit)) return; const k = (v?.radius ?? .5) / (l || 1), x = e.x + dx * k, z = e.z + dz * k, y = H(x, z) + (u.kind === 'hero' ? 1.35 : 1.15) + rnd(-.15, .25), magic = e.dtype === 'Magic', pal = magic ? a.palOf(u.type, u.team) : P.steel, t = a.t;
     a.p.one(FX.hit, x, y, z, pal, big ? .34 : .2, big ? .75 : .46, .10, t, Math.random() * 6); a.p.burst(FX.spark, x, y, z, big ? 7 : 4, pal, big ? 1.15 : .8, 0, -dx, -dz, .45, .05, t);
     if (e.crit) { a.p.one(FX.flare, x, y + .1, z, P.blood, 1.0, .25, .17, t); a.p.one(FX.slash, x, y, z, P.blood, .5, 1.7, .15, t, rnd(-1, 1)); a.light(t, x, z, 3, P.blood.mid, 3, .25); }
@@ -15,7 +15,7 @@ export const EVENTS = {
     else if (Math.random() < .18) a.p.burst(FX.dust, x, H(x, z) + .1, z, 1, P.steel, .7, 0, 0, 0, 1, .3, t);
   },
   swing(a, e, sim) { // Schwungbogen nur bei Helden im Nahkampf
-    const u = sim.units.get(e.id); if (!u || u.kind !== 'hero' || !a.visible(u.x, u.z)) return; const def = sim.data?.heroes?.[u.type]; if ((def?.Range ?? 2) > 4) return; const pal = a.heroPal(u), s = u.attackSeq % 2 ? 1 : -1, x = u.x, z = u.z, y = H(x, z) + 1.25, d = Math.max(0, (u.attackHit || .4) - .13);
+    if (a.wucht) return; const u = sim.units.get(e.id); if (!u || u.kind !== 'hero' || !a.visible(u.x, u.z)) return; const def = sim.data?.heroes?.[u.type]; if ((def?.Range ?? 2) > 4) return; const pal = a.heroPal(u), s = u.attackSeq % 2 ? 1 : -1, x = u.x, z = u.z, y = H(x, z) + 1.25, d = Math.max(0, (u.attackHit || .4) - .13);
     a.s.arcs.add(a.t + d, x, y, z, Math.atan2(u.dx, u.dz), .12, 2.25, .62, -1.35 * s, 2.7 * s, .26, pal, .9, .38 * s, .05);
   },
   shoot(a, e, sim) {
@@ -26,7 +26,8 @@ export const EVENTS = {
   },
   impact(a, e, sim) {
     const { x, z } = e; if (!a.visible(x, z)) return; const q = sim.projectiles.get(e.proj), t = a.t, dx = q ? q.x - (q.sx ?? q.px) : 0, dz = q ? q.z - (q.sz ?? q.pz) : 0, l = Math.hypot(dx, dz) || 1, g = H(x, z), y = g + 1.15, pal = a.palOf(q?.type, q?.team, e.kind);
-    if (e.kind === 'cannonball') { const E = P.earth, yy = g + .6; a.p.one(FX.burst, x, yy, z, E, .7, 1.9, .12, t, Math.random() * 6); a.p.burst(FX.fire, x, yy, z, 3, E, 1.05, 0, 0, 0, 1, .4, t); a.p.burst(FX.sparkBig, x, g + .3, z, 14, E, 1.1, 0, 0, 0, 1, .3, t); a.p.burst(FX.blackSmoke, x, yy + .4, z, 2, E, .85, .08, 0, 0, 1, .4, t); a.p.burst(FX.dust, x, g + .2, z, 7, E, 1.3, 0, 0, 0, 1, .6, t); rubble(a, t, x, z, 8, 7, .16, E, .9); a.d.shock(t, x, z, 2.7, .3, E, 1.2, .9); a.d.scorch(t, x, z, 2.1, 9, E, 1.4, 1); a.d.cracks(t, x, z, 1.9, 6, E, 1.6, .08, 1.6); a.light(t, x, z, 7, E.mid, 7, .5); a.shake(.13, x, z); return; }
+    if (a.wucht && e.kind !== 'cannonball' && e.kind !== 'magic' && e.kind !== 'fire') return;
+    if (e.kind === 'cannonball') { const E = P.earth, yy = g + .6; a.p.one(FX.burst, x, yy, z, E, .7, 1.9, .12, t, Math.random() * 6); a.p.burst(FX.fire, x, yy, z, 3, E, 1.05, 0, 0, 0, 1, .4, t); a.p.burst(FX.sparkBig, x, g + .3, z, a.wucht ? 6 : 14, E, 1.1, 0, 0, 0, 1, .3, t); if (a.wucht) { a.d.scorch(t, x, z, 2.1, 9, E, 1.4, 1); a.light(t, x, z, 7, E.mid, 7, .5); return; } a.p.burst(FX.blackSmoke, x, yy + .4, z, 2, E, .85, .08, 0, 0, 1, .4, t); a.p.burst(FX.dust, x, g + .2, z, 7, E, 1.3, 0, 0, 0, 1, .6, t); rubble(a, t, x, z, 8, 7, .16, E, .9); a.d.shock(t, x, z, 2.7, .3, E, 1.2, .9); a.d.scorch(t, x, z, 2.1, 9, E, 1.4, 1); a.d.cracks(t, x, z, 1.9, 6, E, 1.6, .08, 1.6); a.light(t, x, z, 7, E.mid, 7, .5); a.shake(.13, x, z); return; }
     if (!a.spend(.8)) return;
     if (e.kind === 'magic' || e.kind === 'fire') { a.p.one(FX.burst, x, y, z, pal, .3, .95, .12, t, Math.random() * 6); a.p.burst(e.kind === 'fire' ? FX.ember : FX.spark, x, y, z, 7, pal, .9, 0, 0, 0, 1, .1, t); a.light(t, x, z, 3, pal.mid, 3, .28); a.d.shock(t, x, z, 1.1, .25, pal, .8, .5); if (e.kind === 'fire') a.p.burst(FX.fire, x, y, z, 1, pal, .6, 0, 0, 0, 1, 0, t); }
     else { a.p.one(FX.hit, x, y, z, P.steel, .18, .42, .1, t, Math.random() * 6); a.p.burst(FX.spark, x, y, z, e.kind === 'axe' ? 5 : 3, P.steel, .8, 0, -dx / l, -dz / l, .4, .05, t); if (e.kind === 'axe' || e.kind === 'towerbolt') a.p.burst(FX.dust, x, g + .2, z, 1, P.steel, .7, 0, 0, 0, 1, .2, t); }
@@ -35,7 +36,7 @@ export const EVENTS = {
     const { x, z } = e; if (!a.visible(x, z)) return; const g = H(x, z), t = a.t; if (e.kind === 'summon' || e.clone) { const pal = e.clone ? P.spirit : a.palOf(e.utype, e.team); a.p.burst(FX.wisp, x, g + .7, z, 4, pal, 1, 0, 0, 0, 1, .3, t); a.p.burst(FX.ember, x, g + .6, z, 8, pal, 1, 0, 0, 0, 1, .4, t); a.p.burst(FX.smoke, x, g + .6, z, 2, pal, .7, 0, 0, 0, 1, .2, t); return; }
     if (e.kind === 'hero') { const T = a.teamPal[e.team]; a.d.shock(t, x, z, 5.5, .6, T, 1.4, 1.8); a.s.tubes.add(TUBE.BEAM, t + .1, x, z, 1.1, .5, 11, .9, T, 1.3); a.d.rune(t, x, z, 2.2, 1.6, a.raceP(e.race), 1.4, .5, .15, .6, .5); a.p.burst(FX.ember, x, g + .8, z, 24, T, 1.3, 0, 0, 0, 1, .7, t); a.p.burst(FX.dust, x, g + .2, z, 9, T, 1.4, 0, 0, 0, 1, .5, t); a.p.one(FX.flare, x, g + 1.4, z, T, 1.8, .4, .25, t); a.light(t, x, z, 9, T.mid, 5, .8); a.shake(.2, x, z); return; }
     const big = /Cannon|WarBeast|Siege|Ogre|Knight|Rider/.test(e.utype); const d = big ? .45 : .30; if (!a.spend(.7, big)) return; // Staub, wenn der Körper aufschlägt
-    a.p.burst(FX.dust, x, g + .15, z, big ? 6 : 3, P.steel, big ? 1.4 : .85, d, 0, 0, 1, big ? .8 : .35, t); if (big) { a.d.dustRing(t + d, x, z, 1.6, 2.5); a.p.burst(FX.chip, x, g + .2, z, 5, P.steel, 1, d, 0, 0, 1, .5, t); } if (/Cannon/.test(e.utype)) { a.p.burst(FX.fire, x, g + .7, z, 2, P.earth, .9, .05, 0, 0, 1, .3, t); a.p.burst(FX.blackSmoke, x, g + 1, z, 3, P.earth, .9, .1, 0, 0, 1, .4, t); }
+    if (!a.wucht) a.p.burst(FX.dust, x, g + .15, z, big ? 6 : 3, P.steel, big ? 1.4 : .85, d, 0, 0, 1, big ? .8 : .35, t); if (big && !a.wucht) { a.d.dustRing(t + d, x, z, 1.6, 2.5); a.p.burst(FX.chip, x, g + .2, z, 5, P.steel, 1, d, 0, 0, 1, .5, t); } if (/Cannon/.test(e.utype)) { a.p.burst(FX.fire, x, g + .7, z, 2, P.earth, .9, .05, 0, 0, 1, .3, t); a.p.burst(FX.blackSmoke, x, g + 1, z, 3, P.earth, .9, .1, 0, 0, 1, .4, t); }
   },
   spawn(a, e, sim) {
     const u = sim.units.get(e.id); if (!u || !a.visible(u.x, u.z)) return; const T = a.teamPal[u.team], g = H(u.x, u.z), t = a.t; if (u.kind === 'hero') return a.beam(u.x, u.z, u.team, u.race, 1); if (u.kind !== 'soldier') return; if (!a.spend(1)) return;

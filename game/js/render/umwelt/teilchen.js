@@ -44,7 +44,7 @@ export class Dunst {
       void main(){ float t=uT-pA.w, k=t/pC.y; if(t<0.||k>=1.){ gl_Position=vec4(2.,2.,2.,1.); return; } float e=1.-exp(-t*2.4); vec3 P=pA.xyz; P.xz+=pB.xz*e/2.4+vec2(.28,.12)*t; P.y+=pB.y*t; float R=mix(pB.w,pC.x,1.-exp(-t*1.5));
         vec3 r=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]), o=vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]); vP=position.xy; P+=r*position.x*R+o*position.y*R*.62; gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);
         vS=vec2(pC.z,k); vC=vec4(pD.rgb*(1.+uLicht(pA.xyz+vec3(0.,.6,0.),vec3(0.,1.,0.),1.)*.32),pD.a*smoothstep(0.,.08,k)*pow(1.-k,1.4)); }`,
-      frag: `varying vec2 vP; varying vec4 vC; varying vec2 vS; ${RAUCH} void main(){ float a=wolke(vP+vec2(vS.y*.3,-vS.y*.5),vS.x,.22+.25*vS.y)*vC.a; if(a<.004) discard; float o=fbm(vP*1.8+vS.x*5.); gl_FragColor=vec4(vC.rgb*(.72+.5*o+.22*vP.y)*a,a); }` });
+      frag: `varying vec2 vP; varying vec4 vC; varying vec2 vS; ${RAUCH} void main(){ float a=wolke(vP+vec2(vS.y*.3,-vS.y*.5),vS.x,.22+.25*vS.y)*smoothstep(1.,.55,length(vP))*vC.a; if(a<.004) discard; float o=fbm(vP*1.8+vS.x*5.); gl_FragColor=vec4(vC.rgb*(.72+.5*o+.22*vP.y)*a,a); }` });
   }
   ring(x, z, n, R, farbe, a, { dauer = 4, dx = 0, dz = 0, nach = 0, hoch = .12, gross = 1 } = {}) {
     const D = this.p.d, t = clock.value + nach; for (let i = 0; i < n; i++) { const w = (i + Math.random()) / n * 6.283, L = dauer * rnd(.7, 1.3), o = this.p.alloc(t + L), v = R * rnd(1.1, 2.1), px = x + Math.cos(w) * R * .15, pz = z + Math.sin(w) * R * .15;

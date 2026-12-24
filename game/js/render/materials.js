@@ -129,6 +129,7 @@ const CROWD_PARS = `
   attribute vec4 iB;  // Zeile Clip A, Zeile Clip B, Anteil B, Größe
   attribute vec4 iC;  // Teamfarbe rgb, Aufblitzen
   attribute vec4 iD;  // Tönung (24 Bit gepackt), Tönungsstärke, Tonwert, Abdunkeln
+  attribute vec4 iE;  // Oberkörper gibt nach: Winkel in Weltrichtung x, z; Verdrehung; frei
   uniform highp sampler2D uBones; uniform vec2 uBonesInv; uniform float uUnitH;
   vec3 fwPos; vec3 fwNor;
   void fwRows( float frame, float w, inout vec4 r0, inout vec4 r1, inout vec4 r2 ) {
@@ -149,8 +150,15 @@ const CROWD_PARS = `
     vec3 a = vec3( dot( r0, q ), dot( r1, q ), dot( r2, q ) );
     vec3 b = vec3( dot( r0.xyz, n ), dot( r1.xyz, n ), dot( r2.xyz, n ) );
     float s = sin( iA.w ), c = cos( iA.w );
-    fwPos = vec3( a.x * c + a.z * s, a.y, a.z * c - a.x * s ) * iB.w + iA.xyz;
+    vec3 pw = vec3( a.x * c + a.z * s, a.y, a.z * c - a.x * s );
     fwNor = vec3( b.x * c + b.z * s, b.y, b.z * c - b.x * s );
+    float bend = length( iE.xy );
+    if ( bend > 0.001 ) { // Drehung um die Hüfte, unten 0, oben voll: Füße bleiben stehen
+      vec2 dir = iE.xy / bend; float hip = uUnitH * 0.36, an = bend * smoothstep( hip * 0.7, uUnitH * 0.78, a.y ), sa = sin( an ), ca = cos( an );
+      float u = dot( pw.xz, dir ), h = pw.y - hip; pw.xz += dir * ( u * ca + h * sa - u ); pw.y = hip + h * ca - u * sa;
+      float nu = dot( fwNor.xz, dir ); fwNor.xz += dir * ( nu * ca + fwNor.y * sa - nu ); fwNor.y = fwNor.y * ca - nu * sa;
+    }
+    fwPos = pw * iB.w + iA.xyz;
     #ifndef FW_DEPTH
       vFwTeam = iC;
       vFwMisc = vec4( saturate( a.y / uUnitH ), iD.z, iD.y, iD.w );

@@ -1,0 +1,12 @@
+// Gestellte Zweikämpfe im echten Spielbild: window.__fwStart laufen lassen, dann buehne(f) aufrufen. Für tools/duell.mjs.
+export function buehne(f, { x = 6.5, z = 9.5, th = 9 } = {}) {
+  const v = f.view, data = f.sim.data, units = new Map(); let id = 1, tick = 0; const queue = [];
+  const sim = { data, time: 100, tickCount: 0, units, projectiles: new Map(), zones: [], barracks: [], players: [{ slot: 0, team: 0, ai: null, heroId: -1, name: '' }, , , { slot: 3, team: 1, ai: 'easy', heroId: -1, name: '' }], bridge: { angle: Math.PI / 4, c: Math.SQRT1_2, s: Math.SQRT1_2, state: 'idle' }, center: { team: -1 }, get: i => units.get(i) };
+  v.setMatch(sim, 0); v.bars = 'off'; v.arena.dynamic = false; const c = v.cam; c.min = 4; c.focus(x, z, true); c.th = c.height = th;
+  const add = (type, team, dx, dz) => { const hero = type.startsWith('HE_'), def = data.units[type] || data.heroes[type], u = { id: id++, type, def, kind: hero ? 'hero' : 'soldier', race: def.Race, team, slot: team * 3, x: x + dx, z: z + dz, px: x + dx, pz: z + dz, dx: 0, dz: 1, radius: hero ? .6 : +def.Radius, hp: 400, maxHp: 400, mana: 0, maxMana: 1, armorType: hero ? 'Hero' : def.ArmorType, dtype: def.DamageType || 'Normal', melee: +def.Range < 4.5, siege: def.DamageType === 'Siege', state: 'attack', attackSeq: 0, attackInterval: +def.AttackInterval, attackHit: +def.AttackInterval * .4, castSeq: 0, buffs: [], cd: {}, cdMax: {}, abilityLevel: {}, level: 1 }; units.set(u.id, u); return u; };
+  const face = (a, b) => { const l = Math.hypot(b.x - a.x, b.z - a.z) || 1; a.dx = (b.x - a.x) / l; a.dz = (b.z - a.z) / l; }, at = (t, g) => queue.push({ t: sim.time + t, g }), ev = [];
+  /** a schlägt b nach t Sekunden; tot: der Schlag tötet */
+  const schlag = (a, b, t, { dmg = 40, crit = false, tot = false } = {}) => { face(a, b); at(t, () => { a.attackSeq++; ev.push({ type: 'swing', id: a.id, target: b.id }); }); at(t + a.attackHit, () => { if (tot) b.hp = 0; ev.push({ type: 'hit', id: a.id, target: b.id, x: b.x, z: b.z, dmg, dtype: a.dtype, crit, spell: false }); if (tot) { units.delete(b.id); ev.push({ type: 'death', id: b.id, utype: b.type, race: b.race, team: b.team, slot: b.slot, kind: b.kind, x: b.x, z: b.z, dx: b.dx, dz: b.dz, killer: a.id }); } }); };
+  const step = dt => { sim.time += dt; sim.tickCount = tick++; ev.length = 0; queue.sort((p, q) => p.t - q.t); while (queue.length && queue[0].t <= sim.time) queue.shift().g(); v.arena.raw.schatten(); v.frame(1, dt, ev.slice()); };
+  return { sim, add, face, schlag, at, ev, step, view: v };
+}

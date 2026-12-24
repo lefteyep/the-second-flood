@@ -96,6 +96,8 @@ export function createVfx({ scene, camera, quality = 'high', shake = null, muzzl
   };
 
   const api = {
+    /** true: Funken, Staub und Einschläge gewöhnlicher Treffer macht wucht/ */
+    setWucht(on) { a.wucht = on; },
     /** Leuchtkraft aller Effekte (1 = alte Welt) */
     setGain(k) { gain.value = k; },
     group: root, palettes: PALETTES, teamPalettes: teamPal, abilities: TABLE, kinds: KIND,
