@@ -187,16 +187,41 @@ function sparLicht(wrap) {
   if (a < 0 || b < 0 || d < b || e < 0) { console.warn('Einheiten: Lichtbaustein geändert, Abkürzung aus'); return '#include <lights_fragment_begin>'; }
   return c.slice(0, b) + 'if ( directLight.visible ) ' + c.slice(b, e) + '( directLight.visible && receiveShadow && dot( geometryNormal, directLight.direction ) > ' + f(-wrap) + ' )' + c.slice(e + '( directLight.visible && receiveShadow )'.length);
 }
+/** Gemalte Oberflächen der Figuren (figuren-oberflaeche/). Zum Messen abschaltbar: ?ohneflaeche */
+export const FLAECHE = typeof location === 'undefined' || !/[?&]ohneflaeche\b/.test(location.search);
 export function createUnitMaterial({ map, normalMap, ormMap, emissiveMap, uniforms, roughness = 1, metalness = 1, doubleSided = false, hero = false }) {
   const m = new THREE.MeshStandardMaterial({ map, normalMap, roughnessMap: ormMap, metalnessMap: ormMap, aoMap: ormMap, roughness, metalness, side: doubleSided ? THREE.DoubleSide : THREE.FrontSide });
   if (emissiveMap) { m.emissiveMap = emissiveMap; m.emissive.set(0xffffff); m.emissiveIntensity = 2.4; }
   m.envMapIntensity = 1.15;
   m.defines = { ...m.defines, FW_TEAM: '', FW_WRAP: '0.34', FW_RIM: hero ? '0.80' : '0.72', FW_RIM_WIDE: hero ? '0.45' : '0.40', FW_RIM_LOW: hero ? '0.02' : '0.35', FW_BOOST: hero ? '1.42' : '1.36', FW_GRADIENT: hero ? '0.80' : '0.52' };
   if (hero) m.defines.FW_HERO_FILL = '0.75';
+  if (FLAECHE) Object.assign(m.defines, { FW_WRAP: '0.22', FW_RIM: hero ? '0.42' : '0.34', FW_BOOST: hero ? '1.46' : '1.40' });
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, uniforms); patchFragment(s);
-    s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_begin>', () => sparLicht(.34));
-    // Stahl matt statt verchromt (Werte aus der Probe-Arena)
+    s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_begin>', () => sparLicht(FLAECHE ? .22 : .34));
+    if (FLAECHE) {
+    // Gemalte Oberflächen nach bilder/v5/schlacht-sonnenuhr-v6.png: Vertiefungen dunkler und satter, Stoff weniger bunt, Stahl mit hellem Himmel, dunklem Band und warmem Bodenschein
+    s.fragmentShader = s.fragmentShader.replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
+      float fwMe = metalnessFactor, fwAo = 1.0;
+      #ifdef USE_AOMAP
+        fwAo = texture2D( aoMap, vAoMapUv ).r;
+      #endif
+      { float hohl = 1.0 - smoothstep( 0.35, 0.92, fwAo ), hell = max( diffuseColor.r, max( diffuseColor.g, diffuseColor.b ) );
+        diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * ( 0.24 + 0.56 * diffuseColor.rgb / max( hell, 0.02 ) ), hohl * 0.8 );
+        diffuseColor.rgb = mix( diffuseColor.rgb, vec3( dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ) ), 0.16 * fwMask );
+        diffuseColor.rgb *= mix( 0.86, 0.66, fwMe ) * mix( min( 1.0, 0.62 / max( hell, 0.02 ) ), 1.0, fwMe );   // helle Bemalung leuchtet nicht mehr
+        metalnessFactor = fwMe * 0.62; roughnessFactor = clamp( roughnessFactor * 0.8 + 0.16, 0.34, 1.0 ); }`)
+      // Glanz auf feinen Kanten beruhigen
+      .replace('#include <lights_physical_fragment>', `{ vec3 dn = max( abs( dFdx( normal ) ), abs( dFdy( normal ) ) ); roughnessFactor = min( 1.0, sqrt( roughnessFactor * roughnessFactor + min( dot( dn, dn ) * 0.35, 0.20 ) ) ); }
+      #include <lights_physical_fragment>`)
+      .replace('vec3 fwWN = transformNormalByInverseViewMatrix( normal, viewMatrix );', `vec3 fwWN = transformNormalByInverseViewMatrix( normal, viewMatrix );
+      { float ry = transformNormalByInverseViewMatrix( reflect( - geometryViewDir, normal ), viewMatrix ).y, h = smoothstep( 0.30, 0.88, ry ), b = smoothstep( -0.05, -0.75, ry );
+        vec3 st = vec3( 0.80, 0.88, 1.0 ) * h * h * 1.15 + vec3( 0.50, 0.36, 0.22 ) * b * 0.55;
+        outgoingLight = mix( outgoingLight, outgoingLight * ( 1.0 - 0.45 * smoothstep( 0.55, 0.0, abs( ry - 0.08 ) ) ) + st * ( 0.25 + diffuseColor.rgb * 1.5 ) * fwAo * ( 1.15 - roughnessFactor ), fwMe ); }`)
+      // sehr helle Punkte vor der Kantenglättung begrenzen, sonst zacken die Umrisse
+      .replace('#include <opaque_fragment>', `{ float gm = max( outgoingLight.r, max( outgoingLight.g, outgoingLight.b ) ); outgoingLight *= min( 1.0, ( 1.1 + 0.9 * ( 1.0 - exp( - max( gm - 1.1, 0.0 ) / 0.9 ) ) ) / max( gm, 0.001 ) ); }
+      #include <opaque_fragment>`);
+    } else // Stahl matt statt verchromt (Werte aus der Probe-Arena)
     s.fragmentShader = s.fragmentShader.replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n { float me = metalnessFactor; metalnessFactor = me * .5; diffuseColor.rgb *= mix( 1., .66, me ); roughnessFactor = ' + ( hero ? 'mix( roughnessFactor, clamp( roughnessFactor * .8 + .14, .26, 1. ), me )' : 'clamp( roughnessFactor * .7 + .30, .42, 1. )' ) + '; }');
     s.vertexShader = s.vertexShader
       .replace('#include <common>', '#include <common>\n' + FRAG_PARS + CROWD_PARS)

@@ -53,10 +53,10 @@ void main(){
     float age = max(0., vT - t.r * vE.w), heat = exp(-age * vF.w), core = smoothstep(.45, .85, t.a), edge = smoothstep(.02, .5, t.a); float fl = .8 + .4 * vn(vP * 3. + vT * 2.);
     c = (mix(mid, hot, clamp(heat * 1.3 - .2, 0., 1.)) * edge * edge * heat * fl + vF.rgb * core * heat * heat * .7) * I * on * out_; a = on * out_ * max(core * .92, edge * .34) ;
   } else if (k == 5) { vec2 p = vP / vExt; vec4 t = tex(7., p); a = t.a * .72 * A * vE.w; float gl = exp(-vT * vF.w) * smoothstep(.45, .95, t.r + .25 * vn(vP * 5.)); c = mid * gl * I * t.a * 2. * A + vec3(.012, .010, .009) * a; }
-  else if (k == 6) { // Druckwelle: scharfe Vorderkante, Schlieren dahinter
+  else if (k == 6) { // Druckwelle: scharfe Vorderkante, dahinter ein wolkiger Schleier. Bewusst keine Striche nach außen, sonst liest sie sich als Rad
     vec2 cs = vec2(cos(ang), sin(ang)); float e = 1. - pow(1. - f, 2.6), wob = vn(cs * 3.4 + 4.) - .5, R = vExt.x * mix(vE.x, .97, e) * (1. + wob * .022), d = l - R; if (d > fwidth(d)) discard; float w = min(vE.w, .5 + vExt.x * .10) * (1. - f * .6);
-    float seed = vExt.x * 3.7, st = vn(cs * 9. + seed) * .4 + vn(cs * 31. + seed) * .6; st = pow(smoothstep(.34, .80, st), 1.6); float tail = exp(d / (w * (.25 + st * 1.5))) * st; float br = smoothstep(.30, .66, vn(cs * 2.6 + seed + f * .8)); float front = ln(d + .03 + .05 * br, .012 + .06 * br) * (.10 + br * 1.1); float q = (1. - f) * (1. - f * .4);
-    c = (mix(vF.rgb * 1.8, hot * 1.5, smoothstep(.0, .4, f)) * front + hot * tail * tail * .8 + mid * tail * .55) * I * q; a = (front * .7 + tail * .25) * q; if (vF.w > .5) { float j = abs(fract(ang * 5.0930) - .5) * 2.; c *= .35 + smoothstep(.25, .8, j + st * .4); }
+    float seed = vExt.x * 3.7, st = vn(vP * 1.7 + seed) * .55 + vn(vP * 4.3 - seed) * .45; st = pow(smoothstep(.34, .80, st), 1.6); float tail = exp(d / (w * (.25 + st * 1.5))) * st; float br = smoothstep(.30, .66, vn(cs * 2.6 + seed + f * .8)); float front = ln(d + .03 + .05 * br, .012 + .06 * br) * (.10 + br * 1.1); float q = (1. - f) * (1. - f * .4);
+    c = (mix(vF.rgb * 1.8, hot * 1.5, smoothstep(.0, .4, f)) * front + hot * tail * tail * .8 + mid * tail * .55) * I * q; a = (front * .7 + tail * .25) * q; if (vF.w > .5) { c *= .35 + smoothstep(.3, .7, vn(cs * 2.1 + seed) * .7 + st * .4); }
   } else if (k == 7) { // brennender Boden: Glutadern, bleibt dunkel genug für die Figuren
     float r = l / vExt.x; if (r > 1.) discard; vec2 q = vP * .55; float n = fbm(q + vec2(vT * .05, 0.)), v = abs(fbm(q * 1.7 + 9.) - .5) * 2.; float vein = pow(1. - v, 9.); float pulse = .6 + .5 * sin(vT * 2.6 + n * 12.); float m = smoothstep(1., .86, r);
     float open = smoothstep(r - .1, r, vT * 2.6); c = (mid * vein * 1.2 * pulse + hot * pow(vein, 4.) * 1.6 * pulse) * I * m * open * out_; a = (.34 + .22 * n) * m * open * out_; c += mid * .05 * m * open * out_; }
@@ -70,8 +70,8 @@ void main(){
     float L = vExt.y - .5, y = (vP.y + L) / (2. * L), x = vP.x / (vExt.x - .3); if (abs(x) > 1. || y < 0. || y > 1.) discard; float head = min(1.02, vT / vE.w); float age = head - y; if (age < 0.) discard;
     float lane = vn(vec2(x * 7., y * 1.2 + 3.)), st = pow(vn(vec2(x * 26., y * 3.)), 2.2); float e = pow(1. - abs(x), .5); float ch = abs(fract(y * L * .55 + abs(x) * 1.1) - .5) * 2.; float fe = smoothstep(.55, .9, vn(vec2(x * 13., y * 5. + 2.))) * smoothstep(1., .6, abs(x)) * .55; float q = exp(-age * 3.4) * out_;
     c = (hot * fe * 1.5 + mid * st * 1.5 * e + hot * exp(-age * 24.) * 1.6 * e) * q * I; a = (fe * .35 + st * .25) * q; vec2 rr = rim((abs(x) - 1.) * vExt.x, vP.y, 0.); c += vF.rgb * rr.x * q; }
-  else { // Wirbel: gebogene Klingen am Boden
-    float r = l / vExt.x; if (r > 1.) discard; float n = vE.x, q = fract((ang + vE.w * vT + pow(r, .8) * 2.6) / 6.28318 * n); float b = smoothstep(.35, .95, q) * smoothstep(1., .97, q); float m = smoothstep(.12, .45, r) * smoothstep(1., .93, r); b = pow(b, 3.) * m;
+  else { // Wirbel: Pinselbögen im Kreis herum, ohne gezählte Klingen
+    float r = l / vExt.x; if (r > 1.) discard; float an = ang + vE.w * vT + r * 1.6; vec2 cw = vec2(cos(an), sin(an)); float b = smoothstep(.42, .75, vn(cw * 1.5 + r * 4.)) * smoothstep(.30, .75, vn(cw * .7 + vec2(r * 19., 3.))); float m = smoothstep(.12, .45, r) * smoothstep(1., .93, r); b = pow(b, 3.) * m;
     c = (mid * b * .9 + hot * pow(b, 4.) * 1.4) * I * A; a = b * .45 * A; }
   { float gd = ground(vW); a *= gd; c *= gd; }
   if (a + c.r + c.g + c.b < .004) discard;

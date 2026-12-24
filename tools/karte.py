@@ -10,4 +10,4 @@ for n,out in(('Human','human'),('Orc','orc')):
     a=a*(1-m)+w*m
     if n=='Orc': l=a.mean(2,keepdims=True); a=np.where(m>.5,a,(l+(a-l)*.72)*.86)
     else: a=np.where(m>.5,a,a*.84)
-    Image.fromarray(np.clip(a,0,255).astype(np.uint8)).save(f'/root/fw-61/game/assets/ui/karte-{out}.webp',quality=88,method=6)
+    Image.fromarray(np.clip(a,0,255).astype(np.uint8)).save(f'/root/fw/game/assets/ui/karte-{out}.webp',quality=88,method=6)

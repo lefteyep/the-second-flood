@@ -1,4 +1,4 @@
-import fs from 'node:fs'; process.chdir('/root/fw-61'); const { open } = await import('/root/fw-61/tools/browser.mjs');
+import fs from 'node:fs'; process.chdir('/root/fw'); const { open } = await import('/root/fw/tools/browser.mjs');
 for (const race of ['Human', 'Orc']) {
   const { page, close } = await open('index.html?roh', { w: 640, h: 360 });
   try {
