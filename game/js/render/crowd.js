@@ -123,7 +123,7 @@ class Rec {
     // fester Platz neben dem Rasterpunkt der Regeln (nur Anzeige): löst Reihen auf, höchstens 0,55 Radien, damit Ring, Lebensbalken und Treffer passen
     { const w = hash(id * 37 + 13) * 6.2832, d = type.hero ? 0 : (.25 + .3 * hash(id * 41 + 7)) * (u.radius || .5); this.dx = Math.cos(w) * d; this.dz = Math.sin(w) * d; } this.gegner = 0; this.nahe = 99; this.aus = 1;      // aus: wie lange er ausholt, bevor der Schlag fällt; der Treffer bleibt auf die Millisekunde gleich
    
-    this.taumel = 0; this.flut = null; this.tint = 0; this.tintS = 0; this.tintT = 0; this.stamp = 0; this.sel = false; this.sx = this.sy = 0; this.vis = false; this.hpShow = u.hp / u.maxHp; this.lastHp = u.hp; this.t0 = 0; this.r1 = 1; this.hitT = 0; this.u = u; this.end = null; rest(this); this.cheer = false; this.running = false; this.warPose = false;
+    this.taumel = 0; this.flut = null; this.tint = 0; this.tintS = 0; this.tintT = 0; this.stamp = 0; this.sel = false; this.sx = this.sy = 0; this.vis = false; this.hpShow = u.hp / u.maxHp; this.lastHp = u.hp; this.t0 = 0; this.r1 = 1; this.hitT = 0; this.weg = 0; this.u = u; this.end = null; rest(this); this.cheer = false; this.running = false; this.warPose = false;
     return this;
   }
   play(clip, fade) { if (this.a === clip && clip.loop) return; this.b = this.a; this.tb = this.ta; this.blend = 1; this.fade = 1 / fade; this.a = clip; this.ta = 0; }
@@ -302,7 +302,8 @@ export function createCrowd({ scene, heightAt, base = new URL('../../assets/unit
     let ziel = r.act === 1 || r.act === 2 ? r.lean * .4 : r.lean; if (!r.act && r.nahe < 8 && r.speed < .25 && r.kind !== 'hero') { let w = r.gegner - r.yaw; w -= Math.round(w / 6.283185307) * 6.283185307; if (w > -1.6 && w < 1.6) ziel = r.lean * .6 + Math.max(-.87, Math.min(.87, w)); }
     r.look += (ziel - r.look) * Math.min(1, dt * (r.act ? 9 : 4));
     spring(r, dt); advance(r, clipTime(r, dt));
-    write(r, r.y, 1);
+    const fort = crowd.verborgen?.(u) ? 1 : 0; r.weg = r.age <= dt ? fort : fort > r.weg ? Math.min(1, r.weg + dt * 5) : Math.max(0, r.weg - dt * 7); if (r.weg >= 1) { r.vis = false; return; }
+    write(r, r.y, 1 - r.weg * .9);
   }
   function stufe(t, ppm) { const F = crowd.fein, l = t.lod; if (F.fest >= 0) return l[Math.min(F.fest, l.length - 1)].bild; const zul = (t.hero ? Math.min(F.tol, F.fehlerPx * 2) * .5 : F.tol) / ppm; let k = 0; while (k + 1 < l.length && l[k + 1].err <= zul) k++; return l[k].bild; }
   /** Merkt vor, was im Bild ist oder einen Schatten ins Bild wirft */

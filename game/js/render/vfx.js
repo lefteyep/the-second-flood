@@ -4,6 +4,7 @@
 //   addFire(x,y,z,size,seconds) -> id, removeFire(id)   Flammen an Fackeln, Ruinen, brennenden Kasernen
 //   play(kind, x, z, {race, team, radius, tx, tz})      eine Wirkung von Hand auslösen (Menü, Heldenvorschau)
 //   reset(), setQuality('low'|'medium'|'high'), stats, dispose()
+import { hiddenFrom } from '../ui/sicht.js';
 import * as THREE from 'three';
 import { kompaktIn } from './kompakt.js';
 import { bildIn } from './bilder.js';
@@ -57,6 +58,7 @@ export function createVfx({ scene, camera, quality = 'high', renderer = null, sh
     addFire: (x, y, z, size = 1, sec = 1e9) => { const f = { id: fireId.n++, x, y, z, size, until: clock.value + sec }; fires.push(f); return f.id; },
   };
   proj = a.proj = new Projectiles(root, a); a.icons = icons;
+  const zuschauer = sim => !sim.players.some(P => P && !P.ai);
   const team = sim => { if (localTeam >= 0) return localTeam; if (autoTeam < 0) { autoTeam = 0; for (const P of sim.players) if (P && !P.ai) { autoTeam = P.team; break; } } return autoTeam; };
 
   /** Beschreibung einer Fähigkeit: eigene Zeile oder Baustein nach Wirkungsart in Volksfarbe */
@@ -88,6 +90,7 @@ export function createVfx({ scene, camera, quality = 'high', renderer = null, sh
 
   // ---------- Marken an Einheiten ----------
   const eachUnit = u => {
+    if (!zuschauer(curSim) && hiddenFrom(u, team(curSim))) return;
     const B = u.buffs, hero = u.kind === 'hero', totem = u.kind === 'summon' && u.fixed; if (!hero && !totem && (!B || !B.length)) return; const x = u.px + (u.x - u.px) * curAlpha, z = u.pz + (u.z - u.pz) * curAlpha; if (!a.visible(x, z)) return;
     const g = heightAt(x, z), t = clock.value, r = Math.max(.72, u.radius * 1.45), top = g + (hero ? 3.3 : u.radius > 1.1 ? 3.7 : u.radius > .7 ? 3.0 : 2.35); let row = 0, forms = 0;
     if (hero) { let sp = auras.get(u.type); if (!sp) auras.set(u.type, sp = spec(u.type, 'E', curSim)); const lv = u.abilityLevel?.E; if (lv && (sp.aura ?? 9)) marks.add(0, x, z, 1.75, sp.pal.hot, .2, .35, sp.aura ?? 9, .012, .045); if (lv && sp.laub) for (let i = a.count(sp.laub, dtNow); i--;) { const w = Math.random() * 6.283, r = rnd(1.2, 2.4); m2.blatt(t, x + Math.cos(w) * r, g + rnd(.3, 2.4), z + Math.sin(w) * r, .15, -Math.sin(w) * .8, .15, Math.cos(w) * .8, 2.2); } } // Mondblende: ein paar Blätter kreisen still um die Priesterin

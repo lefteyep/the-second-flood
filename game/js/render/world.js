@@ -8,7 +8,7 @@ const TEAM_CLOTH = [[.045, .13, .50], [.46, .035, .035], [.045, .28, .085], [.60
 
 export function createWorld({ renderer, scene, quality = 'high' }) {
   const group = new THREE.Group(); group.name = 'arena'; const bridge = new THREE.Group(); bridge.name = 'bruecke'; group.add(bridge);
-  let q = quality, ready = false, runes = null, vent = null, gears = null, gearRows = null, mist = null, seen = -1, a0 = 0, a1 = 0, on = 0, turning = 0, vis = 0; const detail = [], fine = [];
+  let q = quality, ready = false, runes = null, vent = null, mist = null, seen = -1, a0 = 0, a1 = 0, on = 0, turning = 0, vis = 0; const detail = [], fine = [];
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), S = new THREE.Vector3(), C = new THREE.Color();
   const mesh = (g, m, { cast = true, parent = group, name = '', still = true } = {}) => { const o = new THREE.Mesh(g, m); o.castShadow = cast; o.receiveShadow = true; o.name = name; o.userData.static = still; if (still) { o.matrixAutoUpdate = false; } parent.add(o); return o; };
   function many(g, m, rows, { cast = true, receive = true, tint = true, name = '', split = rows.length > 14, parent = group } = {}) {
@@ -33,7 +33,7 @@ export function createWorld({ renderer, scene, quality = 'high' }) {
       const pk = mesh(geo.peaks, FX.peakMaterial(), { name: 'gipfel', cast: false }); pk.receiveShadow = false;
       mesh(geo.disc, prop, { parent: bridge, name: 'scheibe', still: false });
       const arms = new THREE.InstancedMesh(geo.arm, prop, 4); for (let k = 0; k < 4; k++) arms.setMatrixAt(k, M.makeRotationY(-k * Math.PI / 2)); arms.castShadow = arms.receiveShadow = true; arms.name = 'arme'; bridge.add(arms);
-      gearRows = lay.gears; gears = new THREE.InstancedMesh(geo.gear, prop, gearRows.length); gears.castShadow = gears.receiveShadow = true; gears.name = 'zahnraeder'; bridge.add(gears); spin(0);
+     
       const cry = new THREE.Mesh(geo.crystal, FX.crystalMaterial()); cry.castShadow = true; bridge.add(cry, FX.fountainWater(), FX.halo(0, 1.7, 0, 5.2, [.10, .48, .95])); runes = FX.runeRing(); bridge.add(runes.mesh);
       for (const n of ['rock_0', 'rock_1', 'rock_2', 'stone_0', 'stone_1', 'stone_2', 'dead_0', 'dead_1', 'brazier', 'pebble_0', 'pebble_1']) if (pl[n]) { const o = many(geo[n], /rock|stone|pebble/.test(n) ? rockI : prop, pl[n], { name: n, cast: !n.startsWith('pebble') }); if (n.startsWith('pebble')) fine.push(o); }
       for (const n of ['oak0', 'oak1', 'fir0', 'fir1']) if (pl[n]) { many(geo[n + '_trunk'], prop, pl[n], { name: n + '_stamm', tint: false }); many(geo[n + '_leaf'], leaf, pl[n], { name: n + '_laub' }); }
@@ -57,12 +57,11 @@ export function createWorld({ renderer, scene, quality = 'high' }) {
     update(sim, time, dt, alpha = 1) {
       shared.uTime.value = time; if (!ready) return; const b = sim?.bridge;
       if (b) { if (sim.tickCount !== seen) { a0 = seen < 0 ? b.angle : a1; a1 = b.angle; seen = sim.tickCount; } let d = a1 - a0; if (Math.abs(d) > .5) d = 0; vis = a0 + d * alpha; }
-      if (bridge.rotation.y !== -vis) { bridge.rotation.y = -vis; spin(vis); }
+      if (bridge.rotation.y !== -vis) { bridge.rotation.y = -vis; }
       const w = b ? b.state === 'warn' ? 1 : b.state === 'turn' ? 2 : 0 : 0, k = Math.min(1, dt * 3.2); on += ((w === 1 ? .62 + .38 * Math.sin(time * 6.5) : w ? 1 : 0) - on) * Math.min(1, dt * 9); turning += ((w === 2 ? 1 : 0) - turning) * k;
       runes.U.uOn.value = on; runes.U.uTurn.value = turning; const st = Math.max(turning, w === 1 ? .45 : 0); vent.U.uOn.value += (st - vent.U.uOn.value) * k; vent.mesh.visible = vent.U.uOn.value > .01;
     },
     setQuality(n) { q = n; const low = n === 'low'; shared.uWind.value = low ? 0 : 1; for (const o of detail) o.visible = !low; for (const o of fine) o.visible = !low; },
   };
-  function spin(a) { for (let i = 0; i < gearRows.length; i++) { const [deg, r, s] = gearRows[i], w = deg * Math.PI / 180; E.set(0, i * .3 - a * 5.2, 0); M.compose(P.set(Math.cos(w) * r, -1.75 - (s > 0 ? .0 : .0), Math.sin(w) * r), Q.setFromEuler(E), S.set(1, 1, 1)); gears.setMatrixAt(i, M); } gears.instanceMatrix.needsUpdate = true; }
   return world;
 }

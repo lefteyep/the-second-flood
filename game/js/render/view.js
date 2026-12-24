@@ -16,6 +16,7 @@ import { createCrowd } from './crowd.js';
 import { createGround, createHud, SHAPE, barColor } from './overlay.js';
 import { TEAM_GLOW, applyLight } from './materials.js';
 import { waerme, fertig } from './vorwaermen.js';
+import { hiddenFrom } from '../ui/sicht.js';
 
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, D2R = Math.PI / 180;
 const NEUTRAL = new THREE.Color(.95, .88, .70), GOOD = new THREE.Color(.16, 1, .22), BAD = new THREE.Color(1, .07, .03), CASTC = new THREE.Color(.35, .75, 1), BLACK = new THREE.Color(0, 0, 0);
@@ -119,6 +120,7 @@ export async function createView(canvas, { quality = 'high', standins = false } 
       if (s && s === aufgebaut) { aufgebaut = null; return; } aufgebaut = null;   // steht schon seit dem Vorwärmen
       sim = s; localSlot = slot ?? 0; mode = 'match'; film = null; sizes(); crowd.clear(); selected.clear(); hoverId = null; aim = null; lastTick = -1; vfx?.reset?.(); flut?.reset(); arena?.flut?.(0, 0, 0, false); crowd.flut = null; ganz = 0; wucht?.reset(); wucht?.setLocal(slot ?? 0); umwelt?.reset(); vfx?.setLocalTeam?.((slot ?? 0) / 3 | 0); buildings?.setMatch?.(s, localSlot); if (buildings?.group) umwelt?.stoffe(buildings.group, 'bau'); world?.setMatch?.(s, localSlot); arena?.setMatch();
       const pl = s?.players?.[localSlot], t = pl ? pl.team : localSlot / 3 | 0, b = barracksPos(t, localSlot % 3); cam.focus(b.x * .88, b.z * .88 + 3, true);
+      const sicht = pl && !pl.ai ? pl.team : -1; crowd.verborgen = sicht < 0 ? null : u => hiddenFrom(u, sicht); // Zuschauer sehen alles
     },
     frame(alpha = 1, dt = 1 / 60, events = []) {
       const t0 = performance.now(); const rdt = lastFrame ? t0 - lastFrame : 16; lastFrame = t0;
@@ -139,7 +141,7 @@ export async function createView(canvas, { quality = 'high', standins = false } 
     /** Bildschirmpunkt (CSS-Pixel relativ zur Leinwand) -> Welt */
     pick(px, py) {
       ray(px, py); let best = null, bs = 1e9;
-      const f = r => { if (!r.u) return; // Abstand Sichtstrahl <-> senkrechte Kapsel
+      const f = r => { if (!r.u || r.weg >= 1) return; // Abstand Sichtstrahl <-> senkrechte Kapsel
         const hgt = r.t.height * r.scale, rad = Math.max(r.u.radius * 1.25, .55), wx = ro.x - r.x, wy = ro.y - r.y, wz = ro.z - r.z, b = rd.y, d = rd.x * wx + rd.y * wy + rd.z * wz, D = 1 - b * b;
         let sc = D > 1e-6 ? (wy - b * d) / D : wy; sc = clamp(sc, rad * .5, hgt - rad * .4); const t = b * sc - d, ex = wx + rd.x * t, ey = wy + rd.y * t - sc, ez = wz + rd.z * t, dist = Math.sqrt(ex * ex + ey * ey + ez * ez);
         if (dist < rad) { const s = dist / rad + t * .02 - (r.kind === 'hero' ? .5 : 0); if (s < bs) { bs = s; best = r.id; } } };
@@ -217,8 +219,8 @@ export async function createView(canvas, { quality = 'high', standins = false } 
   function react(e) {
     const r = e.target !== undefined ? crowd.get(e.target) : null;
     if (e.type === 'gold') { if (e.slot === localSlot && e.x !== undefined && e.amount >= 5 && e.reason !== 'income') hud.float(hud.FLOAT.GOLD, e.amount, e.x, heightAt(e.x, e.z) + 2, e.z); }
-    else if (e.type === 'hit' && e.crit && r) hud.float(hud.FLOAT.CRIT, e.dmg, r.x, r.y + r.t.height + .3, r.z);
-    else if (e.type === 'heal' && r && r.kind === 'hero' && e.amount >= 15) hud.float(hud.FLOAT.HEAL, e.amount, r.x, r.y + r.t.height + .3, r.z);
+    else if (e.type === 'hit' && e.crit && r && !(r.weg >= 1)) hud.float(hud.FLOAT.CRIT, e.dmg, r.x, r.y + r.t.height + .3, r.z);
+    else if (e.type === 'heal' && r && r.kind === 'hero' && !(r.weg >= 1) && e.amount >= 15) hud.float(hud.FLOAT.HEAL, e.amount, r.x, r.y + r.t.height + .3, r.z);
     else if (e.type === 'effect' && e.key === 'R') cam.shake(.42 * near(e.x, e.z)); else if (e.type === 'barracksDown') cam.shake(.35 + .6 * near(e.x, e.z));
     if (e.type === 'teamOut') arena?.teamOut(e.team); crowd.handle(e); vfx?.handle?.(e, sim); umwelt?.ereignis(e, sim, vfx); buildings?.handle?.(e, sim); world?.handle?.(e, sim);
   }
@@ -236,15 +238,15 @@ export async function createView(canvas, { quality = 'high', standins = false } 
     if (aim && sim) aimPreview();
     hud.floats(dt, proj, vis); ground.end();
   }
-  function blob(r) { if (r.vis) ground.add(SHAPE.BLOB, r.x, r.z, Math.max(r.u.radius * 1.75, r.t.height * .40), TEAM_GLOW[r.team], .9, 1, 0, .03); }
-  function rings(r) { if (!r.vis) return; const sel = selected.has(r.id), R = r.u.radius * 1.28 + .18;
+  function blob(r) { if (r.vis && r.weg < .6) ground.add(SHAPE.BLOB, r.x, r.z, Math.max(r.u.radius * 1.75, r.t.height * .40), TEAM_GLOW[r.team], .9, 1, 0, .03); }
+  function rings(r) { if (!r.vis || r.weg > .6) return; const sel = selected.has(r.id), R = r.u.radius * 1.28 + .18;
     if (r.kind === 'hero') ground.add(SHAPE.HERO, r.x, r.z, Math.max(R * .96, .98), TEAM_GLOW[r.team], sel ? .8 : .5, 0, 0, .07);
     else if (sel) ground.add(SHAPE.SELECT, r.x, r.z, R, TEAM_GLOW[r.team], 1, 0, 0, .07);
     if (hoverId === r.id && !sel) ground.add(SHAPE.HOVER, r.x, r.z, R + (r.kind === 'hero' ? .55 : .05), r.slot === localSlot ? NEUTRAL : TEAM_GLOW[r.team], 1, 0, 0, .07); }
   function lag(r, u) { const h = Math.max(0, u.hp / u.maxHp); if (h > r.hpShow) r.hpShow = h; else r.hpShow += (h - r.hpShow) * Math.min(1, dtNow * 4.5); return h; }
-  function bar(r) { if (r.kind === 'hero' || !r.vis) return; const u = r.u, h = lag(r, u); if (view.bars === 'off') return; if (view.bars === 'damaged' && h >= .999 && !selected.has(r.id) && hoverId !== r.id) return;
+  function bar(r) { if (r.kind === 'hero' || !r.vis || r.weg > .4) return; const u = r.u, h = lag(r, u); if (view.bars === 'off') return; if (view.bars === 'damaged' && h >= .999 && !selected.has(r.id) && hoverId !== r.id) return;
     proj(r.x, r.y + r.t.height * r.scale + .16, r.z, vis); if (vis.visible) hud.soldier(vis.x, vis.y, Math.max(22 * dpr, Math.min(64 * dpr, ppm * (r.t.height > 2.4 ? 1.1 : .66))), h, r.hpShow, barColor[r.team], 1, r.t.height > 2.4); }
-  function heroBar(r) { if (r.kind !== 'hero') return; const u = r.u, h = lag(r, u); if (!r.vis || h < 0) return; proj(r.x, r.y + r.t.height * r.scale + .42, r.z, vis); if (!vis.visible) return;
+  function heroBar(r) { if (r.kind !== 'hero') return; const u = r.u, h = lag(r, u); if (!r.vis || r.weg > .4 || h < 0) return; proj(r.x, r.y + r.t.height * r.scale + .42, r.z, vis); if (!vis.visible) return;
     // Schilder weichen nach oben aus, statt sich zu überdecken
     const w = Math.max(84 * dpr, Math.min(ppm * 3.1, 132 * dpr)), hh = 36 * dpr; for (let k = 0; k < 4; k++) { let moved = false; for (let i = 0; i < plates; i++) if (Math.abs(plate[i * 2] - vis.x) < w * 1.2 && Math.abs(plate[i * 2 + 1] - vis.y) < hh) { vis.y = plate[i * 2 + 1] - hh; moved = true; } if (!moved) break; }
     if (plates < 24) { plate[plates * 2] = vis.x; plate[plates * 2 + 1] = vis.y; plates++; }
