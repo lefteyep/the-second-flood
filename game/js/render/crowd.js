@@ -140,7 +140,7 @@ class Rec {
     // fester Platz neben dem Rasterpunkt der Regeln (nur Anzeige): löst Reihen auf, höchstens 0,55 Radien, damit Ring, Lebensbalken und Treffer passen
     { const w = hash(id * 37 + 13) * 6.2832, d = type.hero ? 0 : (.25 + .3 * hash(id * 41 + 7)) * (u.radius || .5); this.dx = Math.cos(w) * d; this.dz = Math.sin(w) * d; } this.gegner = 0; this.nahe = 99; this.aus = 1;      // aus: wie lange er ausholt, bevor der Schlag fällt; der Treffer bleibt auf die Millisekunde gleich
    
-    this.taumel = 0; this.flut = null; this.tint = 0; this.tintS = 0; this.tintT = 0; this.stamp = 0; this.sel = false; this.sx = this.sy = 0; this.vis = false; this.hpShow = u.hp / u.maxHp; this.lastHp = u.hp; this.t0 = 0; this.r1 = 1; this.hitT = 0; this.weg = 0; this.u = u; this.end = null; rest(this); this.cheer = false; this.running = false; this.warPose = false;
+    this.taumel = 0; this.flut = null; this.tint = 0; this.tintS = 0; this.tintT = 0; this.stamp = 0; this.sel = false; this.sx = this.sy = 0; this.vis = false; this.hpShow = u.hp / u.maxHp; this.lastHp = u.hp; this.t0 = 0; this.r1 = 1; this.hitT = 0; this.weg = 0; this.versteckt = false; this.u = u; this.end = null; rest(this); this.cheer = false; this.running = false; this.warPose = false;
     return this;
   }
   play(clip, fade) { if (this.a === clip && clip.loop) return; this.b = this.a; this.tb = this.ta; this.blend = 1; this.fade = 1 / fade; this.a = clip; this.ta = 0; }
@@ -389,6 +389,7 @@ export function createCrowd({ scene, renderer = null, camera = null, heightAt, b
   const stufe = (t, ppm) => vorhanden(t, stufeBei(t, ppm), 'bild');
   /** Merkt vor, was im Bild ist oder einen Schatten ins Bild wirft */
   function write(r, y, dark) {
+    if (r.versteckt) { r.vis = false; return; }   // von einer Szene ausgeblendet
     const t = r.t, rad = t.radius, cy = y + t.height * .5, x = r.x, z = r.z, fall = t.height + 2; let near = 1e9, wurf = 1e9;
     for (let i = 0; i < 5; i++) { const q = PL[i * 4] * x + PL[i * 4 + 1] * cy + PL[i * 4 + 2] * z + PL[i * 4 + 3] + rad, s = q + (sonne ? LI[i] * fall : 5); if (q < near) near = q; if (s < wurf) wurf = s; }
     r.vis = near > 0; if (wurf < 0) return;

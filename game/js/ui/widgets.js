@@ -50,6 +50,7 @@ export function settingsBox(onclose) {
     row(T('Kamera am Bildrand'), T('Maus an den Rand schiebt das Bild'), choice([[true, T('An')], [false, T('Aus')]], settings.edgePan, v => change('edgePan', v))),
     row(T('Maus im Vollbild festhalten'), zeiger().stand === 'verboten' ? T('Diese Seite erlaubt es nicht. Am Rand fährt die Kamera trotzdem weiter') : T('Sie bleibt auf diesem Bildschirm, Esc gibt sie frei'), choice([[true, T('An')], [false, T('Aus')]], settings.fang !== false, v => change('fang', v))),
     row(T('Tempo der Kamera'), '', range('camSpeed', 2, .3)),
+    row(T('Filmszenen'), T('Jede Taste überspringt sie'), choice([['an', T('Alle')], ['rand', T('Anfang und Ende')], ['aus', T('Aus')]], settings.szenen || 'an', v => change('szenen', v))),
     row(T('Sprache'), T('Die Seite lädt dabei neu'), choice(Object.entries(SPRACHEN), LANG, v => v !== LANG && sprache(v))),
     row(T('Hinweise im Spiel'), T('Sechs kurze Tipps im nächsten Spiel'), choice([[true, T('An')], [false, T('Aus')]], settings.hints, v => change('hints', v))),
     h('div.enden', button(T('Fertig'), () => m.close(), 'haupt'))], { onclose });

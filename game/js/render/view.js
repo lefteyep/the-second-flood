@@ -52,7 +52,8 @@ export async function createView(canvas, { quality = 'high', standins = false } 
     const k = dt ? 1 - Math.exp(-dt * 13) : 1, kz = dt ? 1 - Math.exp(-dt * 8) : 1;
     cam.x += (cam.tx - cam.x) * k; cam.z += (cam.tz - cam.z) * k; cam.height += (cam.th - cam.height) * kz;
     let p = pitchAt(cam.height), w = 0, x = cam.x, z = cam.z, d = cam.height, up = heightAt(x, z) * .8;
-    if (film) { film.t += dt; filmAt(film.path, film.t, shot); ({ x, z, d, p, w } = shot); w *= D2R; up = heightAt(x, z) * .8 + shot.h; if (film.t >= film.path.at(-1).t) { const f = film; film = null; weit(false); f.done?.(); } }
+    if (film) { film.t += dt; if (film.bild) film.bild(shot); else filmAt(film.path, film.t, shot); ({ x, z, d, p, w } = shot); w *= D2R; up = heightAt(x, z) * .8 + shot.h; if (film?.path && film.t >= film.path.at(-1).t) { const f = film; film = null; weit(false); f.done?.(); } }
+    const fov = film && shot.f || 38; if (camera.fov !== fov) { camera.fov = fov; camera.updateProjectionMatrix(); }   // Szenen dürfen eine andere Brennweite nehmen
     const pitch = p * D2R, flat = Math.cos(pitch) * d; camera.position.set(x + Math.sin(w) * flat, up + Math.sin(pitch) * d, z + Math.cos(w) * flat); camera.rotation.set(-pitch, w, 0);
     if (dt && (cam.kx || cam.kz || cam.kvx || cam.kvz)) { for (let t = Math.min(dt, .1); t > 0; t -= .008) { const h = Math.min(t, .008), q = Math.exp(-15 * h); cam.kvx = (cam.kvx - cam.kx * 260 * h) * q; cam.kvz = (cam.kvz - cam.kz * 260 * h) * q; cam.kx += cam.kvx * h; cam.kz += cam.kvz * h; } if (Math.abs(cam.kx) + Math.abs(cam.kz) + Math.abs(cam.kvx) + Math.abs(cam.kvz) < .004) cam.kx = cam.kz = cam.kvx = cam.kvz = 0; camera.position.x += cam.kx; camera.position.z += cam.kz; }
     if (cam.trauma > 0) { cam.trauma = Math.max(0, cam.trauma - dt * 1.5); const s = cam.trauma * cam.trauma, t = time * 34; camera.position.x += Math.sin(t * 1.13) * s * .55; camera.position.y += Math.sin(t * 1.71 + 1) * s * .4; camera.rotation.z = Math.sin(t * .97 + 2) * s * .012; }
@@ -131,12 +132,12 @@ export async function createView(canvas, { quality = 'high', standins = false } 
       place(dt); crowd.film = !!film; flutbild(alpha, dt);      // in Kamerafilmen leuchtet kein Held durch Mauern
       wucht?.events(events, sim); for (let i = 0; i < events.length; i++) react(events[i]);
       const turn = bridge(alpha);
-      crowd.update(sim, alpha, dt, camera, arena ? arena.height : post.height, turn);
-      if (sim) { arena?.update(sim, view.bridgeAngle, dt); world?.update?.(sim, time, dt, alpha); buildings?.update?.(sim, time, dt, alpha); vfx?.update?.(sim, alpha, time, dt); wucht?.update(sim, dt); }
+      const spielt = view.buehne || sim; crowd.update(spielt, alpha, dt, camera, arena ? arena.height : post.height, turn);
+      if (sim) { arena?.update(sim, view.bridgeAngle, dt); world?.update?.(sim, time, dt, alpha); buildings?.update?.(sim, time, dt, alpha); vfx?.update?.(spielt, alpha, time, dt); wucht?.update(sim, dt); }
       umwelt?.update(dt, cam.at());
       decorate(alpha, dt); light?.fit(camera);
       const cpu = performance.now() - t0; view.stats.cpu += (cpu - view.stats.cpu) * .1; view.stats.cpuLast = cpu;
-      if (arena) arena.render(camera, dt, cam.at()); else post.render(scene, camera); if (!film && !(ganz && ganz < 2)) hud.draw(renderer);
+      view.vorBild?.(); if (arena) arena.render(camera, dt, cam.at()); else post.render(scene, camera); if (!film && !(ganz && ganz < 2)) hud.draw(renderer);
       const total = performance.now() - t0; view.stats.submit = total - cpu; const p = arena || post; if (dt > 0) p.adapt(rdt, total);
       const s = view.stats; s.fps += (1000 / Math.max(rdt, 1) - s.fps) * .05; s.calls = renderer.info.render.calls; s.tris = renderer.info.render.triangles; s.scale = p.scale; s.gpu = p.gpu || 0; s.bilder = speicher; s.units = crowd.stats.units; s.drawn = crowd.stats.drawn0 + crowd.stats.drawn1;
     },
@@ -162,10 +163,14 @@ export async function createView(canvas, { quality = 'high', standins = false } 
     /** Kamerafahrten. kind: 'intro' (Held, dann Spielkamera) oder 'end' (umkreist den Punkt); null bricht ab */
     film(kind, at, done) {
       const end = { x: cam.tx, z: cam.tz, d: cam.th, p: pitchAt(cam.th) }, from = film ? { ...shot } : { x: cam.x, z: cam.z, d: cam.height, p: pitchAt(cam.height) };
-      film = !kind ? null : kind === 'flut' ? { t: 0, done, flut: 1, path: flutFahrt(end, 42.4) } : { t: 0, done, path: kind === 'intro' ? auftakt(introPath(at, end)) : endPath(at, from) }; if (!film) weit(false); place(0);
+      shot.f = 0; film = !kind ? null : typeof kind === 'function' ? { t: 0, bild: kind } : kind === 'flut' ? { t: 0, done, flut: 1, path: flutFahrt(end, 42.4) } : { t: 0, done, path: kind === 'intro' ? auftakt(introPath(at, end)) : endPath(at, from) }; if (!film) weit(false); place(0);
     },
+    /** Heimatkarten: der Anfang der Kamerafahrt über ihr Wahrzeichen, { weg, plus } oder null. Die Sicht reicht bis zum Ende der Fahrt weiter */
+    auftakt() { const A = (arena?.hirsch || arena?.ochse || arena?.glocke || arena?.kiefer || arena?.falke)?.auftakt?.(); if (A) weit(true); return A || null; },
     get filming() { return !!film; },
     get flutfilm() { return !!film?.flut; },
+    /** Szenen (szenen/regie.js): statt der Simulation zeigt das Bild diese Bühne, null = die Simulation */
+    buehne: null, vorBild: null,   // vorBild: letzter Handgriff vor dem Zeichnen (Licht der Szenen)
     /** Sieg: alle Mulden leuchten, das Licht wechselt zur Stunde des Siegers */
     triumph(team) { arena?.triumph?.(team); },
     muzzle: (id, out) => crowd.muzzle(id, out), shake: a => cam.shake(a),
@@ -195,7 +200,7 @@ export async function createView(canvas, { quality = 'high', standins = false } 
   let aufgebaut = null; const warmes = new WeakSet();
   // ---------- Die zweite Flut ----------
   let ganz = 0;                                             // Sekunden, seit die Welle die Kamera genommen hat; 0 = noch nicht
-  function auftakt(weg) { const A = (arena?.hirsch || arena?.ochse || arena?.glocke || arena?.kiefer || arena?.falke)?.auftakt?.(); if (!A) return weg; weit(true); return [...A.weg, ...weg.slice(A.ab).map(q => ({ ...q, t: q.t + A.plus }))]; }
+  function auftakt(weg) { const A = view.auftakt(); return !A ? weg : [...A.weg, ...weg.slice(A.ab).map(q => ({ ...q, t: q.t + A.plus }))]; }
   function weit(an) { const f = an || arena?.ochse ? 950 : 260; if (camera.far !== f) { camera.far = f; camera.updateProjectionMatrix(); } }
   function flutbild(alpha, dt) {
     if (!flut) return; const F = sim?.flut, s = F && F.t0 >= 0 ? sim.time - .05 * (1 - alpha) - F.t0 : -1; if (s < 0 || s > 100) { if (crowd.flut) { crowd.flut = null; arena.flut(0, 0, 0, false); flut.update(-1, 0); } return; }
