@@ -21,7 +21,7 @@ const datei = async n => { const r = await fetch('data/' + n); if (!r.ok) throw 
 // Bausteine der Oberfläche. ?ui=neu tauscht sie gegen ./ui2 (Entwurf, wartet auf Freigabe).
 const UI = { titleScreen, setupScreen, loadingScreen, endScreen, errorScreen, lobbyScreen, createHud, createTutorial, settingsBox, paintPortraits }, NEU = new URLSearchParams(location.search).get('ui') === 'neu';
 const SZENEN = new URLSearchParams(location.search).get('szenen') !== 'alt';   // ?szenen=alt: die bisherigen Kamerafahrten
-const VERSION = '0.8.0', mock = window.__fwMock || {}, ui = document.getElementById('ui');
+const VERSION = '0.8.1', mock = window.__fwMock || {}, ui = document.getElementById('ui');
 const LEVEL = ['easy', 'normal', 'hard'];
 let canvas = document.getElementById('spiel'), view = null, regie = null, screen = null, game = null, audio = null, audioTried = false, raf = 0;
 const sleep = ms => new Promise(r => setTimeout(r, ms)), nextFrame = () => new Promise(r => setTimeout(r, 30));
@@ -141,10 +141,10 @@ function begin(o, sim, session) {
   const hud = UI.createHud(app, { sim, data: app.data, me: o.me, session, view }), input = createInput(app, { canvas, view, sim, session, hud, me: o.me, data: app.data }); hud.bind(input); ui.prepend(hud.el);
   const g = game = { o, sim, session, hud, input, me: o.me, team: Math.floor(o.me / 3), over: false, out: false, tut: null, last: 0, bad: 0 };
   g.off = [session.onFeedback?.(c => { if (c.x != null && ['move', 'amove', 'rally'].includes(c.t)) { view.orderMarker(c.x, c.z, c.t === 'amove' ? 'attack' : 'move'); if (c.t !== 'rally') hud.orderPing?.(c.x, c.z, c.t === 'amove'); } else if (c.t === 'attack') { const u = sim.units.get(c.target) || sim.barracks.find(b => b.id === c.target); if (u) view.orderMarker(u.x, u.z, 'attack'); } try { audio?.feedback?.(c, sim); } catch (e) { warnOnce('Ton', e); } })];
-  if (o.hints && (o.manual || !view.film)) g.tut = UI.createTutorial({ sim, me: o.me, input, hud, view, session });
+  if (o.hints && (o.manual || !view.film || session.online)) g.tut = UI.createTutorial({ sim, me: o.me, input, hud, view, session });
   const u = sim.units.get(sim.players[o.me].heroId); if (u) { input.select([u.id]); view.cam.focus(u.x, u.z, true); }
   try { audio?.setMatch?.(sim, o.me, view); } catch (e) { warnOnce('Ton', e); } music('battle'); app.state = 'game'; publish(); setTimeout(() => game === g && UI.paintPortraits(view, new Set(o.players.map(p => p.hero).filter(Boolean))), 300);
-  if (u && !o.manual && view.film) intro(g, u);
+  if (u && !o.manual && view.film && !session.online) intro(g, u);   // online läuft die Partie vom ersten Moment an weiter, da darf keine Kamerafahrt davor stehen
   if (!o.manual) nachladen(g);
   canvas.focus({ preventScroll: true }); cancelAnimationFrame(raf); g.last = performance.now(); if (!o.manual) raf = requestAnimationFrame(loop); else step(16);
 }
@@ -194,10 +194,10 @@ function szenen(g, ev) {
     const p = g.sim.players[g.me], u = g.sim.units.get(e.what === 'Hero2' ? p.h2?.heroId : p.heroId); if (!u) continue; if (g.session.online || regie.laeuft) { regie.welle(u); continue; }
     // Wer den Helden im ersten Moment kauft, hat seine Figur noch nicht: die Partie läuft weiter, und der Auftritt kommt nach, sobald sie da ist, höchstens 5 s später
     if (figurDa(u)) kaufszene(g, u); else { regie.welle(u); g.wartet = { u, bis: g.sim.time + 5 }; }
-  } else if (e.type === 'teamOut' && e.team === g.team && !g.sim.over) regie.untergang({ sim: g.sim, team: g.team, vorhang: () => { g.hud.el.classList.add('zu'); const n = h('div.film'); ui.append(n); return () => { n.classList.add('weg'); setTimeout(() => n.remove(), 500); if (game === g) g.hud.el.classList.remove('zu'); }; } });
+  } else if (e.type === 'teamOut' && e.team === g.team && !g.sim.over) regie.untergang({ sim: g.sim, team: g.team, vorhang: () => { g.hud.el.classList.add('zu'); const n = h('div.film'); ui.append(n); return () => { n.classList.add('weg'); setTimeout(() => n.remove(), 500); if (game === g && !g.schluss) g.hud.el.classList.remove('zu'); }; } });
 }
 function endszene(g, won, fertig) {
-  if (!regie) return false; closeAll(); g.hud.el.classList.add('zu'); const balken = h('div.film'); ui.append(balken); g.off.push(() => balken.remove(), () => regie.neu());
+  if (!regie) return false; g.schluss = true; closeAll(); g.hud.el.classList.add('zu'); const balken = h('div.film'); ui.append(balken); g.off.push(() => balken.remove(), () => regie.neu());
   const an = regie.ende({ sim: g.sim, me: g.me, won, fertig, vorhang: ab => { balken.remove(); const zu = curtain(g, won ? T('Sieg') : T('Niederlage'), won ? T('Alle gegnerischen Kasernen sind gefallen') : T('Die Kasernen deines Teams sind gefallen'), won ? '.sieg' : '.verloren', ab); g.off.push(zu); return zu; } });
   if (an) view.triumph?.(g.sim.winner); else balken.remove(); return an;
 }
