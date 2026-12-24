@@ -4,11 +4,12 @@ import { rnd, heightAt as H, PALETTES as P, WHITE } from './core.js';
 import { FX } from './particles.js';
 import { TUBE } from './shapes.js';
 import { TIER } from './natur.js';
+import { zeilenDritte, bereit } from './dritte.js';
 const TAU = Math.PI * 2, T = P.tide, B = P.amber, D = P.salt;
 /** Aufschlag im Wasser: Krone, Tropfen, Dunst */
 function gischt(a, t, x, z, R, k = 1, dx = 0, dz = 0) { const y = H(x, z), s = dx || dz ? .3 : 1; for (let i = 0; i < 6; i++) { const w = i + Math.random(); a.w?.wasser?.(t, x, y + .3, z, 4 * k, s < 1 ? dx : Math.cos(w), s < 1 ? dz : Math.sin(w), 2 + R * .8); } a.p.burst(FX.smoke, x, y + .3, z, 3 * k, T, .8, 0, dx, dz, s, R * .5, t); }
 /** Herde aus Staub: n Tiere laufen nebeneinander los */
-function herde(a, t, art, x, z, dx, dz, n, breit, v, size, life, pal, alpha = .85) { for (let i = 0; i < n; i++) { const s = n > 1 ? (i / (n - 1) - .5) * 2 : 0, o = a.n.tier(t + Math.abs(s) * .07 + Math.random() * .04, art, x - dz * s * breit - dx * Math.abs(s) * .8, z + dx * s * breit - dz * Math.abs(s) * .8, dx, dz, v * rnd(.94, 1.06), size * rnd(.92, 1.08), life, STAUB[art], alpha); if (o) o.pal = pal; } }
+function herde(a, t, art, x, z, dx, dz, n, breit, v, size, life, pal, alpha = .85, col = STAUB[art]) { for (let i = 0; i < n; i++) { const s = n > 1 ? (i / (n - 1) - .5) * 2 : 0, o = a.n.tier(t + Math.abs(s) * .07 + Math.random() * .04, art, x - dz * s * breit - dx * Math.abs(s) * .8, z + dx * s * breit - dz * Math.abs(s) * .8, dx, dz, v * rnd(.94, 1.06), size * rnd(.92, 1.08), life, col, alpha); if (o) o.pal = pal; } }
 const STAUB = [[.70, .52, .33], [.60, .40, .24]];
 const forT = (a, c, f, max = 12) => { const l = c.targets; if (l) for (let i = 0; i < l.length && i < max; i++) { const u = c.sim?.units.get(l[i]); if (u && a.visible(u.x, u.z)) f(u, i); } };
 
@@ -23,6 +24,7 @@ export function zeilen({ TELE, HIT, pop, rubble }) {
     run() {}, // Gischt vom Kamm wirft natur.js
   };
   return {
+    ...zeilenDritte({ TELE, rubble, gischt, herde }),
     HE_Iva_Q: { pal: T, tele: TELE.line, hit(a, c) { const u = c.sim?.units.get(c.targets?.[0]), x = u ? u.x : c.x + c.dx * c.L, z = u ? u.z : c.z + c.dz * c.L, { t } = c; a.proj.wurf({ art: 'harpune', t, x: c.x, z: c.z, tx: x, tz: z, dauer: .10, halt: u ? .55 : .3, ziel: u?.id, von: c.id, s: 1.5, tau: .028, zurueck: !u }); if (u) { pop(a, t + .10, x, H(x, z) + 1.1, z, .8, T, 4); gischt(a, t + .10, x, z, 1, .8, -c.dx, -c.dz); a.shake(.1, x, z); } } },
     HE_Iva_W: { pal: T, tele: TELE.self, hit(a, c) { a.n.ring(c.t, c.x, c.z, 1.1, c.R, .95, .55, 1.3); gischt(a, c.t, c.x, c.z, c.R, .7); a.light(c.t, c.x, c.z, c.R, T.mid, 1.4, .4); a.shake(.14, c.x, c.z); } },
     HE_Iva_E: { pal: T, aura: 0 },
@@ -53,6 +55,7 @@ export function zeilen({ TELE, HIT, pop, rubble }) {
 
 const dreh = new Float32Array(2);
 export const BEFEHLE = {
+  bereit,
   campPitch(a, e) { const { x, z } = e, t = a.t; if (!a.visible(x, z)) return; a.d.shock(t, x, z, 9, .7, B, 1.2, 2); a.d.dustRing(t, x, z, 3.4, 2); a.p.burst(FX.dust, x, H(x, z) + .3, z, 16, B, 1.8, 0, 0, 0, 1, 2, t); a.light(t, x, z, 8, B.mid, 2.4, .8); },
   campPack(a, e, sim) { const u = sim.units.get(e.id); if (u && a.visible(u.x, u.z)) a.p.burst(FX.dust, u.x, H(u.x, u.z) + .3, u.z, 10, B, 1.5, 0, 0, 0, 1, 2, a.t); },
   stampede(a, e, sim) { const { x, z } = e, t = a.t; let n = 0, mx = 0, mz = 0; for (const id of e.ids || []) { const u = sim.units.get(id); if (!u) continue; mx += u.dx; mz += u.dz; } const l = Math.hypot(mx, mz) || 1; mx /= l; mz /= l; // gemeinsame Richtung, damit es eine Herde wird
