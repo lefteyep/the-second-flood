@@ -81,9 +81,16 @@ const RIM = `
     #ifdef FW_BOOST
       outgoingLight = ( outgoingLight - totalEmissiveRadiance ) * FW_BOOST + totalEmissiveRadiance;   // Figuren heben sich vom Boden ab
     #endif
+    #ifdef FW_HERO_FILL
+      // soft warm light from the camera side, only for heroes: lifts them out of the shade, hardly visible in the sun
+      outgoingLight += diffuseColor.rgb * vec3( 1.0, 0.94, 0.86 ) * FW_HERO_FILL * ( 0.25 + 0.75 * saturate( dot( normal, geometryViewDir ) ) ) * ( 1.0 - 0.6 * saturate( average( outgoingLight ) / max( average( diffuseColor.rgb ), 0.01 ) * 0.5 ) );
+    #endif
     vec3 fwWN = transformNormalByInverseViewMatrix( normal, viewMatrix );
     float fwNV = 1.0 - saturate( dot( normal, geometryViewDir ) );
     float fwUp = smoothstep( 0.05, 0.75, fwWN.y );
+    #ifndef FW_RIM_LOW
+      #define FW_RIM_LOW 0.35
+    #endif
     #ifdef FW_RIM
       #ifdef FW_RIM_WIDE
         // wide and soft; where the surface turns away within one pixel (strands, feather edges) it fades out, otherwise it breaks into white dots
@@ -93,7 +100,7 @@ const RIM = `
         float fwRim = pow4( fwNV ) * fwUp;
       #endif
       vec3 fwRimCol = mix( vec3( 0.72, 0.84, 1.0 ), vFwTeam.rgb * 2.6, 0.55 );
-      outgoingLight += fwRimCol * fwRim * FW_RIM * ( 0.35 + 0.65 * saturate( average( diffuseColor.rgb ) * 3.0 ) );
+      outgoingLight += fwRimCol * fwRim * FW_RIM * ( FW_RIM_LOW + ( 1.0 - FW_RIM_LOW ) * saturate( average( diffuseColor.rgb ) * 3.0 ) );
     #endif
     outgoingLight += vFwTint * vFwMisc.z * ( 0.10 + 1.15 * fwNV * fwNV );
     outgoingLight += vec3( 1.0, 0.88, 0.72 ) * vFwTeam.a * ( 0.05 + 0.55 * fwNV );
@@ -184,19 +191,20 @@ export function createUnitMaterial({ map, normalMap, ormMap, emissiveMap, unifor
   const m = new THREE.MeshStandardMaterial({ map, normalMap, roughnessMap: ormMap, metalnessMap: ormMap, aoMap: ormMap, roughness, metalness, side: doubleSided ? THREE.DoubleSide : THREE.FrontSide });
   if (emissiveMap) { m.emissiveMap = emissiveMap; m.emissive.set(0xffffff); m.emissiveIntensity = 2.4; }
   m.envMapIntensity = 1.15;
-  m.defines = { ...m.defines, FW_TEAM: '', FW_WRAP: '0.34', FW_RIM: hero ? '0.80' : '0.72', FW_RIM_WIDE: hero ? '0.55' : '0.40', FW_BOOST: hero ? '1.42' : '1.36', FW_GRADIENT: hero ? '0.60' : '0.52' };
+  m.defines = { ...m.defines, FW_TEAM: '', FW_WRAP: '0.34', FW_RIM: hero ? '0.80' : '0.72', FW_RIM_WIDE: hero ? '0.45' : '0.40', FW_RIM_LOW: hero ? '0.02' : '0.35', FW_BOOST: hero ? '1.42' : '1.36', FW_GRADIENT: hero ? '0.80' : '0.52' };
+  if (hero) m.defines.FW_HERO_FILL = '0.75';
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, uniforms); patchFragment(s);
     s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_begin>', () => sparLicht(.34));
     // Stahl matt statt verchromt (Werte aus der Probe-Arena)
-    s.fragmentShader = s.fragmentShader.replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n { float me = metalnessFactor; metalnessFactor = me * .5; diffuseColor.rgb *= mix( 1., .66, me ); roughnessFactor = clamp( roughnessFactor * .7 + .30, .42, 1. ); }');
+    s.fragmentShader = s.fragmentShader.replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n { float me = metalnessFactor; metalnessFactor = me * .5; diffuseColor.rgb *= mix( 1., .66, me ); roughnessFactor = ' + ( hero ? 'mix( roughnessFactor, clamp( roughnessFactor * .8 + .14, .26, 1. ), me )' : 'clamp( roughnessFactor * .7 + .30, .42, 1. )' ) + '; }');
     s.vertexShader = s.vertexShader
       .replace('#include <common>', '#include <common>\n' + FRAG_PARS + CROWD_PARS)
       .replace('#include <uv_vertex>', '#include <uv_vertex>\n fwSkin( position, normal );')
       .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = fwNor;')
       .replace('#include <begin_vertex>', 'vec3 transformed = fwPos;');
   };
-  m.customProgramCacheKey = () => 'fwUnit';
+  m.customProgramCacheKey = () => hero ? 'fwUnitHero' : 'fwUnit';
   return m;
 }
 export function createUnitDepthMaterial(uniforms) {
