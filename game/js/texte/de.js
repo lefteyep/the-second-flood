@@ -817,7 +817,7 @@ export default {
   "Reiterin (Sturm)": "Reiterin (Sturm)",
   "Iva Kern": "Iva Kern",
   "Harpunierin (Heldenjagd)": "Harpunierin (Heldenjagd)",
-  "Ankermann": "Ankermann",
+  "Bram Haltfest": "Bram Haltfest",
   "Ankerträger (Front und Schutz)": "Ankerträger (Front und Schutz)",
   "Rauk": "Rauk",
   "Rudelführer (Front)": "Rudelführer (Front)",

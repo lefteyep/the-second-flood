@@ -894,7 +894,7 @@ export default {
   "Reiterin (Sturm)": "Rider (Charge)",
   "Iva Kern": "Iva Kern",
   "Harpunierin (Heldenjagd)": "Harpooner (Hero Hunter)",
-  "Ankermann": "Anchor Man",
+  "Bram Haltfest": "Bram Holdfast",
   "Ankerträger (Front und Schutz)": "Anchor Bearer (Vanguard and Protection)",
   "Rauk": "Rauk",
   "Rudelführer (Front)": "Pack Leader (Vanguard)",

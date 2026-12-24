@@ -1,7 +1,7 @@
 // Lager: Dateien der drei neuen Völker, die nicht mehr auf die Spielseite passen, liegen auf einer zweiten Seite und kommen über deren Einbettung in Stücken herüber.
 // Schalter: Nur ein Bau mit globalThis.FW_LAGER = { slug, liste } (tools/lager.mjs) benutzt es. Ohne den Eintrag ist lager null, und nichts ändert sich.
 // Jede Datei gilt erst, wenn Länge und SHA-256 stimmen. Antwortet das Lager nicht, bleiben die neuen Völker weg; die vier alten brauchen es nie.
-const PLAN = globalThis.FW_LAGER, STUMM = 45000, wurzel = new URL('.', document.baseURI).href;      // STUMM: so lange darf eine Datei ohne ein einziges neues Stück bleiben
+const PLAN = globalThis.FW_LAGER, STUMM = 25000, wurzel = new URL('.', document.baseURI).href;      // STUMM: so lange darf eine Datei ohne ein einziges neues Stück bleiben
 const ART = { glb: 'model/gltf-binary', json: 'application/json', webp: 'image/webp', mp3: 'audio/mpeg' };
 
 function setze(ziel, ab, text) {      // Base64 an seinen Platz schreiben
@@ -11,8 +11,8 @@ function setze(ziel, ab, text) {      // Base64 an seinen Platz schreiben
 const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
 
 function erstelle({ slug, liste }) {
-  const da = new Map(), offen = new Map(), laeuft = new Map(), schlange = [], bilder = new Map(); let nr = 0, sicht = null, steht = false, tot = null, zugleich = 2, aktiv = 0;
-  const ruf = () => ({ server: 'Artifacts', tool: 'render_artifact', editable: false, input: { slug, input: { want: [...offen].map(([n, o]) => [n, o.datei]) } } });
+  const da = new Map(), offen = new Map(), laeuft = new Map(), schlange = [], bilder = new Map(); let nr = 0, sicht = null, steht = false, tot = null, gehoert = 0, zugleich = 2, aktiv = 0;
+  const ruf = () => ({ server: 'Artifacts', tool: 'render_artifact', editable: false, input: { slug, input: { want: [...offen].map(([n, o]) => [n, o.datei, o.b.length]) } } });
   const ende = grund => { if (tot) return; tot = new Error('Lager: ' + grund); console.warn(tot.message); for (const o of [...offen.values()]) o.nein(tot); for (const a of schlange.splice(0)) a.nein(tot); melde(false); };
   let melde; const bereit = new Promise(r => { melde = r; });
   function botschaft(m) {
@@ -20,7 +20,7 @@ function erstelle({ slug, liste }) {
     const o = offen.get(v?.nr); if (!o) return; if (v.error) return o.nein(new Error(o.datei + ': ' + v.error));
     if (typeof v.d !== 'string' || !(v.i >= 0) || v.parts !== o.teile || v.size !== o.b.length || o.hat.has(v.i)) return;
     try { const soll = Math.min(o.je, o.b.length - v.i * o.je); if (setze(o.b, v.i * o.je, v.d) !== soll) throw new Error('Stück zu kurz'); } catch (e) { return o.nein(e); }
-    o.hat.add(v.i); o.zuletzt = performance.now(); o.stand?.(o.hat.size / o.teile); if (o.hat.size === o.teile) o.ja(o.b);
+    o.hat.add(v.i); o.zuletzt = gehoert = performance.now(); o.stand?.(o.hat.size / o.teile); if (o.hat.size === o.teile) o.ja(o.b);
   }
   const einmal = (pfad, stand) => new Promise((ja, nein) => {
     const [datei, size] = liste[pfad], je = 196608, n = ++nr, o = { datei, je, teile: Math.max(1, Math.ceil(size / je)), b: new Uint8Array(size), hat: new Set(), zuletzt: performance.now(), stand }; let uhr = 0;
@@ -31,7 +31,8 @@ function erstelle({ slug, liste }) {
     for (let v = 0; ; v++) try {
       const b = await einmal(pfad, stand); if (hex(await crypto.subtle.digest('SHA-256', b)) !== liste[pfad][2]) throw new Error(pfad + ': Prüfsumme stimmt nicht');
       const blob = new Blob([b], { type: ART[pfad.split('.').pop()] || 'application/octet-stream' }); da.set(pfad, blob); return blob;
-    } catch (e) { if (tot || v >= 1) throw e; console.warn('Lager, zweiter Versuch: ' + e.message); }
+    } catch (e) { if (tot || v >= 1 || performance.now() - gehoert > STUMM) throw e;      // Schweigt das Lager ganz, lohnt kein zweiter Versuch
+      console.warn('Lager, zweiter Versuch: ' + e.message); }
   }
   function pumpe() { while (steht && !tot && aktiv < zugleich && schlange.length) { const a = schlange.shift(); aktiv++; lade(a.pfad, f => a.stand?.(f)).then(a.ja, a.nein).finally(() => { aktiv--; pumpe(); }); } }
   /** Datei als Blob; mehrere Fragen nach derselben Datei teilen sich eine Ladung */

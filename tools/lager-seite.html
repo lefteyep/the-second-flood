@@ -7,9 +7,13 @@
 // Gegenstück zu game/js/lager.js: schickt die gewünschten Dateien in Stücken an die Spielseite
 { const embed = await window.claude?.use?.('embed').catch(() => null), da = new Set(), N = 196608;
   const text = b => { if (b.toBase64) return b.toBase64(); let s = ''; for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode(...b.subarray(i, i + 32768)); return btoa(s); };
-  const eine = async ([nr, name]) => { try {
-      if (!/^[0-9a-f]{24}\.bin$/.test(name)) throw new Error('bad name'); const r = await fetch('f/' + name); if (!r.ok) throw new Error('status ' + r.status); const b = new Uint8Array(await r.arrayBuffer()), parts = Math.max(1, Math.ceil(b.length / N));
-      for (let i = 0; i < parts; i++) { embed.emit({ nr, i, parts, size: b.length, d: text(b.subarray(i * N, i * N + N)) }); await new Promise(r => setTimeout(r)); }
+  // Schon während des Ladens in Stücken weiterreichen: Auf langsamen Leitungen merkt das Spiel so, dass etwas kommt
+  const eine = async ([nr, name, size]) => { try {
+      if (!/^[0-9a-f]{24}\.bin$/.test(name)) throw new Error('bad name'); const r = await fetch('f/' + name); if (!r.ok) throw new Error('status ' + r.status);
+      const parts = Math.max(1, Math.ceil(size / N)), l = r.body.getReader(); let i = 0, voll = 0, b = new Uint8Array(Math.min(N, size));
+      const raus = async () => { embed.emit({ nr, i, parts, size, d: text(b) }); i++; voll = 0; b = new Uint8Array(Math.min(N, Math.max(0, size - i * N))); await new Promise(r => setTimeout(r)); };
+      for (;;) { const { done, value } = await l.read(); if (done) break; for (let p = 0; p < value.length;) { if (!b.length) throw new Error('too long'); const n = Math.min(b.length - voll, value.length - p); b.set(value.subarray(p, p + n), voll); voll += n; p += n; if (voll === b.length) await raus(); } }
+      if (i < parts) throw new Error('too short');
     } catch (e) { embed.emit({ nr, error: String(e) }); } };
   const los = v => { for (const w of v?.want ?? []) if (!da.has(w[0])) { da.add(w[0]); eine(w); } };
   if (embed) { los(embed.input?.()); embed.onInput?.(los); embed.emit({ ready: true }); } }
