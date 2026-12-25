@@ -663,22 +663,22 @@
   },
   "raceByMap": {
    "hafen": {
-    "Human": 0.9925,
-    "Orc": 0.9524,
-    "Elf": 1.0436,
-    "Undead": 1.0106,
-    "Bronzehorn": 1.0105,
-    "Tideshell": 1.0408,
-    "Dunefang": 0.9487
+    "Human": 0.9557,
+    "Orc": 0.9362,
+    "Elf": 1.0268,
+    "Undead": 1.0248,
+    "Bronzehorn": 1.0365,
+    "Tideshell": 1.079,
+    "Dunefang": 0.9447
    },
    "nacht": {
-    "Human": 1.0036,
-    "Orc": 0.9375,
-    "Elf": 1.0215,
-    "Undead": 1.0121,
-    "Bronzehorn": 1.0114,
-    "Tideshell": 1.0778,
-    "Dunefang": 0.9528
+    "Human": 0.9643,
+    "Orc": 0.9586,
+    "Elf": 0.9987,
+    "Undead": 1.0373,
+    "Bronzehorn": 1.0261,
+    "Tideshell": 1.0948,
+    "Dunefang": 0.9391
    },
    "hammer": {
     "Human": 1.0047,
@@ -690,40 +690,40 @@
     "Dunefang": 0.9999
    },
    "glocke": {
-    "Human": 0.9809,
-    "Orc": 1.0086,
-    "Elf": 0.9825,
-    "Undead": 0.9953,
-    "Bronzehorn": 0.9933,
-    "Tideshell": 0.9802,
-    "Dunefang": 1.0003
+    "Human": 0.9717,
+    "Orc": 1.008,
+    "Elf": 0.9818,
+    "Undead": 0.9914,
+    "Bronzehorn": 0.9926,
+    "Tideshell": 1.0247,
+    "Dunefang": 0.9716
    },
    "kiefer": {
-    "Human": 0.9902,
-    "Orc": 0.9523,
-    "Elf": 1.0256,
-    "Undead": 1.0093,
-    "Bronzehorn": 1.0108,
-    "Tideshell": 1.0576,
-    "Dunefang": 0.9532
+    "Human": 1.0158,
+    "Orc": 0.9267,
+    "Elf": 0.9936,
+    "Undead": 0.9981,
+    "Bronzehorn": 1.0327,
+    "Tideshell": 1.0476,
+    "Dunefang": 0.9848
    },
    "schwinge": {
-    "Human": 0.9868,
-    "Orc": 1.0111,
-    "Elf": 1.0303,
-    "Undead": 0.9973,
-    "Bronzehorn": 1.0022,
-    "Tideshell": 1.0328,
-    "Dunefang": 0.9729
+    "Human": 0.9974,
+    "Orc": 1.0063,
+    "Elf": 1.0143,
+    "Undead": 1.0358,
+    "Bronzehorn": 0.9898,
+    "Tideshell": 1.0067,
+    "Dunefang": 0.9825
    },
    "ochse": {
-    "Human": 0.9773,
-    "Orc": 0.9559,
-    "Elf": 1.0325,
-    "Undead": 1.0193,
-    "Bronzehorn": 1.0108,
-    "Tideshell": 1.0573,
-    "Dunefang": 0.9437
+    "Human": 1.0081,
+    "Orc": 0.9799,
+    "Elf": 1.0228,
+    "Undead": 1.0118,
+    "Bronzehorn": 1.0002,
+    "Tideshell": 1.0098,
+    "Dunefang": 0.9603
    }
   },
   "raceByAi": {

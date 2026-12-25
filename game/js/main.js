@@ -24,7 +24,7 @@ const datei = async n => { const r = await fetch('data/' + n); if (!r.ok) throw 
 // Bausteine der Oberfläche. ?ui=neu tauscht sie gegen ./ui2 (Entwurf, wartet auf Freigabe).
 const UI = { titleScreen, setupScreen, loadingScreen, endScreen, errorScreen, lobbyScreen, createHud, createTutorial, settingsBox, paintPortraits }, NEU = new URLSearchParams(location.search).get('ui') === 'neu';
 const SZENEN = new URLSearchParams(location.search).get('szenen') !== 'alt';   // ?szenen=alt: die bisherigen Kamerafahrten
-const VERSION = '0.9', mock = window.__fwMock || {}, ui = document.getElementById('ui');
+const VERSION = '0.9.1', mock = window.__fwMock || {}, ui = document.getElementById('ui');
 const LEVEL = ['easy', 'normal', 'hard'];
 let canvas = document.getElementById('spiel'), view = null, regie = null, screen = null, game = null, audio = null, audioTried = false, raf = 0;
 const sleep = ms => new Promise(r => setTimeout(r, ms)), nextFrame = () => new Promise(r => setTimeout(r, 30));
@@ -157,11 +157,12 @@ async function run(o) {
 window.addEventListener('keydown', e => { if (e.key !== 'Escape' || e.repeat || game || e.defaultPrevented) return; const m = topModal(); if (m) { if (m.closable) m.close(); } else if (screen?.back) screen.back(); else return; e.preventDefault(); });
 async function bedienungZeigen(laden) {
   const g = game; if (!g || g.o.manual) return nextFrame(); const el = g.hud.el, zu = el.classList.contains('zu'); g.vor = !g.session.online;
+  const schrift = /[?&]ohnevorhang\b/.test(location.search) ? null : document.querySelector('.film .schrift');   // die Zeile des ersten Auftritts samt weichem Schatten: auch sie einmal vorab malen
   try {
-    laden.style.opacity = '.99'; el.classList.remove('zu'); g.hud.update(performance.now(), []); if (!/[?&]ohneknoepfe\b/.test(location.search)) g.hud.vorzeigen?.(true);
+    laden.style.opacity = '.99'; if (schrift) schrift.style.animation = 'none'; el.classList.remove('zu'); g.hud.update(performance.now(), []); if (!/[?&]ohneknoepfe\b/.test(location.search)) g.hud.vorzeigen?.(true);
     await Promise.race([Promise.all([g.hud.kartenbild?.(), ...[...el.querySelectorAll('img')].map(i => i.src ? i.decode().catch(() => {}) : 0)]), sleep(600)]); if (game === g) g.hud.update(performance.now(), []);   // kleine Karte einmal mit ihrem Bild zeichnen
     await Promise.race([sleep(2500), (async () => { for (let i = 0; i < 8 && game === g; i++) { await new Promise(r => requestAnimationFrame(r)); if (g.vor) view.frame(g.session.alpha, 0, []); } await sleep(60); })()]);   // echte Bilder abwarten, höchstens 2,5 s
-  } catch (e) { warnOnce('Anzeige', e); } finally { g.hud.vorzeigen?.(false); if (zu && game === g && g.imFilm) el.classList.add('zu'); laden.style.opacity = ''; g.vor = false; g.last = performance.now(); }
+  } catch (e) { warnOnce('Anzeige', e); } finally { g.hud.vorzeigen?.(false); if (schrift) schrift.style.animation = ''; if (zu && game === g && g.imFilm) el.classList.add('zu'); laden.style.opacity = ''; g.vor = false; g.last = performance.now(); }
 }
 function begin(o, sim, session) {
   sanft(true);      // ab jetzt lädt alles, was nachkommt, in kleinen Stücken
