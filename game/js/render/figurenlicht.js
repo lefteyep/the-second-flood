@@ -43,7 +43,7 @@ const SZENE = `
         reflectedLight.directDiffuse += diffuseColor.rgb * matt * l * n * 0.318;
         reflectedLight.directSpecular += l * bS * n * min( bA * bA / ( 3.14 * q * q ) * 0.25 / ( n * bN + 0.12 ), 6.0 );
       }
-      float bK = pow( 1.0 - bN, 2.5 ) * smoothstep( -0.15, 0.75, dot( normal, uBh ) ) * tief;
+      float bK = pow( max( 1.0 - bN, 0.0 ), 2.5 ) * smoothstep( -0.15, 0.75, dot( normal, uBh ) ) * tief;
       reflectedLight.directSpecular += vec3( 0.50, 0.68, 1.0 ) * bK * uBa * ( 0.10 + 0.55 * diffuseColor.rgb + 0.5 * bS * fwMe );
       // Schattenseite: wenig kühles Himmelslicht, damit dunkles Fell, Bart und Taue nicht mit dem Schatten dahinter verschmelzen
       float bD = 1.0 - smoothstep( 0.0, 0.35, max( fwSoN, 0.0 ) * fwSoS );

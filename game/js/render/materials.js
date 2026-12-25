@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { GELENKE } from './schattennetz.js';
 import { TEAM_COLORS } from '../shared/map.js';
 import { FIGURLICHT, figurLicht, BUEHNE } from './figurenlicht.js';
+import { LK } from './lichtkraft/schalter.js';
 
 export const HEIGHT_FOG = { top: -2.5, density: 0.052, max: 0.93, color: [0.150, 0.205, 0.285] };
 const f = n => { const s = String(n); return /[.e]/.test(s) ? s : s + '.0'; };
@@ -232,6 +233,9 @@ function randRuhe(q, art) {
   for (const n of ['uv_pars_', 'normal_pars_']) { const k = n + art, t = '#include <' + k + '>'; if (!q.includes(t)) { console.warn('Randruhe: Baustein fehlt: ' + k); continue; } q = q.replace(t, () => THREE.ShaderChunk[k].replace(/\bvarying\b/g, 'centroid varying')); }
   return q.replace(/^(\s*)varying /gm, '$1centroid varying ');
 }
+/** Helle Stoffe in der Sonne (Knochen, Stahl, Federn, Fell): eine lange weiche Kurve statt zweier harter Grenzen, damit Zeichnung und Farbton bleiben. Kräftige Farben (Teamtuch) und Leuchtendes bleiben, wie sie sind. Zum Vergleichen abschaltbar: ?ohnelichtkraft=blass */
+const BLASS = `{ vec3 wk = max( outgoingLight - totalEmissiveRadiance, vec3( 0.0 ) ); float wt = min( 1.0, metalnessFactor * 1.6 ), wm = max( wk.r, max( wk.g, wk.b ) ), sat = 1.0 - min( wk.r, min( wk.g, wk.b ) ) / max( wm, 0.001 ), wb = ( 1.0 - smoothstep( mix( 0.80, 0.50, wt ), mix( 0.95, 0.70, wt ), sat ) ) * ( 1.0 - 0.25 * ( 1.0 - wt ) * smoothstep( 0.50, 0.72, sat ) ); if ( wm > 0.33 ) outgoingLight -= wk * wb * ( 1.0 - ( 0.33 + 0.54 * ( 1.0 - exp( ( 0.33 - wm ) / 1.55 ) ) ) / wm ); }
+      `;
 /** Gemalte Oberflächen der Figuren (figuren-oberflaeche/). Zum Messen abschaltbar: ?ohneflaeche */
 export const FLAECHE = typeof location === 'undefined' || !/[?&]ohneflaeche\b/.test(location.search);
 export function createUnitMaterial({ map, normalMap, ormMap, emissiveMap, uniforms, roughness = 1, metalness = 1, doubleSided = false, hero = false, federn = 0 }) {
@@ -258,7 +262,7 @@ export function createUnitMaterial({ map, normalMap, ormMap, emissiveMap, unifor
       { float hohl = 1.0 - smoothstep( 0.35, 0.92, fwAo ), hell = max( diffuseColor.r, max( diffuseColor.g, diffuseColor.b ) );
         diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * ( 0.24 + 0.56 * diffuseColor.rgb / max( hell, 0.02 ) ), hohl * 0.8 );
         diffuseColor.rgb = mix( diffuseColor.rgb, vec3( dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ) ), 0.16 * fwMask );
-        diffuseColor.rgb *= mix( 0.86, 0.66, fwMe ) * mix( min( 1.0, 0.62 / max( hell, 0.02 ) ), 1.0, fwMe );   // helle Bemalung leuchtet nicht mehr
+        diffuseColor.rgb *= mix( 0.86, 0.66, fwMe ) * ${ LK.blass ? 'mix( hell > 0.38 ? ( 0.38 + 0.24 * ( 1.0 - exp( ( 0.38 - hell ) / 0.40 ) ) ) / hell : 1.0, 1.0, fwMe )' : 'mix( min( 1.0, 0.62 / max( hell, 0.02 ) ), 1.0, fwMe )' };   // helle Bemalung leuchtet nicht mehr
         #ifdef FW_FEDERN
           // Steelcrown: Federn und blanker Stahl so hell wie im Gemälde, dunkle Rillen, Leder und Tuch bleiben
           diffuseColor.rgb *= 1.0 + FW_FEDERN * smoothstep( 0.012, 0.10, hell ) * ( 1.0 - smoothstep( 0.35, 0.80, hell ) ) * ( 1.0 - fwMask ) * ( 1.0 - smoothstep( 0.18, 0.42, ( hell - min( diffuseColor.r, min( diffuseColor.g, diffuseColor.b ) ) ) / max( hell, 0.02 ) ) );
@@ -285,7 +289,7 @@ export function createUnitMaterial({ map, normalMap, ormMap, emissiveMap, unifor
         vec3 st = vec3( 0.80, 0.88, 1.0 ) * h * h * 1.15 + vec3( 0.50, 0.36, 0.22 ) * b * 0.55;
         outgoingLight = mix( outgoingLight, outgoingLight * ( 1.0 - 0.45 * smoothstep( 0.55, 0.0, abs( ry - 0.08 ) ) ) + st * ( 0.25 + diffuseColor.rgb * 1.5 ) * fwAo * ( 1.15 - roughnessFactor ), fwMe ); }`)
       // sehr helle Punkte vor der Kantenglättung begrenzen, sonst zacken die Umrisse
-      .replace('#include <opaque_fragment>', `{ float gm = max( outgoingLight.r, max( outgoingLight.g, outgoingLight.b ) ); outgoingLight *= min( 1.0, ( 1.1 + 0.9 * ( 1.0 - exp( - max( gm - 1.1, 0.0 ) / 0.9 ) ) ) / max( gm, 0.001 ) ); }
+      .replace('#include <opaque_fragment>', `${ LK.blass ? BLASS : '' }{ float gm = max( outgoingLight.r, max( outgoingLight.g, outgoingLight.b ) ); outgoingLight *= min( 1.0, ( 1.1 + 0.9 * ( 1.0 - exp( - max( gm - 1.1, 0.0 ) / 0.9 ) ) ) / max( gm, 0.001 ) ); }
       #include <opaque_fragment>`);
     } else // Stahl matt statt verchromt (Werte aus der Probe-Arena)
     s.fragmentShader = s.fragmentShader.replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n { float me = metalnessFactor; metalnessFactor = me * .5; diffuseColor.rgb *= mix( 1., .66, me );' + ( hero ? ' diffuseColor.rgb *= 1.0 + me * fwFar * mix( -0.12, 0.70, smoothstep( 0.56, 0.68, vFwMisc.x ) );' : '' ) + ' roughnessFactor = ' + ( hero ? 'mix( roughnessFactor, clamp( roughnessFactor * .8 + .14, .26, 1. ), me )' : 'clamp( roughnessFactor * .7 + .30, .42, 1. )' ) + '; }');

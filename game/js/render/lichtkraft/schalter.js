@@ -11,6 +11,7 @@ export const LK = {
   schatten: an('karte') && an('schatten'),     // Figuren werfen Schatten im Zauberlicht
   luft: an('karte') && an('luft'),             // Lichthof in der Luft um jede Lichtquelle
   glanz: an('glanz'),                          // Leuchten im linearen Licht mit weicher Schulter
+  blass: an('blass'),                          // helle Stoffe der Figuren behalten in der Sonne ihre Zeichnung
   nass: an('nass'),                            // Spiegelungen in Pfützen
   auge: an('auge'),                            // Bild wird bei großen Blitzen kurz etwas dunkler
 };
