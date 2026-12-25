@@ -699,13 +699,13 @@
     "Dunefang": 0.9716
    },
    "kiefer": {
-    "Human": 1.0158,
-    "Orc": 0.9267,
-    "Elf": 0.9936,
-    "Undead": 0.9981,
-    "Bronzehorn": 1.0327,
-    "Tideshell": 1.0476,
-    "Dunefang": 0.9848
+    "Human": 1.0066,
+    "Orc": 0.9378,
+    "Elf": 0.9956,
+    "Undead": 1.0171,
+    "Bronzehorn": 1.0337,
+    "Tideshell": 1.0623,
+    "Dunefang": 0.9456
    },
    "schwinge": {
     "Human": 0.9974,
@@ -717,13 +717,13 @@
     "Dunefang": 0.9825
    },
    "ochse": {
-    "Human": 1.0081,
-    "Orc": 0.9799,
-    "Elf": 1.0228,
-    "Undead": 1.0118,
-    "Bronzehorn": 1.0002,
-    "Tideshell": 1.0098,
-    "Dunefang": 0.9603
+    "Human": 1.0031,
+    "Orc": 0.9436,
+    "Elf": 1.0351,
+    "Undead": 1.029,
+    "Bronzehorn": 1.0102,
+    "Tideshell": 1.0239,
+    "Dunefang": 0.9507
    }
   },
   "raceByAi": {
