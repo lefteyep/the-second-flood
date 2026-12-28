@@ -1,0 +1,3 @@
+// node hinten.mjs OUT.png [TYPE] : all team colours from behind at game distance (top) and from the front
+import {open} from './browser.mjs'; const E=[]; const {page,close}=await open('dev/orcs.html?q=high',{w:1600,h:800}); page.on('pageerror',e=>E.push(String(e))); try{ await page.waitForFunction('window.ready',null,{timeout:90000});
+await page.evaluate(T=>{ view.bars='off'; const H=Math.PI/2; [0,1,2,3].forEach(t=>{ for(let i=0;i<2;i++) add(T,t,-5+t*3+i*1.35,-1.6+i*1.1,-H+.25*(i?1:-1)); add(T,t,-4.6+t*3,2.6,H+.1); }); kamera(3.2,-1.2,8); step(6); },process.argv[3]||'OR_Warrior'); await page.screenshot({path:process.argv[2],timeout:90000}); console.log('errors',E.length,E.slice(0,3)); } finally{await close()}

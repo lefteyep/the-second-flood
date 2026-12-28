@@ -1,0 +1,2 @@
+import pickle,feinschliff; from flat import *; P=pickle.load(open('/root/w/painted.pkl','rb')); P=[p for p in P if feinschliff.maler.KIND.get(p.name)=='eisen' or p.name in('cape','band','tusk')]; feinschliff.fix(P)
+s,c=scene(P); L=[shot(s,c,d,ce,w,w,900/w) for d,ce,w in(((1,.15,.35),(0,-20,330),620),((1,-.2,.1),(180,0,420),260))]; im=Image.new('RGB',(1800,900),(118,)*3); [im.paste(a,(900*i,0),a) for i,a in enumerate(L)]; im.save('/root/w/fs.jpg')

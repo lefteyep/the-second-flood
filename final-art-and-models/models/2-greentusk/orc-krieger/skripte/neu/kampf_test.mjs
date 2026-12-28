@@ -1,0 +1,4 @@
+import {open} from './browser.mjs'; const {page,close}=await open('index.html?roh',{w:960,h:540}); const E=[]; page.on('pageerror',e=>E.push(String(e))); try{
+await page.evaluate(()=>window.__fwStart({manual:true,seed:7,races:null}));
+console.log(await page.evaluate(()=>{ const f=window.__fw,v=f.view; let g=0; while(f.sim.time<45&&!f.sim.over&&g++<1e6){f.session.update(50);f.session.takeEvents();} const n={}; let b=null; for(const u of f.sim.units.values()){ n[u.type||u.kind]=(n[u.type||u.kind]||0)+1; if(u.type==='OR_Warrior') b=u; } if(b){ v.cam.focus(b.x,b.z,true); v.cam.th=v.cam.height=16; } for(let i=0;i<3;i++) v.frame(1,.05,[]); return JSON.stringify([n,v.renderer.info.render.triangles]); }));
+await page.screenshot({path:'/root/w/s-kampf.png'}); console.log('errors',E.length,E.slice(0,3)); } finally{await close()}

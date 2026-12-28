@@ -1,0 +1,7 @@
+"""weights of Shezra's torn sleeves: above Z0 by place (w_tuch0), below it every strip swings with the piece of cloth it hangs on (harmonic continuation along the cloth), so a strip never fans out between arm and chest. python tuchgew.py painted.pkl -> sh/tuchgew.npz"""
+import sys,pickle,numpy as np,game_shezra as g; from scipy.sparse import coo_matrix,diags; from scipy.sparse.linalg import spsolve; from scipy.sparse.csgraph import connected_components
+Z0=float(sys.argv[2]) if len(sys.argv)>2 else 464.; p=[p for p in pickle.load(open(sys.argv[1],'rb')) if p.name=='tuch'][0]; K=g.K; q=p.v/K
+_,u=np.unique(np.floor(q/2.6).astype(int),axis=0,return_inverse=True); u=u.ravel(); n=u.max()+1; k=np.bincount(u); c=np.stack([np.bincount(u,q[:,i])/k for i in range(3)],1)
+e=np.concatenate([p.f[:,:2],p.f[:,1:]]); e=u[e]; e=e[e[:,0]!=e[:,1]]; A=coo_matrix((np.ones(len(e)),(e[:,0],e[:,1])),(n,n)).tocsr(); A=((A+A.T)>0).astype(float)
+w=g.w_tuch0(c*K); names=['armL','armR','neck','chest']; W=np.stack([w[b] for b in names],1); fest=c[:,2]>=Z0; _,l=connected_components(A,False); hat=np.bincount(l,fest)>0; print('points',n,'loose without hold',int((~hat[l]).sum())); fest|=~hat[l]
+L=(diags(np.asarray(A.sum(1)).ravel())-A).tocsr(); f=~fest; W[f]=np.stack([spsolve(L[f][:,f].tocsc(),-(L[f][:,fest]@W[fest,i])) for i in range(4)],1); W=np.clip(W,0,1); W/=W.sum(1,keepdims=True); np.savez('/root/w/sh/tuchgew.npz',c=c*K,W=W.astype(np.float32))

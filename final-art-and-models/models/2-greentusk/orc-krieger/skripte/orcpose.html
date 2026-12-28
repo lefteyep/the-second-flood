@@ -1,0 +1,10 @@
+<!doctype html><meta charset="utf-8"><body style="margin:0"><canvas id="c"></canvas>
+<script type="importmap">{"imports":{"three":"../vendor/three.module.js","three/addons/":"../vendor/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three'; import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'; import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+const W=1500,H=1000,r=new THREE.WebGLRenderer({canvas:document.getElementById('c'),antialias:true,preserveDrawingBuffer:true}); r.setSize(W,H); r.setScissorTest(true);
+const s=new THREE.Scene(); s.background=new THREE.Color(.45,.45,.45); s.add(new THREE.HemisphereLight(0xffffff,0x888888,2.2)); const L=new THREE.DirectionalLight(0xffffff,2.5); L.position.set(2,5,3); s.add(L);
+let g; for(let i=0;i<1;i++) g=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('../assets/units/OR_Warrior.glb').catch(e=>{window.err=String(e)});
+g.scene.traverse(o=>{ if(o.isMesh){ o.visible=/LOD0/.test(o.name+o.parent.name); o.frustumCulled=false; const m=o.material.clone(); m.transparent=false; m.side=2; m.alphaTest=0; o.material=m; } }); s.add(g.scene); const mx=new THREE.AnimationMixer(g.scene); window.names=g.animations.map(a=>a.name);
+window.sheet=(list,cols,rows)=>{ const w=W/cols|0,h=H/rows|0; list.forEach(([n,f,yaw,pit],i)=>{ mx.stopAllAction(); const a=g.animations.find(a=>a.name===n); mx.clipAction(a).reset().play(); mx.setTime(a.duration*f); const c=new THREE.PerspectiveCamera(28,w/h,.1,50),y=yaw*Math.PI/180,p=pit*Math.PI/180,d=5.4; c.position.set(Math.sin(y)*Math.cos(p)*d,1.05+Math.sin(p)*d,Math.cos(y)*Math.cos(p)*d); c.lookAt(0,1.05,0); const X=i%cols*w,Y=H-(1+(i/cols|0))*h; r.setViewport(X,Y,w,h); r.setScissor(X,Y,w,h); r.render(s,c); }); }; window.ready=true;
+</script>

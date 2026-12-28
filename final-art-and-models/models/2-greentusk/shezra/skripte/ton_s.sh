@@ -1,0 +1,1 @@
+cd ~/w; . sh/run.sh; export PYTHONPATH=/root/g:/root/w:$PYTHONPATH; HELL=142 python3 hell.py outs Shezra sh/ringe.npy; python3 farbton.py outs Shezra gemalt_s.pkl; bash sh/satz_s.sh 2>&1 | grep -E "KB$|\]\]|levels"

@@ -1,0 +1,2 @@
+# probe.sh FIGDIR : textures finished, all levels, movements, into the newest game copy
+cd /root/w/o; python3 haarton.py /root/w/$1; OUTD=/root/w/$1 python3 orcglb.py OrcWarrior /root/w/m1/r0_$1.glb 2048 0 | tail -1 | cut -c1-120; bash /root/w/setbau.sh /root/w/m1/r0_$1.glb $1; for v in fein leicht; do bash einbau.sh /root/w/$1-$v/roh.glb /root/w/q9 2>&1 | grep KB | tail -1; done; cp /root/w/$1-fein/OR_Warrior.* /root/w/q9/game/assets/units/

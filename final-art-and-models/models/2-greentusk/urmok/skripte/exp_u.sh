@@ -1,0 +1,1 @@
+rm -f ~/w/outu/T_Urmok_[CO][01].png; cd ~/g; cp ~/w/um/game_u.py .; (. ~/w/um/run.sh; export PYTHONPATH=/root/g:$PYTHONPATH; PKL=/root/w/gemalt_u.pkl TRIS=760000 python3 game_u.py > ~/w/um/exp4.log 2>&1) || exit 1; echo exported; bash ~/w/ton_u.sh; echo urmok

@@ -1,0 +1,93 @@
+{
+ "halle1": {
+  "neu": [
+   "geduckte Schmiede unter einem einzigen schweren Tuch mit ununterbrochenem gewebtem Kettenband rundum",
+   "Mauern aus kleinen dunklen Basaltsteinen mit genieteten Eisenbaendern, Kohle und Schlacke am ganzen Fuss",
+   "breites Tor mit Glut, Eisenrahmen, zerschlagener Amboss darauf, ein Schornstein, Dornen auf dem First, Eisenplatten am Heck"
+  ],
+  "dreiecke": [
+   24552,
+   7282,
+   3590
+  ],
+  "punkte": {
+   "GT_1_Stein": 13437,
+   "GT_1_Dach": 8568
+  },
+  "groesse": [
+   12.31,
+   7.84,
+   11.97
+  ],
+  "unten": -0.08,
+  "oben": 7.76
+ },
+ "halle2": {
+  "neu": [
+   "hoeherer hinterer Buckel, laengerer Bau, zweiter Schornstein",
+   "gluehendes Schmelzmaul in der rechten Seitenwand mit ausgelaufener Glut",
+   "schwere Kette auf jeder Seite des Dachs"
+  ],
+  "dreiecke": [
+   35052,
+   10541,
+   5178
+  ],
+  "punkte": {
+   "GT_2_Stein": 20115,
+   "GT_2_Dach": 10987
+  },
+  "groesse": [
+   12.66,
+   10.28,
+   14.21
+  ],
+  "unten": -0.09,
+  "oben": 10.19
+ },
+ "halle3": {
+  "neu": [
+   "hoher, nach vorn geneigter Schmiedeturm mit unregelmaessig verteilten Glutloechern, Plattenhut, Dornenmaehne und Plattenbahn am Ruecken",
+   "vier Schornsteine statt zwei, zerfetztes Kriegsbanner",
+   "zwei genietete Eisenpfeiler neben dem Tor, zweite Kette auf jeder Seite"
+  ],
+  "dreiecke": [
+   53320,
+   16373,
+   8258
+  ],
+  "punkte": {
+   "GT_3_Stein": 28380,
+   "GT_3_Dach": 17195
+  },
+  "groesse": [
+   12.81,
+   17.36,
+   14.62
+  ],
+  "unten": -0.56,
+  "oben": 16.8
+ },
+ "ruine": {
+  "neu": [
+   "links hinten steht noch ein Stueck Dach mit Tuch und Band, sonst Mauerreste und verbogene Rippen",
+   "umgestuerzter Turm, Amboss, Pfeiler und Schornsteine am Boden, abgerissenes Tuch, Restglut"
+  ],
+  "dreiecke": [
+   38040,
+   12099,
+   7151
+  ],
+  "punkte": {
+   "GT_R_Stein": 49212,
+   "GT_R_Dach": 8586
+  },
+  "groesse": [
+   13.25,
+   7.0,
+   14.72
+  ],
+  "unten": -0.37,
+  "oben": 6.63
+ }
+}

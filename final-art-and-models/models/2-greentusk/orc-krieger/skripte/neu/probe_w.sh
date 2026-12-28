@@ -1,0 +1,2 @@
+cd /root/w/o; python3 haarton.py /root/w/$1 werfer; OUTD=/root/w/$1 RIG=game_werfer python3 orcglb.py OrcAxeThrower /root/w/m1/r0_$1.glb 2048 0 | tail -1 | cut -c1-120; bash /root/w/setbau.sh /root/w/m1/r0_$1.glb $1
+B=/mnt/project-files/footmen/modelle/bewegungen; for v in fein leicht; do ln -f /root/w/$1-$v/roh.glb /root/w/$1-$v/x.glb; BANK=$B/orc-axtwerfer/axt.json node $B/fusssoldat/skripte/einbau.mjs /root/w/q9 /root/w/$1-$v/x.glb /root/w/$1-$v/OR_AxeThrower.glb 2>&1 | grep "KB$"; done

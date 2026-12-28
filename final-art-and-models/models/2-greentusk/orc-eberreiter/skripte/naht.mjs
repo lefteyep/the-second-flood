@@ -1,0 +1,3 @@
+// node naht.mjs IN.json OUT.json : reduces a cloth without moving its texture seams (points are doubled at the seams)
+import fs from 'node:fs'; import { createRequire } from 'node:module'; const { MeshoptSimplifier: S } = createRequire(process.env.NM || '/root/w/spiel/package.json')('meshoptimizer'); await S.ready; const [i, o] = process.argv.slice(2), d = JSON.parse(fs.readFileSync(i)), P = new Float32Array(d.p), A = new Float32Array(d.n), I = new Uint32Array(d.i);
+const [r, e] = S.simplifyWithAttributes(I, P, 3, A, 3, [.3, .3, .3], null, d.target * 3, .12, []); fs.writeFileSync(o, JSON.stringify({ i: [...r], e }));

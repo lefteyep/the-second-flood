@@ -1,0 +1,3 @@
+import {open} from './browser.mjs'; const E=[]; const {page,close}=await open('dev/orcs.html?q=high',{w:1600,h:900}); page.on('pageerror',e=>E.push(String(e))); try{ await page.waitForFunction('window.ready',null,{timeout:90000});
+await page.evaluate(()=>{ view.bars='off'; const H=Math.PI/2; [0,1,2,3].forEach(t=>{ add('OR_AxeThrower',t,-3.6+t*2.4,1.2,H+.2); add('OR_AxeThrower',t,-3.2+t*2.4,-1.5,-H+.2); }); kamera(.1,-.3,11); step(6); }); await page.screenshot({path:process.argv[2]+'-1.png',timeout:90000});
+await page.evaluate(()=>{ for(const u of sim.units.values()){ u.state='attack'; u.attackSeq=1; } step(7); }); await page.screenshot({path:process.argv[2]+'-2.png',timeout:90000}); console.log('errors',E.length,E.slice(0,3)); } finally{await close()}

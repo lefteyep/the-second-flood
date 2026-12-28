@@ -1,0 +1,3 @@
+# runde_k.sh fN : warrior levels, movements, into q29, photos
+cd /root/w/o; export ORCBANK=/root/w/bank2/orc.json; [ -f ../$1/roh_C.png ] && cp ../$1/roh_C.png ../$1/T_OrcWarrior_C.png && cp ../$1/roh_O.png ../$1/T_OrcWarrior_O.png; python3 haarton.py /root/w/$1 ; OUTD=/root/w/$1 python3 orcglb.py OrcWarrior /root/w/m1/r0_$1.glb 2048 0 | tail -1 | cut -c1-120; bash /root/w/setbau.sh /root/w/m1/r0_$1.glb $1; for v in fein leicht; do bash einbau.sh /root/w/$1-$v/roh.glb /root/w/q29 2>&1 | grep KB | tail -1; done; cp /root/w/$1-fein/OR_Warrior.* /root/w/q29/game/assets/units/
+cd ../q29; for m in vier hinten nah kampf; do timeout 200 node tools/krieg.mjs /root/w/neuk_$1 $m 2>&1 | tail -1; done; python3 /root/w/tafel.py /root/w/neuk_$1 /root/w/tk_$1.jpg

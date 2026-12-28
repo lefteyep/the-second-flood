@@ -1,0 +1,1 @@
+rm -f ~/w/outs/T_Shezra_[CO][01].png; cd ~/g; cp ~/w/sh/game_shezra.py .; (. ~/w/sh/run.sh; export PYTHONPATH=/root/g:$PYTHONPATH; PKL=/root/w/gemalt_s.pkl TRIS=720000 python3 game_shezra.py > ~/w/sh/exp6.log 2>&1) || exit 1; echo exported; bash ~/w/ton_s.sh; echo shezra

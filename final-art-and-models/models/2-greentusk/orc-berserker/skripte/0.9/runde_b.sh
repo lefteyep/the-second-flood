@@ -1,0 +1,3 @@
+# runde_b.sh fbN : berserker levels, movements, into q29, photos -> /root/w/neu_fbN + board
+cd /root/w; bash probe_b.sh $1 2>&1 | grep '^\[\[\|levels'; B=/mnt/project-files/footmen/modelle/bewegungen; for v in fein leicht; do BANK=$B/orc-berserker/bers.json node $B/fusssoldat/skripte/einbau.mjs /root/w/q29 /root/w/$1-$v/roh.glb /root/w/$1-$v/OR_Berserker.glb 2>&1 | grep "KB$"; done; cp $1-fein/OR_Berserker.{glb,json} q29/game/assets/units/
+cd q29; for m in vier hinten nah kampf; do timeout 200 node tools/bers.mjs /root/w/neu_$1 $m 2>&1 | tail -1; done; python3 /root/w/tafel.py /root/w/neu_$1 /root/w/t_$1.jpg
