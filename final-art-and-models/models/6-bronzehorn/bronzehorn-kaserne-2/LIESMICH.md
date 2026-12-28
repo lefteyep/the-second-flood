@@ -1,0 +1,3 @@
+# Bronzehorn barracks, fourth round of pictures
+
+Only bronzehorn_c|n|x.webp are new; shape and json are the same as in `modelle/bronzehorn-kaserne/` (left untouched, full description there). The felt is now a soft woven twill with tonal stripes, the zigzag has twice as many, smaller steps and is still one unbroken line per roof, with a thin line above and below. Comparison: bilder/vorher-nachher.jpg. Install: copy the three pictures (and the json, if the source still has the older one) to game/assets/arena/. Checked on quellstand-17-zwischen. Script: skripte/gewebe.py <folder with the old pictures> <target>; it paints on the finished pictures, tex.py was not run again.

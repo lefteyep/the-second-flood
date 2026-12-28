@@ -1,0 +1,6 @@
+// node tools/bat.mjs outprefix : one page, several photos ; each entry: name, dist, pitch, state of the hero, cam x, cam z, only
+import {open} from './browser.mjs'
+const [,,out]=process.argv; const {page,close}=await open('dev/bat.html?q=high',{w:1280,h:720}); try{ await page.waitForFunction('window.ready',null,{timeout:420000}); console.log('ready');
+for(const [n,d,p,st,cx,cz,yaw] of [['reihe',9.5,50,'idle',.6,-.6,0],['tod',9,50,'dead',0,-.6,.4]]){
+ await page.evaluate(([d,p,st,cx,cz,yaw])=>{ const H=Math.PI/2; view.bars='off'; sim.units.clear(); for(const [n,x,z,f] of [['BH_MaskWarrior',-2.7,1.2,.2],['HE_Batur',0,.6,.1+yaw],['HE_Tarek',2.8,.6,-.1],['BH_Axeman',-1.3,-1.9,0],['BH_HornArcher',4.9,1.4,0]]){ const u=add(n,0,x,z,H+f,n=='HE_Batur'&&st!='dead'&&st!='cast'?st:'idle'); if(n=='HE_Batur') window.bat=u; } kamera(cx,cz,d,p); step(5); if(st=='attack') bat.attackSeq++; if(st=='cast') { bat.castSeq++; bat.castKey='Q'; } if(st=='dead') { sim.units.delete(bat.id); view.frame(1,.05,[{type:'death',id:bat.id,x:bat.x,z:bat.z}]); step(30); } else if(st!='idle') step(st=='cast'?9:7); },[d,p,st,cx,cz,yaw]);
+ await page.screenshot({path:`${out}-${n}.jpg`,type:'jpeg',quality:92,timeout:90000}); console.log(n); } } finally{await close()}

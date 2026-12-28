@@ -1,0 +1,7 @@
+import numpy as np,bpy,rend
+from mathutils import Matrix
+d=np.load('ict.npz'); v=d['v']; bpy.ops.wm.read_factory_settings(use_empty=True); s=bpy.context.scene; s.render.engine='CYCLES'; s.cycles.samples=16; s.cycles.use_denoising=True; s.view_settings.view_transform='Standard'
+sel=np.isin(d['M'],[0,1,2,3,4,5,6,7]); F=d['F'][sel]; mi=np.array([0,0,0,0,1,2,1,2])[d['M'][sel]]; me=bpy.data.meshes.new('h'); me.from_pydata((v*[1,1,1]).tolist(),[],[[int(i) for i in f if i>=0] for f in F]); 
+for n,c in(('a',(.55,.33,.25)),('b',(.8,.78,.75)),('c',(.03,.02,.015))): m=bpy.data.materials.new(n); m.use_nodes=True; b=m.node_tree.nodes['Principled BSDF']; b.inputs[0].default_value=(*c,1); b.inputs['Roughness'].default_value=.5; me.materials.append(m)
+me.polygons.foreach_set('material_index',mi.astype('i')); me.polygons.foreach_set('use_smooth',np.ones(len(F),bool)); o=bpy.data.objects.new('h',me); s.collection.objects.link(o)
+c=bpy.data.cameras.new('c'); co=bpy.data.objects.new('c',c); s.collection.objects.link(co); s.camera=co; c.angle=np.radians(25); co.location=(0,0,90); w=bpy.data.worlds.new('w'); s.world=w; w.use_nodes=True; w.node_tree.nodes['Background'].inputs[0].default_value=(.5,.5,.5,1); l=bpy.data.lights.new('l','SUN'); l.energy=2.5; lo=bpy.data.objects.new('l',l); lo.rotation_euler=(-.7,-.4,0); s.collection.objects.link(lo); s.render.resolution_x=s.render.resolution_y=1000; s.render.filepath='/root/w/neutral.png'; bpy.ops.render.render(write_still=True)

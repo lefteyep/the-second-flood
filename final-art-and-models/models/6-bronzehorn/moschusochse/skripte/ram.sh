@@ -1,0 +1,2 @@
+# ram.sh : game file of the ram ox (after ram.py and game.py)
+cd /root/w; PKL=/root/w/tentram.pkl PRE=/root/w/tr/ python3 ox/glb.py /root/w/m/ramraw.glb 2048 game 2>&1 | grep -E "near|mid|far|Error|line|MB|cloth|coat|wool:"; BANK=/root/w/movr/out/ramox36.json node /root/w/mov/einbau.mjs /root/w/g1 /root/w/m/ramraw.glb /root/w/m/BH_RamOx.glb 2>&1 | tail -1; cd /root/w/g2; node tools/voelker.mjs /root/w/m/BH_RamOx.glb /root/w/g3/game/assets/units/BH_RamOx.glb 2>&1 | tail -2; cp /root/w/m/BH_RamOx.json /root/w/g3/game/assets/units/
