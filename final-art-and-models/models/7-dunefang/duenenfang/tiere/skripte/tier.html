@@ -1,0 +1,15 @@
+<!doctype html><meta charset=utf-8><body style="margin:0;background:#777"><canvas id=c></canvas><script type=importmap>{"imports":{"three":"../vendor/three.module.js","three/addons/":"../vendor/jsm/"}}</script>
+<script type=module>
+import * as THREE from 'three'; import { gltfLoader } from '../js/render/gltf.js';
+const r=new THREE.WebGLRenderer({canvas:c,antialias:true,preserveDrawingBuffer:true}); r.shadowMap.enabled=true; r.toneMapping=THREE.ACESFilmicToneMapping; r.toneMappingExposure=1.7; r.autoClear=false;
+const g=await gltfLoader().loadAsync('../_t/'+new URLSearchParams(location.search).get('f')); const root=g.scene, sc=new THREE.Scene(); sc.background=null; sc.add(root); root.traverse(o=>{if(/LOD[12]/.test(o.name)||/LOD[12]/.test(o.parent?.name||''))o.visible=false;if(o.isMesh){o.castShadow=o.receiveShadow=true;o.frustumCulled=false;const m=o.material;m.side=2;m.envMapIntensity=1;}});
+const fl=new THREE.Mesh(new THREE.PlaneGeometry(200,200),new THREE.MeshStandardMaterial({color:0x4a4540,roughness:1})); fl.rotation.x=-Math.PI/2; fl.receiveShadow=true; sc.add(fl);
+const grid=new THREE.GridHelper(20,40,0x38342f,0x443f3a); grid.position.y=.003; sc.add(grid);
+const sun=new THREE.DirectionalLight(0xfff0dd,3.2); sun.position.set(-3,5,2); sun.castShadow=true; Object.assign(sun.shadow.camera,{left:-3,right:3,top:3,bottom:-3}); sun.shadow.mapSize.set(1024,1024); sc.add(sun,new THREE.HemisphereLight(0xcfdcff,0x776655,2.2));
+const mx=new THREE.AnimationMixer(root); const cam=new THREE.PerspectiveCamera(28,1,.1,50);
+// views: list of [yaw,pitch] in degrees; frames: list of numbers (0..1)
+window.sheet=(clip,frames,views,W=230,H=230,dist=window.DIST||6.0)=>{ const an=g.animations.find(a=>a.name===clip); mx.stopAllAction(); const a=mx.clipAction(an); a.setLoop(THREE.LoopOnce); a.clampWhenFinished=true; a.play(); r.setSize(W*frames.length,H*views.length); r.setScissorTest(true); r.setClearColor(0x2b2a2d); r.setViewport(0,0,W*frames.length,H*views.length); r.setScissor(0,0,W*frames.length,H*views.length); r.clear(); cam.aspect=W/H; cam.updateProjectionMatrix();
+ views.forEach(([y,p],j)=>frames.forEach((f,i)=>{ a.paused=false;a.enabled=true;a.time=f*an.duration; mx.update(0); y*=1; const Y=y*Math.PI/180,P=p*Math.PI/180; cam.position.set(Math.sin(Y)*Math.cos(P)*dist,(window.CY||.7)+Math.sin(P)*dist,Math.cos(Y)*Math.cos(P)*dist); cam.lookAt(0,window.CY||.7,0); const X=i*W,Yy=(views.length-1-j)*H; r.setViewport(X,Yy,W,H); r.setScissor(X,Yy,W,H); r.render(sc,cam); })); };
+window.lod=n=>root.traverse(o=>{const m=/LOD(\d)/.exec(o.name)||/LOD(\d)/.exec(o.parent?.name||'');if(m&&o.isMesh)o.visible=+m[1]===n;});
+window.roll=v=>{grid.position.z=-(v%.5)}; window.ready=1;
+</script>

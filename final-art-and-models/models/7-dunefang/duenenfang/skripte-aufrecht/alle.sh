@@ -1,0 +1,4 @@
+# alle.sh [names..] : the light finishing steps for the five figures, two at a time
+B=/mnt/project-files/footmen/modelle/bewegungen/duenenfang-aufrecht/fertig; L=96000,62000,40000,24000,14000,8000; cd /root/dune
+f(){ case $1 in hyk) bash fertig.sh DunefangWarrior cache/fell_hy.npz game_hy hyk ${BA:-/root/anim/un/out}/hyk_u.json $L;; salz) bash fertig.sh SkullHyena cache/fell_salz.npz game_salz salz ${BA:-/root/anim/un/out}/salz_u.json 150000,$L;; wolf) bash fertig.sh BladeWolf cache/fell_wolf.npz game_wolf wolf ${BA:-/root/anim/un/out}/kling_u.json $L;; werf) bash fertig.sh TuskThrower cache/fell_werf.npz game_werf werf ${BA:-/root/anim/un/out}/stoss_u.json $L;; rufer) bash fertig.sh SaltCaller cache/fell_rufer.npz game_rufer rufer ${BA:-/root/anim/un/out}/rufer_u.json $L;; esac > /tmp/f_$1.log 2>&1 || echo FAIL $1; }
+export -f f; export B L; printf '%s\n' ${@:-salz hyk wolf werf rufer} | xargs -P2 -I{} bash -c 'f {}'

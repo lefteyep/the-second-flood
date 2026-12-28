@@ -1,0 +1,26 @@
+// node stufen.mjs in.glb out.glb 62000,46000,... shadowGoal : keeps LOD0, builds every lighter level from it (meshoptimizer, original points, normals, texture places and joints stay),
+// writes fehlerMm (deviation in mm) and dreiecke on each level; the last one is for the shadow only (fehlerMm 1000)
+import {createRequire} from 'module'; import {pathToFileURL} from 'url';
+const r=createRequire(process.cwd()+'/'), im=n=>import(pathToFileURL(r.resolve(n)));
+const {NodeIO}=await im('@gltf-transform/core'), {ALL_EXTENSIONS}=await im('@gltf-transform/extensions'), {MeshoptSimplifier:S,MeshoptDecoder:D}=await im('meshoptimizer'); await S.ready; await D.ready; S.useExperimentalFeatures=true;
+const [,,inp,out,list,shadow]=process.argv, io=new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({'meshopt.decoder':D}), d=await io.read(inp), R=d.getRoot();
+const nodes=R.listNodes().filter(n=>n.getMesh()), base=nodes.find(n=>n.getName()==='LOD0'), prim=base.getMesh().listPrimitives()[0], buf=R.listBuffers()[0]; for(const n of nodes) if(n!==base){ n.getMesh().dispose(); n.dispose(); }
+const get=k=>{const a=prim.getAttribute(k),z=a.getElementSize(),o=new Float32Array(a.getCount()*z),e=[]; for(let i=0;i<a.getCount();i++){a.getElement(i,e); for(let j=0;j<z;j++) o[i*z+j]=e[j];} return o;};
+const P=get('POSITION'),N=get('NORMAL'),U=get('TEXCOORD_0'),F=Uint32Array.from(prim.getIndices().getArray()),n=P.length/3,sc=S.getScale(P,3);
+const A=new Float32Array(n*5); for(let i=0;i<n;i++){ A.set([N[i*3],N[i*3+1],N[i*3+2],U[i*2],U[i*2+1]],i*5); }
+base.getMesh().setExtras({fehlerMm:0,dreiecke:F.length/3}); const info=[[F.length/3,0]]; let k=1;
+function add(I,mm,all){ const map=new Map(),ids=[]; const J=new Uint32Array(I.length); I.forEach((v,i)=>{ let q=map.get(v); if(q===undefined){q=ids.length;map.set(v,q);ids.push(v);} J[i]=q; });
+  const p=d.createPrimitive().setMaterial(prim.getMaterial()).setIndices(d.createAccessor().setType('SCALAR').setArray(ids.length<65536?Uint16Array.from(J):J).setBuffer(buf));
+  for(const s of prim.listSemantics()){ const a=prim.getAttribute(s),z=a.getElementSize(),src=a.getArray(),q=new src.constructor(ids.length*z); ids.forEach((v,i)=>{for(let j=0;j<z;j++) q[i*z+j]=src[(s==='TEXCOORD_0'?UVQ(v):SRC(v))*z+j];}); p.setAttribute(s,d.createAccessor().setType(a.getType()).setArray(q).setNormalized(a.getNormalized()).setBuffer(buf)); }
+  const m=d.createMesh('LOD'+k).setExtras({fehlerMm:+mm.toFixed(3),dreiecke:I.length/3,...(all?{}:{nurSchatten:true})}).addPrimitive(p), node=d.createNode('LOD'+k).setMesh(m).setSkin(base.getSkin()); const pa=base.getParentNode(); pa?pa.addChild(node):R.listScenes()[0].addChild(node); info.push([I.length/3,+mm.toFixed(1),ids.length]); k++; }
+// Permissive may join corners from different texture pieces (stripes of a foreign colour): give such corners the texture place of the nearest point of ONE piece
+const ch=new Int32Array(n).map((_,i)=>i), wurzel=i=>{while(ch[i]!==i){ch[i]=ch[ch[i]];i=ch[i];}return i;}; for(let i=0;i<F.length;i+=3){ const a=wurzel(F[i]); ch[wurzel(F[i+1])]=a; ch[wurzel(F[i+2])]=a; } for(let i=0;i<n;i++) ch[i]=wurzel(i);
+const zelle=.012, gitter=new Map(), key=(x,y,z)=>x*73856093^y*19349663^z*83492791, zq=i=>[0,1,2].map(j=>Math.floor(P[i*3+j]/zelle)); for(let i=0;i<n;i++){ const k=key(...zq(i)); let l=gitter.get(k); if(!l) gitter.set(k,l=[]); l.push(i); }
+const EX=[], SRC=v=>v<n?v:EX[v-n][0], UVQ=v=>v<n?v:EX[v-n][1], merk=new Map();
+function naechster(v,c){ const m=v+'_'+c; if(merk.has(m)) return merk.get(m); const [x,y,z]=zq(v); let b=-1,bd=1e9; for(let r=1;r<=3&&b<0;r++) for(let i=-r;i<=r;i++)for(let j=-r;j<=r;j++)for(let k=-r;k<=r;k++) for(const q of gitter.get(key(x+i,y+j,z+k))||[]) if(ch[q]===c){ const e=(P[q*3]-P[v*3])**2+(P[q*3+1]-P[v*3+1])**2+(P[q*3+2]-P[v*3+2])**2; if(e<bd){bd=e;b=q;} } merk.set(m,b); return b; }
+function flicken(I){ let bad=0,rest=0; I=Uint32Array.from(I); for(let i=0;i<I.length;i+=3){ const t=[I[i],I[i+1],I[i+2]], c=t.map(v=>ch[v]); if(c[0]===c[1]&&c[1]===c[2]) continue; bad++; let best=null,bn=9;
+  for(const z of new Set(c)){ const w=t.map((v,j)=>c[j]===z?v:naechster(v,z)), f=w.filter(q=>q<0).length, g=f*3+c.filter(q=>q!==z).length; if(g<bn){bn=g;best=w;} } if(best.some(q=>q<0)) rest++; const h=best.find(q=>q>=0); best.forEach((w,j)=>{ if(w<0) w=h; if(w!==t[j]){ const m='e'+t[j]+'_'+w; let q=merk.get(m); if(q===undefined){ q=n+EX.length; EX.push([t[j],w]); merk.set(m,q); } I[i+j]=q; } }); } console.error('foreign texture',bad,'of',I.length/3,'without neighbour',rest); return I; }
+let last=0; for(const t of list.split(',').map(Number)){ const [I]=S.simplifyWithAttributes(F,P,3,A,5,[.25,.25,.25,.6,.6],null,t*3,1,['Permissive','Prune']); const e=S.simplify(F,P,3,t*3,1,['Permissive','Prune'])[1]*sc*1000; last=Math.max(e,last+.01); add(flicken(I),last,true); }
+if(+shadow){ const [I]=S.simplify(F,P,3,shadow*3,1,['Permissive','Prune']); add(I,1000,false); }
+if(process.env.OHNE0){ base.getMesh().dispose(); base.dispose(); R.listNodes().filter(n=>/^LOD\d/.test(n.getName())).forEach((n,i)=>{ n.setName('LOD'+i); n.getMesh().setName('LOD'+i); if(!i) n.getMesh().setExtras({...n.getMesh().getExtras(),fehlerMm:0}); }); info.shift(); }
+await io.write(out,d); console.log(JSON.stringify(info));

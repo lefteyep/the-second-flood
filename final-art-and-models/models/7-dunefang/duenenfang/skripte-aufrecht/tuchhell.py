@@ -1,0 +1,3 @@
+"""python3 tuchhell.py Name [median=142] : lifts the team cloth in out/T_<Name>_C.png so that all four team colours stay readable in the game; folds and weave keep their contrast. Run once per lay-back."""
+import sys,numpy as np; from PIL import Image
+n=sys.argv[1]; ziel=float(sys.argv[2]) if len(sys.argv)>2 else 142.; f=f'/root/dune/out/T_{n}_C.png'; im=np.array(Image.open(f).convert('RGBA')); C=im.reshape(-1,4); m=C[:,3]>100; c=(C[m,:3]/255.)**2.2; med=(np.median(C[m,:3].mean(1))/255.)**2.2; g=(ziel/255.)**2.2/med; c=c*g; c=np.where(c>.55,.55+(c-.55)*.4,c); C[m,:3]=np.clip(c**(1/2.2)*255+.5,0,255); Image.fromarray(im).save(f,compress_level=1); print('cloth lifted by %.2f'%g)

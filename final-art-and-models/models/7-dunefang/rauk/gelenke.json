@@ -1,0 +1,264 @@
+{
+ "blatt": "20-rauk-real-f.png",
+ "einheit": "Meter, Z oben, Blick +X, links +Y",
+ "hoehe": 2.62,
+ "reihenfolge": [
+  "root",
+  "hips",
+  "spine",
+  "chest",
+  "head",
+  "jaw",
+  "capeA",
+  "capeB",
+  "skirtF",
+  "skirtB",
+  "armL",
+  "foreL",
+  "handL",
+  "itemL",
+  "thighL",
+  "shinL",
+  "footL",
+  "armR",
+  "foreR",
+  "handR",
+  "itemR",
+  "thighR",
+  "shinR",
+  "footR",
+  "neck",
+  "toesL",
+  "toesR",
+  "clawL",
+  "clawR",
+  "tail1",
+  "tail2",
+  "earL",
+  "earR"
+ ],
+ "eltern": {
+  "root": null,
+  "hips": "root",
+  "spine": "hips",
+  "chest": "spine",
+  "head": "neck",
+  "jaw": "head",
+  "capeA": "chest",
+  "capeB": "capeA",
+  "skirtF": "hips",
+  "skirtB": "hips",
+  "armL": "chest",
+  "foreL": "armL",
+  "handL": "foreL",
+  "itemL": "handL",
+  "thighL": "hips",
+  "shinL": "thighL",
+  "footL": "shinL",
+  "armR": "chest",
+  "foreR": "armR",
+  "handR": "foreR",
+  "itemR": "handR",
+  "thighR": "hips",
+  "shinR": "thighR",
+  "footR": "shinR",
+  "neck": "chest",
+  "toesL": "footL",
+  "toesR": "footR",
+  "clawL": "handL",
+  "clawR": "handR",
+  "tail1": "hips",
+  "tail2": "tail1",
+  "earL": "head",
+  "earR": "head"
+ },
+ "gelenke": {
+  "root": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "hips": [
+   0.0,
+   0.0,
+   1.3038
+  ],
+  "spine": [
+   0.0205,
+   0.0,
+   1.5498
+  ],
+  "chest": [
+   -0.041,
+   0.0,
+   1.845
+  ],
+  "head": [
+   0.3034,
+   0.0,
+   2.2222
+  ],
+  "jaw": [
+   0.3895,
+   0.0,
+   2.1402
+  ],
+  "capeA": [
+   -0.369,
+   0.0,
+   2.2099
+  ],
+  "capeB": [
+   -0.492,
+   0.0,
+   1.6974
+  ],
+  "skirtF": [
+   0.2952,
+   0.0,
+   1.3038
+  ],
+  "skirtB": [
+   -0.2378,
+   0.0,
+   1.3038
+  ],
+  "armL": [
+   -0.0738,
+   0.3526,
+   1.9844
+  ],
+  "foreL": [
+   -0.1312,
+   0.5412,
+   1.5744
+  ],
+  "handL": [
+   0.1394,
+   0.6068,
+   1.189
+  ],
+  "itemL": [
+   0.1968,
+   0.5863,
+   1.0168
+  ],
+  "thighL": [
+   0.0205,
+   0.2624,
+   1.1972
+  ],
+  "shinL": [
+   0.2706,
+   0.4756,
+   0.7708
+  ],
+  "footL": [
+   -0.205,
+   0.492,
+   0.5166
+  ],
+  "armR": [
+   -0.0738,
+   -0.3526,
+   1.9844
+  ],
+  "foreR": [
+   0.1148,
+   -0.5084,
+   1.6687
+  ],
+  "handR": [
+   0.4715,
+   -0.6396,
+   1.5006
+  ],
+  "itemR": [
+   0.6922,
+   -0.6887,
+   1.345
+  ],
+  "thighR": [
+   0.0205,
+   -0.2624,
+   1.1972
+  ],
+  "shinR": [
+   0.2706,
+   -0.4756,
+   0.7708
+  ],
+  "footR": [
+   -0.205,
+   -0.492,
+   0.5166
+  ],
+  "neck": [
+   -0.041,
+   0.0,
+   2.1402
+  ],
+  "toesL": [
+   0.1025,
+   0.6437,
+   0.0656
+  ],
+  "toesR": [
+   0.1025,
+   -0.6437,
+   0.0656
+  ],
+  "clawL": [
+   0.2787,
+   0.5792,
+   1.1479
+  ],
+  "clawR": [
+   0.6504,
+   -0.6794,
+   1.441
+  ],
+  "tail1": [
+   -0.2542,
+   0.0,
+   1.1972
+  ],
+  "tail2": [
+   -0.4715,
+   0.0,
+   0.7749
+  ],
+  "earL": [
+   0.3526,
+   0.1353,
+   2.3944
+  ],
+  "earR": [
+   0.3526,
+   -0.1353,
+   2.3944
+  ]
+ },
+ "waffe": {
+  "gelenk": "itemL",
+  "griff": [
+   0.1968,
+   0.5863,
+   1.0168
+  ],
+  "richtung": [
+   0.6273,
+   -0.6511,
+   -0.4273
+  ],
+  "hammerkopf_mitte": [
+   0.9553,
+   -0.2009,
+   0.5002
+  ],
+  "griff_bis_kopfmitte": 1.209,
+  "kopf_laenge": 0.85,
+  "kopf_durchmesser": 0.57
+ },
+ "stand": "2: schmalere Schultern (Paulo, 24.12.2026 02:36 UTC)"
+}

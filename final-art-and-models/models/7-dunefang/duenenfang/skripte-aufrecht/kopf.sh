@@ -1,0 +1,1 @@
+V=${V:-1.6} SC=2.6 python3 zeig.py k.jpg f,s head,face,headfur,mane,body 0,150,230,190 2>&1 | tail -1; NOREF=1 SC=2.6 python3 zeig.py k2.jpg q,b head,face,headfur,mane,body 0,150,230,190 2>&1 | tail -1

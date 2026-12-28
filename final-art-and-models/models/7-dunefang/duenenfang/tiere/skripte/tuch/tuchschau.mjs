@@ -1,0 +1,8 @@
+// node tools/tuchschau.mjs OUT TYPE [zooms] [n0-3] : one type in all four team colours, real game view, near to far
+import { open } from './browser.mjs'; const [out, T, zs = '13,22,34'] = process.argv.slice(2); const { page, close } = await open('index.html?voelker=neu&roh&ohnevorladen', { w: 1600, h: 900 });
+try {
+  await page.waitForFunction(() => window.__fwStart, null, { timeout: 60000 }); await page.evaluate(() => window.__fwStart({ manual: true, seed: 7, races: null }).then(() => 1));
+  console.log(await page.evaluate(async T => { document.getElementById('ui').style.display = 'none'; document.head.insertAdjacentHTML('beforeend', '<style>.eng{display:none!important}</style>'); for (const t of T.split(',')) await window.__fw.view.crowd.loadType(t); const U_ = window.__fw.sim.data.units; U_.DF_GoldWolf ??= { ...U_.DF_JawHyena, Id: 'DF_GoldWolf' }; const m = await import('/dev/wucht.js'), s = window.s = m.buehne(window.__fw, { th: 14 }); s.view.cam.max = 48; const ts = T.split(','), g = /Masto/.test(T) ? 1 : .62;
+    [[0, -6.6, -1, .5], [1, -2.2, .6, 2.6], [2, 2.4, -1, 5.6], [3, 6.8, .4, 3.7]].forEach(([k, x, z, r], i) => { const u = s.add(ts[i % ts.length], k, x * g, z * g); u.state = 'idle'; s.face(u, { x: x + Math.sin(r) * 50, z: z + Math.cos(r) * 50, y: 0 }); }); const R = s.view.arena.render; s.view.arena.render = () => {}; for (let i = 0; i < 12; i++) s.step(.05); s.view.arena.render = R; return 'ok'; }, T));
+  for (const d of zs.split(',').map(Number)) { await page.evaluate(d => { const c = s.view.cam; c.th = c.height = d; s.step(.02); s.step(.02); }, d); await page.screenshot({ path: `${out}-${d}.jpg`, type: 'jpeg', quality: 92 }); }
+} finally { await close(); }

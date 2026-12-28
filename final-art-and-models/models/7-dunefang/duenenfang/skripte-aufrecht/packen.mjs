@@ -1,0 +1,6 @@
+// node packen.mjs in.glb out.glb : drops movement keys that a straight line replaces, orders the points and packs everything (EXT_meshopt_compression); shape and pictures stay as they are
+import {NodeIO} from '@gltf-transform/core'; import {ALL_EXTENSIONS,EXTMeshoptCompression} from '@gltf-transform/extensions'; import {resample,reorder,prune,dedup} from '@gltf-transform/functions'; import {MeshoptEncoder as E,MeshoptDecoder as D} from 'meshoptimizer'; import fs from 'fs';
+await E.ready; await D.ready; const io=new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({'meshopt.decoder':D,'meshopt.encoder':E}); const d=await io.read(process.argv[2]);
+await d.transform(resample({tolerance:2e-4}),dedup(),reorder({encoder:E,target:'performance'}),prune({propertyTypes:['Accessor','Buffer']}));
+d.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({method:EXTMeshoptCompression.EncoderMethod.QUANTIZE}); await io.write(process.argv[3],d); const R=d.getRoot();
+console.log(fs.statSync(process.argv[2]).size/1e6,'->',fs.statSync(process.argv[3]).size/1e6,'MB', R.listAnimations().length,'movements',R.listNodes().filter(n=>n.getMesh()).map(n=>n.getName()+' '+JSON.stringify(n.getMesh().getExtras())).join(' '),R.listSkins()[0].listJoints().length,'joints');

@@ -1,0 +1,36 @@
+"""python3 uebermalen_zurueck.py Name folder [strength=1] : puts painted-over sheets back on the figure.
+<folder>/painted/<same file name>.png (any size, same picture frame) against <folder>/<file>.png. What changed between the two, colour by colour, is multiplied into T_<Name>_C.png,
+so shading of the render and the team colour mask stay as they were. Prints per view how well the outlines still match; below 0.95 the picture was moved or redrawn, do not use it."""
+import sys,os,json,numpy as np,fig2glb as f2; from PIL import Image; from scipy.ndimage import gaussian_filter,map_coordinates
+from fellfarbe import raster,OUT,nrm
+MOD=dict(DunefangWarrior='game_hy',SkullHyena='game_salz',BladeWolf='game_wolf',TuskThrower='game_werf',SaltCaller='game_rufer'); SCHARF=.6      # fine painted hair a little stronger, the texture softens it
+name,d=sys.argv[1:3]; kraft=float(sys.argv[3]) if len(sys.argv)>3 else 1.; vj=json.load(open(f'{d}/views.json')); W,H=vj['size']; L,_=f2.read(f'{OUT}/{name}.fig',0); P=np.load(f'{OUT}/{name}_P0blatt.npy')/100*[1,-1,1]; F=L['F'].reshape(-1,3); N=((np.load(f'{OUT}/{name}_N0blatt.npy') if os.path.exists(f'{OUT}/{name}_N0blatt.npy') else L['N'])*[1,-1,1]).reshape(-1,3,3)
+im=np.array(Image.open(f'{OUT}/T_{name}_C_blatt.png').convert('RGBA')); S=im.shape[0]; px,t,B=raster(L['U'].reshape(-1,3,2)*S,S); B=B.astype('f4'); q=np.einsum('nk,nkj->nj',B,P[F[t]].astype('f4')); n=nrm(np.einsum('nk,nkj->nj',B,N[t].astype('f4'))); num=np.zeros((len(px),3),'f4'); den=np.zeros(len(px),'f4'); lin=lambda i:(i/255.)**2.2; grund=np.array([142.]*3)
+lgC=np.log(np.clip(lin(im.reshape(-1,4)[px,:3].astype('f4')),.004,1)); chrom=lambda c:c/np.maximum(c.sum(-1,keepdims=True),1e-4); cT=chrom(lin(im.reshape(-1,4)[px,:3].astype('f4'))); team=im.reshape(-1,4)[px,3]>.4*255; import importlib; from scipy.spatial import cKDTree
+nm=list(importlib.import_module(MOD[name]).R.names); anteil=lambda js:np.einsum('nk,nk->n',B,((np.isin(L['J'].astype(int),[nm.index(x) for x in js if x in nm])*L['W']).sum(1)/np.maximum(L['W'].sum(1),1e-6))[F[t]].astype('f4'))
+waffe=anteil(('itemL','itemR','chain1','chain2','ball'))>.5      # cut off at the edge of the sheets: weapons keep their own texture
+# cloth carries the team colour, so its place in the picture is told by the golden pixels
+# the fur locks grown afterwards: they hide the skin, and what is painted on them belongs to the coat they borrow their colour from
+z4=np.load(f'{OUT}/{name}_ZOTTblatt.npz'); lP=z4['P']/100*[1,-1,1]; lF=z4['F']; lU=z4['U']; e1,e2=lP[lF[:,1]]-lP[lF[:,0]],lP[lF[:,2]]-lP[lF[:,0]]; lA=np.linalg.norm(np.cross(e1,e2),axis=1)/2; rg=np.random.default_rng(1); inv=np.full(S*S,-1,'i4'); inv[px]=np.arange(len(px))
+def lockenpunkte(c,h,n):
+    ok=np.flatnonzero((np.abs(lP[lF[:,0]]-c)<[h*.7,h*.7,h*.55]).all(1)); j=ok[np.searchsorted(np.cumsum(lA[ok])/lA[ok].sum(),rg.random(n)).clip(0,len(ok)-1)]; u=rg.random((n,2),'f4'); u=np.where(u.sum(1,keepdims=True)>1,1-u,u); b=np.c_[1-u.sum(1),u].astype('f4'); return np.einsum('nk,nkj->nj',b,lP[lF[j]].astype('f4')),np.einsum('nk,nkj->nj',b,lU[lF[j]].astype('f4'))
+for v in vj['views']:
+    f=f"{d}/painted/{v['sheet']}.png"
+    if not os.path.exists(f): continue
+    a0=np.asarray(Image.open(f"{d}/{v['sheet']}.png").convert('RGB'))[:,v['x']:v['x']+W].astype('f4'); a1=np.asarray(Image.open(f).convert('RGB').resize((2*W,H),Image.LANCZOS))[:,v['x']:v['x']+W].astype('f4'); m0=np.abs(a0-grund).max(2)>14; g1=np.median(a1[:8].reshape(-1,3),0); m1=np.abs(a1-g1).max(2)>14; print(v['sheet'],v['yaw'],'outline match %.3f'%((m0&m1).sum()/(m0|m1).sum()))
+    w=m0&m1; r=np.log(np.clip(lin(a1),.004,1))-np.log(np.clip(lin(a0),.004,1)); r=np.clip(r,-1.6,1.6)*w[...,None]; r=r+SCHARF*(r-np.stack([gaussian_filter(r[...,k],1.6) for k in range(3)],2)); cB=chrom(lin(a0)); a=np.radians(v['yaw']); D=np.array([np.cos(a),np.sin(a),0]); R=np.array([-np.sin(a),np.cos(a),0]); c=np.array(v['centre']); s=H/v['height']; bild=lambda p:(((p-c)@R*s+W/2).astype('f4'),(H/2-(p[:,2]-c[2])*s).astype('f4'),((p-c)@D).astype('f4')); holen=lambda M,x,y:np.stack([map_coordinates(M[...,k],[y,x],order=1) for k in range(3)],1); gew=2.5 if v['sheet'].startswith('3') else 1.
+    X,Y,T=bild(q); fc=(n@D).astype('f4'); drin=lambda x,y:(x>1)&(x<W-2)&(y>1)&(y<H-2); i=np.flatnonzero(drin(X,Y)&(fc>.12)&~waffe); z=np.full(W*H,-9.,'f4'); al=Y.astype(int)*W+X.astype(int); np.maximum.at(z,al[i],T[i])
+    zl=np.full((W//2)*(H//2),-9.,'f4'); lp,lu=lockenpunkte(c,v['height'],9000000); xl,yl,tl=bild(lp); m=drin(xl,yl); xl,yl,tl,lu=xl[m],yl[m],tl[m],lu[m]; ll=(yl/2).astype(int)*(W//2)+(xl/2).astype(int); np.maximum.at(zl,ll,tl)
+    ok=i[(T[i]>z[al[i]]-.035)&(T[i]>zl[(Y[i]/2).astype(int)*(W//2)+(X[i]/2).astype(int)]-.006)]; g=fc[ok]**2*gew*(map_coordinates(w.astype('f4'),[Y[ok],X[ok]],order=1)>.99)*np.where(team[ok],holen(cB,X[ok],Y[ok])@np.array([1.,0,-1.])>.30,np.abs(holen(cB,X[ok],Y[ok])-cT[ok]).max(1)<.13); num[ok]+=holen(r,X[ok],Y[ok])*g[:,None]; den[ok]+=g
+    vis=np.flatnonzero((tl>zl[ll]-.004)&(tl>z[yl.astype(int)*W+xl.astype(int)]-.01)); uu=(lu[vis]*S).astype(int).clip(0,S-1); k=inv[uu[:,1]*S+uu[:,0]]; h=k>=0; vis,k=vis[h],k[h]; g=.02*gew*(np.abs(holen(cB,xl[vis],yl[vis])-cT[k]).max(1)<.13); k,g,vis=k[~team[k]],g[~team[k]],vis[~team[k]]; np.add.at(num,k,holen(r,xl[vis],yl[vis])*g[:,None]); np.add.at(den,k,g)
+print('painted share of the surface %.2f'%(den>.02).mean())
+# the head's right side borrows the finished left side, which was painted close up
+e=num/np.maximum(den,1e-6)[:,None]*np.clip(den/.08,0,1)[:,None]
+kopfv=[v for v in vj['views'] if v['sheet'].startswith('3') and v['yaw']!=0 and os.path.exists(f"{d}/painted/{v['sheet']}.png")]
+spiegel=np.zeros(len(px),bool)
+if kopfv:
+    ko=(anteil(('head','jaw','earL','earR'))>.6)&~team
+    li=np.flatnonzero(ko&(q[:,1]>.0)&(den>.25)); re=np.flatnonzero(ko&(q[:,1]<-.004)); dd,k=cKDTree(np.c_[q[li],n[li]*.02]).query(np.c_[q[re]*[1,-1,1],n[re]*[1,-1,1]*.02],distance_upper_bound=.012,workers=-1); h=np.isfinite(dd); re,k,dd=re[h],li[k[h]],dd[h]; new=lgC[k]+e[k]; front=np.clip(np.abs(n[re,0])*1.3-.35,0,1)*(den[re]>.2); wt=(np.clip((.010-dd)/.004,0,1)*(1-front)*np.clip((-q[re,1]-.004)/.02,0,1))[:,None]; e[re]=e[re]*(1-wt)+(new-lgC[re])*wt; spiegel[re[wt[:,0]>.3]]=1; print('mirrored on the head',int(spiegel.sum()),'of',int((ko&(q[:,1]<0)).sum()))
+# coat that no view shows (under locks, in folds) takes the mean change of like-coloured coat close by
+hat=(den>.05)|spiegel; src=np.flatnonzero(hat&~team); src=src[rg.random(len(src))<min(1,400000/len(src))]; zi=np.flatnonzero(~hat&~team&~waffe); dd,k=cKDTree(q[src]).query(q[zi],10,distance_upper_bound=.05,workers=-1); fin=np.isfinite(dd); k=np.where(fin,k,0); wk=fin*np.clip(1-dd/.05,0,1)*(np.abs(cT[src][k]-cT[zi][:,None]).max(2)<.05)*(np.abs(lgC[src][k].mean(2)-lgC[zi].mean(1)[:,None])<.8); sw=wk.sum(1); fu=np.einsum('nk,nkj->nj',wk,np.clip(e[src],-.7,.7)[k])/np.maximum(sw,1e-6)[:,None]; e[zi]=e[zi]+(fu-e[zi])*np.clip(sw/.6,0,1)[:,None]*(1-np.clip(den[zi]/.05,0,1))[:,None]
+e*=kraft; e=np.where(team[:,None],e.mean(1,keepdims=True),e); C=im.reshape(-1,4); C[px,:3]=np.clip(((C[px,:3]/255.)**2.2*np.exp(e))**(1/2.2)*255+.5,0,255); os.makedirs(f'{d}/back',exist_ok=True); Image.fromarray(im).save(f'{d}/back/T_{name}_C.png',compress_level=1); print('mean change %.3f'%np.abs(e).mean())

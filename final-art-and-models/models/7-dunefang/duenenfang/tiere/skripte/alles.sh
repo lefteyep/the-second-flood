@@ -1,0 +1,1 @@
+cd ~/w/t; rm -f fertig; for n in wolf hyaene; do python3 -c "import tier;tier.run('$n')" & done; wait; for n in wolf hyaene; do python3 tier.py $n nur side front game head; python3 blatt.py $n; touch fertig_$n; done

@@ -1,0 +1,9 @@
+"""texture channels seen on the finished mesh, no light: python flach.py NAME OUT.jpg yaw el height cx cy cz -> colour | world normal | mesh normal"""
+import sys,numpy as np,cv2; sys.path.insert(0,'.')
+from embreex import rtcore_scene as rs; from embreex.mesh_construction import TriangleMesh; from bau import frame
+N,out=sys.argv[1:3]; yaw,el,hh,cx,cy,cz=map(float,sys.argv[3:9]); yaw,el=np.radians(yaw),np.radians(el); d=np.load(N+'.npz',allow_pickle=True); k=int(d['info'][0]) if len(sys.argv)>9 else len(d['F']); P,F,U,NN=d['P'].astype(float),d['F'][:k],d['U'].astype(float),d['N'].astype(float); C=np.load(N+'_C.npy',mmap_mode='r'); M=np.load(N+'_N.npy',mmap_mode='r'); S=len(C)
+f=np.array([-np.cos(yaw)*np.cos(el),-np.sin(yaw)*np.cos(el),-np.sin(el)]); r=np.array([-np.sin(yaw),np.cos(yaw),0]); u=np.cross(r,f); W=H=700; yy,xx=np.mgrid[:H,:W]; a=hh/H; org=np.array([cx,cy,cz])+r*((xx.ravel()-W/2)*a)[:,None]-u*((yy.ravel()-H/2)*a)[:,None]-f*6
+sc=rs.EmbreeScene(); TriangleMesh(sc,P[F].astype('f4')); q=sc.run(org.astype('f4'),np.repeat(f[None],len(org),0).astype('f4'),output=1); p=q['primID']; ok=p>=0; b=np.stack([1-q['u']-q['v'],q['u'],q['v']],1)[ok]; t=p[ok]; I=lambda A:np.einsum('ij,ijk->ik',b,A[F[t]]); uv=np.clip((I(U)*S).astype(int),0,S-1); c=np.asarray(C[uv[:,1],uv[:,0],:3],float); m=np.asarray(M[uv[:,1],uv[:,0]],float); n=I(NN); n/=np.linalg.norm(n,axis=1,keepdims=True)
+gu,gv=frame(P,F[t],U); gx=gu-n*(gu*n).sum(1,keepdims=True); gy=-gv+n*(gv*n).sum(1,keepdims=True); l=np.maximum(np.linalg.norm(gx,axis=1),np.linalg.norm(gy,axis=1))[:,None]+1e-12; w=m[:,:1]*gx/l+m[:,1:2]*gy/l+m[:,2:]*n; w/=np.linalg.norm(w,axis=1,keepdims=True); R=[]
+for v in(np.clip(c,0,1)**(1/2.2),w*.5+.5,n*.5+.5): im=np.zeros((len(org),3)); im[ok]=v; R.append((im.reshape(H,W,3)[...,::-1]*255).astype('u1'))
+cv2.imwrite(out,np.hstack(R),[1,92])

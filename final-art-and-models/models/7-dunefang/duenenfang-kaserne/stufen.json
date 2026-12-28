@@ -1,0 +1,100 @@
+{
+ "halle1": {
+  "neu": [
+   "Hof mit Wehrmauer und Zinnen, Eck- und Seitenbastionen",
+   "Torbau mit Spitzbogen",
+   "ein Banner rechts vom Tor",
+   "zwei Stosszaehne vorn",
+   "kleines Haus auf dem Hof"
+  ],
+  "dreiecke": [
+   27782,
+   8890,
+   5798
+  ],
+  "punkte": {
+   "DF_1_Wand": 26999,
+   "DF_1_Zinne": 21736,
+   "DF_1_Tuch": 13140
+  },
+  "groesse": [
+   13.08,
+   6.18,
+   13.41
+  ],
+  "unten": -0.31,
+  "oben": 5.88
+ },
+ "halle2": {
+  "neu": [
+   "zweite Terrasse mit Zinnen",
+   "Eckturm auf der Terrasse (statt des kleinen Hauses)",
+   "Sonnensegel an vier Pfaehlen",
+   "zwei grosse Stosszaehne hinten mit Bronzeband"
+  ],
+  "dreiecke": [
+   41102,
+   12764,
+   7030
+  ],
+  "punkte": {
+   "DF_2_Wand": 27646,
+   "DF_2_Zinne": 26312,
+   "DF_2_Tuch": 25606
+  },
+  "groesse": [
+   13.08,
+   9.4,
+   13.41
+  ],
+  "unten": -0.31,
+  "oben": 9.09
+ },
+ "halle3": {
+  "neu": [
+   "Stufentuerme bis 10 m (statt des Eckturms)",
+   "zwei Stosszaehne an den Seiten, das Segel haengt jetzt daran",
+   "zweites Banner links vom Tor",
+   "Mast mit zerrissener Fahne, gekreuzte Stosszaehne"
+  ],
+  "dreiecke": [
+   67418,
+   20808,
+   10840
+  ],
+  "punkte": {
+   "DF_3_Wand": 38866,
+   "DF_3_Zinne": 38896,
+   "DF_3_Tuch": 48808
+  },
+  "groesse": [
+   13.08,
+   14.08,
+   13.41
+  ],
+  "unten": -0.31,
+  "oben": 13.77
+ },
+ "ruine": {
+  "neu": [
+   "gebrochene Mauern, Turmstumpf, drei liegende Zaehne, fuenf Stuempfe, Segelrest, gebrochener Mast, Schutt"
+  ],
+  "dreiecke": [
+   39634,
+   11688,
+   5034
+  ],
+  "punkte": {
+   "DF_R_Wand": 11996,
+   "DF_R_Zinne": 22208,
+   "DF_R_Tuch": 17627
+  },
+  "groesse": [
+   12.85,
+   4.81,
+   13.33
+  ],
+  "unten": -0.31,
+  "oben": 4.5
+ }
+}
