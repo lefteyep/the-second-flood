@@ -1,0 +1,7 @@
+exec(open('patch1.py').read().split("rep(\"from footbase")[0])
+rep("        r=tex(n)(x,yy);","        yy=np.where(yy>768,768+(yy-768)*.5,yy)\n        r=tex(n)(x,yy);")
+rep("A(1.,.765,.555)","A(1.,.745,.545)")
+rep("big=.45,fine=.07,vert=1.4","big=.28,fine=.05,vert=1.4")
+rep("p.col[n:]*=.35; p.rough=np.clip(.92","p.col[:n]*=(1-.38*sst(30,21,z.ravel()))[:,None]; p.col[n:]*=.35; p.rough=np.clip(.92")
+rep("a0=.45+.75*k_","a0=.45+.45*k_")
+open('tam.py','w').write(s)

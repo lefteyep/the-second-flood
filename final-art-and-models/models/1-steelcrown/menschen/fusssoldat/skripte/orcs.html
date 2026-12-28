@@ -1,0 +1,21 @@
+<!doctype html><meta charset="utf-8"><title>Orc-Krieger</title>
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}canvas{width:100%;height:100%;display:block}</style>
+<canvas id="c"></canvas>
+<script type="importmap">{"imports":{"three":"../vendor/three.module.js","three/addons/":"../vendor/jsm/"}}</script>
+<script type="module">
+import { createView } from '../js/render/view.js';
+import { loadData } from '../js/sim/data.js';
+const P = new URLSearchParams(location.search), canvas = document.getElementById('c');
+const view = window.view = await createView(canvas, { quality: P.get('q') || 'high' });
+await view.load({ races: ['Human','Orc'], heroes: [], onProgress() {} });
+const data = await loadData();
+const sim = window.sim = { data, tickCount: 0, time: 0, units: new Map(), barracks: [], players: [], projectiles: new Map(), zones: [], events: [], bridge: { angle: Math.PI / 4, c: Math.SQRT1_2, s: Math.SQRT1_2, state: 'idle', enabled: true }, center: { team: -1, share: [0, 0, 0, 0] }, get(id) { return this.units.get(id); } };
+for (let i = 0; i < 12; i++) sim.players[i] = { slot: i, team: i / 3 | 0, name: '', hero: 'HE_Captain', heroId: 0, ai: i ? 'normal' : null };
+let id = 1; const CX = +(P.get('cx') || -9.6), CZ = +(P.get('cz') || 6);
+window.add = (type, team, x, z, face, state = 'idle') => { const u = { id: id++, kind: 'soldier', type, race: /^HU/.test(type) ? 'Human' : 'Orc', slot: team * 3, team, x: CX + x, z: CZ + z, px: CX + x, pz: CZ + z, dx: Math.cos(face), dz: Math.sin(face), radius: .47, hp: 400, maxHp: 400, mana: 0, maxMana: 1, state, attackSeq: 0, attackInterval: 1.5, attackHit: .5, castSeq: 0, castKey: '', buffs: [], level: 1 }; sim.units.set(u.id, u); return u; };
+view.setMatch(sim, 0); view.bars = 'never';
+window.kamera = (x, z, d, pitch) => { view.cam.focus(CX + x, CZ + z, true); view.cam.min = 2; view.cam.height = view.cam.th = d; if (pitch && view.cam.pitch !== undefined) view.cam.pitch = pitch; };
+window.step = (n = 3) => { for (let i = 0; i < n; i++) { sim.tickCount++; sim.time += .05; view.frame(1, .05, []); } };
+window.stepd = (n, d) => { for (let i = 0; i < n; i++) { sim.tickCount += Math.round(d*20); sim.time += d; view.frame(1, d, []); } };
+if (view.post) view.post.dynamic = false; window.ready = true;
+</script>

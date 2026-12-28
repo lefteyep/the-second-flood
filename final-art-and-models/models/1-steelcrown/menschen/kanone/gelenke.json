@@ -1,0 +1,907 @@
+{
+ "note": "rest places in metres; each rope is weighted linearly from the sled joint (loop end) to the hand joint (fist end), nothing in between",
+ "joints": [
+  {
+   "index": 0,
+   "name": "root",
+   "parent": null,
+   "model_x_forward_y_left_z_up": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "gltf": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "index": 1,
+   "name": "wagen",
+   "parent": "root",
+   "model_x_forward_y_left_z_up": [
+    -0.8052,
+    0.0,
+    0.0636
+   ],
+   "gltf": [
+    0.0,
+    0.0636,
+    -0.8052
+   ]
+  },
+  {
+   "index": 2,
+   "name": "rohr",
+   "parent": "wagen",
+   "model_x_forward_y_left_z_up": [
+    -0.0421,
+    0.0,
+    0.9062
+   ],
+   "gltf": [
+    0.0,
+    0.9062,
+    -0.0421
+   ]
+  },
+  {
+   "index": 3,
+   "name": "federn",
+   "parent": "wagen",
+   "model_x_forward_y_left_z_up": [
+    0.1486,
+    0.0,
+    0.8585
+   ],
+   "gltf": [
+    0.0,
+    0.8585,
+    0.1486
+   ]
+  },
+  {
+   "index": 4,
+   "name": "seilL",
+   "parent": "wagen",
+   "model_x_forward_y_left_z_up": [
+    0.9595,
+    0.3339,
+    0.3768
+   ],
+   "gltf": [
+    0.3339,
+    0.3768,
+    0.9595
+   ]
+  },
+  {
+   "index": 5,
+   "name": "bandL",
+   "parent": "wagen",
+   "model_x_forward_y_left_z_up": [
+    -0.7337,
+    0.3975,
+    0.4213
+   ],
+   "gltf": [
+    0.3975,
+    0.4213,
+    -0.7337
+   ]
+  },
+  {
+   "index": 6,
+   "name": "seilR",
+   "parent": "wagen",
+   "model_x_forward_y_left_z_up": [
+    0.9595,
+    -0.3339,
+    0.3768
+   ],
+   "gltf": [
+    -0.3339,
+    0.3768,
+    0.9595
+   ]
+  },
+  {
+   "index": 7,
+   "name": "bandR",
+   "parent": "wagen",
+   "model_x_forward_y_left_z_up": [
+    -0.7337,
+    -0.3975,
+    0.4213
+   ],
+   "gltf": [
+    -0.3975,
+    0.4213,
+    -0.7337
+   ]
+  },
+  {
+   "index": 8,
+   "name": "a_root",
+   "parent": "root",
+   "model_x_forward_y_left_z_up": [
+    1.75,
+    0.72,
+    0.0
+   ],
+   "gltf": [
+    0.72,
+    0.0,
+    1.75
+   ]
+  },
+  {
+   "index": 9,
+   "name": "a_hips",
+   "parent": "a_root",
+   "model_x_forward_y_left_z_up": [
+    1.7323,
+    0.72,
+    1.0396
+   ],
+   "gltf": [
+    0.72,
+    1.0396,
+    1.7323
+   ]
+  },
+  {
+   "index": 10,
+   "name": "a_spine",
+   "parent": "a_hips",
+   "model_x_forward_y_left_z_up": [
+    1.7412,
+    0.72,
+    1.1613
+   ],
+   "gltf": [
+    0.72,
+    1.1613,
+    1.7412
+   ]
+  },
+  {
+   "index": 11,
+   "name": "a_chest",
+   "parent": "a_spine",
+   "model_x_forward_y_left_z_up": [
+    1.7367,
+    0.72,
+    1.3051
+   ],
+   "gltf": [
+    0.72,
+    1.3051,
+    1.7367
+   ]
+  },
+  {
+   "index": 12,
+   "name": "a_head",
+   "parent": "a_chest",
+   "model_x_forward_y_left_z_up": [
+    1.7367,
+    0.72,
+    1.6147
+   ],
+   "gltf": [
+    0.72,
+    1.6147,
+    1.7367
+   ]
+  },
+  {
+   "index": 13,
+   "name": "a_jaw",
+   "parent": "a_head",
+   "model_x_forward_y_left_z_up": [
+    1.7765,
+    0.72,
+    1.6369
+   ],
+   "gltf": [
+    0.72,
+    1.6369,
+    1.7765
+   ]
+  },
+  {
+   "index": 14,
+   "name": "a_capeA",
+   "parent": "a_chest",
+   "model_x_forward_y_left_z_up": [
+    1.5775,
+    0.72,
+    1.5263
+   ],
+   "gltf": [
+    0.72,
+    1.5263,
+    1.5775
+   ]
+  },
+  {
+   "index": 15,
+   "name": "a_capeB",
+   "parent": "a_capeA",
+   "model_x_forward_y_left_z_up": [
+    1.5443,
+    0.72,
+    1.1945
+   ],
+   "gltf": [
+    0.72,
+    1.1945,
+    1.5443
+   ]
+  },
+  {
+   "index": 16,
+   "name": "a_skirtF",
+   "parent": "a_hips",
+   "model_x_forward_y_left_z_up": [
+    1.9314,
+    0.72,
+    1.0949
+   ],
+   "gltf": [
+    0.72,
+    1.0949,
+    1.9314
+   ]
+  },
+  {
+   "index": 17,
+   "name": "a_skirtB",
+   "parent": "a_hips",
+   "model_x_forward_y_left_z_up": [
+    1.5952,
+    0.72,
+    1.0949
+   ],
+   "gltf": [
+    0.72,
+    1.0949,
+    1.5952
+   ]
+  },
+  {
+   "index": 18,
+   "name": "a_armL",
+   "parent": "a_chest",
+   "model_x_forward_y_left_z_up": [
+    1.6991,
+    0.9589,
+    1.5373
+   ],
+   "gltf": [
+    0.9589,
+    1.5373,
+    1.6991
+   ]
+  },
+  {
+   "index": 19,
+   "name": "a_foreL",
+   "parent": "a_armL",
+   "model_x_forward_y_left_z_up": [
+    1.6881,
+    1.0518,
+    1.294
+   ],
+   "gltf": [
+    1.0518,
+    1.294,
+    1.6881
+   ]
+  },
+  {
+   "index": 20,
+   "name": "a_handL",
+   "parent": "a_foreL",
+   "model_x_forward_y_left_z_up": [
+    1.6925,
+    1.1735,
+    1.0883
+   ],
+   "gltf": [
+    1.1735,
+    1.0883,
+    1.6925
+   ]
+  },
+  {
+   "index": 21,
+   "name": "a_itemL",
+   "parent": "a_handL",
+   "model_x_forward_y_left_z_up": [
+    1.7146,
+    1.2066,
+    0.9998
+   ],
+   "gltf": [
+    1.2066,
+    0.9998,
+    1.7146
+   ]
+  },
+  {
+   "index": 22,
+   "name": "a_thighL",
+   "parent": "a_hips",
+   "model_x_forward_y_left_z_up": [
+    1.7412,
+    0.8527,
+    0.9954
+   ],
+   "gltf": [
+    0.8527,
+    0.9954,
+    1.7412
+   ]
+  },
+  {
+   "index": 23,
+   "name": "a_shinL",
+   "parent": "a_thighL",
+   "model_x_forward_y_left_z_up": [
+    1.7212,
+    0.9147,
+    0.5751
+   ],
+   "gltf": [
+    0.9147,
+    0.5751,
+    1.7212
+   ]
+  },
+  {
+   "index": 24,
+   "name": "a_footL",
+   "parent": "a_shinL",
+   "model_x_forward_y_left_z_up": [
+    1.6881,
+    0.9832,
+    0.0973
+   ],
+   "gltf": [
+    0.9832,
+    0.0973,
+    1.6881
+   ]
+  },
+  {
+   "index": 25,
+   "name": "a_armR",
+   "parent": "a_chest",
+   "model_x_forward_y_left_z_up": [
+    1.6991,
+    0.4811,
+    1.5373
+   ],
+   "gltf": [
+    0.4811,
+    1.5373,
+    1.6991
+   ]
+  },
+  {
+   "index": 26,
+   "name": "a_foreR",
+   "parent": "a_armR",
+   "model_x_forward_y_left_z_up": [
+    1.6881,
+    0.3882,
+    1.294
+   ],
+   "gltf": [
+    0.3882,
+    1.294,
+    1.6881
+   ]
+  },
+  {
+   "index": 27,
+   "name": "a_handR",
+   "parent": "a_foreR",
+   "model_x_forward_y_left_z_up": [
+    1.6925,
+    0.2665,
+    1.0883
+   ],
+   "gltf": [
+    0.2665,
+    1.0883,
+    1.6925
+   ]
+  },
+  {
+   "index": 28,
+   "name": "a_itemR",
+   "parent": "a_handR",
+   "model_x_forward_y_left_z_up": [
+    1.7146,
+    0.2334,
+    0.9998
+   ],
+   "gltf": [
+    0.2334,
+    0.9998,
+    1.7146
+   ]
+  },
+  {
+   "index": 29,
+   "name": "a_thighR",
+   "parent": "a_hips",
+   "model_x_forward_y_left_z_up": [
+    1.7412,
+    0.5873,
+    0.9954
+   ],
+   "gltf": [
+    0.5873,
+    0.9954,
+    1.7412
+   ]
+  },
+  {
+   "index": 30,
+   "name": "a_shinR",
+   "parent": "a_thighR",
+   "model_x_forward_y_left_z_up": [
+    1.7212,
+    0.5253,
+    0.5751
+   ],
+   "gltf": [
+    0.5253,
+    0.5751,
+    1.7212
+   ]
+  },
+  {
+   "index": 31,
+   "name": "a_footR",
+   "parent": "a_shinR",
+   "model_x_forward_y_left_z_up": [
+    1.6881,
+    0.4568,
+    0.0973
+   ],
+   "gltf": [
+    0.4568,
+    0.0973,
+    1.6881
+   ]
+  },
+  {
+   "index": 32,
+   "name": "b_root",
+   "parent": "root",
+   "model_x_forward_y_left_z_up": [
+    1.75,
+    -0.72,
+    0.0
+   ],
+   "gltf": [
+    -0.72,
+    0.0,
+    1.75
+   ]
+  },
+  {
+   "index": 33,
+   "name": "b_hips",
+   "parent": "b_root",
+   "model_x_forward_y_left_z_up": [
+    1.7323,
+    -0.72,
+    1.0396
+   ],
+   "gltf": [
+    -0.72,
+    1.0396,
+    1.7323
+   ]
+  },
+  {
+   "index": 34,
+   "name": "b_spine",
+   "parent": "b_hips",
+   "model_x_forward_y_left_z_up": [
+    1.7412,
+    -0.72,
+    1.1613
+   ],
+   "gltf": [
+    -0.72,
+    1.1613,
+    1.7412
+   ]
+  },
+  {
+   "index": 35,
+   "name": "b_chest",
+   "parent": "b_spine",
+   "model_x_forward_y_left_z_up": [
+    1.7367,
+    -0.72,
+    1.3051
+   ],
+   "gltf": [
+    -0.72,
+    1.3051,
+    1.7367
+   ]
+  },
+  {
+   "index": 36,
+   "name": "b_head",
+   "parent": "b_chest",
+   "model_x_forward_y_left_z_up": [
+    1.7367,
+    -0.72,
+    1.6147
+   ],
+   "gltf": [
+    -0.72,
+    1.6147,
+    1.7367
+   ]
+  },
+  {
+   "index": 37,
+   "name": "b_jaw",
+   "parent": "b_head",
+   "model_x_forward_y_left_z_up": [
+    1.7765,
+    -0.72,
+    1.6369
+   ],
+   "gltf": [
+    -0.72,
+    1.6369,
+    1.7765
+   ]
+  },
+  {
+   "index": 38,
+   "name": "b_capeA",
+   "parent": "b_chest",
+   "model_x_forward_y_left_z_up": [
+    1.5775,
+    -0.72,
+    1.5263
+   ],
+   "gltf": [
+    -0.72,
+    1.5263,
+    1.5775
+   ]
+  },
+  {
+   "index": 39,
+   "name": "b_capeB",
+   "parent": "b_capeA",
+   "model_x_forward_y_left_z_up": [
+    1.5443,
+    -0.72,
+    1.1945
+   ],
+   "gltf": [
+    -0.72,
+    1.1945,
+    1.5443
+   ]
+  },
+  {
+   "index": 40,
+   "name": "b_skirtF",
+   "parent": "b_hips",
+   "model_x_forward_y_left_z_up": [
+    1.9314,
+    -0.72,
+    1.0949
+   ],
+   "gltf": [
+    -0.72,
+    1.0949,
+    1.9314
+   ]
+  },
+  {
+   "index": 41,
+   "name": "b_skirtB",
+   "parent": "b_hips",
+   "model_x_forward_y_left_z_up": [
+    1.5952,
+    -0.72,
+    1.0949
+   ],
+   "gltf": [
+    -0.72,
+    1.0949,
+    1.5952
+   ]
+  },
+  {
+   "index": 42,
+   "name": "b_armL",
+   "parent": "b_chest",
+   "model_x_forward_y_left_z_up": [
+    1.6991,
+    -0.4811,
+    1.5373
+   ],
+   "gltf": [
+    -0.4811,
+    1.5373,
+    1.6991
+   ]
+  },
+  {
+   "index": 43,
+   "name": "b_foreL",
+   "parent": "b_armL",
+   "model_x_forward_y_left_z_up": [
+    1.6881,
+    -0.3882,
+    1.294
+   ],
+   "gltf": [
+    -0.3882,
+    1.294,
+    1.6881
+   ]
+  },
+  {
+   "index": 44,
+   "name": "b_handL",
+   "parent": "b_foreL",
+   "model_x_forward_y_left_z_up": [
+    1.6925,
+    -0.2665,
+    1.0883
+   ],
+   "gltf": [
+    -0.2665,
+    1.0883,
+    1.6925
+   ]
+  },
+  {
+   "index": 45,
+   "name": "b_itemL",
+   "parent": "b_handL",
+   "model_x_forward_y_left_z_up": [
+    1.7146,
+    -0.2334,
+    0.9998
+   ],
+   "gltf": [
+    -0.2334,
+    0.9998,
+    1.7146
+   ]
+  },
+  {
+   "index": 46,
+   "name": "b_thighL",
+   "parent": "b_hips",
+   "model_x_forward_y_left_z_up": [
+    1.7412,
+    -0.5873,
+    0.9954
+   ],
+   "gltf": [
+    -0.5873,
+    0.9954,
+    1.7412
+   ]
+  },
+  {
+   "index": 47,
+   "name": "b_shinL",
+   "parent": "b_thighL",
+   "model_x_forward_y_left_z_up": [
+    1.7212,
+    -0.5253,
+    0.5751
+   ],
+   "gltf": [
+    -0.5253,
+    0.5751,
+    1.7212
+   ]
+  },
+  {
+   "index": 48,
+   "name": "b_footL",
+   "parent": "b_shinL",
+   "model_x_forward_y_left_z_up": [
+    1.6881,
+    -0.4568,
+    0.0973
+   ],
+   "gltf": [
+    -0.4568,
+    0.0973,
+    1.6881
+   ]
+  },
+  {
+   "index": 49,
+   "name": "b_armR",
+   "parent": "b_chest",
+   "model_x_forward_y_left_z_up": [
+    1.6991,
+    -0.9589,
+    1.5373
+   ],
+   "gltf": [
+    -0.9589,
+    1.5373,
+    1.6991
+   ]
+  },
+  {
+   "index": 50,
+   "name": "b_foreR",
+   "parent": "b_armR",
+   "model_x_forward_y_left_z_up": [
+    1.6881,
+    -1.0518,
+    1.294
+   ],
+   "gltf": [
+    -1.0518,
+    1.294,
+    1.6881
+   ]
+  },
+  {
+   "index": 51,
+   "name": "b_handR",
+   "parent": "b_foreR",
+   "model_x_forward_y_left_z_up": [
+    1.6925,
+    -1.1735,
+    1.0883
+   ],
+   "gltf": [
+    -1.1735,
+    1.0883,
+    1.6925
+   ]
+  },
+  {
+   "index": 52,
+   "name": "b_itemR",
+   "parent": "b_handR",
+   "model_x_forward_y_left_z_up": [
+    1.7146,
+    -1.2066,
+    0.9998
+   ],
+   "gltf": [
+    -1.2066,
+    0.9998,
+    1.7146
+   ]
+  },
+  {
+   "index": 53,
+   "name": "b_thighR",
+   "parent": "b_hips",
+   "model_x_forward_y_left_z_up": [
+    1.7412,
+    -0.8527,
+    0.9954
+   ],
+   "gltf": [
+    -0.8527,
+    0.9954,
+    1.7412
+   ]
+  },
+  {
+   "index": 54,
+   "name": "b_shinR",
+   "parent": "b_thighR",
+   "model_x_forward_y_left_z_up": [
+    1.7212,
+    -0.9147,
+    0.5751
+   ],
+   "gltf": [
+    -0.9147,
+    0.5751,
+    1.7212
+   ]
+  },
+  {
+   "index": 55,
+   "name": "b_footR",
+   "parent": "b_shinR",
+   "model_x_forward_y_left_z_up": [
+    1.6881,
+    -0.9832,
+    0.0973
+   ],
+   "gltf": [
+    -0.9832,
+    0.0973,
+    1.6881
+   ]
+  }
+ ],
+ "ropes": {
+  "rope_A": {
+   "loop": {
+    "model_x_forward_y_left_z_up": [
+     1.2552,
+     0.3529,
+     0.2734
+    ],
+    "gltf": [
+     0.3529,
+     0.2734,
+     1.2552
+    ]
+   },
+   "fist": {
+    "model_x_forward_y_left_z_up": [
+     1.7146,
+     0.2334,
+     0.9998
+    ],
+    "gltf": [
+     0.2334,
+     0.9998,
+     1.7146
+    ]
+   },
+   "joints": [
+    "seilL",
+    "a_handR"
+   ]
+  },
+  "rope_B": {
+   "loop": {
+    "model_x_forward_y_left_z_up": [
+     1.2552,
+     -0.3529,
+     0.2734
+    ],
+    "gltf": [
+     -0.3529,
+     0.2734,
+     1.2552
+    ]
+   },
+   "fist": {
+    "model_x_forward_y_left_z_up": [
+     1.7146,
+     -0.2334,
+     0.9998
+    ],
+    "gltf": [
+     -0.2334,
+     0.9998,
+     1.7146
+    ]
+   },
+   "joints": [
+    "seilR",
+    "b_handL"
+   ]
+  }
+ }
+}

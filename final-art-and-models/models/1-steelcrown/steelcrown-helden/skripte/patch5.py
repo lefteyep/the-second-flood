@@ -1,0 +1,7 @@
+exec(open('patch1.py').read().split("rep(\"from footbase")[0])
+rep("zs=crv(v,kx,[166.5,166.4,161.8,150.,129.,118.])","zs=crv(v,kx,[165.,163.8,158.8,148.2,129.,118.])")
+rep("STEEL*A(.70,.73,.77)","STEEL*A(.80,.81,.83)")
+rep("fine=.05,vert=2.8,wide=9.,nar=2.8","fine=.05,vert=1.8,wide=8.,nar=1.8")
+rep("GOLD*(np.clip(L.ravel()[us]","GOLD*.78*(np.clip(L.ravel()[us]")
+rep("SH_.cx[0]+d/tuch.K),(names[1]","SH_.cx[0]+d*dk/tuch.K),(names[1]"); rep("SH_.cx[2]-d/tuch.K)):\n        yy=y","SH_.cx[2]-d*dk/tuch.K)):\n        yy=y"); rep("y=ypx(SH_,z); c=0; b=0; e=0","y=ypx(SH_,z); c=0; b=0; e=0; dk=lerp(1.,.90,sst(112,122,z)) if up else 1.")
+open('tam.py','w').write(s)

@@ -1,0 +1,95 @@
+{
+ "halle1": {
+  "neu": [
+   "Fachwerkhaus auf Bruchstein mit Schieferdach",
+   "angelegte Schwinge aus Stahlfedern auf beiden Dachseiten",
+   "blaues Vordach mit zwei Fluegelzeichen, Wimpel auf dem First",
+   "Hof mit Uebungspfahl, Waffenstaender, Faessern"
+  ],
+  "dreiecke": [
+   19928,
+   7432,
+   4408
+  ],
+  "punkte": {
+   "SC_1_Stein": 4316,
+   "SC_1_Dach": 20788
+  },
+  "groesse": [
+   8.67,
+   7.61,
+   11.1
+  ],
+  "unten": -0.07,
+  "oben": 7.54
+ },
+ "halle2": {
+  "neu": [
+   "zweites Haus daneben, beide mit Schwinge, steinernes Erdgeschoss und beleuchtete Fenster",
+   "hoher Steinturm mit Holzlaube und Wimpel",
+   "Schmiedeanbau mit Glut, Amboss, Schornstein"
+  ],
+  "dreiecke": [
+   38760,
+   14474,
+   9100
+  ],
+  "punkte": {
+   "SC_2_Stein": 22900,
+   "SC_2_Dach": 33764
+  },
+  "groesse": [
+   12.19,
+   12.71,
+   10.77
+  ],
+  "unten": -0.07,
+  "oben": 12.64
+ },
+ "halle3": {
+  "neu": [
+   "grosse Halle, das ganze Dach ist ein Paar ausgebreiteter Schwingen",
+   "achteckiger Turm mit Helm aus Stahlfedern und grosser Fahne (statt des Steinturms)",
+   "Torhaus mit Fallgatter und Wappendach, Wehrgang",
+   "zwei runde Bastionen mit Kanonen auf Holzschlitten",
+   "zwei Banner neben dem Turm"
+  ],
+  "dreiecke": [
+   58338,
+   19370,
+   13936
+  ],
+  "punkte": {
+   "SC_3_Stein": 61872,
+   "SC_3_Dach": 32891
+  },
+  "groesse": [
+   14.46,
+   15.17,
+   11.77
+  ],
+  "unten": -0.07,
+  "oben": 15.1
+ },
+ "ruine": {
+  "neu": [
+   "gebrochene Mauern, Turmstumpf, gestuerzter Helm, offenes Dachgeruest mit Schwingenrest, liegendes Fallgatter, zerrissenes Tuch, verstreute Stahlfedern, eine Kanone am Boden"
+  ],
+  "dreiecke": [
+   35460,
+   11000,
+   7976
+  ],
+  "punkte": {
+   "SC_R_Stein": 35454,
+   "SC_R_Dach": 17222
+  },
+  "groesse": [
+   14.28,
+   5.6,
+   12.88
+  ],
+  "unten": -0.17,
+  "oben": 5.43
+ }
+}

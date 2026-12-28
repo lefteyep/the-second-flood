@@ -1,0 +1,13 @@
+import {open} from './browser.mjs'
+// st2.mjs <prefix> <scene,scene> : several pictures from one page
+const pre=process.argv[2],S=(process.argv[3]||'f,h,k,g').split(','); const t0=Date.now(),lg=x=>console.log(((Date.now()-t0)/1000).toFixed(0)+'s',x); const {page,close}=await open('dev/orcs.html?q=high&roh',{w:1600,h:900}); page.on('console',m=>{const t=m.text(); if(/error|404|fail/i.test(t)) console.log('LOG',t.slice(0,200))}); try{ await page.waitForFunction('window.ready',null,{timeout:280000}); lg('ready');
+await page.evaluate(()=>view.crowd.load(['HU_Footman','HU_Halberdier','HU_RuneGuard','HU_Knight','HU_Crossbow','OR_Warrior']).then(()=>1)); lg('units');
+for(const m of S){ await page.evaluate((m)=>{ sim.units.clear(); const F='HU_Footman',H=Math.PI/2,d=.15; view.bars='off';
+if(m=='f'){ ['ready','ready','walk','attack'].forEach((s,i)=>{ add(F,0,-3+i*2,1.9,H-.35,s); add(F,0,-3+i*2,0,.2,s); add(F,0,-3+i*2,-1.9,-H+.3,s); }); add('OR_Warrior',1,-5.6,.3,0,'idle'); add('OR_Warrior',1,5.6,.3,0,'idle'); kamera(0,.1,7.6,50);}
+if(m=='h'){ ['HU_Halberdier','HU_RuneGuard'].forEach((t,k)=>{ const x=k?1.1:-3.7; add(t,0,x,.9,H-.3,'walk'); add(t,0,x+1.5,.3,.1,'walk'); add(t,0,x+3,-.5,-H+.4,'walk'); }); kamera(0,.1,6,42);}
+if(m=='k'){ add('HU_Knight',0,-3.4,.6,.25,'walk'); add('HU_Knight',0,.6,-.2,-H+.5,'run'); add('HU_Knight',0,4,.4,2.5,'ready'); kamera(0,-.6,9.5,45);}
+if(m=='r'){ const mv=(u,v)=>{u.px=u.x-u.dx*v*.05;u.pz=u.z-u.dz*v*.05}; mv(add('HU_Knight',0,-1.6,.6,.05,'walk'),7.5); mv(add('HU_Knight',0,2.4,-1.4,.05,'walk'),7.5); kamera(0,-.3,7,40);}
+if(m=='b'){ add('HU_RuneGuard',0,-1.5,.5,-H+.25,'idle'); add('HU_Halberdier',0,.3,.5,-H+.1,'idle'); add('HU_RuneGuard',0,2,.5,H-.2,'idle'); kamera(0,.1,4.6,38);}
+if(m=='g'){ [0,1,2,3].forEach(i=>add(F,0,-.6+i*1.9,1.9-(i%2)*.5,[d+1.1,d+1.5,d+.9,d+1.3][i],['attack','ready','attack','walk'][i])); [0,1].forEach(i=>add('HU_Halberdier',0,-3.2-i*1.6,1.5-i*.4,d,['ready','walk'][i])); [0,1].forEach(i=>add('HU_RuneGuard',0,-5+i*1.9,-1.1,d+.1,['attack','ready'][i])); [0,1,2].forEach(i=>add('HU_Crossbow',0,-.9+i*1.7,-1.3,d,['ready','attack',undefined][i])); add('HU_Knight',0,5.6,-1.3,d,'run'); add('OR_Warrior',1,.4,3.4,-H,'attack'); add('OR_Warrior',1,3.3,3.4,-H,'attack'); kamera(.3,.1,11,40);}
+if(m=='m'){ for(let r=0;r<5;r++) for(let c=0;c<9;c++) add(F,0,-3.8+c*.95+(r%2)*.45,-1.8+r*.95,.0+((r*7+c*3)%5-2)*.12,['ready','ready','attack','walk'][(r*5+c*3)%4]); add('OR_Warrior',1,6,0,Math.PI,'attack'); kamera(.3,0,9,50);}
+stepd(7,.15); },m); await new Promise(r=>setTimeout(r,1500)); await page.evaluate(()=>stepd(3,.1)); await page.screenshot({path:pre+m+'.jpg',type:'jpeg',quality:93,timeout:300000}); lg(m); } } finally{await close()}

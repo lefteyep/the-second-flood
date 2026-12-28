@@ -1,0 +1,20 @@
+exec(open('patch1.py').read().split("rep(\"from footbase")[0])
+fn('zb2','''
+def zb2(t):
+    """height of the slanting second belt round the body: a straight line from the buckle down to his left hip and up again behind"""
+    t=np.asarray(t,float)%(2*np.pi); t=np.where(t>2*np.pi-.9,t-2*np.pi,t); c,s=np.cos(t),np.sin(t); w=crv(110.4-.5*20*s,BZ,BW)+1.; q=np.where(c>0,crv(106.,BZ,BF),crv(106.,BZ,BB))+1.; d=(np.abs(c/q)**2.25+np.abs(s/w)**2.25)**(-1/2.25)*s; return np.where(t<4.4,np.minimum(110.4-.66*d,117.6),117.6)
+''')
+rep("big=1.0,fine=.10,vert=2.2,wide=10.","big=.8,fine=.05,vert=4.,wide=10.,nar=3.2"); rep("big=.8,fine=.10,vert=2.2,wide=10.","big=.6,fine=.05,vert=4.,wide=10.,nar=3.2"); rep("big=.6,fine=.10,vert=2.2,wide=10.","big=.5,fine=.05,vert=4.,wide=10.,nar=3.2"); rep("big=.9,fine=.12,vert=2.,wide=9.","big=.8,fine=.05,vert=2.8,wide=9.,nar=2.8")
+rep("box=(110,460,190,820)","fine=.07,box=(110,460,190,820)"); rep("box=(560,770,540,820)","fine=.07,box=(560,770,540,820)"); rep("box=(860,1205,280,820)","fine=.07,box=(860,1205,280,820)")
+rep("LWOOL=.86*","LWOOL=.74*")
+rep("[.66,.84,1.,.93,.72,.47,.22,.03]","[.62,.84,1.,.88,.62,.38,.17,.02]")
+rep("+.022*barb","+.012*barb"); rep("-.13*barb","-.06*barb"); rep(".42*sst(.40,.15,e)*sst(.2,.45,v)",".95*sst(.42,.12,e)*sst(.3,.6,v)"); rep("-.60*sst(.62,.10,v)","-.66*sst(.82,.38,v)")
+rep("4.7),(.14,.43,16,4.9),(.29,.60,18,5.1),(.45,.77,19,5.3),(.61,.94,19,5.5)","5.2),(.14,.43,15,5.5),(.29,.60,17,5.8),(.45,.77,18,6.),(.61,.94,18,6.2)")
+rep("sw=.035*np.exp(-(a/.35)**2)","sw=.10*np.exp(-(a/.5)**2)")
+rep("zs=crv(v,kx,[168.5,167.4,","zs=crv(v,kx,[166.5,166.4,"); rep("[169.,167.2,162.2,","[166.,166.,162.,")
+rep("low=lerp(158.6,161.0,np.abs(u))-3.4*","low=lerp(160.2,161.6,np.abs(u))-3.2*"); rep("metal(p,70,STEEL,.52","metal(p,70,STEEL*A(.8,.83,.87),.42")
+rep("a0=1.9-.5*k_; o=q3(A(a0),A(s0),rd(A(s0))+1.0)[0]","a0=.45+.75*k_; o=q3(A(a0),A(s0),rd(A(s0))+.72)[0]")
+rep("'hips',22,iron)","'hips',22,RIV)"); rep("'hips',25,iron)","'hips',25,RIV)")
+rep("def belt():","RIV=lambda p,s:metal(p,s,hexc('#5d4734'),1.,.6,.3,.55)\ndef belt():")
+open('tam.py','w').write(s)
+t=open('tuch.py').read().replace("wide=13.,box=None):","wide=13.,box=None,nar=1.6):").replace("ga(L,vert,1.6)","ga(L,vert,nar)"); open('tuch.py','w').write(t)
