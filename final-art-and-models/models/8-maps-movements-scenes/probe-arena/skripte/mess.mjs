@@ -1,0 +1,10 @@
+import { chromium } from '/opt/node22/lib/node_modules/playwright/index.mjs'; import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
+const dir='/root/w/site/',mt={'.js':'text/javascript','.html':'text/html','.json':'application/json','.webp':'image/webp'};
+const s=http.createServer((q,r)=>{const f=dir+(q.url.split('?')[0].slice(1)||'index.html');if(!fs.existsSync(f)){r.writeHead(404);return r.end();}r.writeHead(200,{'content-type':mt[path.extname(f)]||'application/octet-stream'});fs.createReadStream(f).pipe(r);}).listen(8124);
+const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const p=await b.newPage({viewport:{width:960,height:540}}); p.on('pageerror',e=>console.log('FEHLER',e.message)); p.on('console',m=>m.type()=='error'&&console.log(m.text().slice(0,400)));
+await p.goto('http://localhost:8124/?still'); await p.waitForFunction('window.ready',{timeout:60000});
+for(const v of ['kampf','bruecke']){ const r=await p.evaluate(v=>{ const E=probe,U=E.U,g=()=>{U.t.value=12;const t=performance.now();E.frame(0);const c=E.R.getContext().canvas,k=document.createElement('canvas');k.width=c.width;k.height=c.height;const x=k.getContext('2d');x.drawImage(c,0,0);const d=x.getImageData(0,0,k.width,k.height).data;return [d,performance.now()-t];};
+ E.look(v); g(); const [A,ta]=g(),o={alle_ms:Math.round(ta)}; const D=(n,off,on)=>{off();g();const [B,t]=g();on();let s=0,m=0;for(let i=0;i<A.length;i+=4){const d=(Math.abs(A[i]-B[i])+Math.abs(A[i+1]-B[i+1])+Math.abs(A[i+2]-B[i+2]))/7.65;s+=d;if(d>3)m++;}o[n]={aenderung:+(s/(A.length/4)).toFixed(2)+' %',flaeche:Math.round(m/(A.length/4)*100)+' %',ms_ohne:Math.round(t)};};
+ const f=(k)=>[()=>U.an.value[k]=0,()=>U.an.value[k]=1]; D('Eckenschatten',...f('x'));D('Sonnenstrahlen',...f('y'));D('Wolkenschatten',...f('z'));D('Kristallschein',...f('w'));D('Feuerlicht',()=>E.AN.feuer=0,()=>E.AN.feuer=1);D('Funken_Staub',()=>E.AN.funken=0,()=>E.AN.funken=1);D('alles',()=>U.fx.value=0,()=>U.fx.value=1);return o;},v); console.log(v,JSON.stringify(r,null,1)); }
+await b.close(); s.close();

@@ -1,0 +1,8 @@
+import { chromium } from '/opt/node22/lib/node_modules/playwright/index.mjs'; import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
+const dir='/root/w/site/',mt={'.js':'text/javascript','.html':'text/html','.json':'application/json','.webp':'image/webp'};
+const s=http.createServer((q,r)=>{const f=dir+(q.url.split('?')[0].slice(1)||'index.html');if(!fs.existsSync(f)){r.writeHead(404);return r.end();}r.writeHead(200,{'content-type':mt[path.extname(f)]||'application/octet-stream'});fs.createReadStream(f).pipe(r);}).listen(8124);
+const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const p=await b.newPage({viewport:{width:960,height:540}}); p.on('pageerror',e=>console.log('FEHLER',e.message)); p.on('console',m=>m.type()=='error'&&console.log(m.text().slice(0,400)));
+await p.goto('http://localhost:8124/?still'); await p.waitForFunction('window.ready',{timeout:60000});
+for(const v of ['kampf','bruecke','weit']){console.log(v,JSON.stringify(await p.evaluate(v=>{const E=probe,i=E.R.info;i.autoReset=false;const o={};const m=(n)=>{i.reset();E.dirty=true;E.frame(.016);const a=[i.render.calls,i.render.triangles];i.reset();E.R.shadowMap.needsUpdate=false;E.frame(0);o[n]={mit_schatten:a};};E.look(v);m('alles');document.querySelector('#leute').click();m('ohne_figuren');const L=[];E.scene.traverse(q=>{if(q.isInstancedMesh)L.push([q.name,q.count,(q.geometry.index.count/3)*q.count|0])});document.querySelector('#leute').click();o.gross=Object.entries(L.reduce((a,[n,c,t])=>(a[n]=(a[n]||0)+t,a),{})).sort((a,b)=>b[1]-a[1]).slice(0,9);return o;},v)));}
+await b.close(); s.close();

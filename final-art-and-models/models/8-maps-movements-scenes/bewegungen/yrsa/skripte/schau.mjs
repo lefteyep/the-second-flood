@@ -1,0 +1,5 @@
+import { open } from '/root/src3/tools/browser.mjs'; import fs from 'node:fs'; const O='/root/anim/film/yschau'; fs.rmSync(O,{recursive:true,force:true}); fs.mkdirSync(O,{recursive:true});
+const {page,close}=await open('dev/blatt4.html',{w:1280,h:720}); await page.waitForFunction('window.ready'); const J=JSON.parse(fs.readFileSync('/root/anim/yrsa/out/yrsa.json')).clips; let k=0;
+for(const [n,y,rep] of [['idle2',-35,.8],['run',-60,4],['ready',-40,.6],['attack',-50,1],['attack2',-40,1],['attack5',-50,1],['attack6',-50,1],['ult',-60,1],['castw',-30,1],['victory',-25,.8],['death',-50,1]]){ const c=J.find(c=>c.name===n), N=Math.round((c.frames-(c.loop?1:0))*rep);
+ for(let i=0;i<N;i++){ const f=(i%(c.frames-(c.loop?1:0)))/(c.frames-1); const d=await page.evaluate(([n,f,y])=>{sheet(n,[f],[[y,24]],1280,720,6.4);return document.querySelector('canvas').toDataURL('image/jpeg',.9)},[n,f,y]); fs.writeFileSync(`${O}/${String(k++).padStart(4,'0')}.jpg`,Buffer.from(d.split(',')[1],'base64')); } }
+console.log(k); await close();

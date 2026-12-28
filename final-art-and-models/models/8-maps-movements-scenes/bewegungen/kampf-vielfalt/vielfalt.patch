@@ -1,0 +1,66 @@
+--- a/game/js/render/crowd.js	2026-12-24 03:48:08.847976572 +0000
++++ b/game/js/render/crowd.js	2026-12-24 03:48:08.850350198 +0000
+@@ -111,7 +111,9 @@
+     const h = hash(id), h2 = hash(id * 7 + 3); this.a = type.idles[Math.floor(hash(id * 19 + 1) * type.idles.length)]; this.ta = h * this.a.dur; this.b = null; this.tb = 0; this.blend = 0; this.fade = 1; this.rate = 1;
+     this.v = hash(id * 31 + 11); this.war = 0; this.scan = hash(id * 23 + 5) * .4; this.rest = 0; this.last = null; this.wait = hash(id * 17 + 9) * .45; this.pose = null; this.gait = null;
+     this.seq = u.attackSeq; this.cseq = u.castSeq || 0; this.act = 0; this.e = 0; this.hitAt = .4; this.r2 = 1;
+-    this.flash = 0; this.age = 0; this.dead = -1; this.scale = type.hero ? 1.26 : .96 + h2 * .08; this.tone = type.hero ? 1.04 : .91 + h * .17; this.pace = .9 + h2 * .2; this.lean = type.hero ? 0 : (hash(id * 13 + 5) - .5) * .42; this.look = this.lean; this.swing = id & 1; this.fern = this.wy = 0; this.dark = 1;      // nie zwei im gleichen Takt, Blick bis 12 Grad versetzt
++    this.flash = 0; this.age = 0; this.dead = -1; this.scale = type.hero ? 1.26 : .93 + h2 * .14; this.tone = type.hero ? 1.04 : .87 + h * .23; this.pace = .9 + h2 * .2; this.lean = type.hero ? 0 : (hash(id * 13 + 5) - .5) * .6; this.look = this.lean; this.swing = id & 1; this.fern = this.wy = 0; this.dark = 1;      // nie zwei im gleichen Takt, Blick bis 17 Grad versetzt
++    // fester Platz neben dem Rasterpunkt der Regeln (nur Anzeige): löst Reihen auf, höchstens 0,55 Radien, damit Ring, Lebensbalken und Treffer passen
++    { const w = hash(id * 37 + 13) * 6.2832, d = type.hero ? 0 : (.25 + .3 * hash(id * 41 + 7)) * (u.radius || .5); this.dx = Math.cos(w) * d; this.dz = Math.sin(w) * d; } this.gegner = 0; this.nahe = 99; this.aus = 1;      // aus: wie lange er ausholt, bevor der Schlag fällt; der Treffer bleibt auf die Millisekunde gleich
+    
+     this.taumel = 0; this.flut = null; this.tint = 0; this.tintS = 0; this.tintT = 0; this.stamp = 0; this.sel = false; this.sx = this.sy = 0; this.vis = false; this.hpShow = u.hp / u.maxHp; this.lastHp = u.hp; this.t0 = 0; this.r1 = 1; this.hitT = 0; this.u = u; this.end = null; rest(this); this.cheer = false; this.running = false; this.warPose = false;
+     return this;
+@@ -173,7 +175,7 @@
+         case 'hit': { const r = recs.get(e.target); if (r) { if (!e.wucht) r.flash = Math.max(r.flash, e.crit ? 1 : .55); if (crowd.autoReact && r.t.readies) { const q = Math.random(); if (e.crit) crowd.react(e.target, 'hithard'); else if (q < .7) crowd.react(e.target, q < .2 ? 'block1' : q < .4 ? 'block2' : q < .55 ? 'hit1' : 'hit2', .9 + q * .3); } } break; }
+         case 'heal': break;
+         case 'cast': { const r = recs.get(e.id); if (r) startCast(r, e.key, e.telegraph || .25); break; }
+-        case 'death': { let r = recs.get(e.id); if (!r) return; if (e.flut) { recs.delete(e.id); if (crowd.flut) fortgespuelt(r); else release(r); break; } recs.delete(e.id); r.dead = 0; r.x = e.x ?? r.x; r.z = e.z ?? r.z; { const c = fall(r, r.t.deaths, r.hf || .3); r.end = c; r.play(c, .08); } r.act = 0; r.rate = .92 + Math.random() * .16; r.tintT = 0; r.u = null; corpses.push(r); if (corpses.length > 130) release(corpses.shift()); break; }
++        case 'death': { let r = recs.get(e.id); if (!r) return; if (e.flut) { recs.delete(e.id); if (crowd.flut) fortgespuelt(r); else release(r); break; } recs.delete(e.id); r.dead = 0; if (e.x !== undefined) { r.x = e.x + r.dx; r.z = e.z + r.dz; } { const c = fall(r, r.t.deaths, r.hf || .3); r.end = c; r.play(c, .08); } r.act = 0; r.rate = .92 + Math.random() * .16; r.tintT = 0; r.u = null; corpses.push(r); if (corpses.length > 130) release(corpses.shift()); break; }
+       }
+     },
+     maxBodies: 72, onLand: null, onDrop: null,
+@@ -225,9 +227,9 @@
+   function sweep(r) { if (r.stamp !== stamp) { recs.delete(r.id); release(r); } }
+   function startCast(r, key, tele) { const c = key === 'R' ? r.t.ult : r.t.clips?.['cast' + String(key).toLowerCase()] || r.t.cast; r.play(c, .07); r.act = 2; r.e = 0; const hit = c.dur * c.hit; r.hitAt = Math.max(tele, .12); r.ta = Math.max(0, hit - r.hitAt * 2.2); r.t0 = r.ta; r.r1 = (hit - r.ta) / r.hitAt; r.r2 = 1.15; r.hitT = hit; }
+   const pickOf = (l, x) => l[Math.floor(x * l.length) % l.length];
+-  function startSwing(r, u) { const S = r.t.swings, n = S.length; let k = n > 2 ? Math.floor(hash(r.id * 131 + u.attackSeq * 17) * n) : (u.attackSeq + r.swing) % n; if (n > 2 && S[k] === r.last) k = (k + 1) % n; r.hold = r.lag = 0; const c = r.last = S[k]; r.war = WAR; r.play(c, .09); r.act = 1; r.e = 0; r.hitAt = Math.max(u.attackHit || .4, .05); const hit = c.dur * c.hit, rest = Math.max(.12, (u.attackInterval || 1.4) - r.hitAt); r.t0 = 0; r.r1 = hit / r.hitAt; r.r2 = Math.max(1, (c.dur - hit) / rest); r.hitT = hit; }
++  function startSwing(r, u) { const S = r.t.swings, n = S.length; let k = n > 2 ? Math.floor(hash(r.id * 131 + u.attackSeq * 17) * n) : (u.attackSeq + r.swing) % n; if (n > 2 && S[k] === r.last) k = (k + 1) % n; r.hold = r.lag = 0; const c = r.last = S[k]; r.war = WAR; r.play(c, .09); r.act = 1; r.e = 0; r.hitAt = Math.max(u.attackHit || .4, .05); const hit = c.dur * c.hit, rest = Math.max(.12, (u.attackInterval || 1.4) - r.hitAt); r.t0 = 0; r.aus = 1 + .9 * hash(r.id * 29 + u.attackSeq * 53); r.r1 = hit / r.hitAt; r.r2 = Math.max(1, (c.dur - hit) / rest) * (1 + .22 * hash(r.id * 43 + u.attackSeq)); r.hitT = hit; }
+   function advance(r, dt) {
+-    if (r.act === 3) r.ta += dt * r.rate; else if (r.act) { r.e += dt; r.ta = r.e < r.hitAt ? r.t0 + r.e * r.r1 : r.hitT + (r.e - r.hitAt) * r.r2; } else r.ta += dt * r.rate;
++    if (r.act === 3) r.ta += dt * r.rate; else if (r.act) { r.e += dt; r.ta = r.e < r.hitAt ? r.act === 1 ? r.t0 + (r.hitT - r.t0) * Math.pow(r.e / r.hitAt, r.aus) : r.t0 + r.e * r.r1 : r.hitT + (r.e - r.hitAt) * r.r2; } else r.ta += dt * r.rate;
+     if (r.blend > 0) { r.blend -= dt * r.fade; if (r.b.loop) r.tb += dt; if (r.blend < 0) r.blend = 0; }
+     if (r.flash > 0) { r.flash -= dt * 6.5; if (r.flash < 0) r.flash = 0; }
+     r.tintS += (r.tintT - r.tintS) * Math.min(1, dt * 8);
+@@ -254,7 +256,7 @@
+       r = (pool.pop() || new Rec()).reset(u.id, t, u); recs.set(u.id, r);
+     }
+     r.stamp = stamp; r.u = u; r.age += dt;
+-    const nx = u.px + (u.x - u.px) * al, nz = u.pz + (u.z - u.pz) * al; r.x = nx; r.z = nz; r.y = heightAt(nx, nz);
++    const nx = u.px + (u.x - u.px) * al, nz = u.pz + (u.z - u.pz) * al; r.x = nx + r.dx; r.z = nz + r.dz; r.y = heightAt(nx, nz);
+     const mx = u.x - u.px, mz = u.z - u.pz, sp = Math.sqrt(mx * mx + mz * mz) / TICK; r.speed += ((sp > 14 ? 0 : sp) - r.speed) * Math.min(1, dt * 14);
+     // weich drehen
+     let d = Math.atan2(u.dx, u.dz) - r.yaw; d -= Math.round(d / 6.283185307) * 6.283185307; const mt = dt * 11; d *= 1 - Math.exp(-dt * 13); r.yaw += d > mt ? mt : d < -mt ? -mt : d;
+@@ -270,16 +272,19 @@
+         const run = r.speed / r.scale > t.runFrom * (r.running ? .85 : 1.08); if (!r.gait || run !== r.running) { const p = r.gait ? r.ta / r.a.dur : r.v; r.running = run; r.gait = pickOf(run ? t.runs : t.walks, run ? r.v : r.v * 7 % 1); r.play(r.gait, .16); r.ta = p * r.gait.dur; } else r.play(r.gait, .16);
+         r.pose = null; r.rate = Math.min(t.maxRate, Math.max(.35, r.speed / (r.gait.speed * r.scale))); }
+       else { r.gait = null; const war = r.war > 0 && t.readies, L = war ? t.readies : t.idles; r.rest -= dt;
+-        if (!r.pose || r.pose !== r.a || (r.rest <= 0 && L.length > 1) || (r.warPose !== !!war)) { const first = !r.pose; r.warPose = !!war; r.pose = pickOf(L, first ? r.v * 3 % 1 : Math.random()); if (r.pose !== r.a) { r.play(r.pose, first ? .22 : .5); r.ta = first && war ? 0 : Math.random() * r.pose.dur; } r.rest = 2.5 + Math.random() * 5; }
++        if (!r.pose || r.pose !== r.a || (r.rest <= 0 && L.length > 1) || (r.warPose !== !!war)) { const first = !r.pose; r.warPose = !!war; const q = Math.random(), ruf = war && !first && r.kind !== 'hero' && r.nahe > 3.2 && r.nahe < 9 && q < .2 && t.cheers;      // wer hinten wartet, ruft auch einmal mit erhobener Waffe
++          r.pose = pickOf(ruf || L, first ? r.v * 3 % 1 : Math.random()); if (r.pose !== r.a) { r.play(r.pose, first ? .22 : .5); r.ta = first && war ? 0 : Math.random() * r.pose.dur; } r.rest = ruf ? r.pose.dur * .8 : war ? 1.4 + Math.random() * 3 : 2.5 + Math.random() * 5; if (ruf) r.ta = 0; }
+         r.rate = u.state === 'stun' ? .15 : r.pace; }
+     }
+     // Gegner in der Nähe: Kampfhaltung schon vor dem ersten Schlag (Prüfung versetzt, jede Figur etwa zweimal je Sekunde)
+-    if (r.t.readies && (r.scan -= dt) <= 0) { r.scan = .4 + r.v * .2; for (const o of sim.units.values()) if (o.team !== u.team) { const ex = o.x - u.x, ez = o.z - u.z; if (ex * ex + ez * ez < 49) { r.war = WAR; break; } } }
++    if (r.t.readies && (r.scan -= dt) <= 0) { r.scan = .4 + r.v * .2; let b = 81, n = null; for (const o of sim.units.values()) if (o.team !== u.team && o.hp > 0) { const ex = o.x - u.x, ez = o.z - u.z, q = ex * ex + ez * ez; if (q < b) { b = q; n = o; } } r.nahe = n ? Math.sqrt(b) : 99; r.gegner = n ? Math.atan2(n.x - u.x, n.z - u.z) : 0; if (b < 49) r.war = WAR; }
+     if (r.war > 0) r.war -= dt; if (u.state === 'attack' || u.hp < r.lastHp - .5) r.war = WAR;
+     // Zustände
+     if (r.flash === 0 && u.hp < r.lastHp - .5) r.flash = .4; r.lastHp = u.hp;
+     r.tintT = 0; if (u.clone) { r.tintT = .42; r.tint = crowd.buffTints.clone[0]; } const bf = u.buffs; if (bf && bf.length) for (let i = 0; i < bf.length; i++) { const b = crowd.buffTints[bf[i].id]; if (b && b[1] > r.tintT) { r.tintT = b[1]; r.tint = b[0]; } }
+-    r.look += ((r.act ? r.lean * .4 : r.lean) - r.look) * Math.min(1, dt * 6);
++    // wer gerade nicht schlägt und steht, wendet sich seinem eigenen nächsten Gegner zu, höchstens 50 Grad
++    let ziel = r.act === 1 || r.act === 2 ? r.lean * .4 : r.lean; if (!r.act && r.nahe < 8 && r.speed < .25 && r.kind !== 'hero') { let w = r.gegner - r.yaw; w -= Math.round(w / 6.283185307) * 6.283185307; if (w > -1.6 && w < 1.6) ziel = r.lean * .6 + Math.max(-.87, Math.min(.87, w)); }
++    r.look += (ziel - r.look) * Math.min(1, dt * (r.act ? 9 : 4));
+     spring(r, dt); advance(r, clipTime(r, dt));
+     write(r, r.y, 1);
+   }

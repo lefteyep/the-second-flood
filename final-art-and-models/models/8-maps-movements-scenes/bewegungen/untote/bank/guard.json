@@ -1,0 +1,233 @@
+{
+ "fps": 30,
+ "joints": 25,
+ "names": [
+  "root",
+  "hips",
+  "spine",
+  "chest",
+  "head",
+  "jaw",
+  "capeA",
+  "capeB",
+  "skirtF",
+  "skirtB",
+  "armL",
+  "foreL",
+  "handL",
+  "itemL",
+  "thighL",
+  "shinL",
+  "footL",
+  "armR",
+  "foreR",
+  "handR",
+  "itemR",
+  "thighR",
+  "shinR",
+  "footR",
+  "neck"
+ ],
+ "clips": [
+  {
+   "name": "idle",
+   "start": 0,
+   "frames": 91,
+   "loop": true
+  },
+  {
+   "name": "idle2",
+   "start": 91,
+   "frames": 121,
+   "loop": true
+  },
+  {
+   "name": "idle3",
+   "start": 212,
+   "frames": 121,
+   "loop": true
+  },
+  {
+   "name": "ready",
+   "start": 333,
+   "frames": 61,
+   "loop": true
+  },
+  {
+   "name": "ready2",
+   "start": 394,
+   "frames": 91,
+   "loop": true
+  },
+  {
+   "name": "ready3",
+   "start": 485,
+   "frames": 111,
+   "loop": true
+  },
+  {
+   "name": "walk",
+   "start": 596,
+   "frames": 39,
+   "loop": true,
+   "speed": 0.82
+  },
+  {
+   "name": "walk2",
+   "start": 635,
+   "frames": 33,
+   "loop": true,
+   "speed": 0.86
+  },
+  {
+   "name": "run",
+   "start": 668,
+   "frames": 23,
+   "loop": true,
+   "speed": 3.15
+  },
+  {
+   "name": "run2",
+   "start": 691,
+   "frames": 24,
+   "loop": true,
+   "speed": 3.0
+  },
+  {
+   "name": "attack",
+   "start": 715,
+   "frames": 43,
+   "loop": false,
+   "hit": 0.4048
+  },
+  {
+   "name": "attack2",
+   "start": 758,
+   "frames": 43,
+   "loop": false,
+   "hit": 0.4048
+  },
+  {
+   "name": "attack3",
+   "start": 801,
+   "frames": 41,
+   "loop": false,
+   "hit": 0.425
+  },
+  {
+   "name": "attack4",
+   "start": 842,
+   "frames": 42,
+   "loop": false,
+   "hit": 0.4146
+  },
+  {
+   "name": "attack5",
+   "start": 884,
+   "frames": 42,
+   "loop": false,
+   "hit": 0.4146
+  },
+  {
+   "name": "attack6",
+   "start": 926,
+   "frames": 52,
+   "loop": false,
+   "hit": 0.3922
+  },
+  {
+   "name": "hit1",
+   "start": 978,
+   "frames": 12,
+   "loop": false
+  },
+  {
+   "name": "hit2",
+   "start": 990,
+   "frames": 12,
+   "loop": false
+  },
+  {
+   "name": "hithard",
+   "start": 1002,
+   "frames": 28,
+   "loop": false
+  },
+  {
+   "name": "block1",
+   "start": 1030,
+   "frames": 14,
+   "loop": false
+  },
+  {
+   "name": "block2",
+   "start": 1044,
+   "frames": 14,
+   "loop": false
+  },
+  {
+   "name": "death",
+   "start": 1058,
+   "frames": 48,
+   "loop": false,
+   "land": 0.5667
+  },
+  {
+   "name": "death2",
+   "start": 1106,
+   "frames": 50,
+   "loop": false,
+   "land": 0.8333
+  },
+  {
+   "name": "death3",
+   "start": 1156,
+   "frames": 62,
+   "loop": false,
+   "land": 1.1
+  },
+  {
+   "name": "victory",
+   "start": 1218,
+   "frames": 101,
+   "loop": true
+  },
+  {
+   "name": "victory2",
+   "start": 1319,
+   "frames": 97,
+   "loop": true
+  },
+  {
+   "name": "awe",
+   "start": 1416,
+   "frames": 91,
+   "loop": true
+  },
+  {
+   "name": "panic",
+   "start": 1507,
+   "frames": 58,
+   "loop": true,
+   "speed": 4.2
+  },
+  {
+   "name": "brace",
+   "start": 1565,
+   "frames": 61,
+   "loop": true
+  },
+  {
+   "name": "swept",
+   "start": 1626,
+   "frames": 61,
+   "loop": true
+  },
+  {
+   "name": "swept2",
+   "start": 1687,
+   "frames": 71,
+   "loop": true
+  }
+ ]
+}

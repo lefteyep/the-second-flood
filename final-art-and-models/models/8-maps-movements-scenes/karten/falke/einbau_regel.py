@@ -1,0 +1,33 @@
+# Baut die Schwingenregel in game/js ein. Aufruf im Hauptordner des Spiels: python3 einbau_regel.py . Reihenfolge: Amboss, Hafen, Hirsch, Glocke, Kiefer, dann diese Karte.
+p='game/js/sim/sim.js';s=open(p).read()
+if 'schwinge.js' in s: raise SystemExit('schon eingebaut')
+def r(a,b,n=1):
+    global s
+    if s.count(a)!=n: raise SystemExit(f'Stelle {s.count(a)} statt {n} mal gefunden, nichts geschrieben: {a}')
+    s=s.replace(a,b)
+r("import { Nav, REST, inCanyon } from './nav.js';","import { Nav, REST, inCanyon } from './nav.js';\nimport { createSchwinge, schwingeBoden, schwingeTakt, schwingeNetz, schwingeEinheit, schwingeSperre } from './schwinge.js';")
+r("this.kiefer = createKiefer(this); ","this.kiefer = createKiefer(this); this.schwinge = createSchwinge(this); schwingeBoden(this.schwinge); ")
+r("this.tickCount++; this.time = this.tickCount / 20;","schwingeBoden(this.schwinge); this.tickCount++; this.time = this.tickCount / 20;")
+r("this.updateBridge(); ","this.updateBridge(); if (this.schwinge.R.an) { schwingeTakt(this); schwingeBoden(this.schwinge); } ")
+r("if (kieferEinheit(this, u)) continue; ","if (kieferEinheit(this, u) || schwingeEinheit(this, u)) continue; ")
+r("if (this.kiefer.R.an) kieferWeg(this, u); ","if (this.kiefer.R.an) kieferWeg(this, u); if (this.schwinge.R.an) schwingeSperre(this, u); ")
+r(": can ? this.curCfg() : this.cfg(); u.wgx",": can ? this.curCfg() : this.cfg()) + (this.schwinge.R.an ? schwingeNetz(this, u) : 0); u.wgx")
+r("const cfg = hero && b.state === 'warn' ?","const cfg = (hero && b.state === 'warn' ?")
+sim=s
+s=open('game/js/shared/map.js').read()
+r("export const BODEN = { offen: false, steine: null };","export const BODEN = { offen: false, steine: null, schwingen: false, fluegel: false };")
+r("export function onTurntable(","/** Karte „Falke“: zwei Federflächen über der Schlucht im Westen und Osten, nur über Körper und Hals des Falken (|x| < ab) bleibt der Abgrund offen */\nexport const FLUEGEL = { ab: 13 };\nexport function aufFluegel(x, z, margin = 0) {\n  const ax = x < 0 ? -x : x, r2 = x * x + z * z; return ax >= FLUEGEL.ab + margin && r2 > MAP.discRadius * MAP.discRadius && r2 < MAP.canyonOuter * MAP.canyonOuter;\n}\nexport function onTurntable(")
+r("return onArm(x, z, c, s, margin);\n  if","return onArm(x, z, c, s, margin) || BODEN.fluegel && imFluegelfeld(x, z, margin);\n  if")
+r("export function onTurntable(","const imFluegelfeld = (x, z, m) => (x < 0 ? -x : x) >= FLUEGEL.ab + m; // ohne Prüfung des Rings\nexport function onTurntable(")
+karte=s
+s=open('game/js/sim/nav.js').read()
+r("walkable, onArm, ausBecken }","FLUEGEL, walkable, onArm, ausBecken, aufFluegel }")
+r("if (BODEN.offen) return false; const r = x * x + z * z; return","if (BODEN.offen || BODEN.fluegel && aufFluegel(x, z)) return false; const r = x * x + z * z; return")
+r("this.grids = REST.map(([c, s]) => {","this.grids = (BODEN.schwingen ? [...REST, ...REST] : REST).map(([c, s], lage) => { const vorher = BODEN.fluegel; BODEN.fluegel = lage > 1; // Lage 2 und 3: Brücke wie 0 und 1, dazu die offenen Schwingen")
+r("      return g;\n    });","      BODEN.fluegel = vorher; return g;\n    });")
+r("this.netze = [this.netz(0), this.netz(1)];","this.netze = this.grids.map((_, i) => this.netz(i));")
+r("key = goal * 2 + cfg;","key = goal * 4 + cfg;"); r("(key & 1) !== cfg","(key & 3) !== cfg"); r("goal = key >> 1;","goal = key >> 2;")
+r("if (!onArm(x, z, c, s, m)) {","const F = BODEN.fluegel, fx = x < 0 ? -x : x, FA = FLUEGEL.ab + m; if (!onArm(x, z, c, s, m) && !(F && fx >= FA)) {")
+r("          if (b === di) {","          if (F && FA - fx < b) x = x < 0 ? -FA : FA; else if (b === di) {")
+for q,t in ((p,sim),('game/js/shared/map.js',karte),('game/js/sim/nav.js',s)): open(q,'w').write(t)
+print('eingebaut')

@@ -1,0 +1,31 @@
+walk        33 v 1.45 horse: short 0.0 air 0.0 heel 0 sinks 0.0 | rider short R 2 L 0 leg 0 wrist 65 | lance lowest +1.24
+walk2       36 v 1.30 horse: short 0.0 air 0.0 heel 0 sinks 0.0 | rider short R 0 L 0 leg 0 wrist 19 | lance lowest +1.43
+run         18 v 5.00 horse: short 0.1 air 0.7 heel 9 sinks 0.6 | rider short R 0 L 0 leg 0 wrist 49 | lance lowest +1.54
+run2        19 v 4.80 horse: short 0.1 air 1.0 heel 9 sinks 1.0 | rider short R 0 L 0 leg 0 wrist 21 | lance lowest +1.41
+idle       121 v 0.00 horse: short 0.0 air 0.0 heel 0 sinks 0.0 | rider short R 1 L 0 leg 0 wrist 67 | lance lowest +1.28
+idle2      151 v 0.00 horse: short 0.0 air 0.0 heel 0 sinks 0.0 | rider short R 1 L 11 leg 0 wrist 65 | lance lowest +1.28
+idle3      121 v 0.00 horse: short 0.0 air 0.0 heel 0 sinks 0.0 | rider short R 4 L 0 leg 0 wrist 64 | lance lowest +1.28
+ready       81 v 0.00 horse: short 0.0 air 0.0 heel 0 sinks 0.0 | rider short R 0 L 0 leg 0 wrist 67 | lance lowest +1.27
+ready2      65 v 0.00 horse: short 0.0 air 0.0 heel 0 sinks 0.0 | rider short R 0 L 0 leg 0 wrist 67 | lance lowest +1.25
+ready3      97 v 0.00 horse: short 0.0 air 0.0 heel 0 sinks 0.0 | rider short R 0 L 0 leg 0 wrist 66 | lance lowest +1.30
+attack      45 v 0.00 horse: short 0.2 air 0.0 heel 19 sinks 0.0 | rider short R 0 L 0 leg 0 wrist 75 | lance lowest +1.27 tip at hit [ 2.6  -0.03  1.37]
+attack2     45 v 0.00 horse: short 0.0 air 0.0 heel 0 sinks 0.0 | rider short R 0 L 0 leg 0 wrist 96 | lance lowest +0.57 tip at hit [ 2.01 -0.8   0.71]
+attack3     45 v 0.00 horse: short 0.0 air 0.0 heel 0 sinks 0.0 | rider short R 0 L 1 leg 0 wrist 90 | lance lowest +1.17 tip at hit [1.98 1.17 1.39]
+attack4     45 v 0.00 horse: short 0.0 air 0.0 heel 0 sinks 0.0 | rider short R 0 L 0 leg 0 wrist 96 | lance lowest +0.76 tip at hit [ 2.34 -0.36  1.01]
+attack5     45 v 0.00 horse: short 0.0 air 0.0 heel 0 sinks 0.0 | rider short R 0 L 4 leg 0 wrist 78 | lance lowest +1.33 tip at hit [ 1.93 -1.63  1.56]
+hit1        13 v 0.00 horse: short 0.0 air 0.0 heel 0 sinks 0.0 | rider short R 0 L 0 leg 0 wrist 66 | lance lowest +1.26
+hit2        13 v 0.00 horse: short 0.0 air 0.0 heel 0 sinks 0.0 | rider short R 0 L 0 leg 0 wrist 64 | lance lowest +1.26
+hithard     30 v 0.00 horse: short 0.0 air 0.0 heel 0 sinks 0.3 | rider short R 0 L 0 leg 0 wrist 64 | lance lowest +1.32
+block1      15 v 0.00 horse: short 0.0 air 0.0 heel 0 sinks 0.0 | rider short R 0 L 0 leg 0 wrist 67 | lance lowest +1.34
+block2      15 v 0.00 horse: short 0.0 air 0.0 heel 0 sinks 0.0 | rider short R 0 L 0 leg 0 wrist 66 | lance lowest +1.34
+death       62 v 0.00 horse: short 0.0 air 0.0 heel 0 sinks 0.0 | rider short R 0 L 0 leg 0 wrist 70 | lance lowest +0.03
+death2      60 v 0.00 horse: short 0.0 air 0.0 heel 0 sinks 0.0 | rider short R 0 L 0 leg 6 wrist 88 | lance lowest +0.03
+death3      72 v 0.00 horse: short 0.0 air 0.0 heel 0 sinks 0.0 | rider short R 0 L 10 leg 0 wrist 71 | lance lowest +0.03
+victory    121 v 0.00 horse: short 0.0 air 0.9 heel 0 sinks 0.0 | rider short R 2 L 0 leg 0 wrist 81 | lance lowest +1.21
+victory2    97 v 0.00 horse: short 0.0 air 0.0 heel 0 sinks 0.0 | rider short R 0 L 0 leg 0 wrist 78 | lance lowest +2.18
+awe         91 v 0.00 horse: short 0.0 air 0.0 heel 0 sinks 0.0 | rider short R 0 L 0 leg 0 wrist 30 | lance lowest +1.31
+panic       66 v 7.60 horse: short 0.0 air 0.0 heel 0 sinks 0.0 | rider short R 0 L 1 leg 1 wrist 71 | lance lowest +1.67
+brace       61 v 0.00 horse: short 0.0 air 0.0 heel 0 sinks 0.0 | rider short R 0 L 0 leg 0 wrist 77 | lance lowest +1.68
+swept       61 v 0.00 horse: short 0.0 air 0.0 heel 0 sinks 0.0 | rider short R 1 L 0 leg 0 wrist 63 | lance lowest +0.52
+swept2      71 v 0.00 horse: short 0.0 air 0.0 heel 0 sinks 0.0 | rider short R 1 L 0 leg 0 wrist 63 | lance lowest +0.52
+1815 pictures 30 clips
