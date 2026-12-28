@@ -1,0 +1,36 @@
+{
+ "stufe1": [
+  "four trunks, bud crown with 5 twigs",
+  "3 leaf rows (front 2)",
+  "canopy over the gate",
+  "embroidered cloth over the eaves at the back",
+  "2 steps"
+ ],
+ "stufe2_dazu": [
+  "higher neck, 4th leaf row",
+  "two free-standing gate towers, joined to the hall by a bowed branch with an embroidered sail and a long banner",
+  "an embroidered cloth over the eaves on both long sides",
+  "crown with 7 twigs",
+  "3 steps, building 3 m wider"
+ ],
+ "stufe3_dazu": [
+  "highest neck",
+  "gate towers 2 m taller",
+  "two more towers with sails and banners at the back",
+  "full crown with 9 twigs",
+  "wider steps"
+ ],
+ "wachen": {
+  "hinweis": "fertige Figurendateien hier aufstellen, nicht nachbauen",
+  "plaetze_x_z": [
+   [
+    -1.55,
+    4.35
+   ],
+   [
+    1.55,
+    4.35
+   ]
+  ]
+ }
+}

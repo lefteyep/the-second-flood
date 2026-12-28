@@ -1,0 +1,1 @@
+[{"n": "wi-lauf", "th": 14, "t": 0, "js": "const o=b.step; b.step=dt=>{for(const u of U.slice(0,2)){u.state='move';u.px=u.x;u.pz=u.z;const s=3.3*dt;u.x+=u.dx*s;u.z+=u.dz*s;} o(dt)}; for(let i=0;i<14;i++)b.step(.05)", "u": [["EL_RootRam", 0, -6, -0.5, 1.57], ["EL_RootRam", 0, -6.5, 4, 1.3], ["EL_RootRam", 1, 5, 3.6, -2.2]]}]

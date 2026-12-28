@@ -1,0 +1,33 @@
+diff -ru a/game/js/render/crowd.js b/game/js/render/crowd.js
+--- a/game/js/render/crowd.js	2026-12-24 06:13:49.503602835 +0000
++++ b/game/js/render/crowd.js	2026-12-24 06:13:49.505717847 +0000
+@@ -94,7 +94,7 @@
+     this.walkSpeed = meta.walkSpeed || c.walk?.clip?.userData?.speed || 2; this.maxRate = meta.maxRate || 9; this.hitFrac = meta.hitFrac || .4; this.muzzle = meta.muzzle || [0, this.height * .7, .5];
+     const src = Array.isArray(l0.material) ? l0.material[0] : l0.material;
+     if (!src.userData.fwKompakt) { src.userData.fwKompakt = true; const neu = new Map(); for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap']) { const t = src[k]; if (!t) continue; t.anisotropy = 4; if (!neu.has(t)) neu.set(t, kompakt(null, t, 512, k === 'normalMap' ? 'normal' : 'farbe')); src[k] = neu.get(t); } }
+-    this.uniforms = { uBones: { value: b.texture }, uBonesInv: { value: b.inv }, uUnitH: { value: this.height } };
++    this.uniforms = { uBones: { value: b.texture }, uBonesInv: { value: b.inv }, uUnitH: { value: this.height }, uRuck: { value: /Rider|Knight|RootRam|WarBeast|TentOx|JawHyena|GoldWolf|Mastodon|HarpoonCrab/.test(name) ? 0 : 1 } }; // Vierbeiner: der Trefferruck würde den ganzen Rumpf drehen
+     this.material = createUnitMaterial({ map: src.map, normalMap: src.normalMap, ormMap: src.roughnessMap || src.metalnessMap, emissiveMap: src.emissiveMap, uniforms: this.uniforms, roughness: src.roughness, metalness: src.metalness, doubleSided: src.side === THREE.DoubleSide, hero: this.hero });
+     if (src.normalScale) this.material.normalScale.copy(src.normalScale);
+     this.depth = createUnitDepthMaterial(this.uniforms);
+diff -ru a/game/js/render/materials.js b/game/js/render/materials.js
+--- a/game/js/render/materials.js	2026-12-24 06:13:49.501470721 +0000
++++ b/game/js/render/materials.js	2026-12-24 06:13:49.505550639 +0000
+@@ -167,7 +167,7 @@
+   attribute vec4 iC;  // Teamfarbe rgb, Aufblitzen
+   attribute vec4 iD;  // Tönung (24 Bit gepackt), Tönungsstärke, Tonwert, Abdunkeln
+   attribute vec4 iE;  // Oberkörper gibt nach: Winkel in Weltrichtung x, z; Verdrehung; Überschlag der ganzen Figur
+-  uniform highp sampler2D uBones; uniform vec2 uBonesInv; uniform float uUnitH;
++  uniform highp sampler2D uBones; uniform vec2 uBonesInv; uniform float uUnitH, uRuck;
+   vec3 fwPos; vec3 fwNor;
+   void fwRows( float frame, float w, inout vec4 r0, inout vec4 r1, inout vec4 r2 ) {
+     float y = ( frame + 0.5 ) * uBonesInv.y;
+@@ -190,7 +190,7 @@
+     float s = sin( iA.w ), c = cos( iA.w );
+     vec3 pw = vec3( a.x * c + a.z * s, a.y, a.z * c - a.x * s );
+     fwNor = vec3( b.x * c + b.z * s, b.y, b.z * c - b.x * s );
+-    float bend = length( iE.xy );
++    float bend = length( iE.xy ) * uRuck;
+     if ( bend > 0.001 ) { // Drehung um die Hüfte, unten 0, oben voll: Füße bleiben stehen
+       vec2 dir = iE.xy / bend; float hip = uUnitH * 0.36, an = bend * smoothstep( hip * 0.7, uUnitH * 0.78, a.y ), sa = sin( an ), ca = cos( an );
+       float u = dot( pw.xz, dir ), h = pw.y - hip; pw.xz += dir * ( u * ca + h * sa - u ); pw.y = hip + h * ca - u * sa;
