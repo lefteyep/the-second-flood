@@ -1,0 +1,4 @@
+// Bewegungen ausdünnen (Schlüssel, die auf der Geraden liegen), sonst nichts:  node tools/ruhig.mjs ein.glb aus.glb
+import { NodeIO } from '@gltf-transform/core'; import { ALL_EXTENSIONS } from '@gltf-transform/extensions'; import { resample } from '@gltf-transform/functions'; import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer';
+await MeshoptDecoder.ready; await MeshoptEncoder.ready; const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder, 'meshopt.encoder': MeshoptEncoder });
+const d = await io.read(process.argv[2]); await d.transform(resample({ tolerance: 2e-5 })); let k = 0; for (const a of d.getRoot().listAnimations()) for (const s of a.listSamplers()) k += s.getOutput().getCount(); console.log('keys', k); await io.write(process.argv[3], d);

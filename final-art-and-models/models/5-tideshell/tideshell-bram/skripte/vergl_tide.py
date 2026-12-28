@@ -1,0 +1,17 @@
+"""Beschriftete Bilder der Tideshell-Helden: Gemälde oben, 3D-Modell unten. vergl_tide.py Fig [Zielordner] -> <fig>-vergleich.jpg (vorn, Seite, hinten) und <fig>-oben.jpg (Oberkörper)"""
+import sys, os, subprocess, numpy as np, cv2; from PIL import Image, ImageDraw, ImageFont; from concurrent.futures import ThreadPoolExecutor
+n = sys.argv[1]; ziel = sys.argv[2] if len(sys.argv) > 2 else '/root/w/s/aus'
+K = dict(Haldor=dict(c=(205, 555, 901), rand=((15, 372), (376, 690), (705, 1085)), boden=902, m=.0029, voll=(1.30, 2.70, 1.22), oben=(1.90, 1.32, 1.02)), Bram=dict(c=(200, 560, 855), rand=((0, 366), (400, 670), (690, 1036)), boden=856, m=.0029, voll=(1.20, 2.62, 1.46), oben=(1.72, 1.30, 1.30)))[n]
+S = cv2.imread(f'/root/w/b/tideshell-{n.lower()}-modellblatt-b.png')[..., :3]; schrift = lambda s: ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', s)
+def modell(tag, posen, zm, hh, br, px, proben): f = f'/tmp/vt_{n}_{tag}.png'; subprocess.run([sys.executable, '/root/w/s/schau.py', f, f'/root/w/s/aus/{n}_voll.npz', f'/root/w/s/aus/T_{n}', posen, '0', str(zm), str(br), str(hh), str(px)], env=dict(os.environ, FREI='1', PROBEN=str(proben)), check=True, capture_output=True); a = cv2.imread(f, -1).astype('f4'); al = a[..., 3:]/255; return (a[..., :3]*al+110*(1-al)).astype('u1')
+def blatt(a, ansichten, zm, hh):      # gleiche Größe und Lage wie das Modell
+    H, W = a.shape[:2]; w = W//len(ansichten); px = H/hh; s = K['m']*px; aus = np.full_like(a, 110); y = K['boden']-(zm+hh/2-np.arange(H)/px)/K['m']
+    for j, i in enumerate(ansichten): x = K['c'][i]+(np.arange(w)-w/2)/s; gx, gy = np.meshgrid(x.astype('f4'), y.astype('f4')); q = cv2.remap(S, gx, gy, cv2.INTER_CUBIC, borderMode=cv2.BORDER_CONSTANT, borderValue=(110, 110, 110)); q[:, (x < K['rand'][i][0]) | (x > K['rand'][i][1])] = 110; aus[:, j*w:j*w+w] = q
+    return aus
+def fertig(a, b, name): bar = np.full((60, a.shape[1], 3), 38, 'u1'); I = Image.fromarray(np.vstack([bar, a, bar, b])[..., ::-1]); d = ImageDraw.Draw(I); d.text((24, 10), 'PAINTING', font=schrift(34), fill=(255, 255, 255)); d.text((24, 70+a.shape[0]), '3D MODEL', font=schrift(34), fill=(255, 215, 120)); os.makedirs(ziel, exist_ok=True); I.save(f'{ziel}/{n.lower()}-{name}.jpg', quality=90); print(name, I.size)
+def bild37(a):      # Bram: neues Bild des Oberkörpers im Maßstab des Modells
+    b = cv2.imread('/root/w/b/37-hero-bram-armour-b.png')[..., :3]; b = cv2.resize(b, None, fx=1500/b.shape[0], fy=1500/b.shape[0], interpolation=cv2.INTER_AREA); H, w = a.shape[:2]; zm, hh = K['oben'][:2]; px = H/hh; x = 515+(np.arange(w)-w/2)/px/K['m']/.335; y = 258+(K['boden']-(zm+hh/2-np.arange(H)/px)/K['m']-96)/.335; gx, gy = np.meshgrid(x.astype('f4'), y.astype('f4')); return cv2.remap(b, gx, gy, cv2.INTER_CUBIC, borderMode=cv2.BORDER_CONSTANT, borderValue=(110, 110, 110))
+with ThreadPoolExecutor(2) as ex: v = ex.submit(modell, 'voll', 'a@0,a@-90,a@180', *K['voll'], 400, 20); o = ex.submit(modell, 'oben', 'a@0,a@-90', *K['oben'], 850, 20); v, o = v.result(), o.result()
+fertig(blatt(v, (0, 1, 2), *K['voll'][:2]), v, 'vergleich')
+if n == 'Bram': o = o[:, :o.shape[1]//2]; q = bild37(o); I = Image.fromarray(np.vstack([np.full((60, 2*o.shape[1], 3), 38, 'u1'), np.hstack([q, o])])[..., ::-1]); d = ImageDraw.Draw(I); d.text((24, 10), 'PAINTING', font=schrift(34), fill=(255, 255, 255)); d.text((24+o.shape[1], 10), '3D MODEL', font=schrift(34), fill=(255, 215, 120)); I.save(f'{ziel}/bram-oben.jpg', quality=90); print('oben', I.size)
+else: fertig(blatt(o, (0, 1), *K['oben'][:2]), o, 'oben')

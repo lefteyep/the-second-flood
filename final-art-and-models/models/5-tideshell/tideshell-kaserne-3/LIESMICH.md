@@ -1,0 +1,3 @@
+# Kaserne der Tideshell, dritte Fassung der Bilder
+
+Nur die drei Bilder tideshell_c|n|x.webp sind neu; Form, json und einbauen.mjs sind gleich wie in `modelle/tideshell-kaserne-2/` (bleibt liegen, Beschreibung dort). Gold dunkler und abgenutzt, Tuch mit Fäden und weichen Falten statt Wolken, die wie Tarnstoff wirkten. Vergleich: bilder/vorher-nachher.jpg. Einbau: `node spiel/einbauen.mjs <Quellstand>`; ist die zweite Fassung schon drin, reicht es, die drei Bilder nach game/assets/arena/ zu kopieren. Geprüft an quellstand-17-zwischen. Geändert in skripte/tex.py: GOLD, bronze(), adern(), tuchgrund().

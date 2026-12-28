@@ -1,0 +1,3 @@
+cd /root/w/t; python3 falten.py TI_Harpooner /root/w/outh /root/w/painted_h.pkl 2>&1 | tail -3; python3 schlank.py /root/w/outh /root/w/painted_h.pkl; python3 feinschliff.py TI_Harpooner /root/w/outh /root/w/painted_h.pkl 2>&1 | tail -4; OUTD=/root/w/outh python3 tideglb.py TI_Harpooner /root/w/m2/voll.glb 4096 0 2>&1 | tail -1 | cut -c1-120
+B="env NAME=TI_Harpooner OUTD=/root/w/outh CX=0 POSE=/root/w/mvh/x/out/harp.json:idle:0.3"
+$B ORTHO=2.4 WX=634 CZ=1.05 python3 pruef.py ../m2/voll.glb ../ch.png 0 -90,0 0,0 90,0 > p1.log 2>&1 & $B ORTHO=.95 WX=900 CZ=1.55 python3 pruef1.py ../m2/voll.glb ../ch2.png 0 -90,5 45,25 > p2.log 2>&1; wait; grep -i traceback p1.log p2.log

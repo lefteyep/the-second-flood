@@ -1,0 +1,14 @@
+"""Gelenke von Haldor und Bram (Meter, Z oben, Blick +X, links +Y). Die ersten 25 Namen in der festen Reihenfolge des Spiels."""
+import json, os, numpy as np
+from rigs import ORDER, namen
+def bau(m, y0, Z): H = {'root': (-1, np.zeros(3))}; [H.__setitem__(b, (p, np.array([q[1]*m, q[0]*m, (y0-q[2])*m]))) for b, p, q in Z]; return H
+def rock(b, vorn, seite, hint):      # Gelenke der Mantelbahnen
+    return [(n+s, 'hips' if n[0] == 'r' else 'r'+n[1]+s, (g*q[0], q[1], q[2])) for s, g in (('L', 1), ('R', -1)) for n, q in (('rF', vorn[0]), ('uF', vorn[1]), ('rS', seite[0]), ('uS', seite[1]))]+[('uB', 'skirtB', hint)]
+def haldor():
+    return bau(.0029, 902, [('hips', 'root', (0, 0, 520)), ('spine', 'hips', (0, 0, 485)), ('chest', 'spine', (0, -2, 435)), ('neck', 'chest', (-4, -16, 318)), ('head', 'neck', (-8, -10, 290)), ('jaw', 'head', (-12, 6, 272)), ('capeA', 'chest', (0, -70, 330)), ('capeB', 'capeA', (0, -90, 395)), ('skirtF', 'hips', (0, 72, 530)), ('skirtB', 'hips', (0, -74, 520)),
+        ('armL', 'chest', (82, -12, 345)), ('foreL', 'armL', (118, -26, 455)), ('handL', 'foreL', (136, -13, 548)), ('itemL', 'handL', (133, -16, 577)), ('armR', 'chest', (-80, -8, 345)), ('foreR', 'armR', (-146, 6, 408)), ('handR', 'foreR', (-124, 62, 354)), ('itemR', 'handR', (-107, 82, 331))]+
+        [(b+s, p+(s if p != 'hips' else ''), (g*q[0], q[1], q[2])) for s, g in (('L', 1), ('R', -1)) for b, p, q in (('thigh', 'hips', (42, -10, 560)), ('shin', 'thigh', (62, -22, 726)), ('foot', 'shin', (76, -20, 848)))]+rock(None, ((62, 70, 520), (76, 72, 660)), ((100, -10, 515), (122, -14, 660)), (0, -96, 660))+[('hair1', 'head', (-6, -40, 272)), ('hair2', 'hair1', (-2, -78, 325)), ('beard', 'jaw', (-18, 44, 312)), ('beard2', 'beard', (-20, 62, 360))])
+def bram():
+    return bau(.0029, 856, [('hips', 'root', (0, 0, 480)), ('spine', 'hips', (0, 0, 420)), ('chest', 'spine', (0, 0, 345)), ('neck', 'chest', (0, -6, 206)), ('head', 'neck', (0, 0, 176)), ('jaw', 'head', (0, 20, 170)), ('capeA', 'chest', (0, -66, 235)), ('capeB', 'capeA', (0, -88, 340)), ('skirtF', 'hips', (0, 62, 462)), ('skirtB', 'hips', (0, -56, 462)),
+        ('armL', 'chest', (108, -10, 250)), ('foreL', 'armL', (100, 44, 364)), ('handL', 'foreL', (-32, 96, 347)), ('itemL', 'handL', (-73, 101, 345)), ('armR', 'chest', (-108, -10, 250)), ('foreR', 'armR', (-158, 10, 362)), ('handR', 'foreR', (-116, 80, 296)), ('itemR', 'handR', (-90, 105, 274))]+
+        [(b+s, p+(s if p != 'hips' else ''), (g*q[0], q[1], q[2])) for s, g in (('L', 1), ('R', -1)) for b, p, q in (('thigh', 'hips', (46, -2, 490)), ('shin', 'thigh', (82, -8, 676)), ('foot', 'shin', (96, -14, 806)))]+[(b+s, 'hips', (g*92, 0, 462)) for s, g in (('L', 1), ('R', -1)) for b in ('rS',)]+[('uF', 'skirtF', (0, 60, 570)), ('uB', 'skirtB', (0, -66, 570)), ('beard', 'jaw', (0, 62, 200)), ('capeC', 'capeB', (0, -92, 420))])

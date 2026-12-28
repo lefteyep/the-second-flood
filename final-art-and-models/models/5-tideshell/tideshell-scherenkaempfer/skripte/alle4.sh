@@ -1,0 +1,5 @@
+cd /root/w/t; rm -f a4.*
+python3 falten.py TI_Harpooner /root/w/outh /root/w/painted_h.pkl > falten_TI_Harpooner.log 2>&1; python3 feinschliff.py TI_Harpooner /root/w/outh /root/w/painted_h.pkl > fh.log 2>&1; bash bau.sh TI_Harpooner /root/w/m2 /root/w/outh /root/w/mvh/x/out/harp.json OR_AxeThrower '[0,1.53,0.84]' > bh.log 2>&1; echo 1 > a4.h
+python3 falten.py TI_ClawFighter /root/w/outk /root/w/painted_k.pkl > falten_TI_ClawFighter.log 2>&1; python3 feinschliff.py TI_ClawFighter /root/w/outk /root/w/painted_k.pkl > fk2.log 2>&1; bash bau.sh TI_ClawFighter /root/w/m3 /root/w/outk /root/w/mvk/out/kralle.json OR_Berserker null > bk.log 2>&1; echo 1 > a4.k
+python3 falten.py TI_Soldier /root/w/outs /root/w/painted.pkl > falten_TI_Soldier.log 2>&1; python3 feinschliff.py TI_Soldier /root/w/outs /root/w/painted.pkl > fs.log 2>&1; bash bau.sh TI_Soldier /root/w/m1 /root/w/outs /root/w/mv/out/tide.json OR_Ogre '[0.0,1.3,0.9]' > sb.log 2>&1; echo 1 > a4.s
+bash bilder4.sh; cd /root/w/q8; rm -f ../g5.png ../g1.png; node tools/harp.mjs ../g1.png paar > ../g1.log 2>&1; node tools/drei.mjs ../g5.png > ../g5.log 2>&1; echo 1 > ../t/a4.g
