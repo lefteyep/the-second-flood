@@ -1,0 +1,2 @@
+// node tools/schau_ein.mjs <Typ> <hoehe> <z> : nur das Teambild aus beliebiger Hoehe
+import fs from 'node:fs'; const [t,h,z]=process.argv.slice(2); let s=fs.readFileSync('tools/schau.mjs','utf8').replace(/teams: \[6\.2, 0, -10\.4\]/g,`teams: [${h}, 0, ${z}]`); fs.writeFileSync('tools/_ein.mjs',s); process.argv=[process.argv[0],'_',t,'shots/ein']; process.env.NUR='teams'; await import('./_ein.mjs');

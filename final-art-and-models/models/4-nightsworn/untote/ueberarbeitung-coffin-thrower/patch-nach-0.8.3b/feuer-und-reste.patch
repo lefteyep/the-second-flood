@@ -1,0 +1,142 @@
+diff -urN a/game/js/render/arena/arena-modul.js b/game/js/render/arena/arena-modul.js
+--- a/game/js/render/arena/arena-modul.js	2026-12-24 18:53:18.143393694 +0000
++++ b/game/js/render/arena/arena-modul.js	2026-12-24 18:53:18.146233697 +0000
+@@ -16,6 +16,7 @@
+ import * as THREE from 'three';
+ import { createBild } from '../bild/bild.js';
+ import * as SCHNELL from './schnell.js';
++import { reste } from './reste.js';
+ import { ladeTextur } from '../bilder.js';
+ import { luft, bytes, ladeJson } from '../luft.js';
+ const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+@@ -276,15 +277,8 @@
+         tri(mitte, i0, i1, [top(1), top(.92), top(.92)]); tri(i0, a0, i1, [hell, nass(1.5), hell]); tri(i1, a0, a1, [hell, nass(1.5), nass(1.5)]);
+         tri(a0, m0, a1, [nass(1.3 * fl), nass(.8 * fl), nass(1.3 * fl)]); tri(a1, m0, m1, [nass(1.3 * fl), nass(.8 * fl), nass(.8 * fl)]); tri(m0, u0, m1, [nass(1.05 * fl), nass(.5), nass(1.05 * fl)]); tri(m1, u0, u1, [nass(1.05 * fl), nass(.5), nass(.5)]); } }
+     const g = new THREE.BufferGeometry(); for (const [k, l, w] of [['position', P, 3], ['color', C, 3], ['uv', UVs, 2]]) g.setAttribute(k, new THREE.Float32BufferAttribute(l, w)); g.computeVertexNormals(); MAT.basalt = patch(std({ map: T.fels_c, normalMap: T.fels_n, roughness: .72, vertexColors: true }), { viertel: 1, malerei: T.fels_d }); const m = new THREE.Mesh(g, MAT.basalt); m.name = 'Basalt'; m.castShadow = m.receiveShadow = true; fest.add(m); }
+-  // Reste früherer Schlachten am Rand der Scheibe und der Brücken: rostige Klingen, gebrochene Speere, zerbeulte Schilde. Ein Netz, flach am Boden, ohne Teamfarbe
+-  { let z = 77; const r = () => (z = z * 16807 % 2147483647) / 2147483647, L = [], bau = (g, c, ...M) => { const q = g.index ? g.toNonIndexed() : g; for (const f of M) f(q); q.computeVertexNormals(); const n = q.attributes.position.count, k = new Float32Array(n * 3); for (let i = 0; i < n; i++) k.set(c, i * 3); q.setAttribute('color', new THREE.BufferAttribute(k, 3)); return q; };
+-    const rost = [.42, .30, .22], stahl = [.62, .62, .64], holz = [.23, .165, .11], leder = [.16, .11, .08], K = (x, y, z) => new THREE.BoxGeometry(x, y, z), schieb = (x, y, z) => g => g.translate(x, y, z), klinge = l => { const g = new THREE.CylinderGeometry(.035, .075, l, 4); return g; };
+-    const schwert = () => [bau(klinge(.95), stahl, g => g.scale(1, 1, .3)), bau(K(.34, .06, .07), rost, schieb(0, -.50, 0)), bau(K(.05, .22, .05), leder, schieb(0, -.63, 0)), bau(K(.09, .08, .08), rost, schieb(0, -.76, 0))], axt = () => [bau(new THREE.CylinderGeometry(.03, .036, 1.15, 5), holz), bau(new THREE.CylinderGeometry(.11, .24, .30, 4), rost, g => g.scale(1, 1, .22), g => g.rotateZ(-Math.PI / 2), schieb(.16, .42, 0))], speer = () => { const l = .8 + r() * .7; return [bau(new THREE.CylinderGeometry(.024, .026, l, 5), holz), bau(new THREE.CylinderGeometry(.0, .06, .30, 4), stahl, g => g.scale(1, 1, .35), schieb(0, l / 2 + .14, 0))]; };
+-    const schild = () => { const S = new THREE.Shape([[0, -.52], [.30, -.16], [.33, .36], [0, .44], [-.33, .36], [-.30, -.16]].map(q => new THREE.Vector2(...q))); return [bau(new THREE.ExtrudeGeometry(S, { depth: .05, bevelEnabled: true, bevelSize: .03, bevelThickness: .025, bevelSegments: 1 }), [.20, .145, .11]), bau(K(.07, .74, .03), stahl, schieb(0, -.02, .085))]; };
+-    const setze = (T_, x, zz, steck) => { const q = new THREE.Matrix4(), e = new THREE.Euler(steck ? Math.PI - .25 - r() * .3 : Math.PI / 2 + (r() - .5) * .08, r() * 6.3, 0, 'YXZ'); q.makeRotationFromEuler(e).scale(new THREE.Vector3(1.35, 1.35, 1.35)).setPosition(x, steck ? .50 : .08, zz); for (const g of T_) L.push(g.applyMatrix4(q)); };
+-    for (let i = 0; i < 34; i++) { const k = i % 4, m = k * Math.PI / 2 + (r() - .5) * .62, R = 13.3 + r() * 1.4, w = [schwert, axt, speer, schild, speer][i % 5](); setze(w, Math.sin(m) * R, Math.cos(m) * R, i % 5 === 0 && r() < .5); }
+-    for (let i = 0; i < 36; i++) { const a = Math.PI / 4 + (i % 4) * Math.PI / 2, t = 18 + r() * 26, v = (r() < .5 ? -1 : 1) * (4.3 + r() * .6), w = [speer, schild, schwert, axt, speer, speer][i % 6](); setze(w, Math.sin(a) * t + Math.cos(a) * v, Math.cos(a) * t - Math.sin(a) * v, false); }
+-    const g = new THREE.BufferGeometry(); for (const [k, w] of [['position', 3], ['normal', 3], ['uv', 2], ['color', 3]]) g.setAttribute(k, new THREE.Float32BufferAttribute(L.flatMap(x => [...x.attributes[k].array]), w)); L.forEach(x => x.dispose()); MAT.truemmer = patch(std({ vertexColors: true, map: T.metall_c, color: '#ffffff', roughness: .72, metalness: .15 })); const o = new THREE.Mesh(g, MAT.truemmer); o.name = 'Reste'; o.castShadow = o.receiveShadow = true; dreh.add(o); }
++  // Reste früherer Schlachten am Rand der Scheibe und der Brücken (reste.js): ein Netz, flach am Boden, ohne Teamfarbe
++  { MAT.truemmer = patch(std({ vertexColors: true, map: T.fels_c, normalMap: T.fels_n, color: new THREE.Color(2.1, 2.2, 2.65), roughness: .62, metalness: .1 })); const o = new THREE.Mesh(reste(), MAT.truemmer); o.name = 'Reste'; o.castShadow = o.receiveShadow = true; dreh.add(o); }
+ }
+ const BAU = {}, roh = (t, C) => new C(bytes(t).buffer);
+ Object.assign(MAT, { balken: patch(std({ map: T.balken_c, normalMap: T.balken_n, roughness: .85 })), eisen: patch(std({ color: '#3b3d41', roughness: .55, metalness: .6, envMap: T.env, envMapIntensity: .6 })), dunkel: patch(std({ color: '#1d1a18' })) });
+diff -urN a/game/js/render/arena/reste.js b/game/js/render/arena/reste.js
+--- a/game/js/render/arena/reste.js	1970-01-01 00:00:00.000000000 +0000
++++ b/game/js/render/arena/reste.js	2026-12-24 18:53:18.146296173 +0000
+@@ -0,0 +1,63 @@
++// Reste früherer Schlachten: Schwerter, Äxte, Speere und Schilde, verrostet und angeschlagen. Alles in einem Netz.
++// Die Bildpunkte der Oberfläche richten sich nach der wahren Größe jeder Fläche (rau), nichts wird gestreckt.
++import * as THREE from 'three';
++
++const STAHL = [.30, .32, .35], SCHNEIDE = [.62, .65, .70], ROST = [.34, .185, .105], EISEN = [.22, .215, .21], HOLZ = [.27, .185, .12], LEDER = [.15, .095, .065];
++let z = 77; const r = () => (z = z * 16807 % 2147483647) / 2147483647;
++
++/** Teil einfärben: f(x, y, z) gibt die Farbe am Punkt, sonst feste Farbe; dazu Rostflecken und leichte Schwankung */
++function teil(g, farbe, rost = 0) {
++  const q = g.index ? g.toNonIndexed() : g, P = q.attributes.position, C = new Float32Array(P.count * 3), k = r() * 9;
++  for (let i = 0; i < P.count; i++) {
++    const x = P.getX(i), y = P.getY(i), w = P.getZ(i), f = typeof farbe === 'function' ? farbe(x, y, w) : farbe;
++    const a = Math.min(1, Math.max(0, (Math.sin(x * 23 + k) + Math.sin(y * 17 + k * 2.1) + Math.sin((x + y) * 41 + k)) * .4 + .1)) * rost, t = .88 + .24 * (.5 + .5 * Math.sin(y * 31 + x * 19 + k));
++    for (let j = 0; j < 3; j++) C[i * 3 + j] = (f[j] * (1 - a) + ROST[j] * a) * t;
++  }
++  q.setAttribute('color', new THREE.BufferAttribute(C, 3)); q.computeVertexNormals(); return q;
++}
++/** Bildkoordinaten je Dreieck von der Seite, die am meisten zu ihm zeigt, in Metern. Das Felsbild wiederholt sich nicht, jedes Teil muss also ganz in 0 bis 1 passen */
++function rau(q) {
++  const P = q.attributes.position, U = new Float32Array(P.count * 2), a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), n = new THREE.Vector3(); q.computeBoundingBox(); const { min, max } = q.boundingBox, lang = Math.max(max.x - min.x, max.y - min.y, max.z - min.z), je = Math.min(1.6, .96 / lang), o = .02 + r() * (.96 - lang * je), e = .02 + r() * (.96 - lang * je);
++  for (let i = 0; i < P.count; i += 3) {
++    a.fromBufferAttribute(P, i); b.fromBufferAttribute(P, i + 1); c.fromBufferAttribute(P, i + 2); n.copy(b).sub(a).cross(c.clone().sub(a)); const x = Math.abs(n.x), y = Math.abs(n.y), w = Math.abs(n.z);
++    [a, b, c].forEach((v, k) => { const [s, t] = w >= x && w >= y ? [v.x - min.x, v.y - min.y] : x >= y ? [v.z - min.z, v.y - min.y] : [v.x - min.x, v.z - min.z]; U.set([s * je + o, t * je + e], (i + k) * 2); });
++  }
++  q.setAttribute('uv', new THREE.BufferAttribute(U, 2)); return q;
++}
++const schieb = (g, x, y, w) => g.translate(x, y, w);
++const form = (P, tiefe, kante) => schieb(new THREE.ExtrudeGeometry(new THREE.Shape(P.map(q => new THREE.Vector2(...q))), { depth: tiefe, bevelEnabled: true, bevelSize: kante, bevelThickness: kante * .8, bevelSegments: 1 }), 0, 0, -tiefe / 2);
++
++/** Klinge mit Grat in der Mitte, Scharten an den Schneiden, manchmal abgebrochen */
++function klinge(l, b, bruch) {
++  const n = 10, V = [], ende = bruch ? .45 + r() * .3 : 1; let vor = null;
++  for (let i = 0; i <= n; i++) {
++    const t = i / n * ende, y = -l / 2 + l * t, w = b * (1 - .28 * t) * (t > .86 ? Math.max(.02, (1 - t) / .14) : 1), s = () => w * (r() < .22 ? .74 + r() * .12 : 1), d = .016 * (t > .86 ? Math.max(.1, (1 - t) / .14) : 1);
++    const Q = [[-s(), y, 0], [0, y, d], [s(), y + (bruch && i === n ? .05 : 0), 0], [0, y, -d]];
++    if (vor) for (let k = 0; k < 4; k++) { const m = (k + 1) % 4; V.push(...vor[k], ...vor[m], ...Q[k], ...Q[k], ...vor[m], ...Q[m]); }
++    vor = Q;
++  }
++  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(V.map((v, i) => i % 3 === 0 ? -v : v), 3)); return teil(g, x => Math.abs(x) > b * .45 ? SCHNEIDE : STAHL, .55);
++}
++const stab = (l, d, f = HOLZ) => teil(new THREE.CylinderGeometry(d * .92, d, l, 7, 3), f);
++const ring = (y, d, h) => schieb(teil(new THREE.CylinderGeometry(d, d, h, 7), EISEN, .5), 0, y, 0);
++
++const schwert = () => [klinge(.98, .052, r() < .4), schieb(teil(form([[-.17, -.02], [-.15, .03], [0, .022], [.15, .03], [.17, -.02], [0, -.028]], .03, .008), EISEN, .5), 0, -.50, 0), schieb(teil(new THREE.CylinderGeometry(.021, .024, .21, 7, 4), (x, y) => Math.sin(y * 150) > 0 ? LEDER : LEDER.map(q => q * .55)), 0, -.62, 0), schieb(teil(new THREE.SphereGeometry(.036, 7, 5), EISEN, .5), 0, -.75, 0)];
++const axt = () => [stab(1.15, .025), ring(.52, .034, .05), ring(.34, .034, .05), schieb(teil(form([[-.09, -.05], [.02, -.055], [.13, -.15], [.21, -.17], [.245, -.05], [.245, .06], [.20, .17], [.12, .12], [.02, .055], [-.09, .05]], .016, .012), x => x > .19 ? SCHNEIDE : EISEN, .6), .03, .43, 0)];
++const speer = () => { const l = .9 + r() * .7; return [stab(l, .019), ring(l / 2 - .03, .026, .09), schieb(teil(form([[-.018, 0], [-.052, .085], [-.03, .19], [0, .31], [.03, .19], [.052, .085], [.018, 0]], .004, .009), x => Math.abs(x) > .03 ? SCHNEIDE : STAHL, .5), 0, l / 2, 0)]; };
++function schild() {
++  const L = [], n = 5, b = .60 / n, halb = x => -.50 + .52 * Math.pow(Math.abs(x) / .31, 1.7), fehlt = r() < .5 ? (r() * n | 0) : -1;      // Bretter mit Fugen, eines ist oft abgebrochen
++  for (let i = 0; i < n; i++) { const x = -.30 + i * b, u = x + .006, o = x + b - .006, h = .40 - (i === fehlt ? .25 + r() * .2 : r() * .015), t = .75 + r() * .4; L.push(teil(form([[u, halb(u)], [o, halb(o)], [o, h], [(u + o) / 2, h - (i === fehlt ? .07 : 0)], [u, h - (i === fehlt ? -.02 : 0)]], .022, .005), HOLZ.map(q => q * t))); }
++  for (const y of [.24, -.10]) L.push(schieb(teil(new THREE.BoxGeometry(.62 * (y > 0 ? 1 : .86), .05, .012, 3, 1, 1), EISEN, .6), 0, y, .026));
++  L.push(schieb(teil(new THREE.SphereGeometry(.10, 10, 3, 0, 6.2832, 0, 1.4).rotateX(Math.PI / 2).scale(1, 1, .7), STAHL, .6), 0, .07, .018)); for (const y of [.24, -.10]) for (const x of [-.23, -.12, .12, .23]) L.push(schieb(teil(new THREE.SphereGeometry(.013, 4, 2), STAHL), x * (y > 0 ? 1 : .8), y, .034));
++  return L;
++}
++
++export function reste() {
++  z = 77; const L = [];
++  const setze = (T, x, y, steckt) => { const e = new THREE.Euler(steckt ? Math.PI - .25 - r() * .3 : (T.length > 8 ? -1 : 1) * Math.PI / 2 + (r() - .5) * .07, r() * 6.3, 0, 'YXZ'), m = new THREE.Matrix4().makeRotationFromEuler(e).scale(new THREE.Vector3(1.15, 1.15, 1.15)).setPosition(x, steckt ? .46 : .075, y); for (const g of T) { rau(g); L.push(g.applyMatrix4(m)); } };
++  for (let i = 0; i < 34; i++) { const m = i % 4 * Math.PI / 2 + (r() - .5) * .62, R = 13.3 + r() * 1.4, w = [schwert, axt, speer, schild, speer][i % 5](); setze(w, Math.sin(m) * R, Math.cos(m) * R, i % 5 === 0 && r() < .5); }
++  for (let i = 0; i < 36; i++) { const a = Math.PI / 4 + (i % 4) * Math.PI / 2, t = 18 + r() * 26, v = (r() < .5 ? -1 : 1) * (4.3 + r() * .6), w = [speer, schild, schwert, axt, speer, speer][i % 6](); setze(w, Math.sin(a) * t + Math.cos(a) * v, Math.cos(a) * t - Math.sin(a) * v, false); }
++  const g = new THREE.BufferGeometry();
++  for (const [k, w] of [['position', 3], ['normal', 3], ['uv', 2], ['color', 3]]) { const a = new Float32Array(L.reduce((s, q) => s + q.attributes[k].array.length, 0)); let o = 0; for (const q of L) { a.set(q.attributes[k].array, o); o += q.attributes[k].array.length; } g.setAttribute(k, new THREE.BufferAttribute(a, w)); }
++  L.forEach(q => q.dispose()); return g;
++}
+diff -urN a/game/js/render/materials.js b/game/js/render/materials.js
+--- a/game/js/render/materials.js	2026-12-24 18:53:18.141902149 +0000
++++ b/game/js/render/materials.js	2026-12-24 18:53:18.144881937 +0000
+@@ -309,19 +309,31 @@
+ 
+ /** Uhr für das sanfte Wehen der Geister, crowd.js stellt sie je Bild */
+ export const geistZeit = { value: 0 };
+-// Durchscheinende Geister (Netz GEIST in der Figurdatei): Farbe aus der Farbtextur, Dichte aus dem Metallkanal. Der Rand wird über den Blickwinkel weich, zu den Enden hin wehen und verblassen sie
+-export function createUnitGhostMaterial(uniforms, map, orm) {
+-  const m = new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, fog: false });
++// Geisterfeuer (Netz GEIST in der Figurdatei, stufen_geist.mjs mit FEUER=<Anzahl>): je Zunge ein Viereck, dessen Ecken alle am Fußpunkt liegen. uv = Ecke, normal = ( sin g, 0, cos g ) mit g = Höhe in Metern.
++// Das Viereck stellt sich zur Kamera, die Zunge selbst rechnet der Pixel: weicher Rand, wandernde Spitzen, innen Gold, außen Orange bis Rot. Vormultipliziert, damit es auch vor hellem Boden glüht statt zu verblassen
++export function createUnitGhostMaterial(uniforms) {
++  const m = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
+   m.defines = { FW_DEPTH: '' };
+   m.onBeforeCompile = s => {
+-    Object.assign(s.uniforms, uniforms, { uGeistT: geistZeit, uGeistO: { value: orm } });
+-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + CROWD_PARS + 'uniform float uGeistT; uniform sampler2D uGeistO; varying vec3 vGp; varying vec3 vGn; varying vec3 vGv; varying float vGa;')
+-      .replace('#include <begin_vertex>', `fwSkin( position, normal ); vec3 transformed = fwPos;
+-        { float w = iB.w * ( 0.008 + 0.055 * ( 1.0 - texture2D( uGeistO, uv ).b ) ), t = uGeistT + iA.x * 1.7 + iA.z; transformed += w * vec3( sin( t * 1.3 + position.y * 5.0 ), 0.35 * sin( t * 0.9 + 1.0 ), cos( t * 1.1 + position.y * 4.0 ) ); }`)
+-      .replace('#include <project_vertex>', '#include <project_vertex>\n vGp = position; vGn = ( viewMatrix * vec4( fwNor, 0.0 ) ).xyz; vGv = - mvPosition.xyz; vGa = iD.w;');
+-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n uniform float uGeistT; uniform sampler2D uGeistO; varying vec3 vGp; varying vec3 vGn; varying vec3 vGv; varying float vGa;')
+-      .replace('#include <opaque_fragment>', `float nv = abs( dot( normalize( vGn ), normalize( vGv ) ) ), dichte = texture2D( uGeistO, vMapUv ).b, zug = 0.84 + 0.16 * sin( vGp.y * 26.0 + sin( vGp.x * 19.0 + uGeistT ) * 2.0 - uGeistT * 1.6 );
+-        gl_FragColor = vec4( diffuseColor.rgb * ( 1.15 + 1.35 * dichte * dichte ), 0.90 * smoothstep( 0.04, 0.70, nv ) * dichte * zug * vGa );`);
++    Object.assign(s.uniforms, uniforms, { uGeistT: geistZeit });
++    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + CROWD_PARS + 'varying vec4 vFeuer; varying float vGa;')
++      .replace('#include <begin_vertex>', `fwSkin( position, vec3( 0.0, 1.0, 0.0 ) ); vec3 transformed = fwPos;
++        { float h = atan( normal.x, normal.z ), s = fract( sin( dot( position, vec3( 12.9, 78.2, 37.7 ) ) ) * 437.5 ); vec2 e = uv;
++          vec3 re = vec3( viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0] ), ob = vec3( viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1] ), zu = vec3( viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2] );
++          float hoch = h * ( 0.82 + 0.34 * s ) * iB.w; transformed += re * ( e.x - 0.5 ) * hoch * 0.92 + normalize( ob + vec3( 0.0, 0.8, 0.0 ) ) * ( e.y - 0.10 ) * hoch + zu * 0.10;
++          vFeuer = vec4( e.x * 2.0 - 1.0, e.y, s * 31.0 + iA.x * 0.7 + iA.z, 1.0 + s ); }`)
++      .replace('#include <project_vertex>', '#include <project_vertex>\n vGa = iD.w;');
++    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
++        uniform float uGeistT; varying vec4 vFeuer; varying float vGa;
++        float fwH( vec2 p ) { p = fract( p * vec2( 0.1031, 0.1130 ) ); p += dot( p, p.yx + 33.33 ); return fract( ( p.x + p.y ) * p.x * 7.0 ); }
++        float fwN( vec2 p ) { vec2 i = floor( p ), f = p - i; f = f * f * ( 3.0 - 2.0 * f ); return mix( mix( fwH( i ), fwH( i + vec2( 1.0, 0.0 ) ), f.x ), mix( fwH( i + vec2( 0.0, 1.0 ) ), fwH( i + 1.0 ), f.x ), f.y ); }`)
++      .replace('#include <opaque_fragment>', `float y = vFeuer.y, t = uGeistT * 1.25 * vFeuer.w, k = vFeuer.z + 40.0;
++        float a = fwN( vec2( vFeuer.x * 1.5 + k, y * 2.0 - t ) ), b = fwN( vec2( vFeuer.x * 3.6 + k * 1.7, y * 4.2 - t * 1.9 ) );
++        float x = vFeuer.x + ( a - 0.5 ) * 1.1 * y, breit = 0.62 * ( 1.0 - 0.80 * y ) + 0.03;
++        float d = ( 1.0 - abs( x ) / breit ) + ( b - 0.52 ) * ( 0.5 + 1.5 * y ) - 0.35 * y;
++        float rand = smoothstep( 0.0, 0.10, 1.0 - abs( vFeuer.x ) ); d = smoothstep( 0.0, 0.85, d ) * smoothstep( 0.0, 0.20, y ) * ( 1.0 - smoothstep( 0.55, 0.98, y ) ) * rand;
++        vec3 f = mix( vec3( 0.75, 0.075, 0.012 ), vec3( 1.45, 0.31, 0.028 ), smoothstep( 0.05, 0.60, d ) ); f = mix( f, vec3( 1.9, 0.74, 0.13 ), smoothstep( 0.62, 1.0, d ) * ( 1.0 - 0.6 * y ) );
++        gl_FragColor = vec4( f * d * vGa, d * 0.72 * vGa );`);
+   };
+   m.customProgramCacheKey = () => 'fwUnitGeist';
+   return m;

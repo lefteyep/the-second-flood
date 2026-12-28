@@ -1,0 +1,98 @@
+{
+ "halle1": {
+  "neu": [
+   "Gruft in Sargform aus schwarzen Quadern, Schieferdach mit Sargdeckel aus Blei, Tor in Sargform mit offener Tuer, Wappenplatte mit gebrochener Krone",
+   "eine schwere zerrissene Tuchdecke auf dem Dach, zwei Standarten mit Ketten",
+   "Kerzen und Wachslaeufe an Gesims und Treppe"
+  ],
+  "dreiecke": [
+   51608,
+   23124,
+   11622
+  ],
+  "punkte": {
+   "NS_1_Haus": 37900,
+   "NS_1_Gang": 7296,
+   "NS_1_Tuch": 20865
+  },
+  "groesse": [
+   8.43,
+   8.16,
+   12.29
+  ],
+  "unten": -0.89,
+  "oben": 7.27
+ },
+ "halle2": {
+  "neu": [
+   "Kolonnade mit stehenden Saergen links und hinten",
+   "Glockenturm mit Schieferhelm, Kerzen und grossem Banner"
+  ],
+  "dreiecke": [
+   87616,
+   39346,
+   20070
+  ],
+  "punkte": {
+   "NS_2_Haus": 38304,
+   "NS_2_Turm": 24487,
+   "NS_2_Gang": 29657,
+   "NS_2_Tuch": 27072
+  },
+  "groesse": [
+   12.39,
+   11.17,
+   13.38
+  ],
+  "unten": -0.89,
+  "oben": 10.28
+ },
+ "halle3": {
+  "neu": [
+   "Oberbau mit Giebel, leuchtendem Bleiglasfenster und Eisenkrone, Strebebogen zur Kolonnade",
+   "Turm mit der grossen Stundenkerze, eigenem Banner und Eisenringen",
+   "zwei Tuchdecken statt einer, Fialen an den Tuermen"
+  ],
+  "dreiecke": [
+   125422,
+   54612,
+   27918
+  ],
+  "punkte": {
+   "NS_3_Haus": 43690,
+   "NS_3_Turm": 44799,
+   "NS_3_Gang": 33713,
+   "NS_3_Tuch": 53070
+  },
+  "groesse": [
+   13.21,
+   14.01,
+   13.38
+  ],
+  "unten": -0.89,
+  "oben": 13.12
+ },
+ "ruine": {
+  "neu": [
+   "Mauern bis zur Bruchkante, Portal mit einer haengenden Tuer, zweite Tuer und Wappenplatte auf der Treppe, gefallene Saeulen und Glocke, Tuch auf dem Schutt, keine Kerzen"
+  ],
+  "dreiecke": [
+   48796,
+   17250,
+   12514
+  ],
+  "punkte": {
+   "NS_R_Haus": 8174,
+   "NS_R_Turm": 60268,
+   "NS_R_Gang": 14757,
+   "NS_R_Tuch": 8875
+  },
+  "groesse": [
+   13.24,
+   5.79,
+   14.88
+  ],
+  "unten": -0.89,
+  "oben": 4.9
+ }
+}

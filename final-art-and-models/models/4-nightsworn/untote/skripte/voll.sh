@@ -1,0 +1,2 @@
+# voll.sh <Name> <UN|HE> : Szenenmodell mit mindestens 300.000 Dreiecken aus Kampfdatei und Skulptur
+set -e; cd ~/s13; A=game/assets/units; n=$1; p=$2; S=${SKRIPTE:-~/un/skripte}; mkdir -p /tmp/v/$n /tmp/v/aus; node $S/voll_aus.mjs lies $A/${p}_$n.glb /tmp/v/$n; ~/un/v/bin/python $S/voll.py $n /tmp/v/$n; node $S/voll_aus.mjs schreib $A/${p}_$n.glb /tmp/v/$n /tmp/v/$n.glb; SPIEL=~/s13 node /mnt/project-files/footmen/szenen/skripte/voll-bau.mjs /tmp/v/$n.glb $A/${p}_$n.glb /tmp/v/aus/${p}_$n.glb
