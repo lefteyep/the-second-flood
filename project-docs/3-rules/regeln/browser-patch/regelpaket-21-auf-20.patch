@@ -1,0 +1,130 @@
+diff --git a/game/data/browser_tuning.json b/game/data/browser_tuning.json
+index f34bd85..dda0f63 100644
+--- a/game/data/browser_tuning.json
++++ b/game/data/browser_tuning.json
+@@ -373,46 +373,46 @@
+    "Dunefang": 0.949
+   },
+   "nacht": {
+-   "Human": 0.97,
+-   "Orc": 0.919,
+-   "Elf": 1.029,
+-   "Undead": 1.006,
++   "Human": 0.972,
++   "Orc": 0.921,
++   "Elf": 1.033,
++   "Undead": 0.997,
+    "Bronzehorn": 1.032,
+    "Tideshell": 1.11,
+    "Dunefang": 0.955
+   },
+   "hammer": {
+-   "Human": 0.993,
+-   "Orc": 0.996,
+-   "Elf": 0.988,
+-   "Undead": 0.97,
++   "Human": 0.996,
++   "Orc": 0.995,
++   "Elf": 0.983,
++   "Undead": 0.973,
+    "Bronzehorn": 1.003,
+    "Tideshell": 1.065,
+    "Dunefang": 0.986
+   },
+   "glocke": {
+-   "Human": 0.967,
+-   "Orc": 0.97,
+-   "Elf": 0.992,
+-   "Undead": 0.978,
++   "Human": 0.956,
++   "Orc": 0.984,
++   "Elf": 0.984,
++   "Undead": 0.982,
+    "Bronzehorn": 0.979,
+    "Tideshell": 1.045,
+    "Dunefang": 1.012
+   },
+   "kiefer": {
+-   "Human": 0.983,
+-   "Orc": 0.917,
+-   "Elf": 1.03,
+-   "Undead": 1.01,
++   "Human": 0.989,
++   "Orc": 0.913,
++   "Elf": 1.033,
++   "Undead": 1.005,
+    "Bronzehorn": 1.013,
+    "Tideshell": 1.092,
+    "Dunefang": 0.958
+   },
+   "schwinge": {
+-   "Human": 0.966,
+-   "Orc": 0.979,
+-   "Elf": 1.005,
+-   "Undead": 0.989,
++   "Human": 0.976,
++   "Orc": 0.977,
++   "Elf": 0.99,
++   "Undead": 0.996,
+    "Bronzehorn": 1.018,
+    "Tideshell": 1.106,
+    "Dunefang": 0.974
+@@ -438,10 +438,28 @@
+    "Dunefang": 0.995
+   },
+   "hard": {
+-   "Human": 0.982,
+-   "Orc": 0.995,
+-   "Elf": 0.972,
+-   "Undead": 0.973,
++   "Human": 0.966,
++   "Orc": 1.005,
++   "Elf": 0.965,
++   "Undead": 0.985,
++   "Bronzehorn": 0.995,
++   "Tideshell": 1.072,
++   "Dunefang": 1.017
++  },
++  "hard2": {
++   "Human": 0.968,
++   "Orc": 0.986,
++   "Elf": 0.988,
++   "Undead": 0.98,
++   "Bronzehorn": 0.995,
++   "Tideshell": 1.072,
++   "Dunefang": 1.017
++  },
++  "hard3": {
++   "Human": 0.994,
++   "Orc": 0.977,
++   "Elf": 0.967,
++   "Undead": 0.984,
+    "Bronzehorn": 0.995,
+    "Tideshell": 1.072,
+    "Dunefang": 1.017
+diff --git a/game/js/sim/sim.js b/game/js/sim/sim.js
+index 034b386..1c52724 100644
+--- a/game/js/sim/sim.js
++++ b/game/js/sim/sim.js
+@@ -46,7 +46,7 @@ class Sim {
+   }
+ 
+   // ---------- Aufbau ----------
+-  karteVolk(race, ai) { const K = this.data.tuning.raceByMap || {}; let f = this.data.tuning.raceByAi?.[ai]?.[race] ?? 1; for (const k in K) if (this.M[k]?.an) f *= K[k][race] ?? 1; return f; } // Ausgleich je Heimatkarte: k ist der Schalter der Karte in match (hafen, nacht, hammer, glocke). raceByAi: Ausgleich je Schwierigkeit, nur für Computergegner
++  karteVolk(race, ai) { const K = this.data.tuning.raceByMap || {}; const A = this.data.tuning.raceByAi || {}; let f = (A[ai + this.teamSize] || A[ai])?.[race] ?? 1; for (const k in K) if (this.M[k]?.an) f *= K[k][race] ?? 1; return f; } // Ausgleich je Heimatkarte: k ist der Schalter der Karte in match (hafen, nacht, hammer, glocke). raceByAi: Ausgleich je Schwierigkeit, nur für Computergegner; ein Eintrag mit Spielerzahl je Ecke (hard2, hard3) geht vor
+   addPlayer(d) {
+     const team = Math.floor(d.slot / 3), index = d.slot % 3, race = this.data.race[d.race] ? d.race : this.data.races[0], hero = d.hero === null ? null : this.data.heroes[d.hero]?.Race === race ? d.hero : this.data.race[race].heroes[0], M = this.M;
+     const hpf = M.barracksHealthBySize?.[this.teamSize] ?? 1; this.baseHp = M.barracksHealthByTier.map(v => Math.round(v * hpf)); const pos = barracksPos(team, index), b = { id: this.nextId++, kind: 'barracks', slot: d.slot, team, race, x: pos.x, z: pos.z, hp: this.baseHp[0], maxHp: this.baseHp[0], tier: 0, alive: true, dead: false, invulnerable: true, radius: MAP.barracksRadius, towerAt: 0, att: 0, lastHit: -99 };
+diff --git a/tests/sim/neuevoelker.test.mjs b/tests/sim/neuevoelker.test.mjs
+index b04101e..24193b9 100644
+--- a/tests/sim/neuevoelker.test.mjs
++++ b/tests/sim/neuevoelker.test.mjs
+@@ -23,3 +23,8 @@ test('Große Einheiten: Nachbarn werden weggeschoben, Brücke und Lücken bleibe
+   for (const [x, z] of [[-60, 40], [40, -60], [20, -58]]) { const s2 = createSim({ data, seed: 5, teamSize: 1, bridge: false, players: ['Tideshell', 'Bronzehorn', 'Human', 'Elf'].map((race, i) => ({ slot: i * 3, race, hero: null, name: 'x', ai: null })) }), u = s2.addSoldier(s2.players[0], 'TS_HarpoonCrab', -55, -40); let da = false; for (let i = 0; i < 1600 && !da && !u.dead; i++) { s2.tick(i ? [] : [{ p: 0, t: 'move', ids: [u.id], x, z }]); da = Math.sqrt((u.x - x) ** 2 + (u.z - z) ** 2) < 4; } assert.ok(da, `Krabbe kommt nicht nach ${x}, ${z}: ${u.x.toFixed(1)}, ${u.z.toFixed(1)}`); }
+ });
+ test('raceByMap wirkt nur auf der eigenen Karte', async () => { const mk = m => createSim({ data: m ? { ...data, match: { ...data.match, hafen: { an: true } } } : data, seed: 1, teamSize: 3, players: [0, 3, 6, 9].map(slot => ({ slot, race: 'Orc', hero: null, name: 'x', ai: null })) }).players[0].scale; const f = data.tuning.raceByMap.hafen.Orc; assert.ok(Math.abs(mk(true) / mk(false) - Math.sqrt(f)) < 1e-9); });
++test('raceByAi: ein Eintrag mit Spielerzahl je Ecke (hard2) geht vor, sonst gilt hard, Menschen bleiben unberührt', () => {
++  const over = { ...data, tuning: { ...data.tuning, raceByAi: { hard: { Orc: 1.21 }, hard2: { Orc: 1.44 } } } }, ohne = { ...data, tuning: { ...data.tuning, raceByAi: {} } };
++  const mk = (d, teamSize, ai) => createSim({ data: d, seed: 1, teamSize, players: [0, 3, 6, 9].map(slot => ({ slot, race: 'Orc', hero: null, name: 'x', ai })) }).players[0].scale, wert = (n, ai) => mk(over, n, ai) / mk(ohne, n, ai);
++  assert.ok(Math.abs(wert(1, 'hard') - 1.1) < 1e-9); assert.ok(Math.abs(wert(2, 'hard') - 1.2) < 1e-9); assert.ok(Math.abs(wert(2, null) - 1) < 1e-9); assert.ok(Math.abs(wert(2, 'normal') - 1) < 1e-9);
++});

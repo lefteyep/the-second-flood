@@ -1,0 +1,210 @@
+--- a/game/data/browser_tuning.json
++++ b/game/data/browser_tuning.json
+@@ -58,8 +58,9 @@
+     "3": 0.72
+    },
+    "HE_Batur": {
+-    "2": 0.93,
+-    "3": 1
++    "1": 1.07,
++    "2": 1.0,
++    "3": 1.06
+    },
+    "HE_Varga": {
+     "2": 1.4,
+@@ -310,7 +311,7 @@
+    "Radius": 0.99
+   },
+   "HE_Nara": {
+-   "Radius": 1.25,
++   "Radius": 1.4,
+    "Power": 1.214,
+    "Range": 2.92
+   },
+@@ -346,7 +347,7 @@
+   },
+   "HE_Varga": {
+    "Power": 1.3,
+-   "Radius": 0.9,
++   "Radius": 1.05,
+    "Range": 3.3
+   },
+   "HE_Hekka": {
+@@ -628,5 +629,139 @@
+     "Dunefang": 1.0187
+    }
+   }
++ },
++ "siebenDritte": {
++  "raceBySize": {
++   "1": {
++    "Human": 0.9176,
++    "Orc": 1.0638,
++    "Elf": 0.9328,
++    "Undead": 1.0886,
++    "Bronzehorn": 1.0464,
++    "Tideshell": 0.9814,
++    "Dunefang": 0.9475
++   },
++   "2": {
++    "Human": 0.922,
++    "Orc": 1.1585,
++    "Elf": 0.9077,
++    "Undead": 1.0543,
++    "Bronzehorn": 1.002,
++    "Tideshell": 0.937,
++    "Dunefang": 0.9654
++   },
++   "3": {
++    "Human": 0.9381,
++    "Orc": 1.1522,
++    "Elf": 0.909,
++    "Undead": 1.0191,
++    "Bronzehorn": 1.0055,
++    "Tideshell": 0.9137,
++    "Dunefang": 0.9803
++   }
++  },
++  "raceByMap": {
++   "hafen": {
++    "Human": 0.9971,
++    "Orc": 0.9515,
++    "Elf": 1.033,
++    "Undead": 1.0163,
++    "Bronzehorn": 1.0141,
++    "Tideshell": 1.0406,
++    "Dunefang": 0.9463
++   },
++   "nacht": {
++    "Human": 1.0064,
++    "Orc": 0.9374,
++    "Elf": 1.0128,
++    "Undead": 1.0118,
++    "Bronzehorn": 1.0123,
++    "Tideshell": 1.0769,
++    "Dunefang": 0.9586
++   },
++   "hammer": {
++    "Human": 1.0062,
++    "Orc": 1.0118,
++    "Elf": 0.9826,
++    "Undead": 0.9854,
++    "Bronzehorn": 1.0188,
++    "Tideshell": 0.9969,
++    "Dunefang": 0.9977
++   },
++   "glocke": {
++    "Human": 0.983,
++    "Orc": 1.0099,
++    "Elf": 0.9728,
++    "Undead": 1.0019,
++    "Bronzehorn": 0.9934,
++    "Tideshell": 0.9817,
++    "Dunefang": 0.9986
++   },
++   "kiefer": {
++    "Human": 0.99,
++    "Orc": 0.9562,
++    "Elf": 1.017,
++    "Undead": 1.016,
++    "Bronzehorn": 1.0125,
++    "Tideshell": 1.0575,
++    "Dunefang": 0.9497
++   },
++   "schwinge": {
++    "Human": 0.9893,
++    "Orc": 1.0084,
++    "Elf": 1.0226,
++    "Undead": 0.9986,
++    "Bronzehorn": 1.0066,
++    "Tideshell": 1.0361,
++    "Dunefang": 0.9718
++   },
++   "ochse": {
++    "Human": 0.9761,
++    "Orc": 0.9543,
++    "Elf": 1.0234,
++    "Undead": 1.0285,
++    "Bronzehorn": 1.012,
++    "Tideshell": 1.0632,
++    "Dunefang": 0.94
++   }
++  },
++  "raceByAi": {
++   "easy": {
++    "Human": 0.9945,
++    "Orc": 1.0605,
++    "Elf": 0.9241,
++    "Undead": 0.9675,
++    "Bronzehorn": 1.0348,
++    "Tideshell": 1.0112,
++    "Dunefang": 1.011
++   },
++   "hard": {
++    "Human": 1.0193,
++    "Orc": 0.9785,
++    "Elf": 0.9537,
++    "Undead": 0.9815,
++    "Bronzehorn": 1.0304,
++    "Tideshell": 0.9993,
++    "Dunefang": 1.0432
++   },
++   "hard2": {
++    "Human": 0.9916,
++    "Orc": 0.9915,
++    "Elf": 0.9913,
++    "Undead": 0.9809,
++    "Bronzehorn": 1.014,
++    "Tideshell": 1.0027,
++    "Dunefang": 1.032
++   },
++   "hard3": {
++    "Human": 1.0005,
++    "Orc": 0.9995,
++    "Elf": 0.9719,
++    "Undead": 0.9836,
++    "Bronzehorn": 1.0148,
++    "Tideshell": 1.0085,
++    "Dunefang": 1.0248
++   }
++  }
+  }
+ }
+\ No newline at end of file
+--- a/game/js/sim/data.js
++++ b/game/js/sim/data.js
+@@ -38,7 +38,7 @@
+ };
+ export function buildData({ units, heroes, abilities, upgrades, damage, match, tuning = {}, ai = {} }) {
+   for (const k in REGELN) if (tuning.regeln?.[k]) tuning = merge(REGELN[k], tuning); // eigene Einträge in match und sim gehen vor
+-  if (tuning.neueVoelker && tuning.sieben) tuning = { ...tuning, ...tuning.sieben }; // Ausgleich für alle sieben Völker ersetzt den für die ersten vier (raceBySize, raceByMap, raceByAi)
++  if (tuning.neueVoelker && tuning.sieben) tuning = { ...tuning, ...tuning.sieben, ...(tuning.dritteHelden ? tuning.siebenDritte : null) }; // Ausgleich für alle sieben Völker ersetzt den für die ersten vier (raceBySize, raceByMap, raceByAi); siebenDritte gilt nur mit den dritten Helden
+   const d = { races: [], raceList: [], units: {}, heroes: {}, abilities: {}, upgrades: {}, damage: {}, match: merge({ finalPhaseGrowth: 0.10, ...match }, tuning.match || {}), tuning, ai };
+   const byRace = {}, race = n => byRace[n] ??= (d.raceList.push(byRace[n] = { name: n, units: [], heroes: [], racial: null }), d.races.push(n), byRace[n]);
+   for (const r of parseCSV(units)) { Object.assign(r, tuning.units?.['*'], tuning.units?.[r.Name]); d.units[r.Name] = r; race(r.Race).units[r.Tier] = r.Name; }
+--- a/tests/sim/drittehelden.test.mjs
++++ b/tests/sim/drittehelden.test.mjs
+@@ -63,10 +63,10 @@
+   e.hp = 60; los(s, h, 'R', 3, -6, e.id); lauf(s, 1.5); assert.ok(e.dead); assert.equal(h.cd.R, 0);
+ });
+ test('Computergegner setzen jede Fähigkeit der dritten Helden ein, zwei Läufe sind gleich', () => {
+-  const mk = () => createSim({ data, seed: 11, teamSize: 1, players: DRITTE_HELDEN.concat('HE_Rauk').map((hero, i) => ({ slot: i * 3, race: data.heroes[hero].Race, hero, name: 'x', ai: 'normal' })) }), n = {}, a = mk(), b = mk(); for (let i = 0; i < 20 * 60 * 14 && !a.over; i++) { a.tick([]); b.tick([]); for (const e of a.events) if (e.type === 'cast') n[e.hero + e.key] = (n[e.hero + e.key] || 0) + 1; } assert.equal(a.hash(), b.hash());
++  const n = {}; for (const seed of [11]) { const mk = () => createSim({ data, seed, teamSize: 2, players: DRITTE_HELDEN.concat('HE_Rauk').flatMap(h => [h, h]).map((hero, i) => ({ slot: (i >> 1) * 3 + i % 2, race: data.heroes[hero].Race, hero, name: 'x', ai: 'normal' })) }), a = mk(), b = mk(); for (let i = 0; i < 20 * 60 * 14 && !a.over; i++) { a.tick([]); b.tick([]); for (const e of a.events) if (e.type === 'cast') n[e.hero + e.key] = (n[e.hero + e.key] || 0) + 1; } assert.equal(a.hash(), b.hash()); }
+   console.log(JSON.stringify(n)); for (const h of DRITTE_HELDEN) for (const k of h === 'HE_Batur' || h === 'HE_Haldor' || h === 'HE_Varga' ? 'QWR' : '') assert.ok(n[h + k] > 0, h + ' ' + k + ' nie benutzt');
+ });
+ test('heldBySize ändert nur den genannten Helden und nur bei dieser Teamgröße', () => {
+   const kraft = (hero, teamSize) => { const s = createSim({ data, seed: 1, teamSize, players: [0, 3, 6, 9].map((slot, i) => ({ slot, race: i ? 'Human' : data.heroes[hero].Race, hero: i ? 'HE_Captain' : hero, name: 'x', ai: null })) }); s.players[0].gold = 9999; s.tick([{ p: 0, t: 'buy', item: 'Hero' }]); s.tick([]); return s.power(s.units.get(s.players[0].heroId)); };
+-  const W = data.tuning.sim.heldBySize; for (const h of DRITTE_HELDEN) for (const n of [2, 3]) assert.ok(Math.abs(kraft(h, n) / kraft(h, 1) - (W[h][n] ?? 1)) < 1e-9, h + n); assert.equal(kraft('HE_Rauk', 3), kraft('HE_Rauk', 1));
++  const W = data.tuning.sim.heldBySize; for (const h of DRITTE_HELDEN) for (const n of [2, 3]) assert.ok(Math.abs(kraft(h, n) / kraft(h, 1) - (W[h][n] ?? 1) / (W[h][1] ?? 1)) < 1e-9, h + n); assert.equal(kraft('HE_Rauk', 3), kraft('HE_Rauk', 1));
+ });
+--- a/tests/sim/neuevoelker.test.mjs
++++ b/tests/sim/neuevoelker.test.mjs
+@@ -29,6 +29,7 @@
+   assert.ok(Math.abs(wert(1, 'hard') - 1.1) < 1e-9); assert.ok(Math.abs(wert(2, 'hard') - 1.2) < 1e-9); assert.ok(Math.abs(wert(2, null) - 1) < 1e-9); assert.ok(Math.abs(wert(2, 'normal') - 1) < 1e-9);
+ });
+ test('Ausgleich "sieben" gilt nur mit neueVoelker, sonst bleiben die Werte der ersten vier Völker', async () => {
+-  const roh = JSON.parse(await readData('browser_tuning.json')), lade = an => loadData(async n => n === 'browser_tuning.json' ? JSON.stringify({ ...roh, neueVoelker: an }) : await readData(n)), K = ['raceBySize', 'raceByMap', 'raceByAi'];
++  const roh = JSON.parse(await readData('browser_tuning.json')), lade = (an, dritteHelden = false) => loadData(async n => n === 'browser_tuning.json' ? JSON.stringify({ ...roh, neueVoelker: an, dritteHelden }) : await readData(n)), K = ['raceBySize', 'raceByMap', 'raceByAi'];
+   const aus = await lade(false), an = await lade(true); for (const k of K) { assert.deepEqual(aus.tuning[k], roh[k]); assert.deepEqual(an.tuning[k], roh.sieben[k]); }
++  const d = await lade(true, true), ohne = await lade(false, true); for (const k of K) { assert.deepEqual(d.tuning[k], roh.siebenDritte[k] ?? roh.sieben[k]); assert.deepEqual(ohne.tuning[k], roh[k]); }
+ });

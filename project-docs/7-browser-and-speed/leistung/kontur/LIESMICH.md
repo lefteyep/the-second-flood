@@ -1,0 +1,2 @@
+# Dünnerer Umriss für nahe Figuren
+`patch -p1 < kontur.patch` auf quellstand-8-zwischen. Ändert nur `kontur()` in game/js/render/arena/arena-modul.js: unter etwa 25 m Abstand wird die dunkle Linie dünner und schwächer, ab 25 m bleibt sie wie bisher. Dieselbe Funktion steht auch in modelle/probe-arena/browser/ und in naechster-stand/arena-modul.js und muss dort gleich geändert werden. Im Spiel angesehen, keine Zeit auf einer Grafikkarte gemessen.

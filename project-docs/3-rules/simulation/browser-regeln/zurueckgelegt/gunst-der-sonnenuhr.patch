@@ -1,0 +1,102 @@
+commit bca6f65ce9b0d54293e9e44aa1ba6be35108f8b8
+Author: Claude <noreply@anthropic.com>
+Date:   Thu Dec 24 01:51:46 2026 +0000
+
+    Versuch Gunst der Sonnenuhr (aus)
+
+diff --git a/game/js/sim/sim.js b/game/js/sim/sim.js
+index e73c4f4..c9ab43f 100644
+--- a/game/js/sim/sim.js
++++ b/game/js/sim/sim.js
+@@ -15,6 +15,7 @@ const DEFAULTS = {
+   xpShare: 0.45, xpRadius: 25, heroXp: 60, heroXpPerLevel: 10, assistGold: 0.3, streakGold: 45, streakGoldMax: 8, underdog: 0, heroRegen: 4, heroRegenBase: 0.05, manaRegen: 2, manaRegenPct: 0.012, manaRegenBase: 0.05, homeRadiusHero: 16, barracksArmor: 5, pushStart: -15,
+   aggro: 9.5, splash: 2.6, splashShare: 0.5, siegeMelee: 3, idleReturn: 6, towerHero: 1, barracksRevenge: 0, attackBase: 1.12, leaderHate: 0, homeRadius: 32, assaultAggro: 4.5, marchAggro: 7.5, abort: 0.8,
+   hero2: true, hero2At: 300, hero2Cost: 1900, hero2Level: 0.6, // zweiter Held: ab wann, Preis, Startstufe als Anteil der Stufe des ersten
++  favor: 0, favorSlow: 0.75, favorGold: 0.12, favorFog: 5, favorRise: 0.5, // Versuch „Gunst der Sonnenuhr“: Dauer in s (0 = aus), dann je Volk ein Bonus für das Team, das beim Drehen die Mitte hält
+   windupShare: 0.4, windupMin: 0, windupMax: 9, flightMin: 0.1, flightMax: 9, // Ausholzeit und Flugzeit in s (Belagerer ausgenommen)
+ };
+ const WHY = { gold: 'gold', max: 'max', dead: 'dead', cd: 'cooldown', mana: 'mana', level: 'level', inv: 'invulnerable', stun: 'stunned', target: 'target', passive: 'passive', alive: 'alive', early: 'early' };
+@@ -173,7 +174,7 @@ class Sim {
+   }
+   hurtBarracks(b, amt, dtype, src) {
+     if (!b.alive || b.invulnerable) return 0; const M = this.M, f = this.finalPhase ? 1 + M.finalPhaseGrowth * (this.time - M.finalPhaseStart) / 60 : 1; amt *= (+this.data.damage[dtype].Fortified || 1) * (src?.m?.dmg ?? 1) * f / (1 + 0.06 * this.T.barracksArmor); if (src?.kind === 'hero') amt *= this.T.heroVsBarracks ?? 1;
+-    b.hp -= amt; b.lastHit = this.time; const p = src && this.players[src.slot]; if (p) p.stats.barracksDamage += amt; this.ev({ type: 'barracksHit', id: b.id, x: src?.x ?? b.x, z: src?.z ?? b.z, dmg: amt }); if (src) src.fightT = this.time;
++    b.hp -= amt; b.lastHit = this.time; const p = src && this.players[src.slot]; if (p) { p.stats.barracksDamage += amt; if (this.favor && this.favored(p.team, 'Orc')) { p.gold += amt * this.T.favorGold; p.goldEarned += amt * this.T.favorGold; } } this.ev({ type: 'barracksHit', id: b.id, x: src?.x ?? b.x, z: src?.z ?? b.z, dmg: amt }); if (src) src.fightT = this.time;
+     if (b.hp <= 0) this.downBarracks(b, src); return amt;
+   }
+   downBarracks(b, src) {
+@@ -191,7 +192,7 @@ class Sim {
+     this.ev({ type: 'death', id: u.id, utype: u.type, race: u.race, team: u.team, slot: u.slot, kind: u.kind, x: u.x, z: u.z, dx: u.dx, dz: u.dz, killer: src?.id ?? 0, clone: !!u.clone });
+     for (const b of u.buffs) if (b.id === 'swarm' && b.until - this.time > 0.4) { const h = this.units.get(b.src), R = +this.data.abilities.HE_MothSeer?.Q?.Radius || 7; if (h) { let t = null, bd = 1e9; for (const v of this.query(u.x, u.z, R)) if (v.team === u.team && !v.fixed && !v.m.invul) { const d = (v.x - u.x) * (v.x - u.x) + (v.z - u.z) * (v.z - u.z) - (v.kind === 'hero' ? 9 : 0); if (d < bd) { bd = d; t = v; } } if (t) this.addBuff(t, 'swarm', b.until - this.time, b.m, h); } } else if (b.id === 'mark' && b.until > this.time) { const h = this.units.get(b.src); if (h) h.cd.R *= 0.5; }
+     if (u.kind === 'soldier' && !u.returned) for (const h of this.heroes(u.team)) { if (h.m.toll) { const R = +this.data.abilities[h.type].E.Radius || 9; if ((h.x - u.x) * (h.x - u.x) + (h.z - u.z) * (h.z - u.z) < R * R) this.heal(h, h.m.toll, h, true); } }
+-    if (u.kind === 'soldier' && !u.returned && !silent && p.spec.trait.return && this.bById.get(p.barracksId).alive && (u.def.Tier === 0 || p.racial) && this.rng.next() < (u.def.Tier === 0 ? p.spec.trait.return : 0) + (p.spec.per.return || 0) * p.racial) this.returns.push({ at: this.time + (this.M.undeadReturnDelay ?? 2), slot: u.slot, type: u.type, x: u.x, z: u.z, dx: u.dx, dz: u.dz, group: u.group, order: u.order });
++    if (u.kind === 'soldier' && !u.returned && !silent && p.spec.trait.return && this.bById.get(p.barracksId).alive && (u.def.Tier === 0 || p.racial || this.favor) && this.rng.next() < (u.def.Tier === 0 ? p.spec.trait.return : 0) + (p.spec.per.return || 0) * p.racial + (this.favor && this.favored(u.team, 'Undead') && u.x * u.x + u.z * u.z < 400 ? this.T.favorRise : 0)) this.returns.push({ at: this.time + (this.M.undeadReturnDelay ?? 2), slot: u.slot, type: u.type, x: u.x, z: u.z, dx: u.dx, dz: u.dz, group: u.group, order: u.order });
+     if (u.kind === 'soldier') { p.lost++; if (!u.siege) { this.corpses.push({ type: u.type, x: u.x, z: u.z, t: this.time }); if (this.corpses.length > 40) this.corpses.shift(); } }
+     if (u.kind === 'hero') { const R = this.heroRec(u); R.heroAlive = false; R.heroCd = u.cd; R.heroLevel = u.level; R.heroXp = u.xp; p.deaths++; if (p.alive) R.heroRespawnAt = this.time + this.respawn[0] + this.respawn[1] * u.level; this.refreshCosts(p); }
+     if (!k || u.returned) { if (u.kind === 'hero') p.streak = 0; if (k) k.kills++; return; }
+@@ -346,7 +347,7 @@ class Sim {
+   weight(u, o) { if (u.fixed) return 0; let w = u.want ? 1 : u.state === 'attack' ? 0.22 : u.order?.k === 'hold' ? 0.1 : 0.7; if (u.kind === 'hero' && o.team === u.team) w *= 0.12; return w * 0.25 / (u.radius * u.radius); }
+ 
+   // ---------- Kämpfen ----------
+-  reach(u, t) { return (u.m.fog && !u.melee ? Math.min(u.range, 3) : u.range) + t.radius + (t.kind === 'barracks' && u.melee ? 0.4 : 0); }
++  reach(u, t) { return (u.m.fog && !u.melee ? Math.min(u.range, 3) : u.m.dark && !u.melee ? Math.min(u.range, this.T.favorFog) : u.range) + t.radius + (t.kind === 'barracks' && u.melee ? 0.4 : 0); }
+   acquire(u) {
+     const ord = u.order?.k, hero = u.kind === 'hero', R = ord === 'hold' || u.fixed ? u.range + 0.6 : hero ? Math.max(u.range + 2, 7) : Math.max(ord ? this.T.aggro : this.brain.focus(u), u.range + 1), team = u.team; let best = null, bs = 1e9; const x = u.x, z = u.z, cur = u.target;
+     if (u.siege) for (const b of this.barracks) if (b.alive && !b.invulnerable && b.team !== team) { const d = Math.sqrt((b.x - x) * (b.x - x) + (b.z - z) * (b.z - z)); if (d < u.range + 12) return b; }
+@@ -432,7 +433,7 @@ class Sim {
+     const b = this.bridge, B = this.M.bridge; if (!b.enabled) return; const t = this.time;
+     if (b.state === 'idle' && t < b.warnAt && t > b.warnAt - 4) this.nav.vorbauen(this.curCfg());
+     if (b.state === 'idle' && t >= b.warnAt) { b.state = 'warn'; this.ev({ type: 'bridge', state: 'warn' }); for (const u of this.list) u.wpT = 0; }
+-    if (b.state === 'warn' && t >= b.nextAt) { b.state = 'turn'; b.turnAt = b.nextAt; this.ev({ type: 'bridge', state: 'turn' }); }
++    if (b.state === 'warn' && t >= b.nextAt) { b.state = 'turn'; b.turnAt = b.nextAt; this.ev({ type: 'bridge', state: 'turn' }); if (this.T.favor && this.center.team >= 0) { const c = this.center.team; this.favor = { team: c, race: this.players.find(p => p && p.team === c).race, until: b.turnAt + B.turnDuration + this.T.favor }; this.ev({ type: 'favor', ...this.favor }); } }
+     if (b.state === 'turn') {
+       let f = (t - b.turnAt) / B.turnDuration; const end = f >= 1 - 1e-9; f = end ? 1 : f; const e = f * f * (3 - 2 * f), a = (this.angle45 + e) * PI / 4, oc = b.c, os = b.s; let c, s;
+       if (end) { const i = (this.angle45 + 1) % 8, q = REST[1][0], w = REST[0][0]; c = [q, w, 0, -w, -q, -w, 0, w][i]; s = [0, w, q, w, 0, -w, -q, -w][i]; } else { c = cos(a); s = sin(a); }
+@@ -444,13 +445,19 @@ class Sim {
+     }
+   }
+ 
++  favorTick() { // die Wirkung ist für alle gleich lang und nur auf der Drehscheibe und den Armen spürbar (Orcs: an Kasernen)
++    const f = this.favor; if (f.until <= this.time || this.teamOut[f.team]) { this.favor = null; this.ev({ type: 'favorEnd', team: f.team }); return; } if (this.tickCount % 8) return;
++    if (f.race === 'Human') { for (const u of this.list) if (!u.dead && !u.fixed && u.team !== f.team && inCanyon(u.x, u.z)) this.addBuff(u, 'slow', 0.6, { spd: this.T.favorSlow }, null, true); }
++    else if (f.race === 'Elf') for (const u of this.query(0, 0, 20)) if (u.team !== f.team && !u.fixed) this.addBuff(u, 'nacht', 0.6, { dark: 1 }, null, true); }
++  favored(team, race) { return this.favor?.team === team && this.favor.race === race; }
++
+   // ---------- Takt ----------
+   tick(cmds) {
+     this.events = []; if (this.over) { for (const u of this.list) { u.px = u.x; u.pz = u.z; } return; }
+     this.tickCount++; this.time = this.tickCount / 20; const now = this.time, M = this.M, T = this.T, L = this.list;
+     if (this.tickCount === 1) { this.bById = new Map(this.barracks.map(b => [b.id, b])); for (const p of this.players) if (p) { if (T.heroAutoBuy && p.hero && p.gold >= M.heroCost) this.buy(p, 'Hero'); for (let i = 0; i < T.openingUnits; i++) { const q = this.spawnPos(p, i); this.addSoldier(p, this.data.race[p.race].units[0], q.x, q.z); } } }
+     for (const u of L) { u.px = u.x; u.pz = u.z; u.attPrev = u.att; u.att = 0; u.occPrev = u.occ; u.occ = 0; }
+-    this.updateBridge(); this.economy(); if (this.over) return; this.buildGrid();
++    this.updateBridge(); if (this.favor) this.favorTick(); this.economy(); if (this.over) return; this.buildGrid();
+     if (cmds) for (const c of cmds) if (c) this.command(c, false);
+     this.brain.update();
+     const n = L.length; for (let i = 0; i < n; i++) { const u = L[i]; if (u.dead) continue; if (u.buffs.length || u.dirty) if (!this.updateBuffs(u)) continue; this.vitals(u, i); if (u.dead) continue; this.think(u); if (this.over) return; if (u.melee && u.target && !u.dead) { const t = this.units.get(u.target); if (t) t.att++; } }
+diff --git a/tools/sim/lab.mjs b/tools/sim/lab.mjs
+index 58e540f..3e9cc17 100644
+--- a/tools/sim/lab.mjs
++++ b/tools/sim/lab.mjs
+@@ -26,11 +26,12 @@ export function play(data, v, block, rot, size) {
+   const s = createSim({ data, seed: block * 4 + rot, teamSize: size, bridge: v.bridge ?? true, players: P }); s.nav.cache = fields[size] ??= new Fields();
+   if (v.allyGold != null) for (const p of s.players) if (p && !p.hero) p.gold = v.allyGold;
+   const T = s.players.filter(Boolean), worth = t => T.filter(p => p.team === t).reduce((a, p) => a + p.goldEarned, 0) + s.barracks.filter(b => b.team === t && b.alive).reduce((a, b) => a + 400 + 0.12 * b.hp, 0);
+-  const out = [0, 0, 0, 0], down = [], lead = {}; let leader = -1, swaps = 0, dC = 0, dH = 0, dA = 0, held = 0, contested = 0, secs = 0, units = 0, mx = 0, burnt = 0, heroDead = 0, heroN = 0, riders = 0, turnDeaths = 0;
++  const out = [0, 0, 0, 0], down = [], lead = {}, fav = []; let leader = -1, swaps = 0, dC = 0, dH = 0, dA = 0, held = 0, contested = 0, secs = 0, units = 0, mx = 0, burnt = 0, heroDead = 0, heroN = 0, riders = 0, turnDeaths = 0;
+   while (!s.over && s.time < 3000) {
+     if (v.lateAt && s.tickCount === v.lateAt * 20) for (const p of T) if (p.index === 1 && !p.hero) { p.hero = spare[p.team]; s.refreshCosts(p); } // zweiter Held je Ecke ab diesem Zeitpunkt kaufbar, bezahlt aus dem Gold des zweiten Platzes
+     s.tick([]);
+     for (const e of s.events) {
++      if (e.type === 'favor') { const w = [0, 1, 2, 3].map(t => s.teamOut[t] ? 0 : worth(t)); fav.push([Math.round(s.time), e.team, [0, 1, 2, 3].sort((a, b) => w[b] - w[a]).indexOf(e.team)]); }
+       if (e.type === 'barracksDown') { down.push([Math.round(s.time), e.team, e.by < 0 ? -1 : s.players[e.by].team]); if (e.by < 0 || s.burning) burnt++; }
+       else if (e.type === 'teamOut') out[e.team] = s.time;
+       else if (e.type === 'death' && e.kind !== 'summon' && e.killer) { const d = Math.sqrt(e.x * e.x + e.z * e.z); if (d < 20) dC++; else if (Math.abs(e.x) > 42 && Math.abs(e.z) > 42) dH++; else dA++; if (s.bridge.state !== 'idle' && d > 16 && d < 45) turnDeaths++; }
+@@ -43,7 +44,7 @@ export function play(data, v, block, rot, size) {
+     }
+   }
+   const W = s.over ? s.winner : -1;
+-  return { b: block, rot, t: s.time, win: W, winK: W < 0 ? -1 : cast[W], down, out, lead, swaps, dC, dH, dA, held: held / secs, contested: contested / secs, units: units / secs, mx, burnt, heroDead: heroDead / heroN, turnDeaths,
++  return { b: block, rot, t: s.time, win: W, winK: W < 0 ? -1 : cast[W], down, out, lead, swaps, dC, dH, dA, held: held / secs, contested: contested / secs, units: units / secs, mx, burnt, heroDead: heroDead / heroN, turnDeaths, fav,
+     p: T.map(p => ({ team: p.team, k: cast[p.team], race: p.race, hero: p.heroBought ? p.hero : null, persona: p.persona, plan: p.planName, ai: p.ai, lv: p.heroLevel, d: p.deaths, hk: p.heroKills, kills: p.kills, tier: p.tier, gold: Math.round(p.goldEarned), items: p.items, w: p.weapon, a: p.armor, r: p.racial, dmg: Math.round(p.stats.hero), hd: Math.round(p.stats.heroDamage), bd: Math.round(p.stats.barracksDamage) })) };
+ }
+ 

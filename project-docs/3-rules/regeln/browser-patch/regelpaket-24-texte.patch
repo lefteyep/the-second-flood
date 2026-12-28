@@ -1,0 +1,222 @@
+diff --git a/game/js/render/ersatz.js b/game/js/render/ersatz.js
+index 9fd68ed..cbb0bed 100644
+--- a/game/js/render/ersatz.js
++++ b/game/js/render/ersatz.js
+@@ -5,6 +5,9 @@ import * as THREE from 'three';
+ export const ERSATZ = {
+   SU_Zeltochse: { datei: 'BH_Ox', groesse: 1.65 },
+   HE_Anchor: { datei: 'TS_ShieldSoldier', groesse: 1.1 },
++  HE_Haldor: { datei: 'TS_ShieldSoldier', groesse: 1.1 },
++  HE_Batur: { datei: 'BH_MaskWarrior', groesse: 1.2 },
++  HE_Varga: { datei: 'DF_HyenaWarrior', groesse: 1.15 },
+ };
+ /** Einheiten mit zwei Figuren: jede dritte bekommt die andere */
+ export const WECHSEL = { DF_JawHyena: 'DF_GoldWolf' };
+diff --git a/game/js/texte/de.js b/game/js/texte/de.js
+index ad4f422..0ed2747 100644
+--- a/game/js/texte/de.js
++++ b/game/js/texte/de.js
+@@ -138,8 +138,8 @@ export default {
+   "Übersicht": "Übersicht",
+   "Esc": "Esc",
+   "Du schaust zu": "Du schaust zu",
+-  "Der Turm": "Der Turm",
+   "Die Flut": "Die Flut",
++  "Der Turm": "Der Turm",
+   "Die Flut steigt: Schüsse schieben Gegner weg": "Die Flut steigt: Schüsse schieben Gegner weg",
+   "Ebbe: Treffer ziehen Gegner heran": "Ebbe: Treffer ziehen Gegner heran",
+   "Das Lager steht. Neue Truppen kommen von hier.": "Das Lager steht. Neue Truppen kommen von hier.",
+@@ -410,6 +410,10 @@ export default {
+   "Reitet mit gesenkter Lanze durch die Reihen.": "Reitet mit gesenkter Lanze durch die Reihen.",
+   "Treibt das Rudel an und springt mitten in die Gegner.": "Treibt das Rudel an und springt mitten in die Gegner.",
+   "Schwingt eine schwere Kugel an der Kette. Stark gegen dichte Gruppen.": "Schwingt eine schwere Kugel an der Kette. Stark gegen dichte Gruppen.",
++  "Hilfe und Kontrolle": "Hilfe und Kontrolle",
++  "Schlägt ein Lager auf, in dem alle heilen, und nagelt Gegner am Boden fest.": "Schlägt ein Lager auf, in dem alle heilen, und nagelt Gegner am Boden fest.",
++  "Sein Horn stößt bei Flut alle weg und zieht sie bei Ebbe heran.": "Sein Horn stößt bei Flut alle weg und zieht sie bei Ebbe heran.",
++  "Hält einen Gegner im Netz, bis das Rudel da ist.": "Hält einen Gegner im Netz, bis das Rudel da ist.",
+   "{a} Schaden vor dem Helden. Getroffene sind 0,8 Sekunden betäubt.": "{a} Schaden vor dem Helden. Getroffene sind 0,8 Sekunden betäubt.",
+   "Verbündete im Umkreis von {r} m laufen 6 Sekunden lang 20 % schneller und machen 10 % mehr Schaden.": "Verbündete im Umkreis von {r} m laufen 6 Sekunden lang 20 % schneller und machen 10 % mehr Schaden.",
+   "Verbündete im Umkreis von {r} m haben {a} mehr Rüstung.": "Verbündete im Umkreis von {r} m haben {a} mehr Rüstung.",
+@@ -478,6 +482,18 @@ export default {
+   "{a} Schaden an allen Gegnern im Umkreis von {r} m. Stößt sie 1 m weg.": "{a} Schaden an allen Gegnern im Umkreis von {r} m. Stößt sie 1 m weg.",
+   "Wen Hekka trifft, der wird 3 Sekunden lang {a} % schlechter geheilt.": "Wen Hekka trifft, der wird 3 Sekunden lang {a} % schlechter geheilt.",
+   "Drei Drehungen mit je 30 % des Schadens, dann ein Sprung bis {w} m. Die Landung macht {a} Schaden.": "Drei Drehungen mit je 30 % des Schadens, dann ein Sprung bis {w} m. Die Landung macht {a} Schaden.",
++  "Trifft den ersten Gegner bis {w} m weit. {a} Schaden und 1,5 Sekunden festgenagelt. Gegner daneben nehmen die Hälfte.": "Trifft den ersten Gegner bis {w} m weit. {a} Schaden und 1,5 Sekunden festgenagelt. Gegner daneben nehmen die Hälfte.",
++  "Vier Pflöcke stecken ein Viereck ab. Verbündete darin heilen in 6 Sekunden {a} Leben.": "Vier Pflöcke stecken ein Viereck ab. Verbündete darin heilen in 6 Sekunden {a} Leben.",
++  "Verbündete im Umkreis von {r} m nehmen {a} % weniger Schaden aus der Ferne.": "Verbündete im Umkreis von {r} m nehmen {a} % weniger Schaden aus der Ferne.",
++  "Moschusochsen rennen {w} m weit durch die Reihen. {a} Schaden und 0,6 Sekunden Betäubung.": "Moschusochsen rennen {w} m weit durch die Reihen. {a} Schaden und 0,6 Sekunden Betäubung.",
++  "{a} Schaden vor dem Helden. Flut stößt Getroffene 3 m weg, Ebbe zieht sie heran.": "{a} Schaden vor dem Helden. Flut stößt Getroffene 3 m weg, Ebbe zieht sie heran.",
++  "Wasser steigt 5 Sekunden lang im Kreis. {a} Schaden je Sekunde, Gegner darin sind 40 % langsamer.": "Wasser steigt 5 Sekunden lang im Kreis. {a} Schaden je Sekunde, Gegner darin sind 40 % langsamer.",
++  "Nach jedem Wechsel von Ebbe und Flut macht der Held 8 Sekunden lang {a} % mehr Schaden.": "Nach jedem Wechsel von Ebbe und Flut macht der Held 8 Sekunden lang {a} % mehr Schaden.",
++  "Drei Wellen im Umkreis von {r} m, jede macht {a} Schaden. Flut stößt weg, Ebbe zieht heran.": "Drei Wellen im Umkreis von {r} m, jede macht {a} Schaden. Flut stößt weg, Ebbe zieht heran.",
++  "{a} Schaden. Das Netz hält einen Gegner 1,2 Sekunden fest, markierte Beute 2 Sekunden.": "{a} Schaden. Das Netz hält einen Gegner 1,2 Sekunden fest, markierte Beute 2 Sekunden.",
++  "Springt bis zu {w} m hinter einen Gegner und stößt zu. {a} Schaden, Gegner daneben nehmen 75 % davon.": "Springt bis zu {w} m hinter einen Gegner und stößt zu. {a} Schaden, Gegner daneben nehmen 75 % davon.",
++  "Läuft {a} % schneller auf Helden zu, die unter halbem Leben sind.": "Läuft {a} % schneller auf Helden zu, die unter halbem Leben sind.",
++  "Fünf Stöße auf einen Helden, jeder macht {a} Schaden. Fällt er dabei, ist die Fähigkeit sofort wieder bereit.": "Fünf Stöße auf einen Helden, jeder macht {a} Schaden. Fällt er dabei, ist die Fähigkeit sofort wieder bereit.",
+   " Wert: {a}.": " Wert: {a}.",
+   "Feuertotem": "Feuertotem",
+   "Zeltochse": "Zeltochse",
+@@ -561,6 +577,9 @@ export default {
+   "Ruf des Rudels": "Ruf des Rudels",
+   "Leitochse": "Leitochse",
+   "Schwere See": "Schwere See",
++  "Dickes Zelt": "Dickes Zelt",
++  "Alte Seebeine": "Alte Seebeine",
++  "Witterung": "Witterung",
+   "Doppelschlag": "Doppelschlag",
+   "Blutspur": "Blutspur",
+   "Heldenbrecher": "Heldenbrecher",
+@@ -813,14 +832,20 @@ export default {
+   "Häuptling (Front)": "Häuptling (Front)",
+   "Nara": "Nara",
+   "Reiterin (Sturm)": "Reiterin (Sturm)",
++  "Batur": "Batur",
++  "Lagermeister (Hilfe und Kontrolle)": "Lagermeister (Hilfe und Kontrolle)",
+   "Iva Kern": "Iva Kern",
+   "Harpunierin (Heldenjagd)": "Harpunierin (Heldenjagd)",
+-  "Ankermann": "Ankermann",
++  "Bram Haltfest": "Bram Haltfest",
+   "Ankerträger (Front und Schutz)": "Ankerträger (Front und Schutz)",
++  "Haldor Tiefruf": "Haldor Tiefruf",
++  "Hornbläser (Fläche und Kontrolle)": "Hornbläser (Fläche und Kontrolle)",
+   "Rauk": "Rauk",
+   "Rudelführer (Front)": "Rudelführer (Front)",
+   "Hekka": "Hekka",
+   "Brecherin (Fläche)": "Brecherin (Fläche)",
++  "Varga": "Varga",
++  "Netzjägerin (Heldenjagd)": "Netzjägerin (Heldenjagd)",
+   // data/abilities
+   "Schildstoß": "Schildstoß",
+   "Sammelruf": "Sammelruf",
+@@ -874,6 +899,9 @@ export default {
+   "Gesenkte Lanze": "Gesenkte Lanze",
+   "Lanzenstoß": "Lanzenstoß",
+   "Steigender Ochse": "Steigender Ochse",
++  "Pflock": "Pflock",
++  "Lagerplatz": "Lagerplatz",
++  "Die Herde kommt": "Die Herde kommt",
+   "Harpune am Tau": "Harpune am Tau",
+   "Weiter Schwung": "Weiter Schwung",
+   "Schalenpanzer": "Schalenpanzer",
+@@ -881,12 +909,18 @@ export default {
+   "Ankerwurf": "Ankerwurf",
+   "Tau halten": "Tau halten",
+   "Sog": "Sog",
++  "Hornstoß": "Hornstoß",
++  "Springflut": "Springflut",
++  "Tiefer Ruf": "Tiefer Ruf",
+   "Schulterramme": "Schulterramme",
+   "Der Boden bricht": "Der Boden bricht",
+   "Geworfene Kugel": "Geworfene Kugel",
+   "Volle Drehung": "Volle Drehung",
+   "Rostige Wunden": "Rostige Wunden",
+   "Drei Drehungen": "Drei Drehungen",
++  "Hakennetz": "Hakennetz",
++  "Sprung in den Rücken": "Sprung in den Rücken",
++  "Beute erlegen": "Beute erlegen",
+   // data/upgrades
+   "Kasernenstufe 1": "Kasernenstufe 1",
+   "neue Einheit der Stufe 1": "neue Einheit der Stufe 1",
+@@ -925,6 +959,7 @@ export default {
+   "+3% Tempo und +4% Angriffstempo": "+3% Tempo und +4% Angriffstempo",
+   "unter 50% Leben greifen sie 15% schneller an": "unter 50% Leben greifen sie 15% schneller an",
+   // noch nicht im Quelltext
++  "Ankermann": "Ankermann",
+   " bis ": " bis ",
+   "Seherin (Fläche und Hilfe)": "Seherin (Fläche und Hilfe)",
+   "Sterneisen": "Sterneisen",
+diff --git a/game/js/texte/en.js b/game/js/texte/en.js
+index 7003b0c..1ce95b6 100644
+--- a/game/js/texte/en.js
++++ b/game/js/texte/en.js
+@@ -892,7 +892,6 @@ export default {
+   "Reiterin (Sturm)": "Rider (Charge)",
+   "Iva Kern": "Iva Kern",
+   "Harpunierin (Heldenjagd)": "Harpooner (Hero Hunter)",
+-  "Ankermann": "Anchor Man",
+   "Ankerträger (Front und Schutz)": "Anchor Bearer (Vanguard and Protection)",
+   "Rauk": "Rauk",
+   "Rudelführer (Front)": "Pack Leader (Vanguard)",
+@@ -953,4 +952,40 @@ export default {
+   "Ruft Grabwächter und heilt sich an den Gefallenen.": "Raises Grave Guards and heals from the fallen.",
+   "Zieht Helden heran und hält sie fest.": "Drags heroes in and holds them there.",
+   "Verwirrt ganze Gruppen mit Nebel und Klage.": "Confounds whole groups with mist and lament.",
++  // dritte Helden
++  "Hilfe und Kontrolle": "Support and Control",
++  "Batur": "Batur",
++  "Lagermeister (Hilfe und Kontrolle)": "Camp Master (Support and Control)",
++  "Haldor Tiefruf": "Haldor Deepcall",
++  "Hornbläser (Fläche und Kontrolle)": "Horn Caller (Area and Control)",
++  "Varga": "Varga",
++  "Netzjägerin (Heldenjagd)": "Net Huntress (Hero Hunter)",
++  "Bram Haltfest": "Bram Holdfast",
++  "Pflock": "Tent Peg",
++  "Lagerplatz": "Campsite",
++  "Dickes Zelt": "Thick Tent",
++  "Die Herde kommt": "The Herd Comes",
++  "Hornstoß": "Horn Blast",
++  "Springflut": "Spring Tide",
++  "Alte Seebeine": "Old Sea Legs",
++  "Tiefer Ruf": "Deep Call",
++  "Hakennetz": "Hook Net",
++  "Sprung in den Rücken": "Leap Behind",
++  "Witterung": "Scent",
++  "Beute erlegen": "Bring Down the Prey",
++  "Schlägt ein Lager auf, in dem alle heilen, und nagelt Gegner am Boden fest.": "Pitches a camp where everyone heals, and nails enemies to the ground.",
++  "Sein Horn stößt bei Flut alle weg und zieht sie bei Ebbe heran.": "His horn pushes everyone away at flood and pulls them in at ebb.",
++  "Hält einen Gegner im Netz, bis das Rudel da ist.": "Holds an enemy in her net until the pack arrives.",
++  "Trifft den ersten Gegner bis {w} m weit. {a} Schaden und 1,5 Sekunden festgenagelt. Gegner daneben nehmen die Hälfte.": "Hits the first enemy up to {w} m away. Deals {a} damage and nails it down for 1.5 seconds. Enemies next to it take half.",
++  "Vier Pflöcke stecken ein Viereck ab. Verbündete darin heilen in 6 Sekunden {a} Leben.": "Four pegs mark out a square. Allies inside heal {a} health over 6 seconds.",
++  "Verbündete im Umkreis von {r} m nehmen {a} % weniger Schaden aus der Ferne.": "Allies within {r} m take {a}% less damage from ranged attacks.",
++  "Moschusochsen rennen {w} m weit durch die Reihen. {a} Schaden und 0,6 Sekunden Betäubung.": "Musk oxen charge {w} m through the ranks. Deals {a} damage and stuns for 0.6 seconds.",
++  "{a} Schaden vor dem Helden. Flut stößt Getroffene 3 m weg, Ebbe zieht sie heran.": "Deals {a} damage in front of the hero. Flood pushes those hit 3 m away, ebb pulls them in.",
++  "Wasser steigt 5 Sekunden lang im Kreis. {a} Schaden je Sekunde, Gegner darin sind 40 % langsamer.": "Water rises in a circle for 5 seconds. Deals {a} damage per second and slows enemies inside by 40%.",
++  "Nach jedem Wechsel von Ebbe und Flut macht der Held 8 Sekunden lang {a} % mehr Schaden.": "After every change of ebb and flood the hero deals {a}% more damage for 8 seconds.",
++  "Drei Wellen im Umkreis von {r} m, jede macht {a} Schaden. Flut stößt weg, Ebbe zieht heran.": "Three waves within {r} m, each dealing {a} damage. Flood pushes away, ebb pulls in.",
++  "{a} Schaden. Das Netz hält einen Gegner 1,2 Sekunden fest, markierte Beute 2 Sekunden.": "Deals {a} damage. The net holds an enemy for 1.2 seconds, marked prey for 2 seconds.",
++  "Springt bis zu {w} m hinter einen Gegner und stößt zu. {a} Schaden, Gegner daneben nehmen 75 % davon.": "Leaps up to {w} m to land behind an enemy and thrusts. Deals {a} damage, enemies next to it take 75% of that.",
++  "Läuft {a} % schneller auf Helden zu, die unter halbem Leben sind.": "Runs {a}% faster toward heroes below half health.",
++  "Fünf Stöße auf einen Helden, jeder macht {a} Schaden. Fällt er dabei, ist die Fähigkeit sofort wieder bereit.": "Five thrusts at one hero, each dealing {a} damage. If the hero falls, the ability is ready again at once.",
+ };
+diff --git a/game/js/ui/texts.js b/game/js/ui/texts.js
+index d5bee81..38f201c 100644
+--- a/game/js/ui/texts.js
++++ b/game/js/ui/texts.js
+@@ -43,6 +43,9 @@ export const HEROES = {
+   HE_Nara: { role: T('Sturm'), text: T('Reitet mit gesenkter Lanze durch die Reihen.') },
+   HE_Rauk: { role: T('Front'), text: T('Treibt das Rudel an und springt mitten in die Gegner.') },
+   HE_Hekka: { role: T('Fläche'), text: T('Schwingt eine schwere Kugel an der Kette. Stark gegen dichte Gruppen.') },
++  HE_Batur: { role: T('Hilfe und Kontrolle'), text: T('Schlägt ein Lager auf, in dem alle heilen, und nagelt Gegner am Boden fest.') },
++  HE_Haldor: { role: T('Fläche und Kontrolle'), text: T('Sein Horn stößt bei Flut alle weg und zieht sie bei Ebbe heran.') },
++  HE_Varga: { role: T('Heldenjagd'), text: T('Hält einen Gegner im Netz, bis das Rudel da ist.') },
+ };
+ // {a} Wert der Stufe, {r} Radius, {w} Reichweite
+ const AB = {
+@@ -118,6 +121,18 @@ const AB = {
+   HE_Hekka_W: T('{a} Schaden an allen Gegnern im Umkreis von {r} m. Stößt sie 1 m weg.'),
+   HE_Hekka_E: T('Wen Hekka trifft, der wird 3 Sekunden lang {a} % schlechter geheilt.'),
+   HE_Hekka_R: T('Drei Drehungen mit je 30 % des Schadens, dann ein Sprung bis {w} m. Die Landung macht {a} Schaden.'),
++  HE_Batur_Q: T('Trifft den ersten Gegner bis {w} m weit. {a} Schaden und 1,5 Sekunden festgenagelt. Gegner daneben nehmen die Hälfte.'),
++  HE_Batur_W: T('Vier Pflöcke stecken ein Viereck ab. Verbündete darin heilen in 6 Sekunden {a} Leben.'),
++  HE_Batur_E: T('Verbündete im Umkreis von {r} m nehmen {a} % weniger Schaden aus der Ferne.'),
++  HE_Batur_R: T('Moschusochsen rennen {w} m weit durch die Reihen. {a} Schaden und 0,6 Sekunden Betäubung.'),
++  HE_Haldor_Q: T('{a} Schaden vor dem Helden. Flut stößt Getroffene 3 m weg, Ebbe zieht sie heran.'),
++  HE_Haldor_W: T('Wasser steigt 5 Sekunden lang im Kreis. {a} Schaden je Sekunde, Gegner darin sind 40 % langsamer.'),
++  HE_Haldor_E: T('Nach jedem Wechsel von Ebbe und Flut macht der Held 8 Sekunden lang {a} % mehr Schaden.'),
++  HE_Haldor_R: T('Drei Wellen im Umkreis von {r} m, jede macht {a} Schaden. Flut stößt weg, Ebbe zieht heran.'),
++  HE_Varga_Q: T('{a} Schaden. Das Netz hält einen Gegner 1,2 Sekunden fest, markierte Beute 2 Sekunden.'),
++  HE_Varga_W: T('Springt bis zu {w} m hinter einen Gegner und stößt zu. {a} Schaden, Gegner daneben nehmen 75 % davon.'),
++  HE_Varga_E: T('Läuft {a} % schneller auf Helden zu, die unter halbem Leben sind.'),
++  HE_Varga_R: T('Fünf Stöße auf einen Helden, jeder macht {a} Schaden. Fällt er dabei, ist die Fähigkeit sofort wieder bereit.'),
+ };
+ export const heroName = (data, id) => de(data?.heroes?.[id]?.DisplayDE || id);
+ export function heroInfo(data, id) {
+@@ -163,7 +178,7 @@ export const SONDERTEXT = {
+ };
+ /** Meldungen der zweiten Flut je Abschnitt: Überschrift, Zeile darunter */
+ export const FLUTTEXT = { zeichen: [T('Die Vögel fliehen nach Süden'), T('Etwas kommt aus dem Norden')], horn: [T('Im Norden bricht das Eis'), T('Bald schweigen die Waffen. Nutzt die Zeit.')], horizont: [T('Eine weiße Linie am Horizont'), T('Die Flut holt jedes Heer. Nur die Kasernen bleiben stehen.')], vorbei: [T('Das Wasser ist fort'), T('Alle beginnen im selben Augenblick neu')] };
+-export const BUFFS = { haste: T('Eile'), warcry: T('Kriegsschrei'), weaken: T('Geschwächt'), stun: T('Betäubt'), slow: T('Verlangsamt'), bless: T('Segen'), sanctuary: T('Unverwundbar'), bloodlust: T('Blutrausch'), rudel: T('Ruf des Rudels'), leitochse: T('Leitochse'), schweresee: T('Schwere See'), stampede: T('Ochsensturm'), shieldwall: T('Schildwall') };
++export const BUFFS = { haste: T('Eile'), warcry: T('Kriegsschrei'), weaken: T('Geschwächt'), stun: T('Betäubt'), slow: T('Verlangsamt'), bless: T('Segen'), sanctuary: T('Unverwundbar'), bloodlust: T('Blutrausch'), rudel: T('Ruf des Rudels'), leitochse: T('Leitochse'), schweresee: T('Schwere See'), stampede: T('Ochsensturm'), shieldwall: T('Schildwall'), zelt: T('Dickes Zelt'), flutkraft: T('Alte Seebeine'), witterung: T('Witterung') };
+ export const STREAK = { 2: T('Doppelschlag'), 3: T('Blutspur'), 4: T('Heldenbrecher'), 5: T('Unaufhaltsam'), 6: T('Schrecken der Brücke'), 7: T('Legende') };
+ /** Die ersten Ladebilder eines neuen Spielers: das Wichtigste zuerst */
+ export const TIPS_ANFANG = [

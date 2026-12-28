@@ -1,0 +1,1047 @@
+diff -ruN -x node_modules -x package-lock.json -x ausgabe -x spielserver.mjs alt/docs/SERVER.md neu/docs/SERVER.md
+--- alt/docs/SERVER.md	1970-01-01 00:00:00.000000000 +0000
++++ neu/docs/SERVER.md	2026-12-24 02:25:42.963414575 +0000
+@@ -0,0 +1,57 @@
++# Own match server for online play
++
++Up to 12 players (4 corners, up to 3 each). Works next to the older claude.ai room mode (docs/NET.md), with the same interface for menus and HUD.
++
++## Why this design
++Warcraft III, Age of Empires and Beyond All Reason send only commands and let every computer calculate the same battle. That fits here: hundreds of soldiers would be far too much data, commands are about 1 KB per second per player.
++What we changed compared with the older mode: a small server puts all commands in order (one step every 50 ms) and never waits for a slow player. It keeps the list of commands, so somebody who comes back replays it in fast motion.
++
++| | Older mode (players among themselves) | Match server |
++|---|---|---|
++| Click to execution, 12 players, 60 ms from player to player | 320 ms (median) | 120 ms |
++| Same, 30 to 400 ms, 2 % loss | 720 ms | 460 ms (each player only feels the own line: 280 ms for the fastest, 830 ms for the slowest) |
++| Someone's computer crashes | everybody stands still, 12 s and more | nobody else notices, computer takes over after 10 s |
++| Reload the page or come back later | not possible | possible until the end of the match |
++| State differs from the others | player is replaced | state is rebuilt from the list, up to 2 times |
++
++Simulated runs of both modes with this project's own test tools. They model lines slightly differently, so read the numbers as orders of magnitude.
++
++## Same result on every computer
++Checked with the complete rules and random commands (2026-12-24, repeat with `node tests/gleichheit/pruefe.mjs` after every rule change): 30 full matches, 605,369 steps, bit-identical in the engines of Chrome and Safari; 6 of them (116,999 steps) also in Firefox's engine. Not checked: phones and ARM processors.
++**For everybody who changes the rules (`js/sim`):** only + - * / and Math.sqrt/floor/abs. No Math.random, Math.sin, Math.pow, no clock, nothing from the picture or the settings. A new command needs an entry in `js/net/codec.js`, otherwise it is refused online. The rare flood and buying a second hero must follow this too.
++
++## Try it on one computer
++```
++npm install
++node server/server.mjs 8080            # then open http://localhost:8080 in several windows
++```
++One window: online play, open a game, note the code. Others: `http://localhost:8080/?raum=CODE`. A light top-down view without 3D: `http://localhost:8080/dev/server.html`.
++Friends in the same home network use the computer's address instead of localhost.
++
++## Tests
++```
++sh tests/server/alle.sh                 # 18 scenarios with an artificial clock, about 35 s
++node tests/server/browser.mjs 12        # 12 real Chrome windows, 60 ms line: reload, close, return, cut lines
++node tests/server/spiel.mjs             # the real 3D game in two windows, about 3 minutes without a graphics card
++```
++
++## Parts
++- `server/zentrale.mjs`: rooms and matches, no network code. `server/server.mjs`: Node version, also serves the game files. `server/cloudflare/`: the same as a Cloudflare Worker.
++- `game/js/net/server.js`: `ServerLobby` and `ServerSession`, same shape as `Lobby` and `NetSession`.
++- Small hooks in `main.js`, `net/transport.js`, `ui/lobby.js`, `ui2/raum.js`. Without a server nothing changes.
++- `tools/ausgabe.mjs`: builds the folder for operation (`ausgabe/`) and `spielserver.mjs`, one file with everything.
++- The game finds its server through `<meta name="fw-server">`, which the server writes into the page.
++
++## Rules of a match
++- Line gone: soldiers go on by themselves; after 10 s the computer plays; on return the player takes over again.
++- Leaving on purpose: computer at once, return is possible. Giving up: final.
++- Everybody gone: the battle waits 5 minutes, then it is closed.
++- Loading: the start waits up to 90 s for slow computers, they join later.
++- The place belongs to a secret key stored in the browser. A stranger with the room code cannot take a running place.
++- Restarting the server ends running matches (they live in memory only). Players can then go on alone against the computer.
++
++## Load
++20 full matches with 240 players: 8 % of one processor core, 79 MB memory, 0.9 KB/s per player. The first visit downloads the game itself (up to 132 MB), that is the bigger part.
++
++## Not done yet
++Real internet lines between different places, matchmaking, rankings, pausing together, spectators. The server cannot recognise cheats that only read the picture; false commands for foreign units are ignored by the rules.
+diff -ruN -x node_modules -x package-lock.json -x ausgabe -x spielserver.mjs alt/game/dev/server.html neu/game/dev/server.html
+--- alt/game/dev/server.html	1970-01-01 00:00:00.000000000 +0000
++++ neu/game/dev/server.html	2026-12-24 02:24:41.244881049 +0000
+@@ -0,0 +1,39 @@
++<!doctype html><html lang="de"><meta charset="utf-8"><title>Servertest</title>
++<style>body{font:14px/1.4 system-ui;background:#1c1f22;color:#ddd;margin:16px;display:grid;grid-template-columns:1fr 1fr;gap:16px}button,input,select{font:inherit}pre{background:#121416;padding:8px;white-space:pre-wrap;overflow:auto;max-height:60vh;margin:0}canvas{background:#24301f;width:100%}#warte{color:#ffb84d;font-size:20px;min-height:28px}</style>
++<div><p>Karte von oben, ohne 3D. In mehreren Fenstern öffnen, mitten in der Schlacht neu laden, wieder beitreten.</p>
++<p><input id="name" placeholder="Name" maxlength="16"><button id="neu">Spiel erstellen</button><input id="code" placeholder="Code" size="6"><button id="bei">Beitreten</button><button id="bereit">Bereit</button><button id="team">Team 2</button><button id="los">Start</button><button id="weg">Verlassen</button></p>
++<p><input id="text" placeholder="Nachricht"><button id="senden">Senden</button> <button id="auf">Aufgeben</button></p>
++<pre id="lobby"></pre></div>
++<div><div id="warte"></div><canvas id="c" width="640" height="640"></canvas><pre id="stat"></pre></div>
++<script type="module">
++import { connectNet } from '../js/net/transport.js'; import { versionOf } from '../js/net/util.js';
++import { loadData } from '../js/sim/data.js'; import { createSim } from '../js/sim/sim.js';
++const $ = id => document.getElementById(id), data = await loadData(), catalog = Object.fromEntries(data.raceList.map(r => [r.name, r.heroes]));
++if (!new URLSearchParams(location.search).get('server')) history.replaceState(null, '', location.pathname + '?server=/spiel' + location.search.replace('?', '&'));
++const transport = await connectNet(), T = window.T = { transport, match: null, session: null, sim: null, hashes: {}, lag: [] };
++if (!transport) { $('lobby').textContent = 'Online-Spiel ist hier nicht verfügbar.'; throw 0; }
++const lobby = T.lobby = transport.neueLobby({ nickname: 'Gast ' + Math.floor(Math.random() * 90 + 10), version: versionOf(data, 'dev'), catalog });
++const show = s => { $('lobby').textContent = JSON.stringify(s, null, 1); }; lobby.onChange(show); show(lobby.state);
++$('neu').onclick = () => { $('name').value && lobby.setNickname($('name').value); lobby.create({ teamSize: 1, ai: 'normal' }); };
++$('bei').onclick = () => { $('name').value && lobby.setNickname($('name').value); lobby.join($('code').value || lobby.state.games[0]?.code); };
++$('bereit').onclick = () => lobby.setReady(true); $('team').onclick = () => lobby.setTeam(1); $('los').onclick = () => lobby.start(); $('weg').onclick = () => { T.session ? T.session.leave() : lobby.leave(); T.session = null; };
++$('senden').onclick = () => { T.session ? T.session.chat($('text').value) : lobby.sendChat($('text').value); }; $('auf').onclick = () => T.session?.surrender();
++let marker = null;
++lobby.onStart(async m => {
++  T.session?.leave(); T.session = null; T.match = m; T.hashes = {}; for (let i = 1; i <= 4; i++) { lobby.setLoading(i / 4); await new Promise(r => setTimeout(r, 150)); }
++  const sim = T.sim = createSim({ data, seed: m.seed, teamSize: m.teamSize, bridge: m.bridge, players: m.players }), H = sim.hash.bind(sim); sim.hash = () => T.hashes[sim.tickCount] = H();
++  const s = T.session = lobby.createSession(sim); s.onFeedback(f => { marker = { ...f, at: performance.now() }; T.feedback = f; }); s.setReady();
++});
++const g = $('c').getContext('2d'), px = v => (v + 80) * 4, COL = ['#3F7BE0', '#D8383D', '#3FAE5A', '#E3B53A'];
++$('c').oncontextmenu = e => { e.preventDefault(); const r = $('c').getBoundingClientRect(); T.session?.submit({ t: e.shiftKey ? 'amove' : 'move', ids: 'all', x: (e.clientX - r.left) / r.width * 160 - 80, z: (e.clientY - r.top) / r.height * 160 - 80 }); };
++let last = performance.now(), n = 0; T.frames = 0; T.events = 0;
++function frame(now) {
++  requestAnimationFrame(frame); const s = T.session, sim = T.sim; T.frames++; if (!s) { last = now; return; }
++  s.update(now - last); last = now; T.events += s.takeEvents().length; if (n++ % 4) return;
++  g.clearRect(0, 0, 640, 640); for (const b of sim.barracks) { g.fillStyle = b.alive ? COL[b.team] : '#444'; g.fillRect(px(b.x) - 16, px(b.z) - 16, 32, 32); }
++  for (const u of sim.units.values()) { g.fillStyle = COL[u.team]; const r = u.kind === 'hero' ? 6 : 3, x = u.px + (u.x - u.px) * s.alpha, z = u.pz + (u.z - u.pz) * s.alpha; g.beginPath(); g.arc(px(x), px(z), r, 0, 7); g.fill(); }
++  if (marker && marker.x !== undefined && now - marker.at < 600) { g.strokeStyle = '#fff'; g.beginPath(); g.arc(px(marker.x), px(marker.z), 14 - (now - marker.at) / 60, 0, 7); g.stroke(); }
++  if (n % 20 === 1) { const st = s.status; $('warte').textContent = s.ended?.text || st.waitingText + (st.dropIn !== null ? ` Der Computer übernimmt in ${st.dropIn} s.` : ''); $('stat').textContent = JSON.stringify({ schritt: sim.tickCount, delay: s.delay, ...st }, null, 1); }
++}
++requestAnimationFrame(frame);
++</script></html>
+diff -ruN -x node_modules -x package-lock.json -x ausgabe -x spielserver.mjs alt/game/js/main.js neu/game/js/main.js
+--- alt/game/js/main.js	2026-12-24 02:11:33.000000000 +0000
++++ neu/game/js/main.js	2026-12-24 02:24:41.244972858 +0000
+@@ -6,6 +6,7 @@
+ import { lobbyScreen } from './ui/lobby.js';
+ import { createHud } from './ui/hud.js';
+ import { createInput } from './input.js';
++import { gleichOnline } from './net/server.js';
+ import { createTutorial } from './ui/tutorial.js';
+ import { modal, button, settingsBox, keysBox, confirmBox, closeAll, topModal, toggleFullscreen, hideTip } from './ui/widgets.js';
+ import { AI_NAMES, heroName, raceInfo } from './ui/texts.js';
+@@ -78,7 +79,8 @@
+     await view.vorwaermen?.(sim, o.me, { weiter: () => !stale(), onProgress: f => { if (!stale()) tell(.75 + f * .24, 'Zauber und Truppen werden vorbereitet'); } }); if (stale()) return;
+     const session = o.lobby ? o.lobby.createSession(sim) : new sesMod.LocalSession({ sim, localSlot: o.me });
+     tell(1, 'Bereit'); session.setReady?.();
+-    while (o.lobby && sim.tickCount === 0 && !session.ended) { session.update(50); load.others(session.status.loading); await sleep(50); if (stale()) return session.leave(); }
++    while (o.lobby && (session.bereit ? !session.bereit() : sim.tickCount === 0) && !session.ended) { session.update(50); load.others(session.status.loading); const f = session.aufholen?.(); if (f != null) load.progress(f, 'Du holst die Schlacht auf'); await sleep(session.nachgeholt ? 4 : 50); if (stale()) return session.leave(); }
++    session.takeEvents();
+     if (!o.lobby) session.update(51);                         // erster Schritt: Kasernen und Helden stehen
+     begin(o, sim, session); await bedienungZeigen(load.el); if (!stale()) setScreen(null);
+   } catch (e) {
+@@ -103,7 +105,7 @@
+   if (o.hints && (o.manual || !view.film)) g.tut = UI.createTutorial({ sim, me: o.me, input, hud, view, session });
+   const u = sim.units.get(sim.players[o.me].heroId); if (u) { input.select([u.id]); view.cam.focus(u.x, u.z, true); }
+   try { audio?.setMatch?.(sim, o.me, view); } catch (e) { warnOnce('Ton', e); } music('battle'); app.state = 'game'; publish(); setTimeout(() => game === g && UI.paintPortraits(view, new Set(o.players.map(p => p.hero).filter(Boolean))), 300);
+-  if (u && !o.manual && view.film) intro(g, u);
++  if (u && !o.manual && view.film && !session.nachgeholt) intro(g, u);
+   canvas.focus({ preventScroll: true }); cancelAnimationFrame(raf); g.last = performance.now(); if (!o.manual) raf = requestAnimationFrame(loop); else step(16);
+ }
+ // Kamerafahrten: schwarze Balken und eine Zeile Text, die Bedienoberfläche ist solange ausgeblendet
+@@ -149,7 +151,7 @@
+ function leave() { ticket++; if (game?.o.lobby) { app.lobby?.leave?.(); app.lobby?.close?.(); app.lobby = null; } show('title'); }
+ function pauseMenu() {
+   const g = game; if (!g || g.over || topModal()) return; const solo = !g.session.online, res = () => { if (game === g && solo && !topModal()) g.session.pause(false); }; if (solo) g.session.pause(true); let sub = false;
+-  const m = modal(solo ? 'Pause' : 'Menü', [h('div.stapel', button('Weiterspielen', () => m.close(), 'haupt'), button('Einstellungen', () => UI.settingsBox()), button('Steuerung', () => keysBox()), button('Vollbild', () => toggleFullscreen(app.toast)), button('Aufgeben', () => confirmBox('Aufgeben?', solo ? 'Diese Schlacht zählt dann als Niederlage.' : 'Der Computer übernimmt dein Heer. Die anderen spielen weiter.', 'Aufgeben', () => { m.close(); g.session.pause?.(false); g.session.surrender(); }), 'rot'), button('Hauptmenü', () => confirmBox('Schlacht verlassen?', 'Der Spielstand geht verloren.', 'Verlassen', () => leave())))], { onclose: res }); void sub;
++  const m = modal(solo ? 'Pause' : 'Menü', [h('div.stapel', button('Weiterspielen', () => m.close(), 'haupt'), button('Einstellungen', () => UI.settingsBox()), button('Steuerung', () => keysBox()), button('Vollbild', () => toggleFullscreen(app.toast)), button('Aufgeben', () => confirmBox('Aufgeben?', solo ? 'Diese Schlacht zählt dann als Niederlage.' : 'Der Computer übernimmt dein Heer. Die anderen spielen weiter.', 'Aufgeben', () => { m.close(); g.session.pause?.(false); g.session.surrender(); }), 'rot'), button('Hauptmenü', () => confirmBox('Schlacht verlassen?', g.session.bereit ? 'Der Computer spielt für dich weiter. Solange die Schlacht läuft, kannst du unter „Online spielen“ zurückkommen.' : 'Der Spielstand geht verloren.', 'Verlassen', () => leave())))], { onclose: res }); void sub;
+ }
+ document.addEventListener('visibilitychange', () => { if (document.hidden && game && !game.session.online && !game.over && app.state === 'game' && !game.o.manual) pauseMenu(); });
+ 
+@@ -165,6 +167,6 @@
+   fit(); publish(); if (NEU) try { Object.assign(UI, await (await import('./ui2/index.js')).open(app)); } catch (e) { console.error('Neue Oberfläche', e); }
+   const boot = UI.loadingScreen(app, null); boot.el.querySelector('h2').textContent = ''; setScreen(boot); boot.progress(.3, '');
+   try { const m = await import('./sim/data.js'); app.data = await m.loadData(); app.data.races = app.data.races.filter(r => PLAYABLE.includes(r)); await Promise.race([document.fonts?.ready, sleep(1500)]); } catch (e) { console.error(e); setScreen(UI.errorScreen(app, 'Das Spiel konnte nicht laden', 'Eine Datei fehlt. Lade die Seite neu.')); throw e; }
+-  show('title');
++  show(gleichOnline() ? 'lobby' : 'title');
+ })(); ready.catch(() => {});
+ void clear;
+diff -ruN -x node_modules -x package-lock.json -x ausgabe -x spielserver.mjs alt/game/js/net/server.js neu/game/js/net/server.js
+--- alt/game/js/net/server.js	1970-01-01 00:00:00.000000000 +0000
++++ neu/game/js/net/server.js	2026-12-24 02:24:41.245166123 +0000
+@@ -0,0 +1,236 @@
++// Online über den eigenen Spielserver (server/). Gleiche Form wie Lobby + NetSession, damit die Oberfläche nichts merkt. Beschreibung: docs/SERVER.md
++// Der Server ordnet die Befehle in Schritte zu 50 ms, hier werden sie gerechnet. Zurückkommen = Liste holen und im Zeitraffer nachrechnen.
++import { BaseSession, TICK_MS } from './session.js';
++import { decodeFrame, encodeCommand } from './codec.js';
++import { Listeners, PROTO, cleanName, cleanText, createTicker, hash32, isInt, isObj, isStr } from './util.js';
++
++const PROTOKOLL = 1, SUMME = 100, STILL_MS = 5000, AUFGEBEN_MS = 120000;
++const TEXT = {
++  notfound: 'Kein Spiel mit diesem Code gefunden.', full: 'Das Spiel ist voll.', running: 'Dieses Spiel läuft schon. Du kannst beim nächsten mitspielen.', kicked: 'Der Gastgeber hat dich aus dem Spiel entfernt.',
++  version: 'Deine Spielversion passt nicht zu den anderen. Bitte lade die Seite neu.', offline: 'Keine Verbindung. Bitte versuche es gleich noch einmal.', code: 'Der Code hat fünf Zeichen, zum Beispiel K7MPQ.', nothost: 'Das darf nur der Gastgeber.',
++  toomany: 'Für diese Teamgröße sind zu viele Spieler im Raum.', limit: 'Gerade sind zu viele Räume offen. Bitte versuche es gleich noch einmal.', lost: 'Der Raum wurde geschlossen.', busy: 'Bitte einen Moment warten.', ersetzt: 'Du spielst in einem anderen Fenster weiter.',
++  desync: 'Dein Spielstand ist mehrmals vom Spiel der anderen abgewichen. Der Computer hat dein Heer übernommen.',
++};
++const teamVon = s => Math.floor(s / 3), LADEN = 'fw-sitz', merker = {
++  // Schlüssel zum eigenen Platz: im Tab (übersteht Neuladen) und zusätzlich im Browser (übersteht das Schließen)
++  lies() { const a = []; for (const s of ['sessionStorage', 'localStorage']) try { const v = JSON.parse(globalThis[s]?.getItem(LADEN)); if (isObj(v) && isStr(v.s, 40) && isStr(v.c, 5)) a.push(v); } catch { /* gesperrt */ } return a; },
++  setze(v) { for (const s of ['sessionStorage', 'localStorage']) try { v ? globalThis[s]?.setItem(LADEN, JSON.stringify(v)) : globalThis[s]?.removeItem(LADEN); } catch { /* gesperrt */ } },
++  imTab() { try { return !!JSON.parse(globalThis.sessionStorage?.getItem(LADEN)); } catch { return false; } },
++};
++/** Adresse des Servers oder null. ?server= gilt nur für den eigenen Rechner, damit kein fremder Link woandershin führt. */
++export function serverAdresse() {
++  if (typeof location === 'undefined') return null; const q = new URLSearchParams(location.search).get('server'), m = document.querySelector('meta[name="fw-server"]')?.content;
++  try { const u = new URL(q || m || '', location.href); if (!q && !m) return null; if (q && !['localhost', '127.0.0.1', location.hostname].includes(u.hostname)) return null; u.protocol = u.protocol === 'https:' || u.protocol === 'wss:' ? 'wss:' : 'ws:'; if (u.pathname === '/') u.pathname = '/spiel'; u.search = u.hash = ''; return u.href; } catch { return null; }
++}
++/** Beim Öffnen der Seite gleich in den Vorraum: nach Neuladen mitten in der Schlacht oder über einen Einladungslink (?raum=K7MPQ) */
++export const gleichOnline = () => !!serverAdresse() && (merker.imTab() || new URLSearchParams(location.search).has('raum'));
++
++// ---------- Leitung mit eigenem Wiederaufbau -------------------------------------------------------------------------
++class Leitung {
++  constructor(url, auf, { Socket = globalThis.WebSocket, jetzt }) { Object.assign(this, { url, auf, Socket, jetzt, offen: false, versuch: 0, naechster: 0, zuletzt: 0, zu: false, ws: null }); this.verbinde(); }
++  verbinde() {
++    this.zuletzt = this.jetzt(); let w; try { w = this.ws = new this.Socket(this.url); } catch { return this._weg(null); }
++    w.onopen = () => { if (w !== this.ws) return; this.offen = true; this.zuletzt = this.jetzt(); this.auf.offen(); };
++    w.onmessage = e => { if (w !== this.ws) return; this.zuletzt = this.jetzt(); let o; try { o = JSON.parse(e.data); } catch { return; } if (isObj(o)) this.auf.nachricht(o); };
++    w.onclose = () => { if (w === this.ws) this._weg(w); }; w.onerror = () => {};
++  }
++  _weg(w) { if (this.zu) return; if (w) w.onclose = null; try { w?.close(); } catch { /* schon zu */ } this.ws = null; const war = this.offen; this.offen = false; this.naechster = this.jetzt() + Math.min(5000, 300 * 1.7 ** this.versuch++); if (war) this.auf.weg(); }
++  gut() { this.versuch = 0; }
++  takt(now, streng) {
++    if (this.zu) return; if (!this.ws) { if (now >= this.naechster) this.verbinde(); return; }
++    if (now - this.zuletzt > (this.offen ? (streng ? STILL_MS : 15000) : 2500 + Math.min(this.versuch, 5) * 1000)) this._weg(this.ws);
++  }
++  sende(o) { if (!this.offen) return false; this.ws.send(JSON.stringify(o)); return true; }
++  schliesse() { this.zu = true; const w = this.ws; this.ws = null; this.offen = false; if (w) { w.onclose = null; w.close(); } }
++}
++
++// ---------- Vorraum --------------------------------------------------------------------------------------------------
++export class ServerLobby {
++  constructor({ url, version = '', catalog, nickname, clock, Socket }) {
++    this.version = hash32(PROTO + '|' + version).toString(36); this.catalog = catalog; this.nickname = cleanName(nickname) || 'Spieler';
++    this._now = clock?.now ?? (() => performance.now()); this._changeL = new Listeners(); this._startL = new Listeners(); this._error = null; this.session = null; this._closed = false;
++    this._liste = []; this._raum = null; this._chat = []; this._ich = null; this._match = null; this._leute = []; this._warte = null; this._sitze = clock?.manual ? [] : merker.lies(); this._bereit = false; this._code = null; this.ping = 0; this._pi = 0; this._pAt = 0;
++    const wunsch = !clock?.manual && typeof location !== 'undefined' && new URLSearchParams(location.search).get('raum'); this._einladung = wunsch || null;
++    this.leitung = new Leitung(url, { offen: () => this._offen(), weg: () => this._weg(), nachricht: o => this._lies(o) }, { Socket, jetzt: this._now });
++    if (!clock?.manual) this._stop = createTicker(() => this.takt(), 20);
++    this._key = ''; this.state = this._bau();
++  }
++  onChange(f) { return this._changeL.add(f); }
++  onStart(f) { return this._startL.add(f); }
++  takt() {
++    if (this._closed) return; const now = this._now(); this.leitung.takt(now, !!this._match); if (this.leitung.offen && now - this._pAt > 2000) { this._pAt = now; this.leitung.sende({ k: 'p', i: ++this._pi }); }
++    if (this._warte && now > this._warte.bis) this._antwort('offline'); this.session?._pump();
++  }
++  _offen() { this._bereit = false; this.leitung.sende({ k: 'hallo', pr: PROTOKOLL, v: this.version, n: this.nickname, kat: this.catalog, s: this._sitze.map(s => s.s) }); this._pAt = -1e9; }
++  _weg() { this._bereit = false; this.session?._verbindung(false); this._zeig(); }
++  _fehlt(code) { this._error = { code, text: TEXT[code] ?? TEXT.offline, at: Date.now() }; this._zeig(); return { ok: false, code, text: this._error.text }; }
++  _antwort(code) { const w = this._warte; this._warte = null; w?.f(code ? this._fehlt(code) : (this._error = null, this._zeig(), { ok: true })); }
++  _frage(o) { if (!this._bereit) return Promise.resolve(this._fehlt('offline')); if (this._warte || this._raum || this._match) return Promise.resolve(this._fehlt('busy')); return new Promise(f => { this._warte = { f, bis: this._now() + 8000 }; this.leitung.sende(o); }); }
++  _sag(o) { return this._bereit && !this._match && this.leitung.sende(o); }
++
++  setNickname(v) { const n = cleanName(v); if (!n) return; this.nickname = n; this.leitung.sende({ k: 'name', n }); this._zeig(); }
++  create({ teamSize = 3, bridge = true, ai = 'normal' } = {}) { return this._frage({ k: 'neu', ts: teamSize, br: !!bridge, ai }); }
++  join(raw) { const c = String(raw ?? '').toUpperCase().replace(/[^A-Z0-9]/g, ''); return c.length === 5 ? this._frage({ k: 'rein', c }) : Promise.resolve(this._fehlt('code')); }
++  async leave() { if (this._raum || this._match) this.leitung.sende({ k: 'raus' }); this._leeren(); return { ok: true }; }
++  _leeren() { this._raum = this._match = null; this._code = null; this._chat = []; this._leute = []; this._zeig(); }
++  close() { if (this._closed) return; this.session?.leave(); this._closed = true; this._stop?.(); this._warte?.f({ ok: false, code: 'offline', text: TEXT.offline }); this.leitung.schliesse(); this._changeL.clear(); this._startL.clear(); }
++  setSlot(p) { return !!this._sag({ k: 'platz', p }); }
++  setTeam(t) { const s = this.state.room?.slots.find(s => s.team === t && s.kind !== 'human'); return s ? this.setSlot(s.slot) : false; }
++  setRace(r) { return Object.hasOwn(this.catalog, r) && !!this._sag({ k: 'wahl', r, h: this.catalog[r][0] }); }
++  setHero(h) { const r = Object.keys(this.catalog).find(x => this.catalog[x].includes(h)); return !!r && !!this._sag({ k: 'wahl', r, h }); }
++  setReady(b) { return !!this._sag({ k: 'bereit', b: !!b }); }
++  sendChat(t) { t = cleanText(t, 120); return !!t && !!this._sag({ k: 'sag', t }); }
++  setSettings({ teamSize, bridge, ai } = {}) { return !!this._sag({ k: 'regel', ts: teamSize, br: bridge, ai }); }
++  setSlotAI(p, a) { return !!this._sag({ k: 'ki', p, a }); }
++  kick(p) { return !!this._sag({ k: 'weg', p }); }
++  start() { const r = this.state.room; if (!r?.isHost) return this._fehlt('nothost'); if (!r.canStart) return { ok: false, code: 'blocked', text: r.blockedText }; this._sag({ k: 'start' }); return { ok: true }; }
++  cancelStart() { return !!this._sag({ k: 'stopp' }); }
++  setLoading(f) { const p = Math.max(0, Math.min(99, Math.floor(f * 100))); if (this._match && (p >= (this._lade ?? -9) + 4 || p < this._lade)) { this._lade = p; this.leitung.sende({ k: 'lade', p }); } }
++  createSession(sim, optionen) { if (!this._match) throw new Error('createSession nur nach onStart'); return this.session = new ServerSession({ lobby: this, sim, match: this._match, optionen }); }
++
++  _lies(o) {
++    switch (o.k) {
++      case 'p': if (o.i === this._pi) { const d = this._now() - this._pAt; this.ping = this.ping ? this.ping * .7 + d * .3 : d; } return;
++      case 'da': {
++        this._bereit = true; this.leitung.gut(); if (!o.alt && !this._code) this._vergiss();
++        if (this._code) this.leitung.sende({ k: 'rein', c: this._code, ...(this.session && !this.session.neu ? { m: this._match.id, ab: this.session.have + 1 } : {}) });   // nach Unterbrechung: an die alte Stelle
++        else if (this._einladung) { const c = this._einladung; this._einladung = null; this.join(c); }
++        return this._zeig();
++      }
++      case 'liste': this._liste = Array.isArray(o.g) ? o.g.slice(0, 50) : []; return this._zeig();
++      case 'sitz': this._ich = o.id; this._code = o.c; { const v = { c: o.c, s: o.s }; this._sitze = [v, ...this._sitze.filter(s => s.s !== o.s)].slice(0, 4); merker.setze(v); } return;
++      case 'raum': this._raum = o; if (this._warte) this._antwort(null); return this._zeig();   // erst jetzt ist der Raum für die Oberfläche da
++      case 'sagt': { const c = { id: o.i, peer: o.w, name: cleanName(o.n) || 'Spieler', slot: o.p ?? null, text: cleanText(o.t, 120), isMe: o.w === this._ich }; if (this.session) this.session._sagt(c); else { this._chat.push(c); if (this._chat.length > 40) this._chat.shift(); this._zeig(); } return; }
++      case 'los': if (this._warte) this._antwort(null); return this._los(o);
++      case 'leute': if (Array.isArray(o.l)) { this._leute = o.l; this.session?._neueLeute(); this._zeig(); } return;
++      case 'z': return this.session?._schritt(o);
++      case 'folge': return this.session?._folge(o);
++      case 'neuaufbau': return this.session?._neuaufbau();
++      case 'raus': this._vergiss(); this.session?._schluss('removed', TEXT[o.c] ?? TEXT.lost); return;
++      case 'zu': { const s = this.session; this._vergiss(); this._leeren(); s?._schluss('connection', TEXT.lost); return; }
++      case 'fehler': {
++        if (o.c === 'ersetzt') { this._sitze = []; this._code = null; }
++        else if (this._code && !this._warte && ['notfound', 'running', 'version'].includes(o.c)) { this._vergiss(); const s = this.session; if (s) s._schluss('connection', 'Die Schlacht gibt es auf dem Server nicht mehr. Du kannst allein weiterspielen: Der Computer übernimmt die anderen.'); else this._leeren(); }
++        return this._warte ? this._antwort(o.c) : void this._fehlt(o.c);
++      }
++    }
++  }
++  _vergiss() { this._sitze = []; merker.setze(null); this._code = null; }
++  _los(o) {
++    const P = o.players; if (!Array.isArray(P) || P.length < 2 || P.length > 12 || !isInt(o.seed, 0, 2 ** 31) || !isInt(o.teamSize, 1, 3) || !P.every(p => isInt(p.slot, 0, 11) && Object.hasOwn(this.catalog, p.race) && (p.hero === null || this.catalog[p.race].includes(p.hero)))) return this._fehlt('version');
++    const m = this._match = { id: o.id, seed: o.seed, teamSize: o.teamSize, bridge: !!o.bridge, localSlot: o.slot, zurueck: o.t > 0, players: P.map(p => ({ slot: p.slot, race: p.race, hero: p.hero, name: cleanName(p.name) || 'Spieler', ai: p.ai ?? null })) };
++    if (this.session) this.session.neu = true; this._raum = null; this._lade = undefined; this._zeig(); this._startL.emit(m);
++  }
++
++  // ---- Zustand für die Oberfläche (Form wie in docs/NET.md) ----------------------------------------------------------
++  _bau() {
++    return { connected: this._bereit, nickname: this.nickname, error: this._error, room: this._raumBau(),
++      games: this._liste.filter(g => isObj(g) && isStr(g.c, 5)).map(g => ({ code: g.c, host: cleanName(g.h) || 'Spieler', players: g.n, max: g.m, teamSize: g.t, bridge: !!g.b, running: !!g.r, zurueck: !!g.z, joinable: !!g.z || (!g.r && g.n < g.m) })).sort((a, b) => b.zurueck - a.zurueck || b.joinable - a.joinable || (a.code < b.code ? -1 : 1)) };
++  }
++  _raumBau() {
++    const r = this._raum; if (!r) return null; const host = r.host === this._ich;
++    const slots = r.p.map(p => { const g = { slot: p.s, team: teamVon(p.s), index: p.s % 3 }; return p.i ? { ...g, kind: 'human', name: cleanName(p.n) || 'Spieler', race: p.r, hero: p.h, ready: !!p.d, isMe: p.i === this._ich, isHost: p.i === r.host, away: !!p.w, ai: null } : { ...g, kind: p.a === 'none' ? 'open' : 'ai', name: p.a === 'none' ? '' : 'Computer', race: null, hero: null, ready: p.a !== 'none', isMe: false, isHost: false, away: false, ai: p.a === 'none' ? null : p.a }; });
++    const ich = r.p.find(p => p.i === this._ich), zu = r.zu === 'fehlt' ? 'Ein Spieler ist gerade nicht erreichbar.' : r.zu === 'teams' ? 'Es braucht mindestens zwei Teams. Füge Computergegner hinzu oder warte auf Mitspieler.' : r.zu ? `${cleanName(r.zu.slice(7))} ist noch nicht bereit.` : '', slotVon = id => r.p.find(p => p.i === id)?.s ?? null;
++    return { code: r.c, isHost: host, phase: r.cd ? 'countdown' : 'open', countdown: r.cd || null, settings: { teamSize: r.ts, bridge: !!r.br, ai: r.ai }, slots, me: ich ? { slot: ich.s, race: ich.r, hero: ich.h, ready: !!ich.d, volkFrei: !!ich.v } : { slot: null, race: null, hero: null, ready: false, volkFrei: true },
++      canStart: host && !r.cd && !r.zu, blockedText: zu, loading: null, chat: this._chat.map(c => ({ ...c, slot: slotVon(c.peer) })) };
++  }
++  _zeig() { if (this._closed) return; const s = this._bau(), k = JSON.stringify(s); if (k === this._key) return; this._key = k; this.state = s; this._changeL.emit(s); }
++}
++
++// ---------- Schlacht -------------------------------------------------------------------------------------------------
++export class ServerSession extends BaseSession {
++  constructor({ lobby, sim, match, optionen }) {
++    super({ sim, localSlot: match.localSlot }); this.online = true; this.lobby = lobby; this.match = match; this.nachgeholt = false; this.neu = false;
++    this._now = lobby._now; this._z = new Map(); this.have = -1; this.t = 0; this.jetzt = 0; this.live = false; this._bin = false; this._last = this._now(); this._ok = true; this._wegSeit = null; this._allein = false;
++    this._an = []; this._offen = []; this._nr = 0; this._basis = null; this._puffer = 20; this._rest = []; this._notices = []; this._nid = 0; this._chat = []; this._ki = new Map(match.players.filter(p => !p.ai).map(p => [p.slot, false])); this._namen = new Map(match.players.map(p => [p.slot, p.name]));
++    this.stats = { inputLag: [], stalls: 0, stallMs: 0, bytes: 0 }; this._leer = null; this._inputEma = null; this.rechenMs = optionen?.rechenMs ?? 12;
++  }
++  // ---- Oberfläche ----
++  setReady() { if (this._da) return; this._da = true; this.lobby.leitung.sende({ k: 'folge' }); }
++  bereit() { return this.live || this.sim.over; }                     // Schlacht kann gezeigt werden
++  aufholen() { return this.jetzt > 40 ? Math.min(1, this.t / this.jetzt) : null; }
++  submit(cmd) {
++    const enc = this._prepare(cmd); if (!enc || !this.live || (!this._ok && !this._allein)) return false;
++    if (this._allein) this._selbst.push(...enc); else { this._offen.push([++this._nr, this._now()]); if (this._offen.length > 100) this._offen.shift(); for (let i = 0; i < enc.length; i += 16) this.lobby.leitung.sende({ k: 'b', i: this._nr, f: enc.slice(i, i + 16) }); }
++    this._emitFeedback(cmd, this._verzug()); return true;
++  }
++  update() { return this._pump(); }
++  pause() { return false; }
++  setSpeed() { return 1; }
++  chat(t) { t = cleanText(t, 100); return !!t && this.lobby.leitung.sende({ k: 'sag', t }); }
++  surrender() { if (this.ended) return; this.lobby.leitung.sende({ k: 'auf' }); this.lobby._vergiss(); this._end('surrender', 'Du hast aufgegeben. Der Computer übernimmt deine Armee.'); }
++  leave() {
++    if (this._tot) return; this._tot = true; this._feedback.clear(); this._statusL.clear(); this._ev.length = 0; if (this.lobby.session === this) this.lobby.session = null;
++    if (this.neu) return;                                             // Neuaufbau: der Platz bleibt, eine neue Sitzung folgt
++    if (this.sim.over) this.lobby._vergiss(); if (this.lobby._match === this.match) this.lobby.leave();
++  }
++  continueAlone() {
++    if (!this.ended || !['connection', 'removed'].includes(this.ended.reason) || this._tot) return false;
++    this.ended = null; this._allein = true; this.live = true; this._acc = 0; this._last = this._now(); this._selbst = []; this._ersatz = [...this._ki].filter(([s, k]) => s !== this.localSlot && !k).map(([p]) => ({ p, t: 'ai', level: 'normal' })); if (this._ki.get(this.localSlot)) this._ersatz.push({ p: this.localSlot, t: 'ai', level: null });
++    this._statusL.emit(this.status); return true;
++  }
++  _verzug() { return this._inputEma ?? this.lobby.ping + TICK_MS + this._puffer; }
++  get status() {
++    const L = this.lobby._leute, ok = this._ok || this._allein, fern = !this.live && this.t > 0 && !this.ended;
++    return { ping: Math.round(this.lobby.ping), inputDelay: Math.round(this._verzug()), waitingFor: fern && ok ? ['…'] : [], waitingText: !ok ? 'Verbindung unterbrochen. Neuer Versuch …' : fern ? 'Du holst die Schlacht auf …' : '', waitingSince: 0, dropIn: null, connected: ok, desync: null,
++      loading: this.t > 0 ? null : L.map(l => ({ name: this._name(l[0]), slot: l[0], progress: l[3] / 100, ready: !!l[4] })),
++      players: L.map(l => ({ slot: l[0], name: this._name(l[0]), ping: l[0] === this.localSlot ? Math.round(this.lobby.ping) : 0, isMe: l[0] === this.localSlot, state: l[2] === 'auf' ? 'left' : l[2] === 'ki' ? 'ai' : l[2] === 'weg' || l[2] === 'holt' ? 'away' : 'ok' })), notices: this._notices.slice(), chat: this._chat.slice() };
++  }
++  _name(s) { return this._namen.get(s) ?? 'Spieler'; }
++  _melde(text, kind = 'info') { this._notices.push({ id: ++this._nid, text, kind, at: this._now() }); if (this._notices.length > 5) this._notices.shift(); this._statusL.emit(this.status); }
++  _neueLeute() { this._statusL.emit(this.status); }
++  _sagt(c) { this._chat.push({ ...c }); if (this._chat.length > 20) this._chat.shift(); this._statusL.emit(this.status); }
++  _schluss(reason, text) { if (!this._tot) { this._halt = true; this._end(reason, text); } }
++  _neuaufbau() { this.neu = true; this._halt = true; }                // gleich folgt 'los', die Oberfläche lädt die Schlacht neu
++  _verbindung(ok) {
++    if (this._allein || ok === this._ok) return; this._ok = ok; this._wegSeit = ok ? null : this._now(); if (!ok) { this.live = false; this._bin = false; this._offen.length = 0; } this._statusL.emit(this.status);
++  }
++
++  // ---- Empfang ----
++  _schritt(o) {
++    if (o.t !== this.have + 1) return; this.have = o.t; this.jetzt = o.t + 1; if (o.d) this._z.set(o.t, o);
++    const a = this._now() - o.t * TICK_MS; this._an.push(a); if (this._an.length > 200) this._an.shift();       // Ankunft gegen Sollzeit: kleinster Wert = Grundlaufzeit, Streuung = Puffer
++    if (o.t % 10 === 0 || this._an.length < 20 || this._basis === null) { const s = [...this._an].sort((x, y) => x - y); this._basis = s[0]; const z = Math.min(400, Math.max(8, s[Math.floor(s.length * .985)] - s[0] + 6)); this._puffer = z > this._puffer ? z : this._puffer + (z - this._puffer) * .04; }
++  }
++  _folge(o) {
++    if (!Array.isArray(o.z) || o.ab !== this.have + 1 || !isInt(o.bis, o.ab, 1e7)) return; for (const [t, d, x] of o.z) this._z.set(t, { t, d, x });
++    this.have = o.bis - 1; this.jetzt = o.t; this._an.length = 0; this._basis = null; this._puffer = 30; this._bin = true; this._verbindung(true); if (o.bis >= o.t) this._ziel = o.t;
++  }
++
++  // ---- Rechnen ----
++  _pump() {
++    if (this._tot || this._inPump) return 0; this._inPump = true; try { return this._los(); } finally { this._inPump = false; }
++  }
++  _los() {
++    const now = this._now(); let dt = Math.max(0, now - this._last); this._last = now;
++    if (this.ended?.reason === 'over') { let n = 0; this._acc += Math.min(dt, 250); while (this._acc >= TICK_MS && this._afterOver < 60 && n < 4) { this._acc -= TICK_MS; this._tick([]); this._afterOver++; n++; } this.alpha = Math.min(1, this._acc / TICK_MS); return n; }
++    if (this._halt && !this._allein) return 0;
++    if (this._allein) { let n = 0; this._acc += Math.min(dt, 250); while (this._acc >= TICK_MS && n < 8 && !this.sim.over) { this._acc -= TICK_MS; n++; const c = this._ersatz; this._ersatz = []; for (const s of this._selbst.splice(0)) c.push(...decodeFrame(s, this.localSlot)); this._tick(c); } this.alpha = Math.min(1, this._acc / TICK_MS); return n; }
++    if (this._wegSeit !== null && now - this._wegSeit > AUFGEBEN_MS) { this._schluss('connection', 'Der Server ist nicht erreichbar. Du kannst allein weiterspielen: Der Computer übernimmt die anderen.'); return 0; }
++    // Wo müsste die Schlacht jetzt stehen? Letzter Schritt laut Server, um den Puffer gegen Schwankungen nach hinten versetzt.
++    const soll = this._basis === null ? this.have + 1 : Math.min(this.have + 1, (now - this._basis - this._puffer) / TICK_MS + 1), rueck = soll - (this.t + this._acc / TICK_MS);
++    let n = 0;
++    if (rueck > 12) { if (rueck > 40) this.nachgeholt = true;                                               // Rückstand (Neustart, Aussetzer, verdeckter Tab): so schnell es geht, aber das Bild bleibt bedienbar
++      const ende = performance.now() + this.rechenMs; while (this.t <= this.have && this.t < soll && !this.sim.over && !this._tot && (n % 4 || performance.now() < ende)) { this._einer(now); n++; } this._acc = 0;
++    } else {
++      this._acc += dt * (1 + Math.max(-.12, Math.min(.5, rueck * .12)));
++      while (this._acc >= TICK_MS && this.t <= this.have && !this.sim.over && n < 8) { this._acc -= TICK_MS; this._einer(now); n++; }
++      if (this.t > this.have) { if (this._acc >= TICK_MS) { if (this._leer === null && this.live) { this._leer = now; this.stats.stalls++; } this._acc = TICK_MS; } } else if (this._leer !== null) { this.stats.stallMs += now - this._leer; this._leer = null; }
++    }
++    if (!this.live && this._bin && this._ok && this._da && this.t > 0 && this.have + 1 >= (this._ziel ?? 0) && this.have + 1 - this.t < 14) { this.live = true; this._bin = false; this.lobby.leitung.sende({ k: 'live' }); this._statusL.emit(this.status); }
++    this.alpha = Math.max(0, Math.min(1, this._acc / TICK_MS)); return n;
++  }
++  _einer(now) {
++    const t = this.t++, o = this._z.get(t), c = []; this._z.delete(t);
++    if (o) {
++      if (Array.isArray(o.x)) for (const [p, w] of o.x) {              // vom Server: Computer übernimmt / Spieler ist zurück
++        const zurueck = w === 'u'; c.push({ p, t: 'ai', level: zurueck ? null : 'normal' }); this._ki.set(p, !zurueck);
++        if (this.live && p !== this.localSlot) this._melde(zurueck ? `${this._name(p)} ist wieder da.` : w === 'a' ? `${this._name(p)} hat aufgegeben. Der Computer übernimmt.` : `${this._name(p)} ist weg. Der Computer übernimmt, bis der Platz wieder besetzt ist.`, zurueck ? 'info' : 'warn');
++      }
++      if (Array.isArray(o.d)) for (const [p, f, nr] of o.d) { c.push(...decodeFrame(f, p)); if (p === this.localSlot) while (this._offen.length && nr >= this._offen[0][0]) { const d = now - this._offen.shift()[1]; this.stats.inputLag.push(d); this._inputEma = this._inputEma === null ? d : this._inputEma * .85 + d * .15; } }
++    }
++    this._tick(c); const k = this.sim.tickCount;
++    if (k % SUMME === 0) { const h = this.sim.hash() >>> 0; if (this.live) this.lobby.leitung.sende({ k: 'h', t: k, h }); }
++    if (this.sim.over) this.lobby.leitung.sende({ k: 'ende', t: k });
++  }
++}
+diff -ruN -x node_modules -x package-lock.json -x ausgabe -x spielserver.mjs alt/game/js/net/transport.js neu/game/js/net/transport.js
+--- alt/game/js/net/transport.js	2026-12-24 02:11:33.000000000 +0000
++++ neu/game/js/net/transport.js	2026-12-24 02:24:41.245263471 +0000
+@@ -3,6 +3,7 @@
+ //   BusTransport   für Tests: BroadcastChannel (mehrere Tabs) oder ein Bus im Speicher (Node), mit künstlicher Verzögerung und Verlust
+ // Form: { me, connected, dead, peers() -> [{id, state, at}], onPeers(fn), onConnection(fn), setState(patch) -> bool, join(name) -> Promise<Transport>, leave() }
+ // setState mischt Felder (null löscht), wird zusammengefasst und immer ganz verschickt. Zwischenstände können fehlen.
++import { ServerLobby, serverAdresse } from './server.js';
+ import { LIMIT_BYTES, Listeners, bytesOf, createTicker, isObj, randomInt } from './util.js';
+ 
+ class Mirror {                                             // eigener Zustand mit 4-KiB-Grenze
+@@ -153,6 +154,7 @@
+ // null = online hier nicht möglich. Kann lange dauern: nie das Menü darauf warten lassen.
+ export async function connectNet({ mode, lag, jitter, loss } = {}) {
+   const q = new URLSearchParams(globalThis.location?.search ?? ''), num = (v, k) => v ?? (Number(q.get(k)) || 0);
++  const eigener = !mode && q.get('net') !== 'local' ? serverAdresse() : null; if (eigener) return { neueLobby: o => new ServerLobby({ ...o, url: eigener }) };   // eigener Spielserver (docs/SERVER.md)
+   mode ??= q.get('net') === 'local' ? 'local' : 'room';
+   try {
+     if (mode === 'local') return typeof BroadcastChannel === 'function' ? localTransport({ lag: num(lag, 'lag'), jitter: num(jitter, 'jitter'), loss: num(loss, 'loss') }) : null;
+diff -ruN -x node_modules -x package-lock.json -x ausgabe -x spielserver.mjs alt/game/js/ui/lobby.js neu/game/js/ui/lobby.js
+--- alt/game/js/ui/lobby.js	2026-12-24 02:11:33.000000000 +0000
++++ neu/game/js/ui/lobby.js	2026-12-24 02:24:41.245328072 +0000
+@@ -13,7 +13,7 @@
+     try {
+       const [{ connectNet }, { Lobby }] = await Promise.all([import('../net/transport.js'), import('../net/lobby.js')]); const tr = await connectNet(); if (dead) return;
+       if (!tr) return none('Online-Spiel ist hier nicht verfügbar. Gegen den Computer geht immer.');
+-      const catalog = Object.fromEntries(data.races.map(r => [r, data.race[r].heroes])); lobby = new Lobby({ transport: tr, version: versionOf(data, app.version), catalog, nickname: store.get('name', '') || 'Spieler ' + (10 + Math.floor(Math.random() * 90)) });
++      const catalog = Object.fromEntries(data.races.map(r => [r, data.race[r].heroes])); { const o = { transport: tr, version: versionOf(data, app.version), catalog, nickname: store.get('name', '') || 'Spieler ' + (10 + Math.floor(Math.random() * 90)) }; lobby = tr.neueLobby ? tr.neueLobby(o) : new Lobby(o); }
+       app.lobby = lobby; off.push(lobby.onChange(draw), lobby.onStart(m => { started = true; app.startOnline(m, lobby); })); draw(lobby.state);
+     } catch (e) { console.warn('Netz', e); if (!dead) none('Die Verbindung kam nicht zustande. Versuche es später noch einmal.'); }
+   })();
+@@ -30,7 +30,7 @@
+       clear(foot);
+     }
+     const l = body.querySelector('.liste'); clear(l); if (!s.games.length) l.append(h('p.leer', 'Gerade ist kein Spiel offen. Eröffne eins und schick den Code an deine Freunde.'));
+-    for (const g of s.games) l.append(h('div.raum', h('b.gold', g.code), h('span', 'Spiel von ' + g.host), h('span', g.teamSize === 1 ? 'jeder allein' : g.teamSize + ' je Team'), h('span', `${g.players} von ${g.max}`), button(g.running ? 'Läuft' : 'Beitreten', () => lobby.join(g.code), 'klein', { disabled: !g.joinable })));
++    for (const g of s.games) l.append(h('div.raum', h('b.gold', g.code), h('span', 'Spiel von ' + g.host), h('span', g.teamSize === 1 ? 'jeder allein' : g.teamSize + ' je Team'), h('span', `${g.players} von ${g.max}`), button(g.zurueck ? 'Zurück ins Spiel' : g.running ? 'Läuft' : 'Beitreten', () => lobby.join(g.code), 'klein', { disabled: !g.joinable })));
+   }
+   function room(s) {
+     const r = s.room; back.textContent = 'Raum verlassen'; const k = 'R' + JSON.stringify([r, s.connected]); if (k === sig) return; const fresh = sig[0] !== 'R', typing = body.querySelector('.tippen'), draft = typing?.value || '', focus = document.activeElement === typing; if (document.activeElement?.tagName === 'SELECT') return; sig = k; void fresh;
+diff -ruN -x node_modules -x package-lock.json -x ausgabe -x spielserver.mjs alt/game/js/ui2/raum.js neu/game/js/ui2/raum.js
+--- alt/game/js/ui2/raum.js	2026-12-24 02:11:33.000000000 +0000
++++ neu/game/js/ui2/raum.js	2026-12-24 02:24:41.245395740 +0000
+@@ -15,7 +15,7 @@
+   (async () => {
+     try {
+       const [{ connectNet }, { Lobby }] = await Promise.all([import('../net/transport.js'), import('../net/lobby.js')]), tr = await connectNet(); if (dead) return; if (!tr) return none('Gegen den Computer geht immer.');
+-      lobby = new Lobby({ transport: tr, version: versionOf(data, app.version), catalog: Object.fromEntries(data.races.map(r => [r, data.race[r].heroes])), nickname: store.get('name', '') || 'Spieler ' + (10 + Math.floor(Math.random() * 90)) });
++      { const o = { transport: tr, version: versionOf(data, app.version), catalog: Object.fromEntries(data.races.map(r => [r, data.race[r].heroes])), nickname: store.get('name', '') || 'Spieler ' + (10 + Math.floor(Math.random() * 90)) }; lobby = tr.neueLobby ? tr.neueLobby(o) : new Lobby(o); }
+       app.lobby = lobby; off.push(lobby.onChange(draw), lobby.onStart(m => { started = true; app.startOnline(m, lobby); })); draw(lobby.state);
+     } catch (e) { console.warn('Netz', e); if (!dead) none('Die Verbindung kam nicht zustande. Versuche es später noch einmal.'); }
+   })();
+@@ -29,7 +29,7 @@
+       clear(body).append(h('div.tafel.links', h('h2', 'Offene Spiele'), h('div.rolle.liste')), h('div.tafel.rechts', h('div.rolle', field('Dein Name', name), field('Mit Code beitreten', h('div.neben', code, button('Beitreten', () => lobby.join(code.value.trim()), 'klein'))), field('Neues Spiel', h('div.stapel', choice(SIZES, o.teamSize, v => { o.teamSize = v; }), choice([['none', 'Ohne'], ...Object.entries(LEVELS)], o.ai, v => { o.ai = v; }), choice(BRIDGE, o.bridge, v => { o.bridge = v; }))), err))); clear(foot).append(button('Spiel eröffnen', () => lobby.create(o), 'haupt'));
+     }
+     const l = clear(body.querySelector('.liste')); if (!q.games.length) l.append(h('p.leer', 'Gerade ist kein Spiel offen. Eröffne eins und schick den Code an deine Freunde.'));
+-    for (const g of q.games) l.append(h('div.spiel', h('b.gold', g.code), h('span', g.host, h('small', g.teamSize === 1 ? 'Jeder für sich' : `Teams zu ${g.teamSize === 2 ? 'zweit' : 'dritt'}`)), h('span', `${g.players} von ${g.max}`), button(g.running ? 'Läuft' : 'Beitreten', () => lobby.join(g.code), 'klein', { disabled: !g.joinable })));
++    for (const g of q.games) l.append(h('div.spiel', h('b.gold', g.code), h('span', g.host, h('small', g.teamSize === 1 ? 'Jeder für sich' : `Teams zu ${g.teamSize === 2 ? 'zweit' : 'dritt'}`)), h('span', `${g.players} von ${g.max}`), button(g.zurueck ? 'Zurück ins Spiel' : g.running ? 'Läuft' : 'Beitreten', () => lobby.join(g.code), 'klein', { disabled: !g.joinable })));
+   }
+   function room(q) {
+     const r = q.room, me = r.me || {}, k = 'R' + JSON.stringify([r, q.connected]); set(title, 'Dein Raum'); set(back, 'Raum verlassen'); if (k === sig) return; const old = body.querySelector('.tippen'), draft = old?.value || '', focus = document.activeElement === old; if (document.activeElement?.tagName === 'SELECT') return; sig = k;
+diff -ruN -x node_modules -x package-lock.json -x ausgabe -x spielserver.mjs alt/package.json neu/package.json
+--- alt/package.json	2026-12-24 02:11:33.000000000 +0000
++++ neu/package.json	2026-12-24 02:24:41.245447524 +0000
+@@ -17,7 +17,8 @@
+     "meshoptimizer": "^1.3.0",
+     "playwright-core": "^1.66.1",
+     "sharp": "^0.35.6",
+-    "three": "^0.188.0"
++    "three": "^0.188.0",
++    "ws": "^8.23.4"
+   },
+   "type": "module"
+ }
+diff -ruN -x node_modules -x package-lock.json -x ausgabe -x spielserver.mjs alt/server/cloudflare/worker.mjs neu/server/cloudflare/worker.mjs
+--- alt/server/cloudflare/worker.mjs	1970-01-01 00:00:00.000000000 +0000
++++ neu/server/cloudflare/worker.mjs	2026-12-24 02:24:41.245535817 +0000
+@@ -0,0 +1,36 @@
++// Derselbe Spielserver als Cloudflare Worker mit einem Durable Object. Lokal: npx wrangler dev -c server/cloudflare/wrangler.json
++// Die Spieldateien liefert Cloudflare selbst aus (assets), hier läuft nur /spiel.
++import { DurableObject } from 'cloudflare:workers';
++import { Zentrale } from '../zentrale.mjs';
++const NACHRICHTEN_S = 60;
++export default {
++  async fetch(q, env) {
++    const u = new URL(q.url); if (u.pathname !== '/spiel') return env.ASSETS.fetch(q);
++    if (q.headers.get('upgrade') !== 'websocket') return new Response('Hier spricht nur das Spiel.', { status: 426 });
++    const o = q.headers.get('origin'); let h = ''; try { h = o ? new URL(o).host : u.host; } catch { /* leer */ } if (h !== u.host) return new Response('Fremde Seite', { status: 403 });
++    return env.ZENTRALE.get(env.ZENTRALE.idFromName('eins'), { locationHint: 'weur' }).fetch(q);
++  },
++};
++export class ZentraleDO extends DurableObject {
++  constructor(ctx, env) {
++    super(ctx, env); this.uhr = null; let alt = null, altS = '';
++    this.z = new Zentrale({ jetzt: () => Date.now(), sende: (c, o) => { if (o !== alt) { alt = o; altS = JSON.stringify(o); } try { c.send(altS); } catch { /* schon zu */ } } });
++  }
++  fetch() {
++    if (this.z.leute.size >= 200) return new Response('voll', { status: 503 });
++    const [hin, c] = Object.values(new WebSocketPair()); c.accept(); let guthaben = NACHRICHTEN_S * 2, um = Date.now(), zu = false;
++    const ende = () => { if (zu) return; zu = true; this.z.getrennt(c); try { c.close(); } catch { /* schon zu */ } };
++    c.addEventListener('message', e => {
++      const n = Date.now(); guthaben = Math.min(NACHRICHTEN_S * 2, guthaben + (n - um) / 1000 * NACHRICHTEN_S); um = n; c.zuletzt = n; if (--guthaben < 0) return ende();
++      if (typeof e.data !== 'string' || e.data.length > 8192) return; let o; try { o = JSON.parse(e.data); } catch { return; } try { this.z.nachricht(c, o); } catch (f) { console.error('Nachricht', f); }
++    });
++    c.addEventListener('close', ende); c.addEventListener('error', ende); c.zuletzt = um; this._an(); return new Response(null, { status: 101, webSocket: hin });
++  }
++  _an() {                                                            // Uhr läuft nur, solange jemand da ist: sonst schläft das Objekt und kostet nichts
++    let ruhe = Date.now(); this.uhr ??= setInterval(() => {
++      const n = Date.now(); try { this.z.takt(); } catch (e) { console.error('Takt', e); }
++      for (const c of [...this.z.leute.keys()]) if (n - c.zuletzt > 12000) { this.z.getrennt(c); try { c.close(); } catch { /* schon zu */ } }   // jedes Spiel meldet sich alle 2 s
++      if (this.z.leute.size || this.z.raeume.size) ruhe = n; else if (n - ruhe > 10000) { clearInterval(this.uhr); this.uhr = null; }
++    }, 10);
++  }
++}
+diff -ruN -x node_modules -x package-lock.json -x ausgabe -x spielserver.mjs alt/server/cloudflare/wrangler.json neu/server/cloudflare/wrangler.json
+--- alt/server/cloudflare/wrangler.json	1970-01-01 00:00:00.000000000 +0000
++++ neu/server/cloudflare/wrangler.json	2026-12-24 02:24:41.245569343 +0000
+@@ -0,0 +1,6 @@
++{
++  "name": "second-flood", "main": "worker.mjs", "compatibility_date": "2026-11-01", "compatibility_flags": ["nodejs_compat"],
++  "assets": { "directory": "../../ausgabe", "binding": "ASSETS", "run_worker_first": ["/spiel"] },
++  "durable_objects": { "bindings": [{ "name": "ZENTRALE", "class_name": "ZentraleDO" }] },
++  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["ZentraleDO"] }]
++}
+diff -ruN -x node_modules -x package-lock.json -x ausgabe -x spielserver.mjs alt/server/server.mjs neu/server/server.mjs
+--- alt/server/server.mjs	1970-01-01 00:00:00.000000000 +0000
++++ neu/server/server.mjs	2026-12-24 02:24:41.245635097 +0000
+@@ -0,0 +1,58 @@
++// Spielserver: liefert das Spiel aus und verbindet die Spieler.   node server/server.mjs [port]
++//   FW_ROOT       Ordner mit dem Spiel (sonst ../game)          FW_NUR_SPIEL=1  nur Spielbetrieb, keine Dateien ausliefern
++//   FW_HERKUNFT   erlaubte Adressen, Komma getrennt (z. B. https://spiel.example.de); leer = nur dieselbe Adresse
++//   FW_PROXY=1    hinter einem Vermittler (Caddy, Cloudflare): Absender aus x-forwarded-for
++import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import zlib from 'node:zlib';
++import { WebSocketServer } from 'ws';
++import { Zentrale } from './zentrale.mjs';
++
++const TYP = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', json: 'application/json', csv: 'text/csv; charset=utf-8', svg: 'image/svg+xml', glb: 'model/gltf-binary', webp: 'image/webp', jpg: 'image/jpeg', png: 'image/png', mp3: 'audio/mpeg', woff2: 'font/woff2' };
++const PRO_ABSENDER = 24, NACHRICHTEN_S = 60, STAU = 4e6;
++
++export function starteServer({ port = 8080, host, root = path.resolve(import.meta.dirname, '../game'), nurSpiel = false, herkunft = [], proxy = false, regeln } = {}) {
++  root = path.resolve(root);
++  const roh = (c, s) => { if (c.readyState !== 1) return; if (c.bufferedAmount > STAU) return c.terminate(); c.send(s); };
++  let alt = null, altS = '';                                          // derselbe Schritt geht an viele: nur einmal in Text wandeln
++  const zentrale = new Zentrale({ regeln, trenne: c => c.close(), sende: (c, o) => { if (o !== alt) { alt = o; altS = JSON.stringify(o); } roh(c, altS); } });
++
++  const srv = http.createServer((q, r) => {
++    let p; try { p = decodeURIComponent(new URL(q.url, 'http://x').pathname); } catch { return r.writeHead(400).end(); }
++    if (p === '/gesund') return r.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ raeume: zentrale.raeume.size, leute: zentrale.leute.size }));
++    if (nurSpiel || !['GET', 'HEAD'].includes(q.method)) return r.writeHead(404).end();
++    let f = path.join(root, p); if (f !== root && !f.startsWith(root + path.sep)) return r.writeHead(403).end(); if (p.endsWith('/')) f = path.join(f, 'index.html');
++    fs.stat(f, (e, st) => {
++      if (e || !st.isFile()) return r.writeHead(404).end();
++      const ext = f.split('.').pop(), tag = `"${st.size.toString(36)}-${Math.floor(st.mtimeMs).toString(36)}"`, kopf = { 'content-type': TYP[ext] || 'application/octet-stream', etag: tag, 'cache-control': 'no-cache', 'x-content-type-options': 'nosniff' };
++      if (q.headers['if-none-match'] === tag) return r.writeHead(304, kopf).end(); if (q.method === 'HEAD') return r.writeHead(200, kopf).end();
++      if (ext === 'html') return fs.readFile(f, 'utf8', (e, s) => e ? r.writeHead(500).end() : r.writeHead(200, kopf).end(s.includes('fw-server') ? s : s.replace(/<head>/i, '<head>\n<meta name="fw-server" content="/spiel">')));   // daran erkennt das Spiel seinen Server
++      const klein = ['js', 'css', 'json', 'csv', 'svg'].includes(ext) && /\bgzip\b/.test(q.headers['accept-encoding'] || ''), s = fs.createReadStream(f); s.on('error', () => r.destroy());
++      if (klein) { r.writeHead(200, { ...kopf, 'content-encoding': 'gzip', vary: 'accept-encoding' }); s.pipe(zlib.createGzip({ level: 5 })).pipe(r); } else { r.writeHead(200, { ...kopf, 'content-length': st.size }); s.pipe(r); }
++    });
++  });
++
++  const wss = new WebSocketServer({ noServer: true, maxPayload: 8192, perMessageDeflate: false }), proIp = new Map();
++  srv.on('upgrade', (q, s, kopf) => {
++    const nein = z => { s.end(`HTTP/1.1 ${z}\r\nConnection: close\r\n\r\n`); }, o = q.headers.origin; s.on('error', () => {});
++    if (new URL(q.url, 'http://x').pathname !== '/spiel') return nein('404 Not Found');
++    if (o) { let h = ''; try { h = new URL(o).host; } catch { /* leer */ } if (h !== q.headers.host && !herkunft.includes(o)) return nein('403 Forbidden'); }
++    const ip = proxy && String(q.headers['x-forwarded-for'] ?? '').split(',').pop().trim() || q.socket.remoteAddress; if ((proIp.get(ip) ?? 0) >= PRO_ABSENDER) return nein('429 Too Many Requests');
++    wss.handleUpgrade(q, s, kopf, c => {
++      proIp.set(ip, (proIp.get(ip) ?? 0) + 1); s.setNoDelay(true); let guthaben = NACHRICHTEN_S * 2, um = performance.now(); c.lebt = true;
++      c.on('pong', () => { c.lebt = true; });
++      c.on('message', (d, bin) => {
++        c.lebt = true; const n = performance.now(); guthaben = Math.min(NACHRICHTEN_S * 2, guthaben + (n - um) / 1000 * NACHRICHTEN_S); um = n; if (--guthaben < 0) return c.close(1008, 'zu viel');
++        if (bin) return; let o; try { o = JSON.parse(d.toString()); } catch { return; }
++        try { zentrale.nachricht(c, o); } catch (e) { console.error('Nachricht', o?.k, e); }
++      });
++      c.on('error', () => {}); c.on('close', () => { const k = (proIp.get(ip) ?? 1) - 1; k > 0 ? proIp.set(ip, k) : proIp.delete(ip); zentrale.getrennt(c); });
++    });
++  });
++  const uhr = setInterval(() => { try { zentrale.takt(); } catch (e) { console.error('Takt', e); } }, 5);
++  const puls = setInterval(() => { for (const c of wss.clients) { if (!c.lebt) c.terminate(); else { c.lebt = false; c.ping(); } } }, 5000);
++  return new Promise((ja, nein) => { srv.on('error', nein); srv.listen(port, host, () => ja({ port: srv.address().port, zentrale, wss, stop: () => new Promise(f => { clearInterval(uhr); clearInterval(puls); for (const c of wss.clients) c.terminate(); srv.closeAllConnections(); srv.close(f); }) })); });
++}
++
++if (process.argv[1] && import.meta.filename === fs.realpathSync(process.argv[1])) {
++  const E = process.env, s = await starteServer({ port: +process.argv[2] || +E.PORT || 8080, host: E.FW_HOST, root: E.FW_ROOT || undefined, nurSpiel: !!E.FW_NUR_SPIEL, proxy: !!E.FW_PROXY, herkunft: (E.FW_HERKUNFT || '').split(',').map(x => x.trim()).filter(Boolean) });
++  console.log(`Spielserver bereit: http://localhost:${s.port}`);
++}
+diff -ruN -x node_modules -x package-lock.json -x ausgabe -x spielserver.mjs alt/server/zentrale.mjs neu/server/zentrale.mjs
+--- alt/server/zentrale.mjs	1970-01-01 00:00:00.000000000 +0000
++++ neu/server/zentrale.mjs	2026-12-24 02:24:41.245668109 +0000
+@@ -0,0 +1,245 @@
++// Spielserver, reine Logik ohne Netz und ohne eigene Uhr (docs/SERVER.md). Der Server rechnet die Schlacht nicht mit:
++// Er ordnet alle Befehle in Schritte zu 50 ms, schickt jeden Schritt an alle und merkt sich die Liste. Weil die Regeln überall
++// bitgleich rechnen, ergibt dieselbe Liste auf jedem Rechner dieselbe Schlacht, auch für jemanden, der später zurückkommt.
++import { randomBytes, randomInt } from 'node:crypto';
++import { CommandQueue, FRAME_MAX, validFrame } from '../game/js/net/codec.js';
++import { cleanName, cleanText, isInt, isObj, isStr } from '../game/js/net/util.js';
++import { eckenVoelker, heldenVerteilen, heldFuer } from '../game/js/shared/aufstellung.js';
++
++export const PROTOKOLL = 1, SCHRITT_MS = 50;
++export const REGELN = {
++  kiNachMs: 10000,        // so lange weg, dann spielt der Computer weiter (bis der Spieler zurück ist)
++  ladenMs: 90000,         // so lange wartet der Start auf langsame Rechner
++  leerMs: 5 * 60000,      // niemand mehr da: Schlacht steht so lange still, dann ist sie weg
++  nachEndeMs: 60000,      // Raum nach dem Ende noch offen
++  raumWegMs: 6000,        // im Vorraum: Verbindung so lange weg, dann ist der Platz frei
++  pruefWarteMs: 4000,     // so lange auf fehlende Prüfsummen warten
++  maxNeuaufbau: 2,        // danach übernimmt der Computer endgültig
++  maxRaeume: 200, maxStunden: 3, protokollMax: 24e6,
++};
++const CODE = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', KI = ['none', 'easy', 'normal', 'hard'], NIEMAND = -1;
++const teamVon = s => Math.floor(s / 3), geheim = () => randomBytes(18).toString('base64url');
++const name = v => typeof v === 'string' && /^[A-Za-z][A-Za-z0-9_]{0,23}$/.test(v) && v !== '__proto__' && v !== 'constructor';
++
++function katalogPruefen(k) {
++  if (!isObj(k)) return null; const v = Object.keys(k); if (!v.length || v.length > 12) return null; const out = {};
++  for (const r of v) { if (!name(r) || !Array.isArray(k[r]) || !k[r].length || k[r].length > 12 || !k[r].every(name)) return null; out[r] = [...k[r]]; }
++  return out;
++}
++
++export class Zentrale {
++  /** sende(verbindung, objekt); trenne(verbindung) schließt sie; jetzt() in ms */
++  constructor({ sende, trenne = () => {}, jetzt = () => performance.now(), regeln } = {}) {
++    this.sende = sende; this.trenne = trenne; this.jetzt = jetzt; this.R = { ...REGELN, ...regeln }; this.raeume = new Map(); this.leute = new Map(); this.sitze = new Map(); this._listeAn = false;
++  }
++
++  // ---- Verbindungen --------------------------------------------------------------------------------------------------
++  /** leute: Verbindung -> { id, v, n, katalog, raum, mitglied } */
++  getrennt(c) {
++    const p = this.leute.get(c); if (!p) return; this.leute.delete(c); const m = p.mitglied; if (!m || m.c !== c) return;
++    m.c = null; m.wegSeit = this.jetzt(); m.live = false; p.raum.schlacht?.weg(m); if (!p.raum.schlacht) this._raum(p.raum); this._listeAn = true;
++  }
++  nachricht(c, o) {
++    if (!isObj(o) || !isStr(o.k, 10)) return; const p = this.leute.get(c);
++    if (o.k === 'p') return this.sende(c, { k: 'p', i: isInt(o.i, 0, 1e9) ? o.i : 0 });
++    if (o.k === 'hallo') return this._hallo(c, o); if (!p) return;
++    if (o.k === 'name') { const n = cleanName(o.n); if (n) { p.n = n; if (p.mitglied && !p.raum.schlacht) { p.mitglied.n = n; this._raum(p.raum); } } return; }
++    if (o.k === 'neu') return this._neu(c, p, o); if (o.k === 'rein') return this._rein(c, p, o); if (o.k === 'raus') return this._raus(c, p);
++    const r = p.raum, m = p.mitglied; if (!r) return;
++    if (r.schlacht) return r.schlacht.nachricht(m, o);
++    this._vorraum(r, m, o);
++  }
++  _hallo(c, o) {
++    if (o.pr !== PROTOKOLL || !isStr(o.v, 24)) return this._fehler(c, 'version');
++    const katalog = katalogPruefen(o.kat); if (!katalog || this.leute.has(c)) return;
++    this.leute.set(c, { id: randomBytes(6).toString('base64url'), v: o.v, n: cleanName(o.n) || 'Spieler', katalog, raum: null, mitglied: null, schluessel: Array.isArray(o.s) ? [...new Set(o.s.filter(s => isStr(s, 40)))].slice(0, 4) : [] });
++    { const p = this.leute.get(c); p.schluessel = p.schluessel.filter(s => { const m = this.sitze.get(s); return m && !m.aufgegeben && m.raum.v === p.v && (m.raum.schlacht?.ende ?? null) === null; }); this.sende(c, { k: 'da', id: p.id, alt: p.schluessel.length ? 1 : 0 }); } this._liste(c);
++  }
++  _fehler(c, code) { this.sende(c, { k: 'fehler', c: code }); }
++
++  // ---- offene Spiele -------------------------------------------------------------------------------------------------
++  _listeFuer(p) {
++    const out = [];
++    for (const s of p.schluessel) { const m = this.sitze.get(s), r = m?.raum; if (r?.schlacht && r.schlacht.kannZurueck(m) && r.v === p.v) out.push({ c: r.code, h: r.mitglieder.find(x => x.id === r.host)?.n ?? m.n, n: r.schlacht.menschen(), m: r.ts * 4, t: r.ts, b: +r.br, r: 1, z: 1 }); }
++    for (const r of this.raeume.values()) if (r.v === p.v && !out.some(g => g.c === r.code)) { out.push({ c: r.code, h: r.mitglieder.find(x => x.id === r.host)?.n ?? '', n: r.mitglieder.length, m: r.ts * 4, t: r.ts, b: +r.br, r: r.schlacht ? 1 : 0 }); if (out.length >= 50) break; }
++    return out;
++  }
++  _liste(c) { const p = this.leute.get(c); if (p && !p.raum) this.sende(c, { k: 'liste', g: this._listeFuer(p) }); }
++  _neu(c, p, o) {
++    if (p.raum) return this._fehler(c, 'busy'); if (this.raeume.size >= this.R.maxRaeume) return this._fehler(c, 'limit');
++    let code; do { code = ''; for (let i = 0; i < 5; i++) code += CODE[randomInt(CODE.length)]; } while (this.raeume.has(code));
++    const r = { code, v: p.v, katalog: p.katalog, ts: isInt(o.ts, 1, 3) ? o.ts : 3, br: o.br !== false, ki: Math.max(0, KI.indexOf(o.ai)), einzeln: Array(12).fill(null), rs: 1, mitglieder: [], host: null, gesperrt: new Set(), start: null, schlacht: null, chat: 0 };
++    this.raeume.set(code, r); this._setzen(c, p, r); this._listeAn = true;
++  }
++  _rein(c, p, o) {
++    if (p.raum) return this._fehler(c, 'busy'); const r = this.raeume.get(isStr(o.c, 8) ? o.c.toUpperCase() : '');
++    if (!r) return this._fehler(c, 'notfound'); if (r.v !== p.v) return this._fehler(c, 'version');
++    const alt = p.schluessel.map(s => this.sitze.get(s)).find(m => m && m.raum === r);
++    if (alt) {
++      if (alt.c) { const q = this.leute.get(alt.c), w = alt.c; if (q) q.raum = q.mitglied = null; alt.c = null; if (r.schlacht) r.schlacht.weg(alt); this._fehler(w, 'ersetzt'); this.sende(w, { k: 'zu' }); }   // Seite neu geladen, alte Leitung noch offen
++      alt.c = c; alt.wegSeit = null; p.raum = r; p.mitglied = alt; this.sende(c, { k: 'sitz', c: r.code, s: alt.s, id: alt.id }); return r.schlacht ? r.schlacht.zurueck(alt, isInt(o.ab, 0, 1e7) ? o.ab : 0, o.m) : this._raum(r); }
++    if (r.schlacht) return this._fehler(c, 'running'); if (r.mitglieder.length >= r.ts * 4) return this._fehler(c, 'full');
++    this._setzen(c, p, r);
++  }
++  _setzen(c, p, r) {
++    const race = Object.keys(r.katalog)[0], m = { id: p.id, s: geheim(), c, n: p.n, raum: r, race, hero: r.katalog[race][0], ready: 0, slot: this._frei(r), wegSeit: null, live: false, da: false, lade: 0, neuaufbau: 0, aufgegeben: false };
++    if (r.mitglieder.some(x => x.id === m.id)) m.id = randomBytes(6).toString('base64url');   // gleiche Verbindung war schon einmal hier
++    r.mitglieder.push(m); r.host ??= m.id; r.start = null; this.sitze.set(m.s, m); p.raum = r; p.mitglied = m; p.schluessel = [m.s, ...p.schluessel].slice(0, 4);
++    this.sende(c, { k: 'sitz', c: r.code, s: m.s, id: m.id }); this._raum(r); this._listeAn = true;
++  }
++  _raus(c, p) {
++    const r = p.raum, m = p.mitglied; if (!r) return; p.raum = p.mitglied = null;
++    if (r.schlacht) { m.c = null; m.wegSeit = this.jetzt(); m.live = false; r.schlacht.weg(m, true); } else this._entfernen(r, m);
++    this._liste(c);
++  }
++  _entfernen(r, m) {
++    r.mitglieder = r.mitglieder.filter(x => x !== m); this.sitze.delete(m.s); r.start = null; this._listeAn = true;
++    if (!r.mitglieder.length) return this._aufloesen(r);
++    if (r.host === m.id) r.host = (r.mitglieder.find(x => x.c) ?? r.mitglieder[0]).id; this._raum(r);
++  }
++  _aufloesen(r) {
++    this.raeume.delete(r.code); this._listeAn = true;
++    for (const m of r.mitglieder) { this.sitze.delete(m.s); const p = m.c && this.leute.get(m.c); if (p) { p.raum = p.mitglied = null; this.sende(m.c, { k: 'zu' }); this._liste(m.c); } }
++  }
++  _frei(r, wunsch = NIEMAND) {
++    const frei = [], zahl = t => r.mitglieder.filter(m => m.slot !== null && teamVon(m.slot) === t).length;
++    for (let t = 0; t < 4; t++) for (let i = 0; i < r.ts; i++) if (!r.mitglieder.some(m => m.slot === t * 3 + i)) frei.push(t * 3 + i);
++    return frei.sort((a, b) => (teamVon(b) === wunsch) - (teamVon(a) === wunsch) || zahl(teamVon(a)) - zahl(teamVon(b)) || a - b)[0];
++  }
++
++  // ---- Vorraum -------------------------------------------------------------------------------------------------------
++  _vorraum(r, m, o) {
++    const host = r.host === m.id, offen = !r.start;
++    switch (o.k) {
++      case 'platz': if (offen && isInt(o.p, 0, 11) && o.p % 3 < r.ts && !r.mitglieder.some(x => x.slot === o.p)) m.slot = o.p; break;
++      case 'wahl': if (offen && isStr(o.r, 24) && Object.hasOwn(r.katalog, o.r)) { m.race = o.r; m.hero = r.katalog[o.r].includes(o.h) ? o.h : r.katalog[o.r][0]; } break;
++      case 'bereit': m.ready = o.b ? r.rs : 0; if (!o.b) r.start = null; break;
++      case 'sag': { const t = cleanText(o.t, 120); if (t) this._alle(r, { k: 'sagt', i: ++r.chat, w: m.id, n: m.n, t }); return; }
++      case 'regel': {
++        if (!host) return this._fehler(m.c, 'nothost'); if (!offen) return;
++        if (o.ts !== undefined && isInt(o.ts, 1, 3) && o.ts !== r.ts) {
++          if (r.mitglieder.length > o.ts * 4) return this._fehler(m.c, 'toomany'); r.ts = o.ts;
++          const heim = r.mitglieder.map(x => teamVon(x.slot)); for (const x of r.mitglieder) if (x.slot % 3 >= r.ts) x.slot = null;
++          r.mitglieder.forEach((x, i) => { if (x.slot === null) x.slot = this._frei(r, heim[i]); }); this._listeAn = true;
++        }
++        if (typeof o.br === 'boolean') r.br = o.br; if (KI.includes(o.ai)) r.ki = KI.indexOf(o.ai); r.rs++; break;
++      }
++      case 'ki': if (!host) return this._fehler(m.c, 'nothost'); if (offen && isInt(o.p, 0, 11)) r.einzeln[o.p] = KI.includes(o.a) ? KI.indexOf(o.a) : null; break;
++      case 'weg': { if (!host) return this._fehler(m.c, 'nothost'); const x = r.mitglieder.find(x => x.slot === o.p); if (!x || x === m) return; const c = x.c, p = c && this.leute.get(c); if (p) { p.raum = p.mitglied = null; p.schluessel = p.schluessel.filter(s => s !== x.s); this._fehler(c, 'kicked'); this.sende(c, { k: 'zu' }); } this._entfernen(r, x); if (c) this._liste(c); return; }
++      case 'start': if (!host) return this._fehler(m.c, 'nothost'); if (offen && !this._gesperrt(r)) r.start = this.jetzt() + 3000; break;
++      case 'stopp': if (host) r.start = null; break;
++      default: return;
++    }
++    this._raum(r);
++  }
++  _kiAuf(r, s) { return r.einzeln[s] ?? r.ki; }
++  _plaetze(r) { const out = []; for (let t = 0; t < 4; t++) for (let i = 0; i < r.ts; i++) out.push(t * 3 + i); return out; }
++  _volk(r, t) { return r.mitglieder.filter(m => teamVon(m.slot) === t).sort((a, b) => a.slot - b.slot)[0] ?? null; }   // der erste Mensch bestimmt das Volk der Ecke
++  _wahl(r, m) { const race = this._volk(r, teamVon(m.slot)).race; return { race, hero: heldFuer(r.katalog, race, m.hero) }; }
++  _gesperrt(r) {
++    for (const m of r.mitglieder) { if (!m.c) return 'fehlt'; if (m.id !== r.host && m.ready !== r.rs) return 'bereit:' + m.n; }
++    return new Set(this._plaetze(r).filter(s => r.mitglieder.some(m => m.slot === s) || this._kiAuf(r, s)).map(teamVon)).size < 2 ? 'teams' : '';
++  }
++  _raum(r) {
++    if (r.schlacht || !this.raeume.has(r.code)) return; if (r.start && this._gesperrt(r)) r.start = null;
++    const cd = r.start === null ? 0 : Math.max(1, Math.ceil((r.start - this.jetzt()) / 1000)); r.cd = cd;
++    this._alle(r, { k: 'raum', c: r.code, host: r.host, ts: r.ts, br: r.br, ai: KI[r.ki], cd, zu: this._gesperrt(r),
++      p: this._plaetze(r).map(s => { const m = r.mitglieder.find(m => m.slot === s); if (!m) return { s, a: KI[this._kiAuf(r, s)] }; const w = this._wahl(r, m); return { s, i: m.id, n: m.n, r: w.race, h: w.hero, d: m.id === r.host || m.ready === r.rs ? 1 : 0, w: m.c ? 0 : 1, v: this._volk(r, teamVon(s)) === m ? 1 : 0 }; }) });
++  }
++  _alle(r, o) { for (const m of r.mitglieder) if (m.c) this.sende(m.c, o); }
++
++  _starten(r) {
++    const fest = {}; let n = 0; for (let t = 0; t < 4; t++) { const v = this._volk(r, t); if (v) fest[t] = v.race; }
++    const pl = this._plaetze(r).map(slot => ({ slot, m: r.mitglieder.find(m => m.slot === slot) })).filter(p => p.m || this._kiAuf(r, p.slot)).map(p => ({ ...p, held: p.m ? this._wahl(r, p.m).hero : null }));
++    const zufall = n => randomInt(n), ecken = eckenVoelker(Object.keys(r.katalog), fest, zufall), helden = heldenVerteilen(pl, ecken, x => r.katalog[x], zufall);
++    r.start = null; r.schlacht = new Schlacht(this, r, { id: randomBytes(6).toString('base64url'), seed: randomInt(2 ** 31), teamSize: r.ts, bridge: r.br, players: pl.map(({ slot, m }) => ({ slot, race: ecken[teamVon(slot)], hero: helden[slot], name: m ? m.n : 'Computer ' + ++n, ai: m ? null : KI[this._kiAuf(r, slot)] })) });
++    this._listeAn = true;
++  }
++
++  // ---- Uhr: etwa alle 10 ms aufrufen ---------------------------------------------------------------------------------
++  takt() {
++    const now = this.jetzt();
++    for (const r of [...this.raeume.values()]) {
++      if (r.schlacht) { r.schlacht.takt(now); continue; }
++      for (const m of [...r.mitglieder]) if (!m.c && now - m.wegSeit > this.R.raumWegMs) this._entfernen(r, m);
++      if (r.start !== null && this.raeume.has(r.code)) { if (now >= r.start && !this._gesperrt(r)) this._starten(r); else if (Math.max(1, Math.ceil((r.start - now) / 1000)) !== r.cd) this._raum(r); }
++    }
++    if (this._listeAn && now - (this._listeUm ?? -1e9) > 500) { this._listeAn = false; this._listeUm = now; for (const c of this.leute.keys()) this._liste(c); }
++  }
++}
++
++// ---------- eine laufende Schlacht -----------------------------------------------------------------------------------
++class Schlacht {
++  constructor(z, r, start) {
++    this.z = z; this.r = r; this.start = start; this.t = 0;          // t = nächster Schritt
++    this.log = [];                                                   // nur Schritte mit Inhalt: [t, befehle, ereignisse]
++    this.logBytes = 0; this.beginn = z.jetzt(); this.uhr = null; this.leerSeit = null; this.ende = null; this.enden = new Map(); this.summen = new Map(); this.ereignisse = []; this._leuteAn = true;
++    for (const m of r.mitglieder) { Object.assign(m, { live: false, da: false, lade: 0, ki: false, q: new CommandQueue(), nr: 0, kiAb: null }); this._los(m); }
++  }
++  _los(m) { this.z.sende(m.c, { k: 'los', ...this.start, slot: m.slot, code: this.r.code, t: this.t }); }
++  menschen() { return this.r.mitglieder.filter(m => m.c).length; }
++  kannZurueck(m) { return !m.c && !m.aufgegeben && this.ende === null; }
++  _an(o) { for (const m of this.r.mitglieder) if (m.c && m.hoert) this.z.sende(m.c, o); }
++  _info(o) { for (const m of this.r.mitglieder) if (m.c) this.z.sende(m.c, o); }
++
++  weg(m, freiwillig = false) { m.hoert = false; m.live = false; m.q.items.length = 0; m.kiAb = m.ki ? null : this.z.jetzt() + (freiwillig ? 0 : this.z.R.kiNachMs); this._leuteAn = true; }
++  // ab = erster Schritt, den der Rechner noch nicht hat. Ohne passende Kennung fängt er vorne an.
++  zurueck(m, ab, id) { m.hoert = false; if (id !== this.start.id || ab > this.t) this._los(m); else this._folge(m, ab); this._leuteAn = true; }
++  _folge(m, ab) {                                                    // Liste ab Schritt ab in Stücken, danach laufend
++    let i = 0, j = this.log.length; while (i < j) { const k = (i + j) >> 1; if (this.log[k][0] < ab) i = k + 1; else j = k; }
++    let teil = [], n = 0, von = ab;
++    for (; i < this.log.length; i++) { teil.push(this.log[i]); n += this.log[i].b; if (n > 48000) { const bis = this.log[i][0] + 1; this.z.sende(m.c, { k: 'folge', ab: von, bis, z: teil, t: this.t }); von = bis; teil = []; n = 0; } }
++    this.z.sende(m.c, { k: 'folge', ab: von, bis: this.t, z: teil, t: this.t }); m.hoert = true;
++  }
++  nachricht(m, o) {
++    switch (o.k) {
++      case 'lade': if (isInt(o.p, 0, 100) && o.p !== m.lade) { m.lade = o.p; this._leuteAn = true; } return;
++      case 'folge': m.da = true; m.lade = 100; this._folge(m, 0); this._leuteAn = true; return;           // Rechner bereit, Spielstand bei Schritt 0
++      case 'live': if (!m.hoert || m.live || m.aufgegeben) return; m.live = true; m.kiAb = null; if (m.ki) { m.ki = false; this.ereignisse.push([m.slot, 'u']); } this._leuteAn = true; return;
++      case 'b': if (m.live && !m.ki && isInt(o.i, 0, 1e9) && Array.isArray(o.f) && o.f.length <= 16 && o.f.every(s => validFrame(s) && s && s !== 'q' && !s.includes(';'))) { m.q.push(o.f, 0); m.nr = o.i; } return;
++      case 'auf': if (!m.aufgegeben) { m.aufgegeben = true; this._ki(m, 'a'); } return;
++      case 'h': if (m.live && isInt(o.t, 0, this.t) && isInt(o.h, 0, 0xffffffff)) this._summe(m, o.t, o.h); return;
++      case 'ende': if (isInt(o.t, 0, this.t) && m.live) { this.enden.set(m.id, o.t); this._endePruefen(); } return;
++      case 'sag': { const t = cleanText(o.t, 100); if (t) this._info({ k: 'sagt', i: ++this.r.chat, w: m.id, n: m.n, p: m.slot, t }); return; }
++    }
++  }
++  _ki(m, art = 'q') { m.kiAb = null; m.live = false; if (!m.ki) { m.ki = true; this.ereignisse.push([m.slot, art]); this._leuteAn = true; } }
++  _endePruefen() { const l = this.r.mitglieder.filter(m => m.live); if (this.ende === null && this.enden.size && l.filter(m => this.enden.has(m.id)).length * 2 > l.length) { this.ende = this.z.jetzt(); this.z._listeAn = true; } }
++
++  // ---- Prüfsummen: wer abweicht, baut seinen Stand aus der Liste neu auf ---------------------------------------------
++  _summe(m, t, h) { let s = this.summen.get(t); if (!s) { if (t < this.t - 1200) return; this.summen.set(t, s = { um: this.z.jetzt(), h: new Map() }); } s.h.set(m.id, h); }
++  _summen(now) {
++    for (const [t, s] of this.summen) {
++      const live = this.r.mitglieder.filter(m => m.live), da = live.filter(m => s.h.has(m.id)); if (da.length < live.length && now - s.um < this.z.R.pruefWarteMs) continue;
++      this.summen.delete(t); const zahl = new Map(); for (const m of da) zahl.set(s.h.get(m.id), (zahl.get(s.h.get(m.id)) ?? 0) + 1); if (zahl.size < 2) continue;
++      const [best, n] = [...zahl].sort((a, b) => b[1] - a[1])[0], klar = n * 2 > da.length, falsch = klar ? da.filter(m => s.h.get(m.id) !== best) : da;
++      this.summen.clear(); this.abweichungen = (this.abweichungen ?? 0) + 1;
++      for (const m of falsch) { m.live = false; m.hoert = false; if (++m.neuaufbau > this.z.R.maxNeuaufbau) { m.aufgegeben = true; this._ki(m); this.z.sende(m.c, { k: 'raus', c: 'desync' }); } else { m.kiAb = now + this.z.R.kiNachMs * 2; this.z.sende(m.c, { k: 'neuaufbau', t }); this._los(m); } }
++      this._leuteAn = true; return;
++    }
++  }
++
++  // ---- Uhr -----------------------------------------------------------------------------------------------------------
++  takt(now) {
++    const M = this.r.mitglieder, R = this.z.R;
++    if (this._leuteAn && now - (this._leuteUm ?? -1e9) > 150) { this._leuteAn = false; this._leuteUm = now; this._info({ k: 'leute', l: M.map(m => [m.slot, m.n, m.aufgegeben ? 'auf' : m.ki ? 'ki' : !m.c ? 'weg' : !m.live && this.uhr !== null ? 'holt' : 'ok', m.lade, m.da ? 1 : 0]) }); }
++    if (this.ende !== null && now - this.ende > R.nachEndeMs) return this.z._aufloesen(this.r);
++    const jemand = M.some(m => m.c); if (jemand) this.leerSeit = null; else this.leerSeit ??= now;
++    if (!jemand) { if (this.uhr !== null) this.uhr = now; if (now - this.leerSeit > R.leerMs) this.z._aufloesen(this.r); return; }   // niemand da: Zeit steht
++    if (this.uhr === null) {                                         // vor dem ersten Schritt: auf alle warten
++      const da = M.filter(m => m.c), bereit = da.filter(m => m.da); if (!bereit.length || (bereit.length < M.length && now - this.beginn < R.ladenMs && da.some(m => !m.da))) return;
++      this.uhr = now; for (const m of M) if (m.da && m.c) m.live = true; else if (!m.ki) this._ki(m); this._leuteAn = true;
++    }
++    for (const m of M) if (m.kiAb !== null && now >= m.kiAb) this._ki(m);
++    if (now - this.uhr > 1000) this.uhr = now;                       // Server selbst hing: nicht alles auf einmal nachschicken
++    while (now >= this.uhr) { this.uhr += SCHRITT_MS; this._schritt(); }
++    this._summen(now); this._endePruefen();
++    if (this.t * SCHRITT_MS > R.maxStunden * 3600e3 || this.logBytes > R.protokollMax) this.z._aufloesen(this.r);
++  }
++  _schritt() {
++    const d = []; for (const m of this.r.mitglieder) if (m.q.items.length) { const f = m.q.take(FRAME_MAX); if (f.s) d.push([m.slot, f.s, m.q.items.length ? -1 : m.nr]); }   // dritte Zahl nur zum Messen, die Regeln sehen sie nie
++    d.sort((a, b) => a[0] - b[0]); const x = this.ereignisse.sort((a, b) => a[0] - b[0]); this.ereignisse = []; const t = this.t++, o = { k: 'z', t };
++    if (d.length || x.length) { o.d = d; o.x = x; const e = [t, d, x]; e.b = JSON.stringify(e).length; this.logBytes += e.b; this.log.push(e); }
++    this._an(o);
++  }
++}
+diff -ruN -x node_modules -x package-lock.json -x ausgabe -x spielserver.mjs alt/tests/gleichheit/lauf.js neu/tests/gleichheit/lauf.js
+--- alt/tests/gleichheit/lauf.js	1970-01-01 00:00:00.000000000 +0000
++++ neu/tests/gleichheit/lauf.js	2026-12-24 02:25:42.956179367 +0000
+@@ -0,0 +1,24 @@
++// Ganze Partien mit zufälligen Befehlen, gibt je Partie eine laufende Prüfsumme aus. Start über pruefe.mjs
++import texte from 'fw-daten';
++import { loadData } from '../../game/js/sim/data.js';
++import { createSim } from '../../game/js/sim/sim.js';
++import { decodeFrame, encodeCommand } from '../../game/js/net/codec.js';
++const out = typeof console !== 'undefined' && console.log ? s => console.log(s) : s => print(s);
++const args = globalThis.__args || [1, 4];
++loadData(async n => { if (!(n in texte)) throw new Error(n); return texte[n]; }).then(data => {
++  let alle = 0, ticks = 0, H = 2166136261;
++  for (let seed = args[0]; seed < args[0] + args[1]; seed++) {
++    let r = seed * 7919 >>> 0; const rnd = n => { r = (Math.imul(r, 1103515245) + 12345) >>> 0; return (r >>> 8) % n; };
++    const size = 1 + seed % 3, P = []; for (let t = 0; t < 4; t++) for (let i = 0; i < size; i++) { const race = data.races[(t + seed) % data.races.length], h = data.race[race].heroes; P.push({ slot: t * 3 + i, race, hero: h[(i + rnd(h.length)) % h.length], name: 'x', ai: rnd(2) ? 'normal' : null }); }
++    const s = createSim({ data, seed, teamSize: size, bridge: true, players: P }), m = P.filter(p => !p.ai);
++    while (!s.over && s.tickCount < 30000) {
++      const c = []; if (m.length && rnd(4) === 0) { const p = m[rnd(m.length)], x = rnd(1500) / 10 - 75, z = rnd(1500) / 10 - 75, k = rnd(8);
++        const w = k < 3 ? { t: 'amove', ids: 'all', x, z } : k === 3 ? { t: 'move', ids: 'army', x, z } : k < 6 ? { t: 'cast', key: 'QWER'[rnd(4)], x, z } : k === 6 ? { t: 'buy', item: ['Tier', 'Weapon', 'Armor', 'Racial', 'HeroItem', 'Hero'][rnd(6)] } : { t: 'rally', x, z };
++        for (const q of encodeCommand(w) || []) c.push(...decodeFrame(q, p.slot)); }
++      if (m.length && rnd(3000) === 0) { const p = m[rnd(m.length)]; c.push({ p: p.slot, t: 'ai', level: s.players[p.slot].ai ? null : 'normal' }); }
++      s.tick(c); if (s.tickCount % 100 === 0) { H = Math.imul(H ^ s.hash(), 16777619) >>> 0; alle++; }
++    }
++    ticks += s.tickCount; out(`seed ${seed} size ${size} ticks ${s.tickCount} winner ${s.winner} hash ${H}`);
++  }
++  out(`GESAMT ticks ${ticks} pruefsummen ${alle} hash ${H}`);
++}).catch(e => out('FEHLER ' + e + e.stack));
+diff -ruN -x node_modules -x package-lock.json -x ausgabe -x spielserver.mjs alt/tests/gleichheit/pruefe.mjs neu/tests/gleichheit/pruefe.mjs
+--- alt/tests/gleichheit/pruefe.mjs	1970-01-01 00:00:00.000000000 +0000
++++ neu/tests/gleichheit/pruefe.mjs	2026-12-24 02:25:42.956227056 +0000
+@@ -0,0 +1,10 @@
++// Rechnen alle Browser gleich? Vor jeder Veröffentlichung mit geänderten Regeln: node tests/gleichheit/pruefe.mjs [partien=10]
++// Kerne: Node (Chrome, Edge), jsc (Safari, Paket libjavascriptcoregtk-bin), gjs (Firefox, sehr langsam, daher nur 1 Partie, mit FIREFOX=1)
++import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { execFile } from 'node:child_process'; import * as esbuild from 'esbuild';
++const D = new URL('../../game/data/', import.meta.url), T = fs.mkdtempSync(path.join(os.tmpdir(), 'gleich-')), texte = Object.fromEntries(fs.readdirSync(D).filter(f => /\.(csv|json)$/.test(f)).map(f => [f, fs.readFileSync(new URL(f, D), 'utf8')]));
++const bau = async n => { const f = `${T}/l${n}.js`; await esbuild.build({ entryPoints: [import.meta.dirname + '/lauf.js'], bundle: true, format: 'iife', outfile: f, logLevel: 'error', define: { 'import.meta.url': '"file:///x/"' }, plugins: [{ name: 'd', setup(b) { b.onResolve({ filter: /^fw-daten$/ }, () => ({ path: 'd', namespace: 'd' })); b.onLoad({ filter: /.*/, namespace: 'd' }, () => ({ contents: 'export default ' + JSON.stringify(texte) })); } }],
++  banner: { js: `globalThis.__args=[1,${n}];if(typeof URL==='undefined')globalThis.URL=function(a){this.href=a};if(typeof TextEncoder==='undefined')globalThis.TextEncoder=function(){this.encode=s=>[...s]};` } }); return f; };
++const lauf = (k, f) => new Promise(r => execFile(k, [f], { maxBuffer: 1e7 }, (e, a, b) => r(e?.code === 'ENOENT' ? null : (a + b).split('\n').map(z => z.replace(/^.*?(?=seed |GESAMT )/, '')).filter(z => /^(seed|GESAMT)/.test(z)).join('\n') || 'Fehler: ' + b)));
++const n = +process.argv[2] || 10, gross = await bau(n), klein = await bau(1), [a, b, c, d] = await Promise.all([lauf(process.execPath, gross), lauf('jsc', gross), process.env.FIREFOX ? lauf('gjs', klein) : null, lauf(process.execPath, klein)]);
++console.log(a.split('\n').at(-1)); let bad = false; for (const [k, x, y] of [['Safari-Kern', b, a], ['Firefox-Kern', c, d]]) { const ok = x === null ? null : x === y; if (ok === false) bad = true; console.log(k + ': ' + (ok === null ? 'nicht geprüft' : ok ? 'gleich' : 'UNGLEICH')); }
++fs.rmSync(T, { recursive: true }); process.exit(bad ? 1 : 0);
+diff -ruN -x node_modules -x package-lock.json -x ausgabe -x spielserver.mjs alt/tests/server/alle.sh neu/tests/server/alle.sh
+--- alt/tests/server/alle.sh	1970-01-01 00:00:00.000000000 +0000
++++ neu/tests/server/alle.sh	2026-12-24 02:24:41.245886228 +0000
+@@ -0,0 +1,4 @@
++#!/bin/sh
++# alle Prüfungen in drei Gruppen gleichzeitig
++cd "$(dirname "$0")"; node run.mjs '^12 Spieler, 60' & a=$!; node run.mjs '^12 Spieler, 30' & b=$!; node run.mjs '^(?!12 Spieler)' & c=$!
++r=0; wait $a || r=1; wait $b || r=1; wait $c || r=1; exit $r
+diff -ruN -x node_modules -x package-lock.json -x ausgabe -x spielserver.mjs alt/tests/server/browser.mjs neu/tests/server/browser.mjs
+--- alt/tests/server/browser.mjs	1970-01-01 00:00:00.000000000 +0000
++++ neu/tests/server/browser.mjs	2026-12-24 02:24:41.245915436 +0000
+@@ -0,0 +1,21 @@
++// Echte Chrome-Fenster am echten Server, 60 ms Weg.  node tests/server/browser.mjs [fenster=12]   FW_ZIEL=8787: schon laufender Server, z. B. wrangler dev
++import assert from 'node:assert/strict'; import { chromium } from 'playwright-core'; import { starteServer } from '../../server/server.mjs'; import { umweg } from './umweg.mjs';
++const N = +process.argv[2] || 12, S = process.env.FW_ZIEL ? { port: +process.env.FW_ZIEL, stop() {} } : await starteServer({ port: 0 }), U = await umweg(S.port, { ping: 60, jitter: 10 }), sleep = ms => new Promise(r => setTimeout(r, ms));
++const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox', '--disable-gpu'] }), url = `http://localhost:${U.port}/dev/server.html`;
++const auf = async ctx => { const p = await ctx.newPage(); p.on('pageerror', e => console.log('[Seitenfehler]', e.message)); await p.goto(url); await p.waitForFunction(() => window.T?.lobby?.state.connected); return p; };
++const warte = async (p, fn, arg, ms = 30000) => { const e = Date.now() + ms; while (Date.now() < e) { if (await p.evaluate(fn, arg)) return; await sleep(50); } throw new Error('Zeit um: ' + fn); };
++const gleich = async P => { const H = await Promise.all(P.map(p => p.evaluate(() => T.hashes))); let n = 0; for (const k in H[0]) { const l = H.filter(h => k in h); assert(l.every(h => h[k] === H[0][k]), 'ungleich bei ' + k); if (l.length === H.length) n++; } return n; };
++const eifrig = p => p.evaluate(() => { window.iv = setInterval(() => T.session?.submit({ t: 'amove', ids: 'all', x: Math.random() * 120 - 60, z: Math.random() * 120 - 60 }), 600); });
++try {
++  const C = await Promise.all(Array.from({ length: N }, () => b.newContext({ viewport: { width: 1100, height: 760 } }))), P = []; for (const c of C) P.push(await auf(c));
++  await P[0].evaluate(() => T.lobby.create({ teamSize: 3, ai: 'normal' })); const code = await P[0].evaluate(() => T.lobby.state.room.code);
++  await Promise.all(P.slice(1).map(p => p.evaluate(async c => { const r = await T.lobby.join(c); if (!r.ok) throw new Error(r.text); T.lobby.setReady(true); }, code))); await warte(P[0], () => T.lobby.state.room.canStart); await P[0].evaluate(() => T.lobby.start());
++  await Promise.all(P.map(p => warte(p, () => T.session?.live))); console.log(N, 'Fenster im Spiel'); await Promise.all(P.map(eifrig)); await sleep(11000);
++  const slot = await P[1].evaluate(() => T.match.localSlot); let t0 = Date.now(); await P[1].reload(); await P[1].waitForFunction(() => window.T?.lobby?.state.games?.[0]?.zurueck); const r = await P[1].evaluate(c => T.lobby.join(c), code); assert(r.ok); await warte(P[1], () => T.session?.live); console.log('neu geladen und zurück nach', Date.now() - t0, 'ms'); await eifrig(P[1]);
++  assert.equal(await P[0].evaluate(s => T.sim.players[s].ai, slot), null);
++  const zu = await P[2].evaluate(() => T.match.localSlot); await P[2].close(); await sleep(11500); assert.equal(await P[0].evaluate(s => T.sim.players[s].ai, zu), 'normal'); console.log('Fenster geschlossen: Computer übernimmt');
++  const Z = await auf(C[2]); assert(await Z.evaluate(() => T.lobby.state.games[0].zurueck)); await Z.evaluate(c => T.lobby.join(c), code); await warte(Z, () => T.session?.live); await sleep(1000); assert.equal(await P[0].evaluate(s => T.sim.players[s].ai, zu), null); P[2] = Z; console.log('Fenster neu geöffnet: Spieler hat sein Heer zurück');
++  U.kappe(); await sleep(300); await Promise.all(P.map(p => warte(p, () => T.session?.live && T.session._ok))); console.log('alle Leitungen gekappt: alle wieder da'); await sleep(11000);
++  console.log('gleiche Vergleiche', await gleich(P)); const I = await Promise.all(P.map(p => p.evaluate(() => { const l = T.session.stats.inputLag.slice().sort((a, b) => a - b); return [Math.round(l[l.length >> 1]), Math.round(l[Math.floor(l.length * .95)]), T.session.stats.stalls, Math.round(T.session.stats.stallMs), T.sim.tickCount]; })));
++  console.log('je Fenster: Eingabe Median, 95 %, Aussetzer, ms, Schritt'); console.log(I.map(i => i.join(' ')).join(' | ')); await P[0].screenshot({ path: '/tmp/dev12.png' });
++} finally { await b.close(); U.stop(); await S.stop(); }
+diff -ruN -x node_modules -x package-lock.json -x ausgabe -x spielserver.mjs alt/tests/server/helfer.mjs neu/tests/server/helfer.mjs
+--- alt/tests/server/helfer.mjs	1970-01-01 00:00:00.000000000 +0000
++++ neu/tests/server/helfer.mjs	2026-12-24 02:24:41.245976571 +0000
+@@ -0,0 +1,49 @@
++// Nachbau von Netz und Uhr: echte Zentrale, echte ServerLobby/ServerSession, echte Regeln, künstliche Zeit.
++import { Zentrale } from '../../server/zentrale.mjs'; import { ServerLobby } from '../../game/js/net/server.js'; import { getData, createSim } from '../sim/lib.mjs';
++export const data = await getData(); const PLAY = data.races.slice(0, 2);
++export const katalog = Object.fromEntries(PLAY.map(r => [r, data.race[r].heroes]));
++export class Welt {
++  constructor({ regeln, start = 1 } = {}) { this.now = 1000; this.post = []; this.nr = 0; this.r = start; this.leute = []; this.z = new Zentrale({ jetzt: () => this.now, regeln, sende: (c, o) => c.vomServer(JSON.stringify(o)) }); }
++  zufall() { this.r = (Math.imul(this.r, 1103515245) + 12345) >>> 0; return (this.r >>> 8) / 2 ** 24; }
++  // Zuverlässige, geordnete Leitung wie WebSocket: Verlust zeigt sich als Verzögerung (Nachsenden)
++  socket(p) {
++    const w = this; return class {
++      constructor() {
++        this.auf = false; this.tot = false; this.hin = 0; this.her = 0; const s = p.sock = this;
++        this.server = { vomServer: t => { if (!s.tot) { p.bytes += t.length + 6; p.pakete++; w.wirf(s, 'her', p, () => { if (!s.tot) s.onmessage?.({ data: t }); }); } } };
++        w.wirf(s, 'her', p, () => { if (s.tot || p.kabelWeg) return; s.auf = true; s.onopen?.(); });
++      }
++      send(t) { const s = this; if (!s.tot) w.wirf(s, 'hin', p, () => { if (!s.tot) w.z.nachricht(s.server, JSON.parse(t)); }); }
++      close() { if (this.tot) return; this.tot = true; w.z.getrennt(this.server); }
++    };
++  }
++  wirf(s, richtung, p, f) { if (p.kabelWeg) return; let d = p.ping / 2 + this.zufall() * p.jitter; if (this.zufall() < p.verlust) d += Math.max(200, p.ping); let um = this.now + d; if (um < s[richtung]) um = s[richtung]; s[richtung] = um; this.post.push({ um, nr: this.nr++, f }); }
++  spieler(name, { ping = 40, jitter = 5, verlust = 0, sitze = [], ladeMs = 200, version = 't', stoer = null } = {}) {
++    const p = { name, ping, jitter, verlust, bytes: 0, pakete: 0, sims: [], summen: new Map(), frost: false, neustarts: 0 }; const w = this;
++    p.lobby = new ServerLobby({ url: 'x', version, catalog: katalog, nickname: name, clock: { now: () => w.now, manual: true }, Socket: this.socket(p) }); p.lobby._sitze = sitze;
++    p.lobby.onStart(m => { p.neustarts++; p.session?.leave(); p.session = null; p.baut = { m, um: w.now + ladeMs }; }); this.leute.push(p); return p;
++  }
++  takt(ms = 10) {
++    this.now += ms; const da = this.post.filter(e => e.um <= this.now).sort((a, b) => a.um - b.um || a.nr - b.nr); this.post = this.post.filter(e => e.um > this.now); for (const e of da) e.f();
++    this.z.takt();
++    for (const p of this.leute) {
++      if (p.aus || p.frost) continue; p.lobby.takt();
++      if (p.baut && this.now >= p.baut.um) { const m = p.baut.m; p.baut = null; const sim = createSim({ data, seed: m.seed, teamSize: m.teamSize, bridge: m.bridge, players: m.players }), H = sim.hash.bind(sim); sim.hash = () => { const h = H(); const k = sim.tickCount, a = p.summen.get(k); p.summen.set(k, h); void a; return h; }; p.sim = sim; p.session = p.lobby.createSession(sim, { rechenMs: 1e9 }); p.session.setReady(); }
++      p.bei?.(p);
++    }
++  }
++  lauf(ms, schritt = 10) { const bis = this.now + ms; while (this.now < bis) this.takt(schritt); }
++  bis(f, ms = 20000, was = '') { const e = this.now + ms; while (!f()) { if (this.now > e) throw new Error('Zeit um: ' + (was || f)); this.takt(); } }
++  aus(p) { p.aus = true; const s = p.sock; s?.close(); }                                    // Fenster zu
++  kabel(p, weg) { p.kabelWeg = weg; }                                                       // Leitung stumm, ohne Abschied
++  // zufällige Befehle wie ein geschäftiger Spieler
++  spielt(p, jeS = 2) { p.bei = () => { if (!p.session?.live || this.zufall() > jeS / 100) return; const k = this.zufall(), x = this.zufall() * 150 - 75, z = this.zufall() * 150 - 75; p.session.submit(k < .5 ? { t: 'amove', ids: 'all', x, z } : k < .7 ? { t: 'move', ids: 'army', x, z } : k < .85 ? { t: 'cast', key: 'QWER'[Math.floor(this.zufall() * 4)], x, z } : { t: 'buy', item: ['Tier', 'Weapon', 'Armor', 'HeroItem', 'Hero'][Math.floor(this.zufall() * 5)] }); }; }
++  // Partie mit n Menschen aufsetzen
++  partie(leitungen, { teamSize = 3, ai = 'normal' } = {}) {
++    const P = leitungen.map((l, i) => this.spieler('S' + i, l)); this.lauf(400 + 2 * Math.max(...P.map(p => p.ping))); P[0].lobby.create({ teamSize, ai }); this.bis(() => P[0].lobby.state.room); const code = P[0].lobby.state.room.code;
++    for (const p of P.slice(1)) p.lobby.join(code); this.bis(() => P.every(p => p.lobby.state.room?.slots.filter(s => s.kind === 'human').length === P.length));
++    for (const p of P.slice(1)) p.lobby.setReady(true); this.bis(() => P[0].lobby.state.room.canStart); P[0].lobby.start(); this.bis(() => P.every(p => p.session?.live), 30000, 'Start'); return { P, code };
++  }
++  gleich(P) { let n = 0; for (const [k, h] of P[0].summen) { const l = P.filter(p => p.summen.has(k)); for (const p of l) if (p.summen.get(k) !== h) throw new Error(`Spielstand ungleich bei Schritt ${k}: ${p.name}`); if (l.length === P.length) n++; } return n; }
++}
++export const med = (a, q = .5) => { const s = [...a].sort((x, y) => x - y); return s.length ? Math.round(s[Math.min(s.length - 1, Math.floor(s.length * q))]) : NaN; };
+diff -ruN -x node_modules -x package-lock.json -x ausgabe -x spielserver.mjs alt/tests/server/run.mjs neu/tests/server/run.mjs
+--- alt/tests/server/run.mjs	1970-01-01 00:00:00.000000000 +0000
++++ neu/tests/server/run.mjs	2026-12-24 02:24:41.246039746 +0000
+@@ -0,0 +1,43 @@
++// node tests/server/run.mjs [filter]   Spielserver mit künstlicher Uhr und echten Regeln
++import assert from 'node:assert/strict'; import { Welt, data, katalog, med } from './helfer.mjs';
++const T = [], test = (n, f) => T.push([n, f]), still = P => P.map(p => p.session.stats);
++const zahlen = P => { const l = P.flatMap(p => p.session.stats.inputLag); return `Eingabe Median ${med(l)} / 95 % ${med(l, .95)} ms`; };
++test('Vorraum: Plätze, Volk je Ecke, Rauswurf, Gastgeber geht', w => {
++  const [a, b, c] = ['A', 'B', 'C'].map(n => w.spieler(n)); w.lauf(300); a.lobby.create({ teamSize: 2, ai: 'none' }); w.lauf(300); const code = a.lobby.state.room.code;
++  assert.equal(b.lobby.state.games[0].code, code); b.lobby.join(code.toLowerCase()); c.lobby.join(code); w.lauf(300); const R = p => p.lobby.state.room, ich = p => R(p).slots.find(s => s.isMe);
++  assert(R(a).isHost && !R(b).isHost); assert(!R(a).canStart); assert.match(R(a).blockedText, /nicht bereit/);
++  const t = ich(a).team, frei = R(a).slots.find(s => s.team === t && s.kind === 'open').slot; const [v0, v1] = Object.keys(katalog);
++  b.lobby.setSlot(frei); w.lauf(200); a.lobby.setRace(v1); b.lobby.setRace(v0); w.lauf(200); assert.equal(ich(b).race, v1, 'eine Ecke, ein Volk'); assert.equal(R(b).me.volkFrei, false); assert(katalog[v1].includes(ich(b).hero));
++  b.lobby.sendChat('Hallo'); w.lauf(200); assert.equal(R(a).chat[0].text, 'Hallo'); b.lobby.setSettings({ teamSize: 3 }); w.lauf(200); assert.equal(b.lobby.state.error.code, 'nothost'); assert.equal(R(a).settings.teamSize, 2);
++  a.lobby.kick(ich(c).slot); w.lauf(300); assert.equal(R(c), null); assert.equal(c.lobby.state.error.code, 'kicked'); a.lobby.leave(); w.lauf(300); assert(R(b).isHost); w.aus(b); w.lauf(8000); assert.equal(w.z.raeume.size, 0);
++});
++test('andere Spielversion kommt nicht herein', w => { const a = w.spieler('A'), b = w.spieler('B', { version: 'alt' }); w.lauf(300); a.lobby.create(); w.lauf(300); assert.equal(b.lobby.state.games.length, 0); b.lobby.join(a.lobby.state.room.code); w.lauf(300); assert.equal(b.lobby.state.error.code, 'version'); });
++for (const [n, L] of [['2 Spieler, 30 ms', [{ ping: 30 }, { ping: 30 }]], ['12 Spieler, 60 ms', Array(12).fill({ ping: 60 })], ['12 Spieler, 30 bis 400 ms, 2 % Verlust', Array.from({ length: 12 }, (_, i) => ({ ping: 30 + i * 33, jitter: 20, verlust: .02 }))]])
++  test(n, w => { const { P } = w.partie(L); P.forEach(p => w.spielt(p)); w.lauf(100000); const s = w.gleich(P); assert(s >= 18, 'Vergleiche ' + s); return `${s} Vergleiche gleich, ${zahlen(P)}, schnellster ${zahlen(P.slice(0, 1))}, langsamster ${zahlen(P.slice(-1))}, Aussetzer ${still(P).reduce((a, s) => a + s.stalls, 0)} (${Math.round(still(P).reduce((a, s) => a + s.stallMs, 0))} ms), ${(P[0].bytes / 100 / 1000).toFixed(1)} KB/s je Spieler`; });
++test('Leitung 6 s weg: die anderen merken nichts, der Computer springt nicht ein', w => {
++  const { P } = w.partie(Array(4).fill({ ping: 50 })); P.forEach(p => w.spielt(p)); w.lauf(20000); const t0 = P[0].sim.tickCount, s0 = P[0].session.stats.stalls; w.kabel(P[1], true); w.lauf(6000); assert(P[0].sim.tickCount - t0 >= 118, 'Schlacht lief weiter'); assert.equal(P[0].session.stats.stalls, s0); assert.equal(P[1].session.status.connected, false);
++  w.kabel(P[1], false); const a = w.now; w.bis(() => P[1].session.live && P[1].session._ok, 15000); const d = w.now - a; assert.equal(P[0].sim.players[P[1].session.localSlot].ai, null); w.lauf(12000); assert.equal(P[1].neustarts, 1, 'kein Neuladen nötig'); return `nach ${d} ms wieder dabei, ${w.gleich(P)} Vergleiche gleich`;
++});
++test('Absturz, neues Fenster, zurück: Computer übernimmt und gibt wieder ab', w => {
++  const { P, code } = w.partie(Array(4).fill({ ping: 50 })); P.forEach(p => w.spielt(p)); w.lauf(40000); const slot = P[2].session.localSlot, sitze = P[2].lobby._sitze, s0 = P[0].session.stats.stallMs; w.aus(P[2]); w.lauf(9000); assert.equal(P[0].sim.players[slot].ai, null); w.lauf(3000); assert.equal(P[0].sim.players[slot].ai, 'normal'); assert.match(P[0].session.status.notices.at(-1).text, /Computer übernimmt/); w.lauf(60000);
++  const fremd = w.spieler('Fremd'); w.lauf(800); fremd.lobby.join(code); w.lauf(500); assert.equal(fremd.lobby.state.error.code, 'running'); w.aus(fremd);
++  const n = w.spieler('S2', { ping: 50, sitze: [...sitze, ...sitze], ladeMs: 3000 }); w.lauf(1000); assert(n.lobby.state.games[0].zurueck, 'Platz wird angeboten'); assert.equal(n.lobby.state.games.length, 1, 'nur einmal in der Liste'); n.lobby.join(code); const a = w.now; w.bis(() => n.session?.live, 20000); const d = w.now - a; w.lauf(1000);
++  assert.equal(P[0].sim.players[slot].ai, null); assert(n.session.nachgeholt); w.spielt(n); w.lauf(20000); assert(n.session.stats.inputLag.length > 5, 'eigene Befehle wirken'); assert.equal(P[0].session.stats.stallMs, s0); w.gleich([P[0], n]); assert.match(P[0].session.status.notices.at(-1).text, /wieder da/); return `Rückkehr in ${d} ms (davon 3000 Laden)`;
++});
++test('Seite neu geladen, alte Leitung noch offen', w => { const { P, code } = w.partie(Array(3).fill({ ping: 50 })); w.lauf(5000); const sitze = P[1].lobby._sitze; P[1].frost = true; const n = w.spieler('S1', { ping: 50, sitze }); w.lauf(500); n.lobby.join(code); w.bis(() => n.session?.live, 10000); w.lauf(6000); w.gleich([P[0], n]); assert.equal(P[0].sim.players[n.session.localSlot].ai, null); });
++test('selbst gegangen, dann doch zurück', w => { const { P, code } = w.partie(Array(3).fill({ ping: 50 })); w.lauf(5000); const s = P[1].session.localSlot; P[1].session.leave(); P[1].session = null; w.lauf(1500); assert.equal(P[0].sim.players[s].ai, 'normal'); assert(P[1].lobby.state.games.some(g => g.zurueck)); P[1].lobby.join(code); w.bis(() => P[1].session?.live, 10000); w.lauf(1000); assert.equal(P[0].sim.players[s].ai, null); w.gleich(P); });
++test('aufgegeben: kein Zurück, Computer spielt weiter', w => { const { P, code } = w.partie(Array(3).fill({ ping: 50 })); w.lauf(5000); const s = P[1].session.localSlot, sitze = P[1].lobby._sitze; P[1].session.surrender(); w.lauf(1000); assert.equal(P[0].sim.players[s].ai, 'normal'); w.aus(P[1]); const n = w.spieler('S1', { sitze }); w.lauf(500); assert(!n.lobby.state.games.some(g => g.zurueck)); n.lobby.join(code); w.lauf(300); assert.equal(n.lobby.state.error.code, 'running'); });
++test('Gastgeber und halbe Runde stürzen gleichzeitig ab', w => { const { P } = w.partie(Array(6).fill({ ping: 50 })); P.forEach(p => w.spielt(p)); w.lauf(10000); const t = P[5].sim.tickCount; for (const p of P.slice(0, 3)) w.aus(p); w.lauf(15000); assert(P[5].sim.tickCount - t > 297); assert.equal(P[5].session.stats.stalls, 0); for (const p of P.slice(0, 3)) assert.equal(P[5].sim.players[p.session.localSlot].ai, 'normal'); w.gleich(P.slice(3)); });
++test('alle weg: Schlacht wartet, danach geht es weiter', w => { const { P, code } = w.partie(Array(2).fill({ ping: 50 })); w.lauf(10000); const S = P.map(p => p.lobby._sitze); P.forEach(p => w.aus(p)); w.lauf(1000); const t = w.z.raeume.get(code).schlacht.t; w.lauf(60000); assert.equal(w.z.raeume.get(code).schlacht.t, t); const n = S.map((s, i) => w.spieler('S' + i, { sitze: s })); w.lauf(500); n.forEach(p => p.lobby.join(code)); w.bis(() => n.every(p => p.session?.live), 10000); w.lauf(11000); assert(w.gleich(n) >= 2); n.forEach(p => w.aus(p)); w.lauf(310000, 50); assert.equal(w.z.raeume.size, 0); });
++test('Spielstand weicht ab: baut sich neu auf und spielt weiter', w => { const { P } = w.partie(Array(3).fill({ ping: 50 })); w.lauf(7000); P[1].sim.players[0].gold += 7; w.lauf(12000); assert.equal(P[1].neustarts, 2); assert(P[1].session.live); assert.equal(P[0].neustarts, 1); const t = P[1].sim.tickCount; P.forEach(p => p.summen.clear()); w.lauf(11000); assert(P[1].sim.tickCount > t + 200); assert(w.gleich(P) >= 2); });
++test('zu zweit, einer weicht ab: beide bauen neu auf', w => { const { P } = w.partie(Array(2).fill({ ping: 50 })); w.lauf(7000); P[1].sim.players[0].gold += 7; w.lauf(12000); assert(P.every(p => p.neustarts === 2 && p.session.live)); P.forEach(p => p.summen.clear()); w.lauf(11000); assert(w.gleich(P) >= 2); });
++test('Fenster 30 s eingefroren', w => { const { P } = w.partie(Array(3).fill({ ping: 50 })); w.lauf(5000); P[1].frost = true; w.lauf(30000); P[1].frost = false; w.lauf(4000); assert(P[0].sim.tickCount - P[1].sim.tickCount < 10, 'aufgeholt'); w.gleich(P); });
++test('einer lädt ewig: Start nach Frist, er kommt nach', w => { const P = ['A', 'B', 'C'].map((n, i) => w.spieler(n, { ladeMs: i === 2 ? 110000 : 200 })); w.lauf(300); P[0].lobby.create({ teamSize: 1 }); w.lauf(300); for (const p of P.slice(1)) p.lobby.join(P[0].lobby.state.room.code); w.lauf(300); for (const p of P.slice(1)) p.lobby.setReady(true); w.lauf(300); P[0].lobby.start(); w.lauf(60000); assert.equal(P[0].sim.tickCount, 0); w.lauf(35000); assert(P[0].sim.tickCount > 10); w.bis(() => P[2].session?.live, 30000); w.lauf(6000); w.gleich(P); assert.equal(P[0].sim.players[P[2].session.localSlot].ai, null); });
++test('Unsinn vom Störer', w => {
++  const { P } = w.partie(Array(3).fill({ ping: 30 })); const c = P[2].sock.server, S = [null, 5, [], {}, { k: 'b' }, { k: 'b', i: 1, f: ['q'] }, { k: 'b', i: 1, f: ['m;q'] }, { k: 'b', i: -1, f: [1, {}] }, { k: 'b', i: 2, f: ['x'.repeat(5000)] }, { k: 'h', t: 1e9, h: 'x' }, { k: 'ende', t: 5 }, { k: 'start' }, { k: 'weg', p: 0 }, { k: '__proto__' }, { k: 'rein', c: { a: 1 } }, { k: 'hallo', pr: 1, v: 'x', kat: { __proto__: ['A'] } }, { k: 'lade', p: NaN }, { k: 'sag', t: {} }, { k: 'folge', ab: 'x' }];
++  P.slice(0, 2).forEach(p => w.spielt(p)); for (let i = 0; i < 400; i++) { w.z.nachricht(c, S[i % (S.length - 1)]); w.lauf(20); } w.lauf(6000); assert(w.gleich(P.slice(0, 2)) >= 2); assert(!P[0].sim.over); assert.equal(P[0].session.stats.stalls, 0); assert.equal(P[0].sim.players[P[2].session.localSlot].ai, null);
++});
++test('ganze Partie bis zum Ende', w => { const { P, code } = w.partie(Array(2).fill({ ping: 40 }), { teamSize: 1 }); P.forEach(p => w.spielt(p, .4)); w.bis(() => P.every(p => p.session.ended), 45 * 60000); assert.equal(P[0].session.ended.reason, 'over'); assert.equal(P[0].sim.winner, P[1].sim.winner); w.lauf(3000); assert.notEqual(w.z.raeume.get(code).schlacht.ende, null); const n = w.gleich(P), b = w.z.raeume.get(code).schlacht.logBytes; w.lauf(62000); assert.equal(w.z.raeume.size, 0); return `${(P[0].sim.time / 60).toFixed(1)} min, ${n} Vergleiche gleich, Befehlsliste ${(b / 1000).toFixed(0)} KB`; });
++let bad = 0; const f = process.argv[2] ? new RegExp(process.argv[2], 'i') : null;
++for (const [i, [n, fn]] of T.entries()) { if (f && !f.test(n)) continue; const a = performance.now(); try { const r = fn(new Welt({ start: i + 1 })); console.log('ok    ' + n + (r ? ': ' + r : '') + ` (${Math.round(performance.now() - a)} ms)`); } catch (e) { bad++; console.log('FEHLER ' + n + '\n' + e.stack.split('\n').slice(0, 6).join('\n')); } }
++console.log(bad ? bad + ' fehlgeschlagen' : 'alles in Ordnung'); process.exit(bad ? 1 : 0);
+diff -ruN -x node_modules -x package-lock.json -x ausgabe -x spielserver.mjs alt/tests/server/spiel.mjs neu/tests/server/spiel.mjs
+--- alt/tests/server/spiel.mjs	1970-01-01 00:00:00.000000000 +0000
++++ neu/tests/server/spiel.mjs	2026-12-24 02:24:41.246133224 +0000
+@@ -0,0 +1,19 @@
++// Das echte Spiel in zwei Fenstern: Einladungslink, Schlacht, Neuladen, zurück.  node tests/server/spiel.mjs [bilderordner]  (ohne Grafikkarte etwa 2 Minuten)
++import assert from 'node:assert/strict'; import fs from 'node:fs'; import { chromium } from 'playwright-core'; import { starteServer } from '../../server/server.mjs';
++const O = process.argv[2] || '/tmp/spiel'; fs.mkdirSync(O, { recursive: true }); const S = await starteServer({ port: 0 }), sleep = ms => new Promise(r => setTimeout(r, ms)), t0 = Date.now(), sag = (...a) => console.log(((Date.now() - t0) / 1000).toFixed(0) + ' s', ...a);
++const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), url = `http://localhost:${S.port}/index.html?roh`;
++const warte = async (p, fn, ms = 150000) => { const e = Date.now() + ms; while (Date.now() < e) { if (await p.evaluate(fn).catch(() => false)) return; await sleep(200); } throw new Error('Zeit um: ' + fn); };
++const fenster = async u => { const c = await b.newContext({ viewport: { width: 960, height: 540 } }), p = await c.newPage(); p.setDefaultTimeout(120000); p.on('pageerror', e => sag('[Seitenfehler]', e.message)); p.on('console', m => m.type() === 'error' && !/404/.test(m.text()) && sag('[Fehler]', m.text().slice(0, 300))); await p.goto(u); return p; };
++const summe = p => p.evaluate(() => { const f = window.__fw; return f.sim.hash() + ':' + f.sim.tickCount; });
++let A, B; try {
++  A = await fenster(url); await warte(A, () => window.__fw?.state === 'title'); await A.evaluate(() => __fw.app.show('lobby')); await warte(A, () => __fw.app.lobby?.state.connected); await A.evaluate(() => { __fw.settings.quality = 'low'; __fw.app.lobby.setNickname('Mira'); return __fw.app.lobby.create({ teamSize: 1, ai: 'normal' }); }); const code = await A.evaluate(() => __fw.app.lobby.state.room.code);
++  B = await fenster(url + '&raum=' + code); await warte(B, () => __fw.app.lobby?.state.room); sag('über den Einladungslink im Raum'); await B.evaluate(() => { __fw.settings.quality = 'low'; __fw.app.lobby.setNickname('Jonas'); }); await sleep(500); await A.screenshot({ path: O + '/1-raum.png' });
++  await B.getByRole('button', { name: 'Bereit', exact: true }).click(); await warte(A, () => __fw.app.lobby.state.room.canStart); await A.getByRole('button', { name: 'Schlacht starten' }).click();
++  await Promise.all([A, B].map(p => warte(p, () => __fw.state === 'game'))); sag('beide in der Schlacht'); await sleep(9000); await B.evaluate(() => __fw.session.submit({ t: 'amove', ids: 'all', x: 0, z: 0 })); await sleep(12000);
++  await A.screenshot({ path: O + '/2-schlacht-A.png' }); const slot = await B.evaluate(() => __fw.session.localSlot); await A.evaluate(() => { const v = __fw.view; v.__frame = v.frame; v.frame = () => {}; }); await B.goto(url); sag('B neu geladen');   // A malt solange nicht (ohne Grafikkarte nähme A sonst B die Rechenzeit), die Schlacht läuft weiter
++  await warte(B, () => window.__fw?.state === 'lobby'); await B.evaluate(() => { __fw.settings.quality = 'low'; }); await B.getByRole('button', { name: 'Zurück ins Spiel' }).first().waitFor(); await B.screenshot({ path: O + '/3-zurueck.png' }); await B.getByRole('button', { name: 'Zurück ins Spiel' }).first().click();
++  await warte(B, () => __fw.state === 'game' && __fw.session?.live); sag('B ist zurück'); await A.evaluate(() => { __fw.view.frame = __fw.view.__frame; }); await sleep(6000); assert.equal(await A.evaluate(s => __fw.sim.players[s].ai, slot), null); await B.screenshot({ path: O + '/4-B-zurueck.png' }); await A.screenshot({ path: O + '/4-A.png' });
++  assert(await B.evaluate(() => __fw.session.submit({ t: 'move', ids: 'all', x: 5, z: 5 }))); await sleep(3000); sag('Stand', await A.evaluate(() => [__fw.sim.tickCount, __fw.sim.units.size]), await B.evaluate(() => [__fw.sim.tickCount, __fw.sim.units.size, __fw.session.stats.inputLag.map(Math.round)]));
++  // gleicher Schritt, gleiche Prüfsumme: beide auf denselben Schritt anhalten
++  const ziel = await A.evaluate(() => __fw.sim.tickCount + 60); await Promise.all([A, B].map(p => p.evaluate(z => { const s = __fw.sim, t = s.tick.bind(s); s.tick = c => { t(c); if (s.tickCount === z) window.__h = s.hash(); }; }, ziel))); await Promise.all([A, B].map(p => warte(p, () => window.__h))); const h = await Promise.all([A, B].map(p => p.evaluate(() => __h))); assert.equal(h[0], h[1]); sag('Prüfsummen gleich', h[0]); void summe;
++} catch (e) { for (const [n, p] of [['A', A], ['B', B]]) if (p) { sag(n, await p.evaluate(() => [window.__fw?.state, __fw?.sim?.tickCount, __fw?.session?.status]).catch(() => null)); await p.screenshot({ path: `${O}/fehler-${n}.png` }).catch(() => {}); } throw e; } finally { await b.close(); await S.stop(); }
+diff -ruN -x node_modules -x package-lock.json -x ausgabe -x spielserver.mjs alt/tests/server/umweg.mjs neu/tests/server/umweg.mjs
+--- alt/tests/server/umweg.mjs	1970-01-01 00:00:00.000000000 +0000
++++ neu/tests/server/umweg.mjs	2026-12-24 02:24:41.246187512 +0000
+@@ -0,0 +1,9 @@
++// Umweg mit Verzögerung: macht aus einer lokalen Verbindung eine über die halbe Welt.  umweg(zielPort, { ping, jitter })
++import net from 'node:net';
++export function umweg(ziel, { ping = 60, jitter = 10 } = {}) {
++  const offen = new Set(), srv = net.createServer(a => {
++    const b = net.connect(ziel, '127.0.0.1'); offen.add(a); const rohr = (x, y) => { let um = 0; const q = [], los = () => { while (q.length && q[0].um <= performance.now() + .5) q.shift().f(); if (q.length) setTimeout(los, q[0].um - performance.now()); }, w = f => { um = Math.max(um, performance.now() + ping / 2 + Math.random() * jitter); q.push({ um, f }); if (q.length === 1) setTimeout(los, um - performance.now()); }; x.on('data', d => w(() => y.writable && y.write(d))); x.on('end', () => w(() => y.end())); x.on('error', () => y.destroy()); x.on('close', () => { offen.delete(x); w(() => y.destroy()); }); };
++    a.setNoDelay(true); b.setNoDelay(true); rohr(a, b); rohr(b, a);
++  });
++  return new Promise(f => srv.listen(0, () => f({ port: srv.address().port, kappe: () => { for (const s of offen) s.destroy(); }, stop: () => { for (const s of offen) s.destroy(); srv.close(); } })));
++}
+diff -ruN -x node_modules -x package-lock.json -x ausgabe -x spielserver.mjs alt/tools/ausgabe.mjs neu/tools/ausgabe.mjs
+--- alt/tools/ausgabe.mjs	1970-01-01 00:00:00.000000000 +0000
++++ neu/tools/ausgabe.mjs	2026-12-24 02:24:41.246234473 +0000
+@@ -0,0 +1,6 @@
++// Fertiger Ordner für den Online-Betrieb: node tools/ausgabe.mjs [ziel=ausgabe]   Baut das Spiel, trägt den Server ein, legt spielserver.mjs (eine Datei) daneben.
++import { execFileSync } from 'node:child_process'; import fs from 'node:fs'; import path from 'node:path'; import * as esbuild from 'esbuild';
++const W = path.resolve(import.meta.dirname, '..'), Z = path.resolve(process.argv[2] || W + '/ausgabe'); console.log(execFileSync(process.execPath, [W + '/tools/dist.mjs', Z], { encoding: 'utf8' }).split('\n')[0]);
++const f = Z + '/index.html', s = fs.readFileSync(f, 'utf8'); if (!s.includes('fw-server')) fs.writeFileSync(f, s.replace(/<head>/i, '<head>\n<meta name="fw-server" content="/spiel">'));
++await esbuild.build({ entryPoints: [W + '/server/server.mjs'], bundle: true, platform: 'node', format: 'esm', outfile: path.dirname(Z) + '/spielserver.mjs', charset: 'utf8', banner: { js: "import { createRequire as __cr } from 'node:module'; const require = __cr(import.meta.url);" }, logLevel: 'warning' });
++const gross = fs.readdirSync(Z, { recursive: true }).map(n => [n, fs.statSync(path.join(Z, n))]).filter(x => x[1].isFile() && x[1].size > 25 * 2 ** 20); if (gross.length) console.log('zu groß für Cloudflare (25 MiB):', gross.map(x => x[0]).join(', '));

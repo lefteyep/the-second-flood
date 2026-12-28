@@ -1,0 +1,11 @@
+# Hekka, skull hyena hero (sheet 23)
+- `spiel/DF_SkullHyena.glb`: game file, EXT_meshopt_compression + WebP, 2048 textures (base with team mask in alpha, normal, orm, team), 36 joints, 34 movements, LOD0 150,000 down to 8,000 triangles. Every level carries `fehlerMm`; the last one (3,000) is for the shadow only (`nurSchatten`).
+- `voll/DF_SkullHyena_voll_4096.glb`: about 350,000 triangles with 4096 textures, same movements; portraits and film scenes. Raw textures: `texturen-4096/`.
+- Metres, height 2.45. Joints and weapon: `../masse/gelenke.json`, entry `salzhyaene`. Movements: `../../bewegungen/duenenfang-aufrecht/`.
+- Scripts for all upright Dunefang: `../skripte-aufrecht/` (salz.py sculpts, game_*.py exports, fertig.sh paints fur and wear, makes levels, adds movements; sichern.sh packs).
+- Second round (2026-12-24): long layered fur (`zotteln.py`), painted face and eye domes (`gesicht.py`), both after the export in `fertig.sh`; `alle.sh` redoes all five in about 5 minutes. Game data file `.json` beside the game file (`spielangaben.py`; its `unit` field is the name in the game: put both files in `game/assets/units/` under that name and delete the `DF_TuskThrower...` line in `js/render/ersatz.js`).
+- Seen standing in the running game (quellstand-15-zwischen) from the 50 degree camera: `../bilder/duenenfang-im-spiel.jpg`, script `dunefang.mjs`. Frame rate not measured.
+- Third round (2026-12-24): taller stance in idle and walk, movements now in `../bewegungen-gerade/`. Salt crystals drawn out by 40 percent and painted dark at the root (`salzbild`, `kristall`).
+- Seen in two fights against nine footmen in quellstand-16-zwischen (attacks, falls, no page errors): `../bilder/duenenfang-im-kampf.jpg`, scripts `dunekampf.mjs`, `dunetod.mjs`. Not checked: abilities, a whole match, frame rate.
+- Sheets for painting over: `../uebermalen/`. Working files after the export (needed to change paint or fur without a new export): `../arbeitsstand/salzhyaene.tar`.
+- Painted (2026-12-24): the surface colour comes from the three painted sheets in `../uebermalen/`, laid on with `uebermalen_zurueck.py`; how to repeat it is in the README there. Weapons keep their own texture, team cloth is lifted (`tuchhell.py`). Seen in a fight, in deaths and in all four team colours; not checked: abilities, whole match, frame rate.

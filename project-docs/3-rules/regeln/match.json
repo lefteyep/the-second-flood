@@ -1,0 +1,8 @@
+{"version":"0.3","units":"Meter, Sekunden, Gold","arena":160,"centerRadius":14,"barracksFromCenterAxis":68,"secondBarracksOffset":14,
+"startGold":2000,"heroCost":1900,"spawnInterval":8,"spawnPerWave":2,"unitCapPerPlayer":{"1":40,"2":32,"3":24},
+"baseGoldPerSecond":1.0,"centerHoldBonusGoldPerSecond":2.5,"centerHoldShare":0.55,"centerHoldMinUnits":4,"centerManaBonus":0.35,
+"heroKillGold":267,"barracksKillGoldTeam":600,"barracksInvulnerableUntil":300,"siegeInterval":48,
+"barracksHealthByTier":[7000,7250,7500,8500,10000,12000],"barracksRegenPerSecond":6,"barracksTowerDamage":60,"barracksTowerInterval":1,"barracksTowerRange":14,"barracksTowerTargets":{"1":2,"2":3,"3":4},
+"finalPhaseStart":1200,"finalPhase":"Kasernen heilen nicht mehr; Schaden an Kasernen steigt um 10 Prozent je Minute; jede Kaserne zerfaellt (Leben pro Sekunde = 2 x Minuten seit Beginn)","finalPhaseDecayPerSecondPerMinute":2,"heroItemAuraRadius":12,"undeadReturnDelay":2,
+"heroMaxLevel":18,"xpForLevel":"60*L*(L+1)","heroRespawn":"8 + 1.6*Stufe","armorFormula":"Schaden / (1 + 0.06*Ruestung)",
+"bridge":{"enabled":true,"interval":180,"warning":10,"turnDuration":8,"angle":45,"arms":4,"width":12,"outerRadius":46}}

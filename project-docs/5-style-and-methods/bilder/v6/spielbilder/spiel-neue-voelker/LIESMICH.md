@@ -1,0 +1,6 @@
+# 24 painted ability icons for Tideshell, Bronzehorn, Dunefang (24 Dec 2026)
+For the package that switches these races on, not for 0.8.1. Copy `game/` over the source AFTER ../spiel/ (it replaces the composed icons of the same names). 232 x 232 webp, 24 files, 0.4 MB, no code change.
+Heroes: HE_Iva, HE_Anchor, HE_Tarek, HE_Nara, HE_Rauk, HE_Hekka, keys Q W E R. Seen in the hero menu at 4K with ?voelker=neu for Tarek, Iva and Rauk; the other three only as single pictures.
+HE_Nara_R is the repainted version. HE_Tarek_W is painted too (order 16).
+Added 15:20 UTC: art/laden_Tideshell, Bronzehorn, Dunefang.webp (loading pictures, need ../spiel-0.8.2/ladebilder.patch) and 11 icons (race strength, hall, special commands), all painted.
+Added 24 Dec, 18:40 UTC: Haldor, Batur, Varga. art/held_ (800x1120, transparent) and portrait_ (448) for HE_Haldor, HE_Batur, HE_Varga, and 12 icons HE_<Name>_Q W E R (232). 18 new files, 0.8 MB, no code change. Seen in the hero menu at 4K, put in place of Tarek, Iva and Rauk in a test copy, because the heroes themselves are not in that code yet. Not seen: portraits in the battle display. Bram (held_/portrait_HE_Anchor) is in too, 18:35 UTC, seen on his own card at 4K; these two replace the soldier picture that stood there.

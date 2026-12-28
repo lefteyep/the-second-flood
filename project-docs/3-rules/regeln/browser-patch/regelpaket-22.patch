@@ -1,0 +1,176 @@
+diff --git a/game/data/browser_tuning.json b/game/data/browser_tuning.json
+index dda0f63..55cfe54 100644
+--- a/game/data/browser_tuning.json
++++ b/game/data/browser_tuning.json
+@@ -464,5 +464,139 @@
+    "Tideshell": 1.072,
+    "Dunefang": 1.017
+   }
++ },
++ "sieben": {
++  "raceBySize": {
++   "1": {
++    "Human": 0.9436,
++    "Orc": 1.0703,
++    "Elf": 0.9315,
++    "Undead": 1.0929,
++    "Bronzehorn": 1.0496,
++    "Tideshell": 0.9608,
++    "Dunefang": 0.9444
++   },
++   "2": {
++    "Human": 0.9411,
++    "Orc": 1.1379,
++    "Elf": 0.9208,
++    "Undead": 1.0264,
++    "Bronzehorn": 1.0239,
++    "Tideshell": 0.9399,
++    "Dunefang": 0.956
++   },
++   "3": {
++    "Human": 0.9238,
++    "Orc": 1.1414,
++    "Elf": 0.9185,
++    "Undead": 1.0376,
++    "Bronzehorn": 1.0097,
++    "Tideshell": 0.9297,
++    "Dunefang": 0.9619
++   }
++  },
++  "raceByMap": {
++   "hafen": {
++    "Human": 1.0027,
++    "Orc": 0.9513,
++    "Elf": 1.0297,
++    "Undead": 1.01,
++    "Bronzehorn": 1.0179,
++    "Tideshell": 1.0317,
++    "Dunefang": 0.9546
++   },
++   "nacht": {
++    "Human": 1.0162,
++    "Orc": 0.9347,
++    "Elf": 0.9927,
++    "Undead": 1.0271,
++    "Bronzehorn": 1.0271,
++    "Tideshell": 1.0631,
++    "Dunefang": 0.9552
++   },
++   "hammer": {
++    "Human": 1.0134,
++    "Orc": 1.0063,
++    "Elf": 0.9772,
++    "Undead": 0.9885,
++    "Bronzehorn": 1.0134,
++    "Tideshell": 1.0058,
++    "Dunefang": 0.9948
++   },
++   "glocke": {
++    "Human": 0.9933,
++    "Orc": 1.0044,
++    "Elf": 0.9716,
++    "Undead": 0.9917,
++    "Bronzehorn": 0.9883,
++    "Tideshell": 0.9771,
++    "Dunefang": 1.0151
++   },
++   "kiefer": {
++    "Human": 1.0058,
++    "Orc": 0.9475,
++    "Elf": 1.0018,
++    "Undead": 1.02,
++    "Bronzehorn": 1.0152,
++    "Tideshell": 1.0414,
++    "Dunefang": 0.9662
++   },
++   "schwinge": {
++    "Human": 0.9827,
++    "Orc": 1.017,
++    "Elf": 1.0136,
++    "Undead": 0.9787,
++    "Bronzehorn": 1.0199,
++    "Tideshell": 1.0392,
++    "Dunefang": 0.9826
++   },
++   "ochse": {
++    "Human": 0.9778,
++    "Orc": 0.9495,
++    "Elf": 1.039,
++    "Undead": 1.0246,
++    "Bronzehorn": 1.0068,
++    "Tideshell": 1.0487,
++    "Dunefang": 0.9502
++   }
++  },
++  "raceByAi": {
++   "easy": {
++    "Human": 0.9955,
++    "Orc": 1.0579,
++    "Elf": 0.9368,
++    "Undead": 0.9626,
++    "Bronzehorn": 1.044,
++    "Tideshell": 1.005,
++    "Dunefang": 1.0012
++   },
++   "hard": {
++    "Human": 0.9903,
++    "Orc": 0.9885,
++    "Elf": 0.9699,
++    "Undead": 0.9813,
++    "Bronzehorn": 1.0267,
++    "Tideshell": 1.0064,
++    "Dunefang": 1.0418
++   },
++   "hard2": {
++    "Human": 1.0078,
++    "Orc": 0.9776,
++    "Elf": 0.9875,
++    "Undead": 1.0038,
++    "Bronzehorn": 1.0152,
++    "Tideshell": 0.9882,
++    "Dunefang": 1.0238
++   },
++   "hard3": {
++    "Human": 0.9989,
++    "Orc": 1.0068,
++    "Elf": 0.9623,
++    "Undead": 0.9815,
++    "Bronzehorn": 1.016,
++    "Tideshell": 1.0048,
++    "Dunefang": 1.0342
++   }
++  }
+  }
+ }
+\ No newline at end of file
+diff --git a/game/js/sim/data.js b/game/js/sim/data.js
+index f9cb3c8..66c4f03 100644
+--- a/game/js/sim/data.js
++++ b/game/js/sim/data.js
+@@ -37,6 +37,7 @@ export const REGELN = {
+ };
+ export function buildData({ units, heroes, abilities, upgrades, damage, match, tuning = {}, ai = {} }) {
+   for (const k in REGELN) if (tuning.regeln?.[k]) tuning = merge(REGELN[k], tuning); // eigene Einträge in match und sim gehen vor
++  if (tuning.neueVoelker && tuning.sieben) tuning = { ...tuning, ...tuning.sieben }; // Ausgleich für alle sieben Völker ersetzt den für die ersten vier (raceBySize, raceByMap, raceByAi)
+   const d = { races: [], raceList: [], units: {}, heroes: {}, abilities: {}, upgrades: {}, damage: {}, match: merge({ finalPhaseGrowth: 0.10, ...match }, tuning.match || {}), tuning, ai };
+   const byRace = {}, race = n => byRace[n] ??= (d.raceList.push(byRace[n] = { name: n, units: [], heroes: [], racial: null }), d.races.push(n), byRace[n]);
+   for (const r of parseCSV(units)) { Object.assign(r, tuning.units?.['*'], tuning.units?.[r.Name]); d.units[r.Name] = r; race(r.Race).units[r.Tier] = r.Name; }
+diff --git a/tests/sim/neuevoelker.test.mjs b/tests/sim/neuevoelker.test.mjs
+index 24193b9..38843f9 100644
+--- a/tests/sim/neuevoelker.test.mjs
++++ b/tests/sim/neuevoelker.test.mjs
+@@ -1,5 +1,5 @@
+ import test from 'node:test'; import assert from 'node:assert/strict';
+-import { getData, createSim } from './lib.mjs'; import { abilitySpec } from '../../game/js/sim/abilities.js'; import { encodeCommand, decodeFrame } from '../../game/js/net/codec.js';
++import { getData, readData, createSim } from './lib.mjs'; import { loadData } from '../../game/js/sim/data.js'; import { abilitySpec } from '../../game/js/sim/abilities.js'; import { encodeCommand, decodeFrame } from '../../game/js/net/codec.js';
+ const data = await getData({ neueVoelker: true }), NEU = ['Bronzehorn', 'Tideshell', 'Dunefang'];
+ test('Schalter neueVoelker: aus bleibt es bei vier Völkern', async () => { assert.deepEqual((await getData()).races, ['Human', 'Orc', 'Elf', 'Undead']); assert.equal(data.races.length, 7); });
+ test('Neue Völker: sechs Stufen, zwei Helden, vier feste Fähigkeiten', () => { for (const r of NEU) { const R = data.race[r]; assert.equal(R.units.length, 6); assert.ok(R.units.every(Boolean)); assert.equal(R.heroes.length, 2); assert.ok(R.racial); for (const h of R.heroes) for (const k of 'QWER') { assert.ok(data.abilities[h][k], h + k); assert.ok(abilitySpec(data, h, k)); } } });
+@@ -28,3 +28,7 @@ test('raceByAi: ein Eintrag mit Spielerzahl je Ecke (hard2) geht vor, sonst gilt
+   const mk = (d, teamSize, ai) => createSim({ data: d, seed: 1, teamSize, players: [0, 3, 6, 9].map(slot => ({ slot, race: 'Orc', hero: null, name: 'x', ai })) }).players[0].scale, wert = (n, ai) => mk(over, n, ai) / mk(ohne, n, ai);
+   assert.ok(Math.abs(wert(1, 'hard') - 1.1) < 1e-9); assert.ok(Math.abs(wert(2, 'hard') - 1.2) < 1e-9); assert.ok(Math.abs(wert(2, null) - 1) < 1e-9); assert.ok(Math.abs(wert(2, 'normal') - 1) < 1e-9);
+ });
++test('Ausgleich "sieben" gilt nur mit neueVoelker, sonst bleiben die Werte der ersten vier Völker', async () => {
++  const roh = JSON.parse(await readData('browser_tuning.json')), lade = an => loadData(async n => n === 'browser_tuning.json' ? JSON.stringify({ ...roh, neueVoelker: an }) : await readData(n)), K = ['raceBySize', 'raceByMap', 'raceByAi'];
++  const aus = await lade(false), an = await lade(true); for (const k of K) { assert.deepEqual(aus.tuning[k], roh[k]); assert.deepEqual(an.tuning[k], roh.sieben[k]); }
++});

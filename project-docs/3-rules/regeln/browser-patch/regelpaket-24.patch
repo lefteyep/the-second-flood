@@ -1,0 +1,480 @@
+diff --git a/game/data/abilities.csv b/game/data/abilities.csv
+index cf96594..792ff37 100644
+--- a/game/data/abilities.csv
++++ b/game/data/abilities.csv
+@@ -55,6 +55,10 @@ HE_Nara,Q,Gesenkte Lanze,Ansturm auf dem Ochsen; Schaden auf dem Weg,100,28,2,11
+ HE_Nara,W,Lanzenstoss,Stoss nach vorn; Schaden in einer Linie,95,27,1.1,7,8,65,0.25
+ HE_Nara,E,Leitochse,passiv: Verbuendete Soldaten laufen schneller (Prozent),4,2,10,0,0,0,0
+ HE_Nara,R,Steigender Ochse,Der Ochse baeumt sich auf und stampft dreimal; Schaden je Stampfer und 0.5 s Betaeubung,120,50,6,0,82,160,0.45
++HE_Batur,Q,Pflock,Zeltpflock trifft den ersten Gegner auf der Linie; Schaden und nagelt ihn 1.5 s fest; Gegner im Umkreis von 3 m nehmen halben Schaden,95,28,0.7,11,11,75,0.35
++HE_Batur,W,Lagerplatz,vier Pfloecke im Viereck; Verbuendete darin heilen in 6 s insgesamt so viel Leben,190,55,5,8,13,90,0.3
++HE_Batur,E,Dickes Zelt,passiv: Verbuendete nah bei ihm nehmen weniger Fernkampfschaden (Prozent),10,4,9,0,0,0,0
++HE_Batur,R,Die Herde kommt,Moschusochsen rennen in einer breiten Linie durch; Schaden und 0.6 s Betaeubung,230,102,4.5,22,85,170,0.6
+ HE_Iva,Q,Harpune am Tau,trifft den ersten Gegner auf der Linie und zieht ihn heran; Schaden,110,34,0.7,12,10,75,0.35
+ HE_Iva,W,Weiter Schwung,Rundschlag; Schaden und stoesst Gegner 1.5 m weg,85,25,4.2,0,10,70,0.3
+ HE_Iva,E,Schalenpanzer,passiv: nach 6 s ohne Treffer entsteht eine Schale; sie faengt so viel Schaden ab,75,36,0,0,0,0,0
+@@ -63,6 +67,10 @@ HE_Anchor,Q,Ankerwurf,Anker schlaegt ein; Schaden und 40% langsamer fuer 2.5 s,9
+ HE_Anchor,W,Tau halten,Verbuendete im Umkreis nehmen 6 s weniger Schaden (Prozent),14,2.5,8,0,18,85,0.25
+ HE_Anchor,E,Schwere See,passiv: Verbuendete im Umkreis +1 Ruestung je Stufe,1,1,10,0,0,0,0
+ HE_Anchor,R,Sog,Anker reisst Gegner im Kreis zu sich; Schaden und 1 s Betaeubung,230,100,7,0,85,170,0.55
++HE_Haldor,Q,Hornstoss,Schaden im Kegel; Flut stoesst Gegner 3 m weg und Ebbe zieht sie 3 m heran,95,27,7,7,10,80,0.4
++HE_Haldor,W,Springflut,Wasser steigt 5 s lang im Kreis; Gegner darin sind 40% langsamer; Schaden pro Sekunde,22,7,5,10,15,95,0.4
++HE_Haldor,E,Alte Seebeine,passiv: nach jedem Wechsel der Gezeiten 8 s mehr Schaden (Prozent),12,5,0,0,0,0,0
++HE_Haldor,R,Tiefer Ruf,drei Wellen nacheinander rund um Haldor; Schaden je Welle; Flut stoesst weg und Ebbe zieht heran,95,42,8,0,85,175,0.6
+ HE_Rauk,Q,Ruf des Rudels,Geheul: Verbuendete +15% Tempo und so viel mehr Schaden fuer 6 s (Prozent),12,2,10,0,16,75,0.3
+ HE_Rauk,W,Schulterramme,rammt sich durch die Reihe; Schaden und stoesst Gegner 2 m weg,95,27,1.8,7,9,70,0.2
+ HE_Rauk,E,Blutspur,passiv: mehr Schaden gegen Helden unter 50% Leben (Prozent),12,5,0,0,0,0,0
+@@ -71,3 +79,7 @@ HE_Hekka,Q,Geworfene Kugel,die Kugel fliegt an der Kette in einer Linie; Schaden
+ HE_Hekka,W,Volle Drehung,Schaden rundum und stoesst Gegner 1 m weg,90,26,4.6,0,9,70,0.3
+ HE_Hekka,E,Rostige Wunden,passiv: getroffene Ziele werden 3 s lang schlechter geheilt (Prozent),20,8,0,0,0,0,0
+ HE_Hekka,R,Drei Drehungen,drei Rundschlaege mit je 30% Schaden; dann Sprung bis 7 m und voller Schaden bei der Landung,240,105,5,7,82,165,0.4
++HE_Varga,Q,Hakennetz,Netz haelt einen Gegner 1.2 s fest und markierte Beute 2 s; Schaden,85,26,0,8,11,75,0.3
++HE_Varga,W,Sprung in den Ruecken,Satz hinter das Ziel mit Speerstoss; Schaden; Gegner daneben nehmen 75% davon,115,33,0,9,9,70,0.15
++HE_Varga,E,Witterung,passiv: laeuft schneller auf Helden unter 50% Leben zu (Prozent),12,4,18,0,0,0,0
++HE_Varga,R,Beute erlegen,fuenf Stoesse auf einen Helden; Schaden je Stoss; faellt er dabei ist die Faehigkeit sofort wieder bereit,72,31,0,5,85,160,0.3
+diff --git a/game/data/browser_tuning.json b/game/data/browser_tuning.json
+index 8e2f3b9..2729b9f 100644
+--- a/game/data/browser_tuning.json
++++ b/game/data/browser_tuning.json
+@@ -1,6 +1,7 @@
+ {
+  "_hinweis": "Liegt über den CSV-Dateien. Erklärung: js/sim/README.md, Abschnitt Feinwerte",
+  "neueVoelker": false,
++ "dritteHelden": true,
+  "regeln": {
+   "mitte": true,
+   "schlaege": true,
+@@ -51,6 +52,20 @@
+   "barracksArmor": 0,
+   "attackBase": 1.05,
+   "bounty": 1.15,
++  "heldBySize": {
++   "HE_Haldor": {
++    "2": 0.72,
++    "3": 0.72
++   },
++   "HE_Batur": {
++    "2": 0.93,
++    "3": 1
++   },
++   "HE_Varga": {
++    "2": 1.4,
++    "3": 1.5
++   }
++  },
+   "supportBySize": {
+    "1": 1,
+    "2": 0.8,
+@@ -319,6 +334,21 @@
+    "Radius": 1.1,
+    "Range": 3.1
+   },
++  "HE_Batur": {
++   "Power": 1.35,
++   "Radius": 1.04,
++   "Range": 2.8
++  },
++  "HE_Haldor": {
++   "Power": 0.82,
++   "Radius": 0.83,
++   "Range": 3.08
++  },
++  "HE_Varga": {
++   "Power": 1.3,
++   "Radius": 0.9,
++   "Range": 3.3
++  },
+   "HE_Hekka": {
+    "Power": 0.769,
+    "Radius": 1.04,
+diff --git a/game/data/heroes.csv b/game/data/heroes.csv
+index 9b0d0b9..f011510 100644
+--- a/game/data/heroes.csv
++++ b/game/data/heroes.csv
+@@ -13,7 +13,10 @@ HE_Gaoler,Undead,Morrin Gruftkette,Executioner (Heldenjagd),2,930,95,60,1.5,3.0,
+ HE_Mourner,Undead,Selka Klagelied,Klagefrau (Flaeche und Kontrolle),3,810,84,46,1.7,8.0,4.5,450,50
+ HE_Tarek,Bronzehorn,Tarek,Haeuptling (Front),1,1080,112,64,1.7,2.4,4.5,290,28
+ HE_Nara,Bronzehorn,Nara,Reiterin (Sturm),2,1000,104,62,1.6,2.8,5.0,300,30
++HE_Batur,Bronzehorn,Batur,Lagermeister (Hilfe und Kontrolle),3,980,102,56,1.7,2.4,4.5,380,40
+ HE_Iva,Tideshell,Iva Kern,Harpunierin (Heldenjagd),1,900,94,60,1.5,3.0,4.7,330,32
+-HE_Anchor,Tideshell,Ankermann,Ankertraeger (Front und Schutz),2,1080,112,58,1.8,2.4,4.4,300,30
++HE_Anchor,Tideshell,Bram Haltfest,Ankertraeger (Front und Schutz),2,1080,112,58,1.8,2.4,4.4,300,30
++HE_Haldor,Tideshell,Haldor Tiefruf,Hornblaeser (Flaeche und Kontrolle),3,880,92,54,1.7,2.8,4.5,410,46
+ HE_Rauk,Dunefang,Rauk,Rudelfuehrer (Front),1,1120,116,70,1.7,2.5,4.9,290,28
+ HE_Hekka,Dunefang,Hekka,Brecherin (Flaeche),2,960,100,62,1.7,2.8,4.7,310,30
++HE_Varga,Dunefang,Varga,Netzjaegerin (Heldenjagd),3,860,90,60,1.4,3.0,5.1,330,32
+diff --git a/game/js/sim/abilities.js b/game/js/sim/abilities.js
+index 7f613c3..0f76cc0 100644
+--- a/game/js/sim/abilities.js
++++ b/game/js/sim/abilities.js
+@@ -92,6 +92,12 @@ export const ABILITIES = {
+     E: { aim: 'passive', aura: { id: 'leitochse', who: 'soldiers', m: { spd: a => 1 + a / 100 } } },
+     R: { aim: 'self', ai: 'ult', fx: [{ k: 'stamp', n: 3, every: 0.6, stun: 0.5 }] },
+   },
++  HE_Batur: {
++    Q: { aim: 'dir', ai: 'pflock', fx: [{ k: 'first', root: 1.5, rund: 3, anteil: 0.5 }] },
++    W: { aim: 'point', ai: 'heal', fx: [{ k: 'zone', dur: 6, every: 1, square: true, heal: 1 / 6 }] },
++    E: { aim: 'passive', aura: { id: 'zelt', m: { fern: a => a / 100 } } },
++    R: { aim: 'dir', ai: 'ult', fx: [{ k: 'wave', speed: 13, dtype: 'Magic', stun: 0.6, knock: 1.5 }] },
++  },
+   // Tideshell
+   HE_Iva: {
+     Q: { aim: 'dir', ai: 'snipe', fx: [{ k: 'first', hook: true }] },
+@@ -105,6 +111,12 @@ export const ABILITIES = {
+     E: { aim: 'passive', aura: { id: 'schweresee', m: { arm: a => a } } },
+     R: { aim: 'self', ai: 'ult', fx: [{ k: 'circle', at: 'self', pull: 4, stun: 1 }] },
+   },
++  HE_Haldor: { // tide: Flut stößt weg, Ebbe zieht heran
++    Q: { aim: 'dir', ai: 'aoe', fx: [{ k: 'cone', cos: 0.6, tide: 3 }] },
++    W: { aim: 'point', ai: 'aoe', fx: [{ k: 'zone', dur: 5, every: 0.5, dtype: 'Magic', dps: true, slow: 0.6 }] },
++    E: { aim: 'passive', self: { seebeine: a => a / 100 } },
++    R: { aim: 'self', ai: 'ult', fx: [{ k: 'stamp', n: 3, every: 0.8, tide: 2.5 }] },
++  },
+   // Dunefang
+   HE_Rauk: {
+     Q: { aim: 'self', ai: 'buff', raw: true, fx: [{ k: 'buff', who: 'allies', id: 'rudel', dur: 6, m: { spd: 1.15, dmg: a => 1 + a / 100 } }] },
+@@ -118,6 +130,12 @@ export const ABILITIES = {
+     E: { aim: 'passive', self: { rot: a => a / 100 } },
+     R: { aim: 'point', ai: 'ult', fx: [{ k: 'stamp', n: 3, every: 0.4, share: 0.3, leap: { k: 'leap', speed: 16, knock: 1.5 } }] },
+   },
++  HE_Varga: {
++    Q: { aim: 'unit', ai: 'netz', fx: [{ k: 'netz', root: 1.2, prey: 2 }] },
++    W: { aim: 'unit', ai: 'gap', fx: [{ k: 'ruecken', speed: 22, rund: 3.2, anteil: 0.75 }] },
++    E: { aim: 'passive', self: { witterung: a => a / 100 } },
++    R: { aim: 'unit', heroOnly: true, ai: 'mark', fx: [{ k: 'stoesse', n: 5, every: 0.25 }] },
++  },
+ };
+ 
+ // Volksfähigkeiten (upgrades.csv: Racial<Volk>). per = je Stufe, base = immer da, trait = Sonderregel (gilt ab Stufe 0, wächst mit perTrait).
+diff --git a/game/js/sim/ai.js b/game/js/sim/ai.js
+index 017e557..e303b82 100644
+--- a/game/js/sim/ai.js
++++ b/game/js/sim/ai.js
+@@ -158,6 +158,8 @@ export function createBrain(sim) {
+       else if (s.ai === 'guard') { let q = 0; for (const u of E) if (u.target === h.id) q += u.melee ? 1 : 0; if (q >= 3) c = { x: h.x, z: h.z }; }
+       else if (s.ai === 'snipe') { let b = null, bs = 0; for (const u of E) if (u.kind === 'hero' && !u.clone) { const x = u.x - h.x, z = u.z - h.z, d = Math.sqrt(x * x + z * z) || 1; if (d > rg * 0.95 || d < 3) continue; let clear = true; if (s.fx[0].hook) for (const v of E) if (v !== u) { const a = ((v.x - h.x) * x + (v.z - h.z) * z) / d, w = Math.abs(-(v.x - h.x) * z + (v.z - h.z) * x) / d; if (a > 0 && a < d && w < R + v.radius) { clear = false; break; } } const q = 1 + (1 - u.hp / u.maxHp); if (clear && q > bs) { bs = q; b = u; } } if (b) c = { x: b.x + (b.x - b.px) * 6, z: b.z + (b.z - b.pz) * 6 };
+         else if (r.Group && A.cast >= 0.5) { if (s.fx[0].hook) { let n = 0, f = null; for (const u of E) { const d = Math.sqrt((u.x - h.x) * (u.x - h.x) + (u.z - h.z) * (u.z - h.z)); if (d < 4 && u.kind !== 'hero') n++; if (!u.fixed && d < rg * 0.8 && !f) f = u; } if (n >= A.cluster && f) c = { x: f.x, z: f.z }; } else { const q = bestDir(h, E, s, R, rg); if (q && q.s >= A.cluster) c = q; } } }
++      else if (s.ai === 'pflock') { let b = null, bs = 1.9; for (const u of E) { if (u.fixed) continue; const x = u.x - h.x, z = u.z - h.z, d = Math.sqrt(x * x + z * z) || 1, q = u.kind === 'hero' ? 3 + (1 - u.hp / u.maxHp) : u.siege ? 2.2 : u.def.Bounty / 40; if (d > rg * 0.95 || q <= bs) continue; let frei = true; for (const v of E) if (v !== u) { const a = ((v.x - h.x) * x + (v.z - h.z) * z) / d, w = Math.abs(-(v.x - h.x) * z + (v.z - h.z) * x) / d; if (a > 0 && a < d && w < R + v.radius) { frei = false; break; } } if (frei) { bs = q; b = u; } } if (b) c = { x: b.x + (b.x - b.px) * 6, z: b.z + (b.z - b.pz) * 6 }; }
++      else if (s.ai === 'netz') { const beute = sim.sonder?.preyOf(h.team); let b = null, bs = 1.9; for (const u of E) { if (u.fixed || (u.x - h.x) * (u.x - h.x) + (u.z - h.z) * (u.z - h.z) > rg * rg) continue; const q = (u.kind === 'hero' ? 3 + 2 * (1 - u.hp / u.maxHp) : u.siege ? 1 : u.def.Bounty / 60) + (u.id === beute ? 1.5 : 0); if (q > bs) { bs = q; b = u; } } if (b) c = { x: b.x, z: b.z, id: b.id }; }
+       else if (s.ai === 'mark') { let b = null, bs = 0; for (const u of E) if (u.kind === 'hero' && !u.clone && (u.x - h.x) * (u.x - h.x) + (u.z - h.z) * (u.z - h.z) <= rg * rg) { const q = 1.3 - u.hp / u.maxHp; if (q > bs) { bs = q; b = u; } } if (b && (bs > (k === 'R' ? 0.55 : 0.35)) && F.length >= 2) c = { x: b.x, z: b.z, id: b.id }; }
+       else if (s.ai === 'rescue') { let b = null, bs = 0; for (const u of F) if (!u.fixed && (u.x - h.x) * (u.x - h.x) + (u.z - h.z) * (u.z - h.z) <= rg * rg) { const q = (u.kind === 'hero' ? 3 : u.def.Bounty / 60) * (1 - u.hp / u.maxHp); if (q > bs) { bs = q; b = u; } } if (b && bs > (h.mana > h.maxMana * 0.75 ? 0.8 : 1.7)) c = { x: b.x, z: b.z, id: b.id }; }
+       else if (s.ai === 'buff') { if (F.length >= 5 && E.length >= 4) { let x = 0, z = 0; for (const u of F) { x += u.x; z += u.z; } c = { x: x / F.length, z: z / F.length }; const d = Math.sqrt((c.x - h.x) * (c.x - h.x) + (c.z - h.z) * (c.z - h.z)); if (rg && d > rg) { c.x = h.x + (c.x - h.x) / d * rg; c.z = h.z + (c.z - h.z) / d * rg; } } }
+@@ -192,7 +194,7 @@ export function createBrain(sim) {
+     if (stand) B.retreat = false; else if (B.retreat) { if (hp > A.back || (hp > 0.5 && ePow < 1 && h.kind && sim.time - h.fightT > 12)) B.retreat = false; }
+     else if ((hp < A.low && (ePow > 0.5 || hp < A.low * 0.7)) || (ePow > aPow * A.outnumbered && ePow > 6 && hp < 0.75) || (tower && hp < A.low + 0.15)) B.retreat = true;
+     if (B.retreat && A.mobile && hp < 0.45 && E.length >= 2 && !h.m.leash && flee(h, E, F, hx, hz)) return;
+-    if (B.retreat) { const near = E.find(u => u.kind === 'hero' && u.hp / u.maxHp < 0.15 && (u.x - h.x) * (u.x - h.x) + (u.z - h.z) * (u.z - h.z) < 9); if (!near) { if (hp < 0.5 && E.length >= 3 && A.cast > 0.7) { for (const k of ['R', 'Q', 'W']) if (!sim.canCast(h, k)) { const s = abilitySpec(sim.data, h.type, k); if (s.ai === 'escape') { let x = 0, z = 0; for (const u of E) { x += u.x - h.x; z += u.z - h.z; } if (sim.tryCast(h, k, h.x + x, h.z + z)) return; } if ((s.ai === 'heal' || s.ai === 'save' || s.ai === 'rescue' || (s.aim === 'self' && s.ai !== 'buff')) && sim.tryCast(h, k, h.x, h.z)) return; } } return setOrder(h, 'move', hx, hz); } }
++    if (B.retreat) { const near = E.find(u => u.kind === 'hero' && u.hp / u.maxHp < 0.15 && (u.x - h.x) * (u.x - h.x) + (u.z - h.z) * (u.z - h.z) < 9); if (!near) { if (hp < 0.5 && E.length >= 3 && A.cast > 0.7) { for (const k of ['R', 'Q', 'W']) if (!sim.canCast(h, k)) { const s = abilitySpec(sim.data, h.type, k); if (s.ai === 'escape') { let x = 0, z = 0; for (const u of E) { x += u.x - h.x; z += u.z - h.z; } if (sim.tryCast(h, k, h.x + x, h.z + z)) return; } if ((s.ai === 'heal' || s.ai === 'save' || s.ai === 'rescue' || (s.aim === 'self' && s.ai !== 'buff' && !(s.fx[0].tide && !sim.sonder?.tide[h.team]?.flood))) && sim.tryCast(h, k, h.x, h.z)) return; } } return setOrder(h, 'move', hx, hz); } }
+     if (sim.sonder) sim.sonder.think(p, h, A, S, E, F); if (sim.over) return;
+     if (E.length && cast(h, p, A, E, F, ePow)) return;
+     if (!E.length) { const r = sim.data.abilities[h.type]; for (const k of ['Q', 'W']) if (r[k] && !sim.canCast(h, k) && abilitySpec(sim.data, h.type, k).ai === 'heal') { let miss = 0; for (const v of F) miss += v.maxHp - v.hp; if (miss > 900 && h.mana > h.maxMana * 0.6) { sim.tryCast(h, k, h.x, h.z); return; } } }
+diff --git a/game/js/sim/data.js b/game/js/sim/data.js
+index 66c4f03..9a28aba 100644
+--- a/game/js/sim/data.js
++++ b/game/js/sim/data.js
+@@ -29,6 +29,7 @@ export async function loadData(fetchText) {
+   return buildData({ units: u, heroes: h, abilities: a, upgrades: up, damage: dt, match: JSON.parse(mj), tuning, ai });
+ }
+ export const NEUE_VOELKER = ['Bronzehorn', 'Tideshell', 'Dunefang'];
++export const DRITTE_HELDEN = ['HE_Haldor', 'HE_Batur', 'HE_Varga']; // Schalter dritteHelden in browser_tuning.json: false nimmt sie überall heraus
+ // Schalter für einzelne Regeln: browser_tuning.json, Eintrag "regeln". false schaltet nur diese Regel aus.
+ export const REGELN = {
+   mitte: { match: { centerHealPct: 0.0075, centerCooldownRate: 1.2 } }, // Einheiten in der Mitte heilen langsam, Helden laden dort 20 % schneller auf
+@@ -41,7 +42,7 @@ export function buildData({ units, heroes, abilities, upgrades, damage, match, t
+   const d = { races: [], raceList: [], units: {}, heroes: {}, abilities: {}, upgrades: {}, damage: {}, match: merge({ finalPhaseGrowth: 0.10, ...match }, tuning.match || {}), tuning, ai };
+   const byRace = {}, race = n => byRace[n] ??= (d.raceList.push(byRace[n] = { name: n, units: [], heroes: [], racial: null }), d.races.push(n), byRace[n]);
+   for (const r of parseCSV(units)) { Object.assign(r, tuning.units?.['*'], tuning.units?.[r.Name]); d.units[r.Name] = r; race(r.Race).units[r.Tier] = r.Name; }
+-  for (const r of parseCSV(heroes)) { Object.assign(r, tuning.heroes?.['*'], tuning.heroes?.[r.Name]); r.Power ??= 1; if (r.Power !== 1) { const f = Math.sqrt(r.Power); for (const k of ['Health', 'HealthPerLevel', 'Damage']) r[k] = Math.round(r[k] * f); } d.heroes[r.Name] = r; race(r.Race).heroes.push(r.Name); }
++  for (const r of parseCSV(heroes)) { if (!tuning.dritteHelden && DRITTE_HELDEN.includes(r.Name)) continue; Object.assign(r, tuning.heroes?.['*'], tuning.heroes?.[r.Name]); r.Power ??= 1; if (r.Power !== 1) { const f = Math.sqrt(r.Power); for (const k of ['Health', 'HealthPerLevel', 'Damage']) r[k] = Math.round(r[k] * f); } d.heroes[r.Name] = r; race(r.Race).heroes.push(r.Name); }
+   for (const l of d.raceList) l.heroes.sort((x, y) => d.heroes[x].BuildOrder - d.heroes[y].BuildOrder);
+   for (const r of parseCSV(abilities)) { Object.assign(r, tuning.abilities?.[r.Hero + '_' + r.Key]); (d.abilities[r.Hero] ??= {})[r.Key] = r; }
+   for (const r of parseCSV(upgrades)) { Object.assign(r, tuning.upgrades?.[r.Name]); r.growth = growth(r.CostGrowth); d.upgrades[r.Name] = r; const m = /^Racial(.+)$/.exec(r.Name); if (m && byRace[m[1]]) byRace[m[1]].racial = r; }
+diff --git a/game/js/sim/effects.js b/game/js/sim/effects.js
+index 0d80f57..2384be5 100644
+--- a/game/js/sim/effects.js
++++ b/game/js/sim/effects.js
+@@ -16,10 +16,15 @@ function strike(sim, h, p, c, u, ox, oz, f = 1) {
+   if (p.poison) sim.addBuff(u, 'poison', p.poisonDur || 4, { dot: c.amount * p.poison / (p.poisonDur || 4) }, h);
+   if (p.debuff) sim.addBuff(u, p.debuff.id, p.debuff.dur, mods(p.debuff.m, c.amount), h);
+   if (p.knock && u.radius < 1.3) { let x = u.x - ox, z = u.z - oz; const l = Math.sqrt(x * x + z * z) || 1; sim.shove(u, x / l * p.knock, z / l * p.knock); }
++  if (p.tide) { let x = u.x - ox, z = u.z - oz; const l = Math.sqrt(x * x + z * z) || 1, w = p.tide * (u.siege ? 1 / 3 : 1), d = flutBei(sim, h) ? w : -Math.max(0, Math.min(w, l - u.radius - h.radius)); if (d) sim.shove(u, x / l * d, z / l * d); }
+   if (p.pull) { const x = ox - u.x, z = oz - u.z, l = Math.sqrt(x * x + z * z) || 1, d = Math.min(l, p.pull); sim.shove(u, x / l * d, z / l * d); }
+ }
+ const foes = (sim, h, x, z, r) => sim.query(x, z, r).filter(u => u.team !== h.team);
+ 
++const flutBei = (sim, h) => !!sim.sonder?.tide[h.team]?.flood; // Gezeiten des Teams; ohne Gezeiten gilt Ebbe
++const rundum = (sim, h, p, c, b) => { if (p.rund) for (const u of foes(sim, h, b.x, b.z, p.rund)) if (u !== b) sim.hurt(u, c.amount * p.anteil, 'Magic', h, { spell: true }); }; // Nachbarn des Getroffenen bekommen einen Teil des Schadens, sonst nichts
++const luecke = (a, b) => Math.sqrt((a.x - b.x) * (a.x - b.x) + (a.z - b.z) * (a.z - b.z)) - a.radius - b.radius;
++
+ export const FX = {
+   circle(sim, h, p, c) { // Kreis am Ziel oder um den Helden; leech: Anteil als Heilung
+     const x = p.at === 'self' ? h.x : c.tx, z = p.at === 'self' ? h.z : c.tz, l = foes(sim, h, x, z, p.radius || c.radius);
+@@ -59,7 +64,7 @@ export const FX = {
+   first(sim, h, p, c) { // erster Getroffener auf der Linie; heroes: fliegt über Soldaten hinweg; hook: zieht heran
+     const L = c.range, w = c.radius; let b = null, bd = 1e9; for (const u of foes(sim, h, h.x + c.dx * L / 2, h.z + c.dz * L / 2, L / 2 + 1)) { if ((p.heroes && u.kind !== 'hero') || u.fixed || (u.m.invis && !u.m.marked)) continue; const x = u.x - h.x, z = u.z - h.z, a = x * c.dx + z * c.dz, q = Math.abs(-x * c.dz + z * c.dx); if (a > 0 && a < L + u.radius && q < w + u.radius && a < bd) { bd = a; b = u; } }
+     if (p.heroes) { const g = sim.data.abilities[c.hero]?.[c.key]?.Group || 0, e = b ? bd : L; if (g) for (const u of foes(sim, h, h.x + c.dx * L / 2, h.z + c.dz * L / 2, L / 2 + 1)) { if (u.kind === 'hero') continue; const x = u.x - h.x, z = u.z - h.z, a = x * c.dx + z * c.dz, q = Math.abs(-x * c.dz + z * c.dx); if (a > 0 && a < e + u.radius && q < w + u.radius) strike(sim, h, p, c, u, h.x, h.z, g); } } // Fernschuss: durchschlägt Soldaten bis zum Helden
+-    c.points = [[h.x, h.z], b ? [b.x, b.z] : [h.x + c.dx * L, h.z + c.dz * L]]; if (!b) return []; strike(sim, h, p, c, b, h.x, h.z, p.far && bd >= p.farFrom ? p.far : 1);
++    c.points = [[h.x, h.z], b ? [b.x, b.z] : [h.x + c.dx * L, h.z + c.dz * L]]; if (!b) return []; strike(sim, h, p, c, b, h.x, h.z, p.far && bd >= p.farFrom ? p.far : 1); rundum(sim, h, p, c, b);
+     const g = sim.data.abilities[c.hero]?.[c.key]?.Group || 0; if (g && p.hook) for (const u of foes(sim, h, h.x, h.z, 4)) if (u !== b && u.kind !== 'hero') strike(sim, h, p, c, u, h.x, h.z, g); // Kettenwurf: der Schwung trifft auch Soldaten um Morrin
+     if (p.hook && !b.dead && !b.siege && !b.m.invul && !b.m.leash) { const d = Math.max(0, Math.sqrt((b.x - h.x) * (b.x - h.x) + (b.z - h.z) * (b.z - h.z)) - h.radius - b.radius - 0.3), l = d + h.radius + b.radius + 0.3 || 1; if (d > 0.5) { b.dash = { vx: (h.x - b.x) / l * 30, vz: (h.z - b.z) / l * 30, left: d / 30, fly: true }; b.swing = -1; b.casting = null; } }
+     return [b.id];
+@@ -70,6 +75,12 @@ export const FX = {
+   sleep(sim, h, p, c) { const l = foes(sim, h, c.tx, c.tz, c.radius); for (const u of l) sim.addBuff(u, 'sleep', u.kind === 'hero' ? p.heroDur : p.dur, { stun: 1, sleep: c.amount }, h); return l.map(u => u.id); },
+   muster(sim, h, p, c) { const ids = [], n = Math.max(1, Math.floor(c.amount + 1e-6)), t = sim.data.race[h.race].units[0]; for (let i = 0; i < n; i++) { const a = i / n * TAU; ids.push(sim.addRaised(h, t, c.tx + cos(a) * 1.2, c.tz + sin(a) * 1.2, p.dur, 1).id); } return ids; },
+   wave(sim, h, p, c) { const f = p.speed || 11; sim.addZone({ kind: h.type + '_' + c.key, x: h.x, z: h.z, radius: c.radius, team: h.team, dur: c.range / f, every: 0.05, src: h, p, amount: c.amount, dx: c.dx, dz: c.dz, length: c.range, vx: c.dx * f, vz: c.dz * f, once: [] }); return []; },
++  netz(sim, h, p, c) { const u = c.target; if (!u || u.dead) return []; c.points = [[h.x, h.z], [u.x, u.z]]; strike(sim, h, sim.sonder?.preyOf(h.team) === u.id ? { ...p, root: p.prey } : p, c, u, h.x, h.z); return [u.id]; }, // markierte Beute hängt länger fest
++  ruecken(sim, h, p, c) { // Satz hinter das Ziel, bei der Landung ein Stoß; angebunden oder festgewurzelt nur der Stoß
++    const u = c.target; if (!u || u.dead) return []; const x = u.x - h.x, z = u.z - h.z, l = Math.sqrt(x * x + z * z) || 1, d = l + u.radius + h.radius + 0.2, f = p.speed, still = h.m.leash || h.m.root; h.swing = -1;
++    if (!still) h.dash = { fly: true, vx: x / l * f, vz: z / l * f, left: d / f, p: null, c }; sim.addTask({ left: 1, every: 1, delay: still ? 0.05 : d / f + 0.05, h, p, c: { ...c, target: u }, fn: 'rueckenstoss' }); return [];
++  },
++  stoesse(sim, h, p, c) { if (!c.target || c.target.dead) return []; h.order = { k: 'attack', target: c.target.id, x: c.target.x, z: c.target.z }; sim.addTask({ left: p.n, every: p.every, h, p, c: { ...c }, fn: 'stoss' }); return []; },
+   leash(sim, h, p, c) { const u = c.target; if (!u || u.dead) return []; sim.addBuff(u, 'leash', p.dur, { leash: 1 }, h); const b = u.buffs.find(b => b.id === 'leash'); if (b) Object.assign(b, { ax: u.x, az: u.z, r: c.radius, dmg: c.amount, next: 0 }); return [u.id]; },
+   bury(sim, h, p, c) { const u = c.target; if (!u || u.dead || u.m.invul) return []; for (const v of [h, u]) { v.casting = null; v.swing = -1; sim.addBuff(v, 'buried', p.dur, { invul: 1, stun: 1 }, h); } sim.addTask({ left: 1, every: 1, delay: p.dur + 0.05, h, p, c: { ...c, target: u }, fn: 'unbury' }); return [u.id]; },
+   lure(sim, h, p, c) { const l = foes(sim, h, c.tx, c.tz, c.radius); for (const u of l) { const d = u.kind === 'hero' ? p.heroDur : p.dur; sim.addBuff(u, 'lure', d, { lure: 1 }, h); sim.addTask({ left: 1, every: 1, delay: d, h, p, c: { ...c, target: u }, fn: 'strikeTarget' }); } return l.map(u => u.id); },
+@@ -96,6 +107,11 @@ export const FX = {
+   flurry(sim, h, p, c) { h.swing = -1; sim.addBuff(h, 'dance', p.n * p.every, { invul: 1 }, h); sim.addTask({ left: p.n, every: p.every, h, p, c: { ...c }, fn: 'flurryStrike' }); return []; },
+ };
+ export const TASKS = {
++  rueckenstoss(sim, t) { const { h, p, c } = t, u = c.target; if (h.dead || h.m.stun || u.dead || luecke(h, u) > 3) return; sim.face(h, u.x, u.z); h.target = u.id; h.order = { k: 'attack', target: u.id, x: u.x, z: u.z }; strike(sim, h, p, c, u, h.x, h.z); rundum(sim, h, p, c, u); sim.effect(h, c, [u.id], u.x, u.z, c.radius); },
++  stoss(sim, t) { // mehrere Stöße auf ein Ziel; fällt es dabei, ist die Fähigkeit sofort wieder bereit
++    const { h, p, c } = t, u = c.target; if (h.dead || h.m.stun) { t.left = 0; return; } if (!u.dead) { if (luecke(h, u) > c.range + 1) { t.left = 0; return; } sim.face(h, u.x, u.z); strike(sim, h, p, c, u, h.x, h.z); sim.effect(h, c, [u.id], u.x, u.z, c.radius); }
++    if (u.dead) { h.cd[c.key] = 0; t.left = 0; sim.ev({ type: 'bereit', id: h.id, key: c.key }); }
++  },
+   land(sim, t) { const { h, p, c } = t; if (h.dead) return; const l = FX.circle(sim, h, { ...p, at: 'self' }, c); sim.effect(h, c, l, h.x, h.z, c.radius); },
+   stampStrike(sim, t) { const { h, p, c } = t; if (h.dead || h.m.stun) { t.left = 0; return; } const l = FX.circle(sim, h, { ...p, at: 'self', amt: p.share ?? 1 }, c); sim.effect(h, c, l, h.x, h.z, c.radius); if (t.left <= 1 && p.leap) FX.leap(sim, h, p.leap, c); },
+   healTarget(sim, t) { sim.heal(t.c.target, t.c.amount, t.h); },
+diff --git a/game/js/sim/sim.js b/game/js/sim/sim.js
+index 1c52724..e4d605a 100644
+--- a/game/js/sim/sim.js
++++ b/game/js/sim/sim.js
+@@ -92,7 +92,7 @@ class Sim {
+     u.abilityLevel = { Q: 0, W: 0, E: 0, R: 0 }; this.heroStats(u, p); u.hp = u.maxHp; u.mana = u.maxMana; this.put(u); R.heroId = u.id; R.heroAlive = true; R.heroBought = true; R.heroRespawnAt = 0; p.heroIds = p.h2 ? [p.heroId, p.h2.heroId] : [p.heroId]; this.refreshCosts(p); return u;
+   }
+   heroStats(u, p) {
+-    const T = this.T, d = u.def, L = u.level, f = u.maxHp > 1 ? u.hp / u.maxHp : 1, it = this.itemPower(p), om = u.maxMana;
++    const T = this.T, d = u.def, L = u.level, f = u.maxHp > 1 ? u.hp / u.maxHp : 1, it = this.itemPower(p) * Math.sqrt(this.heldGroesse(u.type)), om = u.maxMana;
+     u.maxHp = Math.round((d.Health + d.HealthPerLevel * (L - 1)) * it); u.hp = u.maxHp * f; u.maxMana = Math.round(d.Mana + d.ManaPerLevel * (L - 1)); if (om) u.mana = Math.min(u.maxMana, u.mana + Math.max(0, u.maxMana - om));
+     u.dmgBase = d.Damage * (1 + T.damagePerLevel * (L - 1)) * it; u.armor = T.heroArmor + T.heroArmorPerLevel * (L - 1); u.xpNext = L >= this.M.heroMaxLevel ? null : this.xpFor(L + 1);
+     // Fähigkeiten lernen: 1 Q, 2 W, 3 E, R auf 6/12/18, sonst reihum (Q, W, E bis Stufe 5)
+@@ -102,7 +102,8 @@ class Sim {
+   }
+   xpFor(L) { return this.xpA * (L - 1) * L; } // Gesamterfahrung, ab der Stufe L gilt
+   itemPower(p) { return 1 + this.T.heroItem * p.items + (p.items >= this.data.upgrades.HeroItem.MaxLevel ? this.T.itemSetBonus[this.teamSize] : 0); }
+-  power(h) { const p = this.players[h.slot]; return this.itemPower(p) * (this.data.heroes[h.type]?.Power ?? 1) * (h.clone ? 0.3 : 1); }
++  heldGroesse(type) { return this.T.heldBySize?.[type]?.[this.teamSize] ?? 1; } // Stärke eines Helden bei 2 oder 3 Spielern je Ecke (browser_tuning.json, sim.heldBySize)
++  power(h) { const p = this.players[h.slot]; return this.itemPower(p) * this.heldGroesse(h.type) * (this.data.heroes[h.type]?.Power ?? 1) * (h.clone ? 0.3 : 1); }
+   addSummon(h, o) {
+     const p = this.players[h.slot], u = this.base('summon', o.type, p, o.x, o.z, { Name: o.type, Radius: o.radius, Range: o.range, Bounty: 15, XP: 10, DamageType: o.dtype || 'Normal' });
+     u.maxHp = u.hp = Math.round(o.hp); u.dmgBase = o.dmg; u.range = o.range; u.speed = o.speed; u.armor = 2; u.armorType = o.armorType; u.dtype = o.dtype || 'Normal'; u.interval = o.interval; u.attackInterval = u.interval; u.attackHit = this.windup(u, u.interval); u.fixed = !!o.fixed; u.splash = o.splash || 0; u.until = this.time + o.dur; u.owner = h.id; u.clone = !!o.clone; u.dx = h.dx; u.dz = h.dz; if (o.fixed) u.melee = false; if (o.take) { u.passive = { take: o.take }; } if (o.clone) { u.level = h.level; u.mana = h.mana; u.maxMana = h.maxMana; }
+@@ -171,7 +172,7 @@ class Sim {
+     if (m.sleep && !o.wake) { for (const b of u.buffs) if (b.id === 'sleep') { b.until = 0; const w = b.m.sleep; b.m = {}; u.dirty = true; this.recalc(u); this.hurt(u, w, 'Magic', this.units.get(b.src) ?? null, { spell: true, wake: true }); } if (u.dead) return 0; }
+     if (src?.m?.hunt && u.kind === 'hero' && u.hp < u.maxHp * 0.5) amt *= 1 + src.m.hunt;
+     if (src && src.m) { amt *= o.spell ? 1 : src.m.dmg; if (!o.spell && src.m.crit && this.rng.next() < src.m.crit) { amt *= 2; crit = true; } }
+-    if (this.sonder && src?.slot >= 0) amt = this.sonder.amount(u, src, amt, o.spell); if (o.ranged && u.guard) amt *= u.guard; const raw = amt;
++    if (this.sonder && src?.slot >= 0) amt = this.sonder.amount(u, src, amt, o.spell); if (o.ranged && u.guard) amt *= u.guard; if (o.fern && m.fern) amt *= 1 - Math.min(0.5, m.fern); if (src?.m?.flutkraft && !o.thorn) amt *= 1 + src.m.flutkraft; const raw = amt;
+     const row = this.data.damage[dtype]; amt *= (row ? +row[u.armorType] || 1 : 1) * m.take / (1 + 0.06 * (u.armor + m.arm)); if (amt <= 0) return 0;
+     const sh = m.shield ? u.buffs.find(b => b.m.shield > 0) : null; let real = amt; if (sh) { const a = Math.min(sh.m.shield, real); sh.m.shield -= a; real -= a; if (sh.m.shield <= 0) { sh.until = 0; u.dirty = true; } }
+     if (src) { const p = this.players[src.slot]; p.stats.damage += amt; if (src.kind === 'hero') p.stats.hero += amt; if (u.kind === 'hero') p.stats.heroDamage += amt; if (src.team !== u.team) { u.hitBy = src.id; u.hitT = this.time; u.fightT = this.time; src.fightT = this.time; } if (!o.spell && src.m?.ls) this.heal(src, real * src.m.ls, null, true); }
+@@ -266,8 +267,8 @@ class Sim {
+     const Z = this.zones; let k = 0;
+     for (const z of Z) {
+       if (z.until <= this.time) continue; Z[k++] = z; if (z.vx || z.vz) { z.x += z.vx * TICK; z.z += z.vz * TICK; } if (z.at > this.time) continue; z.at += z.every; const p = z.p, h = z.src;
+-      for (const u of this.query(z.x, z.z, z.radius)) { const own = u.team === z.team; if (z.once) { if (z.once.includes(u.id)) continue; z.once.push(u.id); if (own) { this.heal(u, z.amount * (p.heal || 0), h); continue; } }
+-        if (!own) { if (p.dps || p.dtype) this.hurt(u, z.amount * (p.dps ? z.every : 1), p.dtype || 'Magic', h, { spell: true }); if (p.slow) this.addBuff(u, 'slow', z.every + 0.2, { spd: p.slow }, h); if (p.root) this.addBuff(u, 'root', p.root, { root: 1 }, h); }
++      for (const u of this.query(z.x, z.z, p.square ? z.radius * 1.42 : z.radius)) { if (p.square) { const a = u.x - z.x, b = u.z - z.z; if (Math.abs(a * z.dx + b * z.dz) > z.radius + u.radius || Math.abs(-a * z.dz + b * z.dx) > z.radius + u.radius) continue; } const own = u.team === z.team; if (z.once) { if (z.once.includes(u.id)) continue; z.once.push(u.id); if (own) { this.heal(u, z.amount * (p.heal || 0), h); continue; } }
++        if (!own) { if (p.dps || p.dtype) this.hurt(u, z.amount * (p.dps ? z.every : 1), p.dtype || 'Magic', h, { spell: true }); if (p.slow) this.addBuff(u, 'slow', z.every + 0.2, { spd: p.slow }, h); if (p.root) this.addBuff(u, 'root', p.root, { root: 1 }, h); if (z.once && !u.dead) { if (p.stun) this.addBuff(u, 'stun', p.stun, { stun: 1 }, h); if (p.knock && u.radius < 1.3) this.shove(u, z.dx * p.knock, z.dz * p.knock); } }
+         else if (p.heal) this.heal(u, z.amount * p.heal * z.every, h); if (p.buff && (p.buff.who === 'enemies') !== own && (p.buff.who !== 'soldiers' || u.kind === 'soldier' || u.raised)) { const n = u.buffs.length; this.addBuff(u, p.buff.id, p.buff.dur, mods(p.buff.m, z.amount), h, true); if (u.buffs.length > n) this.ev({ type: 'buff', target: u.id, buff: p.buff.id, until: z.until }); } }
+     }
+     Z.length = k; const T = this.tasks; k = 0; for (const t of T) { while (t.left > 0 && t.at <= this.time) { TASKS[t.fn](this, t); t.at += t.every; t.left--; t.n++; } if (t.left > 0) T[k++] = t; } T.length = k;
+@@ -402,14 +403,14 @@ class Sim {
+     if (p) return this.shoot(u, t, p, u.dmgBase);
+     this.hurt(t, u.dmgBase, u.dtype, u); if (u.siege || u.splash) this.splash(u, t, u.dmgBase);
+   }
+-  splash(u, t, dmg) { const r = u.splash || this.T.splash; for (const o of this.query(t.x, t.z, r)) if (o !== t && o.team !== u.team) this.hurt(o, dmg * (t.kind === 'barracks' ? 0.6 : this.T.splashShare), u.dtype, u, { ranged: !u.melee }); }
++  splash(u, t, dmg) { const r = u.splash || this.T.splash; for (const o of this.query(t.x, t.z, r)) if (o !== t && o.team !== u.team) this.hurt(o, dmg * (t.kind === 'barracks' ? 0.6 : this.T.splashShare), u.dtype, u, { ranged: !u.melee, fern: !u.melee }); }
+   shoot(u, t, p, dmg, from) { const d = Math.sqrt((t.x - u.x) * (t.x - u.x) + (t.z - u.z) * (t.z - u.z)), id = this.nextId++; this.projectiles.set(id, { id, kind: p[0], x: u.x, z: u.z, px: u.x, pz: u.z, h: 0, ph: 0, arc: p[2] * Math.min(1, d / 8), tx: t.x, tz: t.z, team: u.team, type: u.type ?? 'tower', src: u, target: t, dur: Math.max(this.T.flightMin, u.siege ? d / p[1] : Math.min(this.T.flightMax, d / p[1])), t: 0, sx: u.x, sz: u.z, dmg, tower: !!from }); this.ev({ type: 'shoot', proj: id, id: u.id }); }
+   updateProjectiles() {
+     for (const q of this.projectiles.values()) {
+       q.px = q.x; q.pz = q.z; q.ph = q.h; if (q.done) { this.projectiles.delete(q.id); continue; } q.t += TICK; const t = q.target; if (!t.dead) { q.tx = t.x; q.tz = t.z; } q.h = Math.min(1, q.t / q.dur); q.x = q.sx + (q.tx - q.sx) * q.h; q.z = q.sz + (q.tz - q.sz) * q.h;
+       if (q.h >= 1) { q.done = true; const u = q.src; this.ev({ type: 'impact', proj: q.id, kind: q.kind, x: q.tx, z: q.tz, target: t.id });
+-        if (q.tower) { if (!t.dead) this.hurt(t, q.dmg, 'Pierce', null, { slot: q.src.slot, from: q.src.id }); }
+-        else { if (!t.dead) this.hurt(t, q.dmg, u.dtype, u, { ranged: u.kind !== 'hero' }); if (u.siege || u.splash) this.splash(u, t.dead ? { x: q.tx, z: q.tz } : t, q.dmg); } }
++        if (q.tower) { if (!t.dead) this.hurt(t, q.dmg, 'Pierce', null, { slot: q.src.slot, from: q.src.id, fern: true }); }
++        else { if (!t.dead) this.hurt(t, q.dmg, u.dtype, u, { ranged: u.kind !== 'hero', fern: true }); if (u.siege || u.splash) this.splash(u, t.dead ? { x: q.tx, z: q.tz } : t, q.dmg); } }
+     }
+   }
+   fight(u, t) { // true = beschäftigt
+@@ -496,8 +497,11 @@ class Sim {
+     const p = this.players[u.slot], b = this.bById.get(p.barracksId), home = b.alive && (u.x - b.x) * (u.x - b.x) + (u.z - b.z) * (u.z - b.z) < T.homeRadiusHero * T.homeRadiusHero, r2 = u.x * u.x + u.z * u.z;
+     u.hp = Math.min(u.maxHp, u.hp + TICK * (T.heroRegen + (home ? u.maxHp * T.heroRegenBase : 0))); u.mana = Math.min(u.maxMana, u.mana + TICK * ((T.manaRegen + u.maxMana * T.manaRegenPct) * m.mreg * (r2 < MAP.centerRadius * MAP.centerRadius ? 1 + this.M.centerManaBonus : 1) + (home ? u.maxMana * T.manaRegenBase : 0)));
+     if (u.passive?.resin && this.time - u.hitT > 6 && !u.buffs.some(b => b.id === 'resin')) this.addBuff(u, 'resin', 9999, { shield: u.passive.resin }, u);
++    if (u.passive?.witterung && (this.tickCount + u.id) % 5 === 0 && this.wittert(u)) this.addBuff(u, 'witterung', 0.4, { spd: 1 + u.passive.witterung }, u, true);
+     if ((this.tickCount + u.id) % 8 === 0) this.auras(u);
+   }
++  wittert(h) { // läuft sie gerade auf einen Helden unter halbem Leben zu?
++    if (h.vx * h.vx + h.vz * h.vz < 1) return false; for (const u of this.query(h.x, h.z, +this.data.abilities[h.type].E.Radius || 18)) { if (u.kind !== 'hero' || u.clone || u.team === h.team || u.hp > u.maxHp * 0.5 || u.m.invul || this.hidden(u, h.team)) continue; const x = u.x - h.x, z = u.z - h.z, a = x * h.vx + z * h.vz; if (a > 0 && a * a > 0.5 * (x * x + z * z) * (h.vx * h.vx + h.vz * h.vz)) return true; } return false; }
+   rise() { // Wiederkehr der Untoten
+     const R = this.returns; if (!R.length) return; let k = 0; for (const r of R) { if (r.at > this.time) { R[k++] = r; continue; } const p = this.players[r.slot]; if (!this.bById.get(p.barracksId).alive) continue; const u = this.addSoldier(p, r.type, r.x, r.z); u.returned = true; u.dx = r.dx; u.dz = r.dz; u.group = r.group; u.order = r.order; u.hp = Math.round(u.maxHp * (p.spec.trait.returnHp || 0.3)); this.ev({ type: 'rise', id: u.id }); } R.length = k;
+   }
+diff --git a/game/js/sim/sonder.js b/game/js/sim/sonder.js
+index d5f20fc..ee240d3 100644
+--- a/game/js/sim/sonder.js
++++ b/game/js/sim/sonder.js
+@@ -10,7 +10,7 @@ export const SONDER = {
+   sturm: { on: true, cooldown: 35, radius: 10, dur: 3, speed: 1.6, bonus: 1, shove: 0.8 }, // Ochsensturm: erster Treffer jedes Reiters
+   wand: { on: true, cooldown: 40, radius: 9, dur: 5, take: 0.8, speed: 0.6 }, // Schildwall der Seeleute // foe = Mindestabstand zu fremden Kasernen, team = auch Wellen der Mitspieler, heal = Leben je s als Anteil
+   saeulen: { life: 8, max: 12, radius: 0.5, block: true, gap: 1.6, damage: 10, perLevel: 2, splash: 2.4, range: 10, area: 4, cooldown: 12 },
+-  flut: { period: 30, push: 0.3, heavy: 1 / 3, perSecond: 0.9, call: true, callCd: 45, carry: 1, flood: true, ebb: true, ranged: true },
++  flut: { period: 30, push: 0.3, heavy: 1 / 3, perSecond: 0.9, call: true, callCd: 45, carry: 1, flood: true, ebb: true, ranged: true, beine: 8 },
+   beute: { bonus: 0.24, sides: 5, near: 3.4, time: 12, heal: 0.02, healRadius: 9, slow: 0.85, slowDur: 4, cooldown: 6, range: 16, pull: 3 },
+ };
+ const d2 = (a, b) => (a.x - b.x) * (a.x - b.x) + (a.z - b.z) * (a.z - b.z);
+@@ -71,7 +71,8 @@ export function createSonder(sim) {
+   function flow(u, src) { const p = sim.players[src.slot]; if (!of(p, 'flut') || u.fixed || u.kind === 'barracks' || u.dead) return; const t = tide[p.team], x = u.x - src.x, z = u.z - src.z, l = Math.sqrt(x * x + z * z); st[p.slot].hits++; if (l < 0.3) return;
+     if (t.flood ? !F.flood : !F.ebb) return; if (t.flood && F.ranged && src.melee && src.kind !== 'hero') return; // Flut: nur Fernkämpfer und Held schieben, sonst schlägt der Nahkampf ins Leere
+     if (!t.flood && l < u.radius + src.radius + 0.5) return; const now = sim.time; if (!(u.flowT > now - 1)) { u.flowT = now; u.flowN = 0; } const n = Math.min(F.push * (u.kind === 'hero' || u.siege ? F.heavy : 1), F.perSecond - u.flowN); if (n <= 0.01) return; u.flowN += n; st[p.slot].shoves += n; const s = t.flood ? n / l : -Math.min(n, l - u.radius - src.radius) / l; sim.shove(u, x * s, z * s); if (t.flood && F.carry && src.melee && src.kind !== 'hero' && !src.fixed && !src.dead) sim.shove(src, x * s * F.carry, z * s * F.carry); } // die Strömung trägt den eigenen Nahkämpfer mit, sonst verliert er sein Ziel
+-  function callTide(p) { if (!F.call) return; if (sim.time < ready[p.slot]) return sim.deny(p.slot, 'cd'); const t = tide[p.team]; t.flood = !t.flood; t.next = sim.time + F.period; ready[p.slot] = sim.time + F.callCd; st[p.slot].use++; sim.ev({ type: 'tide', team: p.team, flood: t.flood }); return true; }
++  const gewendet = team => { for (const h of sim.heroes(team)) if (h.passive?.seebeine) sim.addBuff(h, 'flutkraft', F.beine, { flutkraft: h.passive.seebeine }, h); }; // Alte Seebeine: nach jedem Wechsel kurz mehr Schaden
++  function callTide(p) { if (!F.call) return; if (sim.time < ready[p.slot]) return sim.deny(p.slot, 'cd'); const t = tide[p.team]; t.flood = !t.flood; t.next = sim.time + F.period; ready[p.slot] = sim.time + F.callCd; st[p.slot].use++; sim.ev({ type: 'tide', team: p.team, flood: t.flood }); gewendet(p.team); return true; }
+ 
+   // ---- Beute ----
+   function mark(p, id) { const t = sim.units.get(id); if (!t || t.dead || t.team === p.team || t.fixed || t.m.invul || sim.hidden(t)) return sim.deny(p.slot, 'target'); if (sim.time < ready[p.slot]) return sim.deny(p.slot, 'cd'); if (!sim.list.some(u => !u.dead && u.team === p.team && d2(u, t) < B.range * B.range)) return sim.deny(p.slot, 'target');
+@@ -87,7 +88,7 @@ export function createSonder(sim) {
+     rotate(rot, dir, on) { for (const q of pillars) if (on(q)) { rot(q); dir(q); } },
+     update() {
+       const now = sim.time;
+-      for (const t in tide) if (now >= tide[t].next) { tide[t].flood = !tide[t].flood; tide[t].next += F.period; sim.ev({ type: 'tide', team: +t, flood: tide[t].flood }); }
++      for (const t in tide) if (now >= tide[t].next) { tide[t].flood = !tide[t].flood; tide[t].next += F.period; sim.ev({ type: 'tide', team: +t, flood: tide[t].flood }); gewendet(+t); }
+       let k = 0; for (const q of pillars) { if (!q.gone && q.until <= now) drop(q); if (!q.gone) pillars[k++] = q; } pillars.length = k;
+       for (const t in prey) { const q = prey[t]; if (!q) continue; const u = sim.units.get(q.id); if (!u || u.dead) { prey[t] = null; continue; } if (sim.tickCount % 5 === 0) { q.sides = sidesOf(u, +t); q.bonus = B.bonus * Math.min(1, Math.max(0, q.sides - 1) / (B.sides - 1)); st[q.slot].bonus += q.bonus; st[q.slot].bonusN++; }
+         if (now >= q.until) { prey[t] = null; st[q.slot].missed++; for (const v of sim.query(u.x, u.z, 14)) if (v.team === +t && v.kind !== 'hero') sim.addBuff(v, 'slow', B.slowDur, { spd: B.slow }, u); } }
+diff --git a/tests/sim/drittehelden.test.mjs b/tests/sim/drittehelden.test.mjs
+new file mode 100644
+index 0000000..b04742b
+--- /dev/null
++++ b/tests/sim/drittehelden.test.mjs
+@@ -0,0 +1,72 @@
++import test from 'node:test'; import assert from 'node:assert/strict';
++import { getData, createSim } from './lib.mjs'; import { DRITTE_HELDEN } from '../../game/js/sim/data.js';
++const data = await getData({ neueVoelker: true, dritteHelden: true });
++// Held in Ecke 0 auf (0, 14) der Mitte, alle Kasernen fern, keine Computergegner
++function feld(hero, stufe = 6, opts = {}) {
++  const race = data.heroes[hero].Race, s = createSim({ data, seed: 3, teamSize: 1, bridge: false, players: [0, 3, 6, 9].map((slot, i) => ({ slot, race: i ? 'Human' : race, hero: i ? 'HE_Captain' : hero, name: 'x', ai: null })), ...opts });
++  s.tick([{ p: 0, t: 'buy', item: 'Hero' }, { p: 3, t: 'buy', item: 'Hero' }]); s.tick([]); const p = s.players[0], q = s.players[3], h = s.units.get(p.heroId), e = s.units.get(q.heroId); assert.ok(h && e);
++  for (const u of [h, e]) { u.level = stufe; s.heroStats(u, s.players[u.slot]); u.hp = u.maxHp; u.mana = u.maxMana = 2000; s.heroPassive(u); s.recalc(u); u.passiveLv = stufe; }
++  s.teleport(h, 0, -6); s.teleport(e, -70, 70); s.buildGrid(); return { s, p, q, h, e };
++}
++const steh = (s, u) => { u.brainMove = true; u.speed = 0.001; u.dmgBase = 0; return u; };
++const los = (s, h, key, x, z, target) => { h.cd[key] = 0; s.tick([{ p: 0, t: 'cast', key, x, z, target, id: h.id }]); };
++const lauf = (s, sek, f) => { for (let i = 0; i < sek * 20; i++) { s.tick([]); f?.(); } };
++const abstand = (a, b) => Math.sqrt((a.x - b.x) ** 2 + (a.z - b.z) ** 2);
++
++test('Schalter: dritte Helden nur mit neueVoelker und dritteHelden, sonst bleiben zwei', async () => {
++  for (const r of ['Bronzehorn', 'Tideshell', 'Dunefang']) assert.equal(data.race[r].heroes.length, 3);
++  const aus = await getData({ neueVoelker: true, dritteHelden: false }); for (const r of ['Bronzehorn', 'Tideshell', 'Dunefang']) assert.equal(aus.race[r].heroes.length, 2); for (const h of DRITTE_HELDEN) assert.equal(aus.heroes[h], undefined);
++  assert.ok(!(await getData()).races.some(r => ['Bronzehorn', 'Tideshell', 'Dunefang'].includes(r)));
++});
++test('Haldor: Hornstoß und Tiefer Ruf ziehen bei Ebbe heran und stoßen bei Flut weg', () => {
++  for (const key of ['Q', 'R']) for (const flood of [false, true]) {
++    const { s, q, h } = feld('HE_Haldor'), u = steh(s, s.addSoldier(q, 'HU_Footman', 5, -6)); s.sonder.tide[0].flood = flood; s.sonder.tide[0].next = 1e9; h.brainMove = true; h.dmgBase = 0; s.buildGrid(); const a = abstand(h, u), hp = u.maxHp = u.hp = 5000; los(s, h, key, 5, -6); lauf(s, 3); const b = abstand(h, u);
++    assert.ok(u.hp < hp, key + ' trifft nicht'); assert.ok(flood ? b > a + 1.5 : b < a - 1.5, `${key} ${flood ? 'Flut' : 'Ebbe'}: ${a.toFixed(1)} -> ${b.toFixed(1)}`); assert.ok(b > h.radius + u.radius - 0.15, 'steckt im Helden');
++  }
++});
++test('Haldor: Tiefer Ruf schlägt dreimal, die Richtung folgt dem Wechsel dazwischen', () => {
++  const { s, h } = feld('HE_Haldor'); let n = 0; los(s, h, 'R'); lauf(s, 4, () => { n += s.events.filter(e => e.type === 'effect' && e.key === 'R' && e.radius === 8).length; }); assert.equal(n, 3 + 1, 'Wellen: ' + n); // ein Zeichen beim Wirken, dann drei Wellen
++  const f = feld('HE_Haldor'), S = f.s, u = steh(S, S.addSoldier(f.q, 'HU_Footman', 5, -6)); u.hp = u.maxHp = 9000; f.h.brainMove = true; f.h.dmgBase = 0; S.sonder.tide[0].flood = false; S.sonder.tide[0].next = 1e9; S.buildGrid(); const D = []; let hp = u.hp; los(S, f.h, 'R'); lauf(S, 4, () => { if (u.hp < hp - 20) { hp = u.hp; D.push(abstand(f.h, u)); S.sonder.tide[0].flood = true; } }); assert.equal(D.length, 3); assert.ok(D[0] < 4 && D[1] > D[0] + 1 && D[2] > D[1] + 1, D.join(' '));
++});
++test('Haldor: Springflut bremst und schadet, Alte Seebeine wirkt nur 8 s nach dem Wechsel', () => {
++  const { s, q, h, p } = feld('HE_Haldor'), u = steh(s, s.addSoldier(q, 'HU_Footman', 6, -6)); u.hp = u.maxHp = 5000; h.brainMove = true; s.buildGrid(); los(s, h, 'W', 6, -6); lauf(s, 1.5); assert.ok(u.m.spd <= 0.61 && u.hp < 5000); lauf(s, 6); const hp = u.hp; lauf(s, 1); assert.equal(u.hp, hp);
++  s.sonder.tide[0].next = 1e9; assert.ok(!h.m.flutkraft); const d0 = s.hurt(u, 100, 'Magic', h, { spell: true }); s.tick([{ p: 0, t: 'tide' }]); s.tick([]); assert.ok(h.m.flutkraft > 0.1); const d1 = s.hurt(u, 100, 'Magic', h, { spell: true }); assert.ok(Math.abs(d1 / d0 - 1 - h.passive.seebeine) < 1e-6); lauf(s, 8.2); assert.ok(!h.m.flutkraft); assert.ok(p.alive);
++});
++test('Batur: Pflock nagelt nur den ersten Gegner fest', () => {
++  const { s, q, h } = feld('HE_Batur'), a = steh(s, s.addSoldier(q, 'HU_Footman', 4, -6)), b = steh(s, s.addSoldier(q, 'HU_Footman', 8, -6)); h.brainMove = true; s.buildGrid(); los(s, h, 'Q', 9, -6); lauf(s, 0.6); assert.ok(a.m.root && a.hp < a.maxHp); assert.ok(!b.m.root && b.hp === b.maxHp); /* 4 m daneben: nichts */ lauf(s, 1.6); assert.ok(!a.m.root);
++});
++test('Batur: Lagerplatz heilt nur im Viereck, auch in den Ecken, und keine Gegner', () => {
++  const { s, p, q, h } = feld('HE_Batur'); h.brainMove = true; const t = 'BH_MaskWarrior', mk = (pl, ty, x, z) => { const u = steh(s, s.addSoldier(pl, ty, x, z)); u.maxHp = 5000; u.hp = 1000; return u; }; s.teleport(h, 0, -6);
++  const mitte = mk(p, t, 0, -10), ecke = mk(p, t, 4.8, -14.8), aus = mk(p, t, 6.8, -10), gegner = mk(q, t, -2.5, -11); s.buildGrid(); const soll = s.amount(h, 'W'); los(s, h, 'W', 0, -10); lauf(s, 7.5);
++  const ohne = aus.hp; assert.ok(Math.abs(mitte.hp - ohne - soll) < soll * 0.05, `${mitte.hp - ohne} statt ${soll}`); assert.ok(Math.abs(ecke.hp - 1000 - soll) < soll * 0.05, 'Ecke heilt nicht'); assert.equal(gegner.hp, ohne, 'Gegner geheilt'); // die Mitte der Karte heilt alle außer der Ecke zusätzlich
++});
++test('Batur: Dickes Zelt mindert nur Fernkampf', () => {
++  const { s, p, q, h } = feld('HE_Batur'); h.brainMove = true; const u = s.addSoldier(p, 'BH_MaskWarrior', 1, -8), f = s.addSoldier(q, 'HU_Footman', 60, 60); u.hp = u.maxHp = 9000; s.buildGrid(); lauf(s, 0.6); assert.ok(u.m.fern > 0.09);
++  const nah = s.hurt(u, 100, 'Normal', f), fern = s.hurt(u, 100, 'Normal', f, { fern: true }); assert.ok(Math.abs(fern / nah - 1 + u.m.fern) < 1e-6);
++});
++test('Batur: Die Herde rennt durch, trifft jeden einmal', () => {
++  const { s, q, h } = feld('HE_Batur'); h.brainMove = true; const l = [[5, -6], [9, -3], [9, -9]].map(([x, z]) => { const u = steh(s, s.addSoldier(q, 'HU_Footman', x, z)); u.hp = u.maxHp = 5000; return u; }), n = new Map(); let stun = 0; s.buildGrid(); los(s, h, 'R', 20, -6);
++  lauf(s, 3, () => { for (const e of s.events) if (e.type === 'hit' && e.id === h.id) n.set(e.target, (n.get(e.target) || 0) + 1); if (l.some(u => u.m.stun)) stun++; }); for (const u of l) assert.equal(n.get(u.id), 1); assert.ok(stun > 5);
++});
++test('Varga: Hakennetz hält markierte Beute länger', () => {
++  const dauer = beute => { const { s, q, h } = feld('HE_Varga'), u = steh(s, s.addSoldier(q, 'HU_Footman', 5, -6)); u.hp = u.maxHp = 9000; h.brainMove = true; s.buildGrid(); if (beute) { s.tick([{ p: 0, t: 'prey', target: u.id }]); assert.equal(s.sonder.preyOf(0), u.id); } los(s, h, 'Q', 5, -6, u.id); let n = 0; lauf(s, 4, () => { if (u.m.root) n++; }); return n / 20; };
++  assert.ok(Math.abs(dauer(false) - 1.2) < 0.15); assert.ok(Math.abs(dauer(true) - 2) < 0.15);
++});
++test('Varga: Sprung landet hinter dem Ziel und trifft; festgewurzelt bleibt sie stehen', () => {
++  for (const wurzel of [false, true]) { const { s, q, h } = feld('HE_Varga'), u = steh(s, s.addSoldier(q, 'HU_Footman', wurzel ? 2 : 6, -6)); u.hp = u.maxHp = 5000; h.dmgBase = 0; s.buildGrid(); if (wurzel) s.addBuff(h, 'root', 3, { root: 1 }, u); s.tick([]); const x0 = h.x; los(s, h, 'W', u.x, u.z, u.id); lauf(s, 0.8); assert.ok(u.hp < 5000, 'kein Stoß'); if (wurzel) assert.ok(Math.abs(h.x - x0) < 0.6); else assert.ok(h.x > u.x, 'nicht dahinter'); }
++});
++test('Varga: Witterung nur beim Lauf auf verwundete Helden zu', () => {
++  const { s, h, e } = feld('HE_Varga'); steh(s, e); s.teleport(e, 14, -6); e.brainMove = true; s.buildGrid(); s.tick([{ p: 0, t: 'move', ids: [h.id], x: 12, z: -6 }]); lauf(s, 0.6); assert.ok(!h.buffs.some(b => b.id === 'witterung')); e.hp = e.maxHp * 0.4; lauf(s, 0.4); assert.ok(h.m.spd > 1.1); s.tick([{ p: 0, t: 'move', ids: [h.id], x: -12, z: -6 }]); lauf(s, 1); assert.ok(h.m.spd < 1.05);
++});
++test('Varga: Beute erlegen trifft fünfmal; fällt der Held, ist sie sofort wieder bereit', () => {
++  const { s, h, e } = feld('HE_Varga'); steh(s, e); e.def = { ...e.def }; s.teleport(e, 3, -6); h.dmgBase = 0; e.maxHp = e.hp = 9000; s.buildGrid(); let n = 0; los(s, h, 'R', 3, -6, e.id); lauf(s, 2.5, () => { n += s.events.filter(x => x.type === 'hit' && x.spell && x.id === h.id).length; }); assert.equal(n, 5); assert.ok(h.cd.R > 70);
++  e.hp = 60; los(s, h, 'R', 3, -6, e.id); lauf(s, 1.5); assert.ok(e.dead); assert.equal(h.cd.R, 0);
++});
++test('Computergegner setzen jede Fähigkeit der dritten Helden ein, zwei Läufe sind gleich', () => {
++  const mk = () => createSim({ data, seed: 11, teamSize: 1, players: DRITTE_HELDEN.concat('HE_Rauk').map((hero, i) => ({ slot: i * 3, race: data.heroes[hero].Race, hero, name: 'x', ai: 'normal' })) }), n = {}, a = mk(), b = mk(); for (let i = 0; i < 20 * 60 * 14 && !a.over; i++) { a.tick([]); b.tick([]); for (const e of a.events) if (e.type === 'cast') n[e.hero + e.key] = (n[e.hero + e.key] || 0) + 1; } assert.equal(a.hash(), b.hash());
++  console.log(JSON.stringify(n)); for (const h of DRITTE_HELDEN) for (const k of h === 'HE_Batur' || h === 'HE_Haldor' || h === 'HE_Varga' ? 'QWR' : '') assert.ok(n[h + k] > 0, h + ' ' + k + ' nie benutzt');
++});
++test('heldBySize ändert nur den genannten Helden und nur bei dieser Teamgröße', () => {
++  const kraft = (hero, teamSize) => { const s = createSim({ data, seed: 1, teamSize, players: [0, 3, 6, 9].map((slot, i) => ({ slot, race: i ? 'Human' : data.heroes[hero].Race, hero: i ? 'HE_Captain' : hero, name: 'x', ai: null })) }); s.players[0].gold = 9999; s.tick([{ p: 0, t: 'buy', item: 'Hero' }]); s.tick([]); return s.power(s.units.get(s.players[0].heroId)); };
++  const W = data.tuning.sim.heldBySize; for (const h of DRITTE_HELDEN) for (const n of [2, 3]) assert.ok(Math.abs(kraft(h, n) / kraft(h, 1) - (W[h][n] ?? 1)) < 1e-9, h + n); assert.equal(kraft('HE_Rauk', 3), kraft('HE_Rauk', 1));
++});
+diff --git a/tests/sim/neuevoelker.test.mjs b/tests/sim/neuevoelker.test.mjs
+index 38843f9..a423098 100644
+--- a/tests/sim/neuevoelker.test.mjs
++++ b/tests/sim/neuevoelker.test.mjs
+@@ -2,14 +2,14 @@ import test from 'node:test'; import assert from 'node:assert/strict';
+ import { getData, readData, createSim } from './lib.mjs'; import { loadData } from '../../game/js/sim/data.js'; import { abilitySpec } from '../../game/js/sim/abilities.js'; import { encodeCommand, decodeFrame } from '../../game/js/net/codec.js';
+ const data = await getData({ neueVoelker: true }), NEU = ['Bronzehorn', 'Tideshell', 'Dunefang'];
+ test('Schalter neueVoelker: aus bleibt es bei vier Völkern', async () => { assert.deepEqual((await getData()).races, ['Human', 'Orc', 'Elf', 'Undead']); assert.equal(data.races.length, 7); });
+-test('Neue Völker: sechs Stufen, zwei Helden, vier feste Fähigkeiten', () => { for (const r of NEU) { const R = data.race[r]; assert.equal(R.units.length, 6); assert.ok(R.units.every(Boolean)); assert.equal(R.heroes.length, 2); assert.ok(R.racial); for (const h of R.heroes) for (const k of 'QWER') { assert.ok(data.abilities[h][k], h + k); assert.ok(abilitySpec(data, h, k)); } } });
++test('Neue Völker: sechs Stufen, zwei oder drei Helden, vier feste Fähigkeiten', () => { for (const r of NEU) { const R = data.race[r]; assert.equal(R.units.length, 6); assert.ok(R.units.every(Boolean)); assert.equal(R.heroes.length, data.tuning.dritteHelden ? 3 : 2); assert.ok(R.racial); for (const h of R.heroes) for (const k of 'QWER') { assert.ok(data.abilities[h][k], h + k); assert.ok(abilitySpec(data, h, k)); } } });
+ test('Neue Helden: jede Fähigkeit wirkt', () => {
+   for (const r of NEU) for (const hero of data.race[r].heroes) for (const key of 'QWR') {
+     const s = createSim({ data, seed: 3, teamSize: 1, bridge: false, players: [0, 3, 6, 9].map((slot, i) => ({ slot, race: i ? 'Human' : r, hero: i ? 'HE_Captain' : hero, name: 'x', ai: null })) }); const p = s.players[0]; s.tick([{ p: 0, t: 'buy', item: 'Hero' }]); s.tick([]);
+     const h = s.units.get(p.heroId); assert.ok(h, hero); h.level = 6; h.mana = h.maxMana; s.recalc(h); for (const q of 'QWER') h.abilityLevel[q] = Math.max(1, h.abilityLevel[q] || 0);
+     s.teleport(h, -4, -6); const feinde = []; for (let i = 0; i < 3; i++) { const u = s.addSoldier(s.players[3], 'HU_Footman', -1 + i * 0.8, -7 + i * 0.8); feinde.push([u, u.hp]); u.group = 0; } const freund = s.addSoldier(p, data.race[r].units[0], -5, -7); s.buildGrid(); const E = [];
+     s.tick([{ p: 0, t: 'cast', key, x: -0.5, z: -6, id: h.id }]); for (let i = 0; i < 80; i++) { E.push(...s.events.filter(e => e.type === 'effect' || e.type === 'deny')); s.tick([]); }
+-    const getroffen = feinde.some(([u, hp]) => u.dead || u.hp < hp), hilfe = ['W'].includes(key) && ['HE_Tarek', 'HE_Anchor'].includes(hero) || key === 'Q' && hero === 'HE_Rauk'; assert.ok(!E.some(e => e.type === 'deny'), hero + key + ' abgelehnt'); if (!hilfe) assert.ok(getroffen, hero + ' ' + key + ' trifft nicht'); assert.ok(!freund.dead || true);
++    const getroffen = feinde.some(([u, hp]) => u.dead || u.hp < hp), hilfe = ['W'].includes(key) && ['HE_Tarek', 'HE_Anchor'].includes(hero) || key === 'Q' && hero === 'HE_Rauk' || hero === 'HE_Batur' && key === 'W' || hero === 'HE_Varga' && key === 'R'; assert.ok(!E.some(e => e.type === 'deny'), hero + key + ' abgelehnt'); if (!hilfe) assert.ok(getroffen, hero + ' ' + key + ' trifft nicht'); assert.ok(!freund.dead || true);
+   }
+ });
+ test('Sonderregel hängt am Volk und geht über die Leitung', () => {
+diff --git a/tools/sim/lab.mjs b/tools/sim/lab.mjs
+index 942765f..516a20b 100644
+--- a/tools/sim/lab.mjs
++++ b/tools/sim/lab.mjs
+@@ -8,7 +8,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
+ import { pathToFileURL } from 'node:url';
+ import { readData, createSim } from '../../tests/sim/lib.mjs';
+ import { vorsprung } from '../../game/js/sim/flut.js';
+-import { loadData, merge } from '../../game/js/sim/data.js';
++import { loadData, merge, NEUE_VOELKER } from '../../game/js/sim/data.js';
+ 
+ const PERSONAS = ['tech', 'weapons', 'hero', 'siege', 'balanced'];
+ const rng = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+@@ -25,7 +25,7 @@ export function play(data, v, block, rot, size) { const cpu0 = performance.now()
+   const SO = v.sonderOrders ? [v.sonder[0], ...[[1, 2, 3], [1, 3, 2], [2, 1, 3], [2, 3, 1], [3, 1, 2], [3, 2, 1]][block % 6].map(i => v.sonder[i])] : v.sonder; // vier Regeln in allen 24 Sitzordnungen
+   if (v.auswahl) { const R = data.races, C = []; for (let a = 0; a < R.length; a++) for (let b = a + 1; b < R.length; b++) for (let c = b + 1; c < R.length; c++) for (let d = c + 1; d < R.length; d++) C.push([a, b, c, d]); const q = C[block * 11 % C.length].map(i => R[i]); for (let i = 3; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [q[i], q[j]] = [q[j], q[i]]; } q.forEach((x, i) => { lineup[i] = x; }); } // mehr als vier Völker: jede Viererauswahl gleich oft
+   const P = []; for (let k = 0; k < 4; k++) { const race = v.races?.[k] ?? lineup[k], team = (k + rot) % 4, H = data.race[race].heroes, off = Math.floor(r() * 3);
+-    for (let i = 0; i < size; i++) { const p = pickOf(r, PERSONAS); const hero = v.heroes?.[k]?.[i] ?? (block % 3 ? pickOf(r, H) : H[(off + i) % H.length]), hat = i < (v.heroCount ?? 1); P.push({ slot: team * 3 + i, race, hero: hat ? hero : null, name: 'KI', ai: Array.isArray(v.ai) ? v.ai[k] : v.ai || 'normal', persona: v.persona?.[k] ?? p, plan: v.plan?.[k], opening: v.opening?.[k], ...(SO ? { sonder: SO[k] ?? null } : {}) }); if (!hat && i === 1) spare[team] = hero; cast[team] = k; } } // ein Held je Ecke, mit heroCount mehr
++    for (let i = 0; i < size; i++) { const p = pickOf(r, PERSONAS); const hero = v.heroes?.[k]?.[i] ?? (v.dritte && H.length > 2 && data.tuning.sieben && NEUE_VOELKER.includes(race) && r() < v.dritte ? H[2] : block % 3 ? pickOf(r, H) : H[(off + i) % H.length]), hat = i < (v.heroCount ?? 1); P.push({ slot: team * 3 + i, race, hero: hat ? hero : null, name: 'KI', ai: Array.isArray(v.ai) ? v.ai[k] : v.ai || 'normal', persona: v.persona?.[k] ?? p, plan: v.plan?.[k], opening: v.opening?.[k], ...(SO ? { sonder: SO[k] ?? null } : {}) }); if (!hat && i === 1) spare[team] = hero; cast[team] = k; } } // ein Held je Ecke, mit heroCount mehr
+   P.sort((a, b) => a.slot - b.slot);
+   const s = createSim({ data, seed: block * 4 + rot, teamSize: size, bridge: v.bridge ?? true, players: P, flut: v.flut }); s.nav.cache = fields[size] ??= new Fields();
+   if (v.allyGold != null) for (const p of s.players) if (p && !p.hero) p.gold = v.allyGold;
+@@ -51,7 +51,7 @@ export function play(data, v, block, rot, size) { const cpu0 = performance.now()
+   }
+   const W = s.over ? s.winner : -1;
+   return { b: block, rot, t: s.time, win: W, winK: W < 0 ? -1 : cast[W], down, out, lead, swaps, dC, dH, dA, held: held / secs, contested: contested / secs, units: units / secs, mx, burnt, vs, flutAt, vorher, heroDead: heroDead / heroN, turnDeaths,
+-    p: T.map(p => ({ team: p.team, k: cast[p.team], race: p.race, hero: p.heroBought ? p.hero : null, persona: p.persona, plan: p.planName, ai: p.ai, lv: p.heroLevel, d: p.deaths, hk: p.heroKills, kills: p.kills, tier: p.tier, gold: Math.round(p.goldEarned), items: p.items, w: p.weapon, a: p.armor, r: p.racial, dmg: Math.round(p.stats.hero), hd: Math.round(p.stats.heroDamage), bd: Math.round(p.stats.barracksDamage) })) };
++    p: T.map(p => ({ team: p.team, k: cast[p.team], race: p.race, hero: p.heroBought ? p.hero : null, h2: p.h2?.hero ?? null, persona: p.persona, plan: p.planName, ai: p.ai, lv: p.heroLevel, d: p.deaths, hk: p.heroKills, kills: p.kills, tier: p.tier, gold: Math.round(p.goldEarned), items: p.items, w: p.weapon, a: p.armor, r: p.racial, dmg: Math.round(p.stats.hero), hd: Math.round(p.stats.heroDamage), bd: Math.round(p.stats.barracksDamage) })) };
+ }
+ 
+ const avg = a => a.reduce((x, y) => x + y, 0) / Math.max(1, a.length), q = (a, f) => { const s = [...a].sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(s.length * f))]; };
